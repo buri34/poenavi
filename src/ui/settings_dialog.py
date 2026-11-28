@@ -64,6 +64,8 @@ def _guide_dev_editor_enabled(poe_version: str, zone_id: str) -> bool:
         )
     if poe_version != POE1:
         return False
+    if os.environ.get("POENAVI_POE1_GUIDE_DEV") == "1":
+        return zone_id.startswith("act")
     if os.environ.get("POENAVI_ACT1_GUIDE_DEV") == "1" and zone_id.startswith("act1_"):
         return True
     return os.environ.get("POENAVI_GUIDE_DEV_ZONE_ID", "").strip() == zone_id
@@ -1988,7 +1990,8 @@ class SettingsDialog(QDialog):
         self.guide_data = load_guide_data(self.poe_version)
         
         self.setup_ui()
-        if _guide_dev_editor_enabled(self.poe_version, "poe2_"):
+        dev_probe_zone_id = "act1_area1" if self.poe_version == POE1 else "poe2_"
+        if _guide_dev_editor_enabled(self.poe_version, dev_probe_zone_id):
             self.resize(700, 600)
         
     def setup_ui(self):
@@ -3314,9 +3317,8 @@ class SettingsDialog(QDialog):
                 zone_id = z.get("id", "")
                 row = QHBoxLayout()
                 row.setSpacing(5)
-                show_poe2_dev_editors = (
-                    self.poe_version == POE2
-                    and _guide_dev_editor_enabled(self.poe_version, zone_id)
+                show_dev_editors = _guide_dev_editor_enabled(
+                    self.poe_version, zone_id,
                 )
 
                 level = z.get("level", 0)
@@ -3344,7 +3346,7 @@ class SettingsDialog(QDialog):
                 )
                 row.addWidget(memo_button)
 
-                if show_poe2_dev_editors:
+                if show_dev_editors:
                     guide_button = QPushButton("ガイド編集")
                     guide_button.setObjectName(f"guideEditButton_{zone_id}")
                     guide_button.setToolTip("公式ガイドを編集")

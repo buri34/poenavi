@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton
@@ -17,9 +18,18 @@ def qapp():
     return QApplication.instance() or QApplication([])
 
 
-def test_act1_guide_editor_is_hidden_without_dev_environment(monkeypatch):
-    monkeypatch.delenv("POENAVI_ACT1_GUIDE_DEV", raising=False)
+@pytest.fixture(autouse=True)
+def clear_guide_dev_environment(monkeypatch):
+    for variable in (
+        "POENAVI_POE1_GUIDE_DEV",
+        "POENAVI_POE2_GUIDE_DEV",
+        "POENAVI_ACT1_GUIDE_DEV",
+        "POENAVI_GUIDE_DEV_ZONE_ID",
+    ):
+        monkeypatch.delenv(variable, raising=False)
 
+
+def test_act1_guide_editor_is_hidden_without_dev_environment(monkeypatch):
     assert not _act1_guide_dev_editor_enabled(POE1, "act1_area1")
 
 
@@ -31,20 +41,89 @@ def test_act1_guide_editor_is_limited_to_poe1_act1(monkeypatch):
     assert not _act1_guide_dev_editor_enabled(POE2, "poe2_act1_area1")
 
 
-def test_settings_hides_act1_editor_buttons_even_in_dev_mode(monkeypatch, qapp):
+def test_poe1_guide_editor_is_enabled_for_all_poe1_acts(monkeypatch):
+    monkeypatch.setenv("POENAVI_POE1_GUIDE_DEV", "1")
+
+    assert _guide_dev_editor_enabled(POE1, "act1_area1")
+    assert _guide_dev_editor_enabled(POE1, "act10_area12")
+    assert not _guide_dev_editor_enabled(POE2, "poe2_act1_area1")
+
+
+def test_run_dev_enables_both_poe_guide_editors():
+    run_dev = Path("run_dev.bat").read_text(encoding="utf-8")
+
+    assert 'set "POENAVI_POE1_GUIDE_DEV=1"' in run_dev
+    assert 'set "POENAVI_POE2_GUIDE_DEV=1"' in run_dev
+
+
+def test_settings_shows_legacy_act1_editor_buttons_in_dev_mode(monkeypatch, qapp):
     monkeypatch.setenv("POENAVI_ACT1_GUIDE_DEV", "1")
     dialog = SettingsDialog(current_config={"poe_version": POE1})
 
-    tooltips = [button.toolTip() for button in dialog.findChildren(QPushButton)]
+    guide_buttons = [
+        button for button in dialog.findChildren(QPushButton)
+        if button.objectName().startswith("guideEditButton_")
+    ]
+    mini_navi_buttons = [
+        button for button in dialog.findChildren(QPushButton)
+        if button.objectName().startswith("miniNaviEditButton_")
+    ]
 
-    assert "公式ガイドを編集" not in tooltips
-    assert "みになびを編集" not in tooltips
+    assert guide_buttons
+    assert mini_navi_buttons
+    assert all("_act1_" in f"_{button.objectName()}_" for button in guide_buttons)
+    assert all("_act1_" in f"_{button.objectName()}_" for button in mini_navi_buttons)
+    dialog.close()
+
+
+def test_settings_shows_poe1_editors_for_all_acts_in_dev_mode(monkeypatch, qapp):
+    monkeypatch.setenv("POENAVI_POE1_GUIDE_DEV", "1")
+    dialog = SettingsDialog(current_config={"poe_version": POE1})
+
+    guide_button_names = {
+        button.objectName() for button in dialog.findChildren(QPushButton)
+        if button.objectName().startswith("guideEditButton_")
+    }
+    mini_navi_button_names = {
+        button.objectName() for button in dialog.findChildren(QPushButton)
+        if button.objectName().startswith("miniNaviEditButton_")
+    }
+
+    assert "guideEditButton_act1_area1" in guide_button_names
+    assert "guideEditButton_act10_area12" in guide_button_names
+    assert "miniNaviEditButton_act1_area1" in mini_navi_button_names
+    assert "miniNaviEditButton_act10_area12" in mini_navi_button_names
+    dialog.close()
+
+
+def test_poe1_dev_editor_buttons_open_their_zone(monkeypatch, qapp):
+    monkeypatch.setenv("POENAVI_POE1_GUIDE_DEV", "1")
+    opened = []
+    monkeypatch.setattr(
+        SettingsDialog,
+        "_open_guide_editor",
+        lambda _self, editor, zone_id: opened.append(
+            ("guide", editor.text(), zone_id),
+        ),
+    )
+    monkeypatch.setattr(
+        SettingsDialog,
+        "_open_mini_navi_editor",
+        lambda _self, editor, zone_id: opened.append(
+            ("mini_navi", editor.text(), zone_id),
+        ),
+    )
+    dialog = SettingsDialog(current_config={"poe_version": POE1})
+
+    dialog.findChild(QPushButton, "guideEditButton_act10_area12").click()
+    dialog.findChild(QPushButton, "miniNaviEditButton_act10_area12").click()
+
+    assert [entry[0] for entry in opened] == ["guide", "mini_navi"]
+    assert all(entry[2] == "act10_area12" for entry in opened)
     dialog.close()
 
 
 def test_settings_hides_official_editor_buttons_in_normal_mode(monkeypatch, qapp):
-    monkeypatch.delenv("POENAVI_ACT1_GUIDE_DEV", raising=False)
-    monkeypatch.delenv("POENAVI_GUIDE_DEV_ZONE_ID", raising=False)
     dialog = SettingsDialog(current_config={"poe_version": POE1})
 
     tooltips = [button.toolTip() for button in dialog.findChildren(QPushButton)]
@@ -166,8 +245,7 @@ def test_poe2_mini_navi_editor_updates_default_and_flag_sections(monkeypatch, qa
     dialog.close()
 
 
-def test_settings_hides_requested_act10_guide_editor(monkeypatch, qapp):
-    monkeypatch.delenv("POENAVI_ACT1_GUIDE_DEV", raising=False)
+def test_settings_shows_only_requested_act10_guide_editor(monkeypatch, qapp):
     monkeypatch.setenv("POENAVI_GUIDE_DEV_ZONE_ID", "act10_area12")
 
     assert _guide_dev_editor_enabled(POE1, "act10_area12")
@@ -175,13 +253,17 @@ def test_settings_hides_requested_act10_guide_editor(monkeypatch, qapp):
     assert not _guide_dev_editor_enabled(POE2, "act10_area12")
 
     dialog = SettingsDialog(current_config={"poe_version": POE1})
-    tooltips = [button.toolTip() for button in dialog.findChildren(QPushButton)]
-    texts = [button.text() for button in dialog.findChildren(QPushButton)]
+    guide_buttons = [
+        button.objectName() for button in dialog.findChildren(QPushButton)
+        if button.objectName().startswith("guideEditButton_")
+    ]
+    mini_navi_buttons = [
+        button.objectName() for button in dialog.findChildren(QPushButton)
+        if button.objectName().startswith("miniNaviEditButton_")
+    ]
 
-    assert "公式ガイドを編集" not in tooltips
-    assert "みになびを編集" not in tooltips
-    assert "公式ガイド" not in texts
-    assert "みになび" not in texts
+    assert guide_buttons == ["guideEditButton_act10_area12"]
+    assert mini_navi_buttons == ["miniNaviEditButton_act10_area12"]
     dialog.close()
 
 
@@ -191,7 +273,7 @@ def test_dev_save_creates_backup_before_overwriting(monkeypatch, tmp_path):
     updated = {"act1_area1": {"objective": "after"}}
     path.write_text(json.dumps(original), encoding="utf-8")
 
-    monkeypatch.setenv("POENAVI_ACT1_GUIDE_DEV", "1")
+    monkeypatch.setenv("POENAVI_POE1_GUIDE_DEV", "1")
     monkeypatch.setattr(guide_data, "get_guide_path", lambda version=POE1: str(path))
 
     guide_data.save_guide_data(updated, POE1)
