@@ -2232,7 +2232,6 @@ class SettingsDialog(QDialog):
         Styles.apply_checkbox_style(self.gem_shop_search_include_reward_purchases_cb)
         gem_shop_search_settings_layout.addWidget(self.gem_shop_search_include_reward_purchases_cb)
         group_layout.addWidget(self.gem_shop_search_settings)
-        self._refresh_version_specific_controls()
         h_layout12 = QHBoxLayout()
         h_layout12.addWidget(QLabel("Cheat sheets表示:"))
         self.cheat_sheets_toggle_btn = HotkeyButton(
@@ -2326,7 +2325,9 @@ class SettingsDialog(QDialog):
                 font-weight: bold;
             }
         """
-        poe1_route_act3_row = QHBoxLayout()
+        self.poe1_route_act3_row_widget = QWidget()
+        poe1_route_act3_row = QHBoxLayout(self.poe1_route_act3_row_widget)
+        poe1_route_act3_row.setContentsMargins(0, 0, 0, 0)
         route_poe1_tag = QLabel("PoE1専用")
         route_poe1_tag.setStyleSheet(poe1_only_tag_style)
         poe1_route_act3_row.addWidget(route_poe1_tag)
@@ -2343,9 +2344,11 @@ class SettingsDialog(QDialog):
             self.poe1_route_act3_combo.setCurrentIndex(idx3)
         poe1_route_act3_row.addWidget(self.poe1_route_act3_combo)
         poe1_route_act3_row.addStretch()
-        font_group_layout.addLayout(poe1_route_act3_row)
+        font_group_layout.addWidget(self.poe1_route_act3_row_widget)
         
-        poe1_route_act8_row = QHBoxLayout()
+        self.poe1_route_act8_row_widget = QWidget()
+        poe1_route_act8_row = QHBoxLayout(self.poe1_route_act8_row_widget)
+        poe1_route_act8_row.setContentsMargins(0, 0, 0, 0)
         route_poe1_tag2 = QLabel("PoE1専用")
         route_poe1_tag2.setStyleSheet(poe1_only_tag_style)
         poe1_route_act8_row.addWidget(route_poe1_tag2)
@@ -2362,7 +2365,8 @@ class SettingsDialog(QDialog):
             self.poe1_route_act8_combo.setCurrentIndex(idx8)
         poe1_route_act8_row.addWidget(self.poe1_route_act8_combo)
         poe1_route_act8_row.addStretch()
-        font_group_layout.addLayout(poe1_route_act8_row)
+        font_group_layout.addWidget(self.poe1_route_act8_row_widget)
+        self._refresh_version_specific_controls()
         
         general_layout.addWidget(font_group)
         
@@ -3413,9 +3417,12 @@ class SettingsDialog(QDialog):
 
     def _refresh_version_specific_controls(self):
         """選択中のゲーム版で利用できる設定だけを表示する。"""
-        self.monastery_row.setVisible(self.poe_version == POE1)
-        self.map_check_row.setVisible(self.poe_version == POE1)
-        self.gem_shop_search_settings.setVisible(self.poe_version == POE1)
+        poe1_selected = self.poe_version == POE1
+        self.monastery_row.setVisible(poe1_selected)
+        self.map_check_row.setVisible(poe1_selected)
+        self.gem_shop_search_settings.setVisible(poe1_selected)
+        self.poe1_route_act3_row_widget.setVisible(poe1_selected)
+        self.poe1_route_act8_row_widget.setVisible(poe1_selected)
 
     def _refresh_app_mode_availability(self):
         supported = is_feature_supported(POETORE, self.poe_version)

@@ -332,6 +332,32 @@ def test_monastery_hotkey_is_visible_only_for_poe1(monkeypatch, qapp):
     dialog.close()
 
 
+def test_poe1_route_settings_are_visible_only_for_poe1(monkeypatch, qapp):
+    monkeypatch.setattr("src.ui.settings_dialog.save_zone_master_data", lambda *_args: None)
+    dialog = SettingsDialog(current_config={
+        "poe_version": POE2,
+        "poe1_route_act3": "library_detour",
+        "poe1_route_act8": "underbelly",
+    })
+
+    assert not dialog.poe1_route_act3_row_widget.isVisibleTo(dialog)
+    assert not dialog.poe1_route_act8_row_widget.isVisibleTo(dialog)
+
+    dialog._on_poe_version_changed(POE1, True)
+    assert dialog.poe1_route_act3_row_widget.isVisibleTo(dialog)
+    assert dialog.poe1_route_act8_row_widget.isVisibleTo(dialog)
+    assert dialog.poe1_route_act3_combo.currentData() == "library_detour"
+    assert dialog.poe1_route_act8_combo.currentData() == "underbelly"
+
+    dialog._on_poe_version_changed(POE2, True)
+    assert not dialog.poe1_route_act3_row_widget.isVisibleTo(dialog)
+    assert not dialog.poe1_route_act8_row_widget.isVisibleTo(dialog)
+    settings = dialog.get_settings()
+    assert settings["poe1_route_act3"] == "library_detour"
+    assert settings["poe1_route_act8"] == "underbelly"
+    dialog.close()
+
+
 def test_poe1_settings_preserve_voicevox_without_exposing_it(monkeypatch, qapp):
     monkeypatch.setattr("src.ui.settings_dialog.save_zone_master_data", lambda *_args: None)
     existing = {"enabled": True, "speaker_id": 8, "speed_scale": 1.3, "volume_scale": 0.7}
