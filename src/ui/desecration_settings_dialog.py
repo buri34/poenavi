@@ -195,15 +195,6 @@ class DesecrationSettingsDialog(QDialog):
         self._load_example_thumbnail()
         content.addWidget(range_group)
 
-        display_group, display = self._section_group(
-            "4. 表示設定", "displaySettingsGroup"
-        )
-        self.show_ranges_checkbox = QCheckBox("Tierの数値範囲を表示する（例：15–25%）")
-        self.show_ranges_checkbox.setChecked(
-            bool(self._config.get("show_tier_ranges", True))
-        )
-        display.addWidget(self.show_ranges_checkbox)
-        content.addWidget(display_group)
         content.addStretch()
 
         self.footer_layout = QHBoxLayout()
@@ -271,7 +262,7 @@ class DesecrationSettingsDialog(QDialog):
 
     def settings(self) -> tuple[dict, str, bool]:
         config = dict(self._config)
-        config["show_tier_ranges"] = self.show_ranges_checkbox.isChecked()
+        config.pop("show_tier_ranges", None)
         for key, region in self._regions.items():
             if region is None:
                 config.pop(key, None)

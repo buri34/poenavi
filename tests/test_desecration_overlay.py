@@ -835,12 +835,12 @@ def test_tier_ranges_render_outside_the_registered_panel():
     overlay.close()
 
 
-def test_controller_shows_tier_ranges_by_default_and_preserves_explicit_off():
+def test_controller_always_shows_tier_ranges_even_with_legacy_off_setting():
     QApplication.instance() or QApplication([])
     bands = (ChoiceBand(0, 100), ChoiceBand(100, 200), ChoiceBand(200, 300))
     client = QRect(0, 0, 800, 360)
     capture = QRect(60, 30, 600, 300)
-    for config, expected in (({}, True), ({"show_tier_ranges": False}, False)):
+    for config in ({}, {"show_tier_ranges": False}):
         controller = DesecrationTierController(
             regions_getter=lambda value=config: value, ocr_server=Mock(),
         )
@@ -850,7 +850,7 @@ def test_controller_shows_tier_ranges_by_default_and_preserves_explicit_off():
             statuses=("matched",) * 3,
             range_labels=(("15–25%",), ("22–29", "34–44"), ("25–34%",)),
         )
-        assert controller._overlay.show_tiers.call_args.kwargs["show_ranges"] is expected
+        assert controller._overlay.show_tiers.call_args.kwargs["show_ranges"] is True
         controller.close()
 
 
