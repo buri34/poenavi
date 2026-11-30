@@ -64,6 +64,8 @@ def _guide_dev_editor_enabled(poe_version: str, zone_id: str) -> bool:
         )
     if poe_version != POE1:
         return False
+    if os.environ.get("POENAVI_POE1_GUIDE_DEV") == "1":
+        return zone_id.startswith("act")
     if os.environ.get("POENAVI_ACT1_GUIDE_DEV") == "1" and zone_id.startswith("act1_"):
         return True
     return os.environ.get("POENAVI_GUIDE_DEV_ZONE_ID", "").strip() == zone_id
@@ -1988,7 +1990,8 @@ class SettingsDialog(QDialog):
         self.guide_data = load_guide_data(self.poe_version)
         
         self.setup_ui()
-        if _guide_dev_editor_enabled(self.poe_version, "poe2_"):
+        dev_probe_zone_id = "act1_area1" if self.poe_version == POE1 else "poe2_"
+        if _guide_dev_editor_enabled(self.poe_version, dev_probe_zone_id):
             self.resize(700, 600)
         
     def setup_ui(self):
@@ -2232,7 +2235,6 @@ class SettingsDialog(QDialog):
         Styles.apply_checkbox_style(self.gem_shop_search_include_reward_purchases_cb)
         gem_shop_search_settings_layout.addWidget(self.gem_shop_search_include_reward_purchases_cb)
         group_layout.addWidget(self.gem_shop_search_settings)
-        self._refresh_version_specific_controls()
         h_layout12 = QHBoxLayout()
         h_layout12.addWidget(QLabel("Cheat sheets表示:"))
         self.cheat_sheets_toggle_btn = HotkeyButton(
@@ -2326,7 +2328,9 @@ class SettingsDialog(QDialog):
                 font-weight: bold;
             }
         """
-        poe1_route_act3_row = QHBoxLayout()
+        self.poe1_route_act3_row_widget = QWidget()
+        poe1_route_act3_row = QHBoxLayout(self.poe1_route_act3_row_widget)
+        poe1_route_act3_row.setContentsMargins(0, 0, 0, 0)
         route_poe1_tag = QLabel("PoE1専用")
         route_poe1_tag.setStyleSheet(poe1_only_tag_style)
         poe1_route_act3_row.addWidget(route_poe1_tag)
@@ -2343,9 +2347,11 @@ class SettingsDialog(QDialog):
             self.poe1_route_act3_combo.setCurrentIndex(idx3)
         poe1_route_act3_row.addWidget(self.poe1_route_act3_combo)
         poe1_route_act3_row.addStretch()
-        font_group_layout.addLayout(poe1_route_act3_row)
+        font_group_layout.addWidget(self.poe1_route_act3_row_widget)
         
-        poe1_route_act8_row = QHBoxLayout()
+        self.poe1_route_act8_row_widget = QWidget()
+        poe1_route_act8_row = QHBoxLayout(self.poe1_route_act8_row_widget)
+        poe1_route_act8_row.setContentsMargins(0, 0, 0, 0)
         route_poe1_tag2 = QLabel("PoE1専用")
         route_poe1_tag2.setStyleSheet(poe1_only_tag_style)
         poe1_route_act8_row.addWidget(route_poe1_tag2)
@@ -2362,7 +2368,8 @@ class SettingsDialog(QDialog):
             self.poe1_route_act8_combo.setCurrentIndex(idx8)
         poe1_route_act8_row.addWidget(self.poe1_route_act8_combo)
         poe1_route_act8_row.addStretch()
-        font_group_layout.addLayout(poe1_route_act8_row)
+        font_group_layout.addWidget(self.poe1_route_act8_row_widget)
+        self._refresh_version_specific_controls()
         
         general_layout.addWidget(font_group)
         
@@ -3310,9 +3317,8 @@ class SettingsDialog(QDialog):
                 zone_id = z.get("id", "")
                 row = QHBoxLayout()
                 row.setSpacing(5)
-                show_poe2_dev_editors = (
-                    self.poe_version == POE2
-                    and _guide_dev_editor_enabled(self.poe_version, zone_id)
+                show_dev_editors = _guide_dev_editor_enabled(
+                    self.poe_version, zone_id,
                 )
 
                 level = z.get("level", 0)
@@ -3340,7 +3346,7 @@ class SettingsDialog(QDialog):
                 )
                 row.addWidget(memo_button)
 
-                if show_poe2_dev_editors:
+                if show_dev_editors:
                     guide_button = QPushButton("ガイド編集")
                     guide_button.setObjectName(f"guideEditButton_{zone_id}")
                     guide_button.setToolTip("公式ガイドを編集")
@@ -3413,9 +3419,12 @@ class SettingsDialog(QDialog):
 
     def _refresh_version_specific_controls(self):
         """選択中のゲーム版で利用できる設定だけを表示する。"""
-        self.monastery_row.setVisible(self.poe_version == POE1)
-        self.map_check_row.setVisible(self.poe_version == POE1)
-        self.gem_shop_search_settings.setVisible(self.poe_version == POE1)
+        poe1_selected = self.poe_version == POE1
+        self.monastery_row.setVisible(poe1_selected)
+        self.map_check_row.setVisible(poe1_selected)
+        self.gem_shop_search_settings.setVisible(poe1_selected)
+        self.poe1_route_act3_row_widget.setVisible(poe1_selected)
+        self.poe1_route_act8_row_widget.setVisible(poe1_selected)
 
     def _refresh_app_mode_availability(self):
         supported = is_feature_supported(POETORE, self.poe_version)

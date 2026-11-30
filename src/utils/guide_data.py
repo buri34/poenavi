@@ -82,7 +82,8 @@ def save_guide_data(data: dict, poe_version: str = POE1):
             (
                 poe_version == POE1
                 and (
-                    os.environ.get("POENAVI_ACT1_GUIDE_DEV") == "1"
+                    os.environ.get("POENAVI_POE1_GUIDE_DEV") == "1"
+                    or os.environ.get("POENAVI_ACT1_GUIDE_DEV") == "1"
                     or bool(os.environ.get("POENAVI_GUIDE_DEV_ZONE_ID", "").strip())
                 )
             )

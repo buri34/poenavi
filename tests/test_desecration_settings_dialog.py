@@ -27,7 +27,6 @@ def test_desecration_settings_uses_poetore_dialog_theme_and_footer_roles(qtbot):
     assert "#65FFCA" in dialog.styleSheet()
     assert "#B0FF7B" not in dialog.styleSheet()
     assert dialog.enabled_checkbox.styleSheet() == ""
-    assert dialog.show_ranges_checkbox.styleSheet() == ""
 
 
 def test_desecration_region_selector_keeps_protected_game_overlay_style(qtbot):
@@ -93,17 +92,15 @@ def test_desecration_hotkey_accepts_ctrl_alt_shift_combinations(qtbot):
     assert dialog.settings()[1] == "ctrl+alt+shift+r"
 
 
-def test_desecration_settings_saves_optional_tier_ranges(qtbot):
-    dialog = DesecrationSettingsDialog()
+def test_desecration_settings_removes_legacy_tier_range_option(qtbot):
+    dialog = DesecrationSettingsDialog(
+        desecration_config={"show_tier_ranges": False},
+    )
     qtbot.addWidget(dialog)
-    assert dialog.show_ranges_checkbox.isChecked()
-    assert dialog.settings()[0]["show_tier_ranges"] is True
-
-    dialog.show_ranges_checkbox.setChecked(False)
-    assert dialog.settings()[0]["show_tier_ranges"] is False
+    assert "show_tier_ranges" not in dialog.settings()[0]
 
 
-def test_desecration_settings_groups_required_flow_before_optional_display(qtbot):
+def test_desecration_settings_groups_required_flow(qtbot):
     dialog = DesecrationSettingsDialog()
     qtbot.addWidget(dialog)
 
@@ -112,18 +109,16 @@ def test_desecration_settings_groups_required_flow_before_optional_display(qtbot
         "1. 基本設定",
         "2. 高精度OCR",
         "3. 読取範囲",
-        "4. 表示設定",
     ]
     assert dialog.findChild(QScrollArea, "desecrationSettingsScroll") is not None
 
     basic = dialog.findChild(QGroupBox, "basicSettingsGroup")
     ranges = dialog.findChild(QGroupBox, "readRegionsGroup")
-    display = dialog.findChild(QGroupBox, "displaySettingsGroup")
     assert basic.isAncestorOf(dialog.enabled_checkbox)
     assert basic.isAncestorOf(dialog.hotkey_widget)
     assert ranges.isAncestorOf(dialog.findChild(QLabel, "inventory_open_regionTitle"))
     assert ranges.isAncestorOf(dialog.example_thumbnail)
-    assert display.isAncestorOf(dialog.show_ranges_checkbox)
+    assert dialog.findChild(QGroupBox, "displaySettingsGroup") is None
     assert dialog.findChild(QGroupBox, "exampleGroup") is None
 
 
@@ -151,14 +146,6 @@ def test_desecration_settings_shows_retry_only_after_pack_error(qtbot):
     assert not dialog.ocr_pack_retry.isHidden()
     dialog.ocr_pack_retry.click()
     assert controller.retry_count == 1
-
-
-def test_desecration_settings_preserves_explicitly_disabled_tier_ranges(qtbot):
-    dialog = DesecrationSettingsDialog(desecration_config={"show_tier_ranges": False})
-    qtbot.addWidget(dialog)
-
-    assert not dialog.show_ranges_checkbox.isChecked()
-    assert dialog.settings()[0]["show_tier_ranges"] is False
 
 
 def test_desecration_settings_explains_required_and_closed_regions(qtbot):
