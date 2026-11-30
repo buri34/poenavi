@@ -4,6 +4,7 @@ from unittest.mock import Mock
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QWidget
 
 from src.ui.act4_checklist import (
@@ -283,6 +284,8 @@ def test_mini_navi_act4_button_is_only_visible_in_act4(qapp):
         overlay.lock_button_window.sync_from_overlay()
         assert overlay.lock_button_window.act4_button.isVisible()
         assert overlay.lock_button_window.act4_button.isChecked()
+        assert overlay.lock_button_window.act4_button.focusPolicy() == Qt.NoFocus
+        assert "QPushButton:focus" not in overlay.lock_button_window.act4_button.styleSheet()
 
         overlay.lock_button_window.act4_button.click()
         main.toggle_act4_checklist.assert_called_once_with()
