@@ -270,6 +270,54 @@ def test_kingsmarch_is_context_but_dismissed_state_prevents_auto_show():
     window._hide_act4_checklist.assert_called_once_with()
 
 
+def test_entering_heart_of_the_tribe_auto_dismisses_checklist():
+    window = _main_window_for_zone_updates({"部族の中心": "poe2_act4_area16"})
+
+    MainWindow._update_act4_checklist_for_zone(window, "部族の中心", True)
+
+    assert window._act4_context_active
+    assert window.act4_checklist_state.dismissed
+    window._save_progress_flags.assert_called_once_with()
+    window._show_act4_checklist.assert_not_called()
+    window._hide_act4_checklist.assert_called_once_with()
+
+
+@pytest.mark.parametrize(
+    ("zone_name", "zone_id"),
+    [
+        ("ナカヌ", "poe2_act4_area15"),
+        ("略奪の岬", "poe2_act4_area17"),
+    ],
+)
+def test_late_act4_zones_other_than_heart_keep_checklist_visible(zone_name, zone_id):
+    window = _main_window_for_zone_updates({zone_name: zone_id})
+
+    MainWindow._update_act4_checklist_for_zone(window, zone_name, True)
+
+    assert window._act4_context_active
+    assert not window.act4_checklist_state.dismissed
+    window._save_progress_flags.assert_not_called()
+    window._show_act4_checklist.assert_called_once_with()
+    window._hide_act4_checklist.assert_not_called()
+
+
+def test_auto_dismissed_checklist_can_be_reopened_manually():
+    window = _main_window_for_zone_updates({"部族の中心": "poe2_act4_area16"})
+    MainWindow._update_act4_checklist_for_zone(window, "部族の中心", True)
+    window._save_progress_flags.reset_mock()
+    window._show_act4_checklist.reset_mock()
+    window._hide_act4_checklist.reset_mock()
+    window.mini_navi_overlay = Mock()
+    window.act4_checklist_window.isVisible.return_value = False
+
+    MainWindow.toggle_act4_checklist(window)
+
+    assert not window.act4_checklist_state.dismissed
+    window._show_act4_checklist.assert_called_once_with()
+    window._save_progress_flags.assert_called_once_with()
+    window.mini_navi_overlay._sync_lock_button.assert_called_once_with()
+
+
 def test_mini_navi_act4_button_is_only_visible_in_act4(qapp):
     main = QWidget()
     main.config = {"mini_guide_overlay": {"enabled": True}}

@@ -83,6 +83,7 @@ from src.ui.startup_dialogs import RouteSelectionDialog
 from src.ui.memo_dialog import MemoDialog
 from src.ui.mini_navi import MiniNaviOverlay
 from src.ui.act4_checklist import (
+    ACT4_AUTO_DISMISS_ZONE_ID,
     Act4ChecklistState,
     Act4ChecklistWindow,
     is_act4_context,
@@ -2700,7 +2701,14 @@ class MainWindow(QMainWindow):
             return
         self._act4_context_active = in_act4
         if in_act4 and zone_id:
-            if self.act4_checklist_state.mark_entered(zone_id):
+            state_changed = self.act4_checklist_state.mark_entered(zone_id)
+            if (
+                zone_id == ACT4_AUTO_DISMISS_ZONE_ID
+                and not self.act4_checklist_state.dismissed
+            ):
+                self.act4_checklist_state.dismissed = True
+                state_changed = True
+            if state_changed:
                 self._save_progress_flags()
             checklist = getattr(self, "act4_checklist_window", None)
             if checklist is not None:

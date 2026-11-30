@@ -24,6 +24,7 @@ ACT4_CONTEXT_ZONE_IDS = frozenset(
     f"poe2_act4_area{index:02d}" for index in range(1, 18)
 )
 ACT4_TOWN_NAMES = frozenset({"キングスマーチ", "Kingsmarch"})
+ACT4_AUTO_DISMISS_ZONE_ID = "poe2_act4_area16"
 
 
 @dataclass(frozen=True)
