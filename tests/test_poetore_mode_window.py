@@ -66,9 +66,12 @@ def test_poe2_header_places_market_search_next_to_title_and_actions_below():
         window.show()
         app.processEvents()
         assert window.market_search_button.text() == "条件を指定して検索"
-        assert window.market_search_hint.text() == "条件を指定してアイテムを検索"
+        assert (
+            window.market_search_button.toolTip()
+            == "条件を指定してアイテムを検索"
+        )
         assert window.market_search_button.isVisibleTo(window)
-        assert window.market_search_hint.isVisibleTo(window)
+        assert window.findChild(QLabel, "poetoreMarketSearchHint") is None
         assert (
             window.market_search_button.mapTo(
                 window.header_intro_row,
@@ -84,6 +87,8 @@ def test_poe2_header_places_market_search_next_to_title_and_actions_below():
             window.settings_button.geometry().right()
             == window.header_actions_row.rect().right()
         )
+        assert window.height() == 389
+        assert window.rate_panel.height() >= window.rate_panel.minimumSizeHint().height()
     finally:
         window.close()
         app.processEvents()
@@ -110,6 +115,41 @@ def test_poe2_market_search_button_reuses_one_non_modal_window():
         window.market_search_button.click()
         app.processEvents()
         assert window._market_search_window is market_window
+    finally:
+        window.close()
+        app.processEvents()
+
+
+def test_poe2_market_header_keeps_four_rate_rows_visible():
+    app = QApplication.instance() or QApplication([])
+    catalog_ids = list(exchange_catalog_by_id(POE2))
+    pairs = [
+        {
+            "left_item_id": catalog_ids[index],
+            "right_item_id": catalog_ids[index + 4],
+        }
+        for index in range(4)
+    ]
+    config = {
+        "poe_version": POE2,
+        "hotkeys": {},
+        "poetore": {"exchange_rate_pairs": {POE1: [], POE2: pairs}},
+    }
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value=config,
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService",
+    ), patch.object(PoetoreModeWindow, "refresh_currency_rate"):
+        window = PoetoreModeWindow()
+
+    try:
+        window.show()
+        app.processEvents()
+        assert len(window.rate_panel.row_widgets) == 4
+        assert window.height() == 533
+        assert window.rate_panel.height() >= window.rate_panel.minimumSizeHint().height()
+        assert all(row.isVisibleTo(window) for row in window.rate_panel.row_widgets)
     finally:
         window.close()
         app.processEvents()

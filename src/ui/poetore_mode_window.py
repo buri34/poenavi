@@ -655,18 +655,6 @@ class PoetoreModeWindow(QMainWindow):
         self.market_search_button.setFixedHeight(35)
         self.market_search_button.setToolTip("条件を指定してアイテムを検索")
         self.market_search_button.clicked.connect(self.open_market_search)
-        self.market_search_hint = QLabel("条件を指定してアイテムを検索")
-        self.market_search_hint.setObjectName("poetoreMarketSearchHint")
-        self.market_search_hint.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-        self.market_search_hint.setStyleSheet(
-            f"color: {POETORE_THEME.muted_text}; font-size: 11px;"
-        )
-        market_action_widget = QWidget(body)
-        market_action_box = QVBoxLayout(market_action_widget)
-        market_action_box.setContentsMargins(0, 0, 0, 0)
-        market_action_box.setSpacing(2)
-        market_action_box.addWidget(self.market_search_button, 0, Qt.AlignRight)
-        market_action_box.addWidget(self.market_search_hint, 0, Qt.AlignRight)
 
         self.focus_button = QPushButton("隠れ家滞在通知\nOFF")
         self.focus_button.setObjectName("poetoreFocusButton")
@@ -746,7 +734,9 @@ class PoetoreModeWindow(QMainWindow):
             intro_layout.setSpacing(12)
             intro_layout.addWidget(title_box_widget)
             intro_layout.addStretch()
-            intro_layout.addWidget(market_action_widget)
+            intro_layout.addWidget(
+                self.market_search_button, 0, Qt.AlignRight | Qt.AlignVCenter
+            )
 
             self.header_actions_row = QWidget(body)
             actions_layout = QHBoxLayout(self.header_actions_row)
@@ -761,8 +751,6 @@ class PoetoreModeWindow(QMainWindow):
             body_layout.addWidget(self.header_actions_row)
         else:
             self.market_search_button.hide()
-            self.market_search_hint.hide()
-            market_action_widget.hide()
             self.header_intro_row = None
             self.header_actions_row = None
             header.addWidget(title_box_widget)
@@ -1137,6 +1125,11 @@ class PoetoreModeWindow(QMainWindow):
         target_height = 338 + max(0, row_count - 1) * 48
         if row_count == 0:
             target_height = 330
+        if self.poe_version == POE2 and self.header_actions_row is not None:
+            target_height += (
+                self.header_actions_row.sizeHint().height()
+                + self.header_actions_row.parentWidget().layout().spacing()
+            )
         self.resize(self.width(), target_height)
         screen = QApplication.screenAt(self.frameGeometry().center())
         if screen is None:
