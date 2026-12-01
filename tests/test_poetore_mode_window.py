@@ -52,6 +52,69 @@ def test_main_header_shows_short_poe_version_four_pixels_smaller_than_title():
         app.processEvents()
 
 
+def test_poe2_header_places_market_search_next_to_title_and_actions_below():
+    app = QApplication.instance() or QApplication([])
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value={"poe_version": POE2, "hotkeys": {}},
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService",
+    ), patch.object(PoetoreModeWindow, "refresh_currency_rate"):
+        window = PoetoreModeWindow()
+
+    try:
+        window.show()
+        app.processEvents()
+        assert window.market_search_button.text() == "条件を指定して検索"
+        assert window.market_search_hint.text() == "条件を指定してアイテムを検索"
+        assert window.market_search_button.isVisibleTo(window)
+        assert window.market_search_hint.isVisibleTo(window)
+        assert (
+            window.market_search_button.mapTo(
+                window.header_intro_row,
+                window.market_search_button.rect().bottomRight(),
+            ).x()
+            == window.header_intro_row.rect().right()
+        )
+        assert (
+            window.header_actions_row.geometry().top()
+            > window.header_intro_row.geometry().bottom()
+        )
+        assert (
+            window.settings_button.geometry().right()
+            == window.header_actions_row.rect().right()
+        )
+    finally:
+        window.close()
+        app.processEvents()
+
+
+def test_poe2_market_search_button_reuses_one_non_modal_window():
+    app = QApplication.instance() or QApplication([])
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value={"poe_version": POE2, "hotkeys": {}},
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService",
+    ), patch.object(PoetoreModeWindow, "refresh_currency_rate"):
+        window = PoetoreModeWindow()
+
+    try:
+        window.market_search_button.click()
+        app.processEvents()
+        market_window = window._market_search_window
+        assert market_window is not None
+        assert market_window.isVisible()
+        assert market_window.windowTitle() == "条件を指定して検索"
+
+        window.market_search_button.click()
+        app.processEvents()
+        assert window._market_search_window is market_window
+    finally:
+        window.close()
+        app.processEvents()
+
+
 def test_poetore_update_banner_uses_notified_version_and_hourly_check():
     app = QApplication.instance() or QApplication([])
     config = {

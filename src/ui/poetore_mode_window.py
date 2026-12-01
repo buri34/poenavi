@@ -418,6 +418,7 @@ class PoetoreModeWindow(QMainWindow):
             raise RuntimeError("PoE2版ぽえとれは現在テスト中です")
         self._cheat_sheet_overlay = None
         self._map_check_window = None
+        self._market_search_window = None
         self._memo_dialog = None
         self._expedition_reward_controller = None
         self._desecration_tier_controller = None
@@ -620,7 +621,9 @@ class PoetoreModeWindow(QMainWindow):
 
         header = QHBoxLayout()
         header.setSpacing(3)
-        title_box = QVBoxLayout()
+        title_box_widget = QWidget(body)
+        title_box = QVBoxLayout(title_box_widget)
+        title_box.setContentsMargins(0, 0, 0, 0)
         title_box.setSpacing(1)
         title_row = QHBoxLayout()
         title_row.setContentsMargins(0, 0, 0, 0)
@@ -644,8 +647,26 @@ class PoetoreModeWindow(QMainWindow):
         )
         title_box.addLayout(title_row)
         title_box.addWidget(subtitle)
-        header.addLayout(title_box)
-        header.addStretch()
+
+        self.market_search_button = QPushButton("条件を指定して検索")
+        self.market_search_button.setObjectName("poetoreMarketSearchButton")
+        self.market_search_button.setFocusPolicy(Qt.NoFocus)
+        self.market_search_button.setMinimumWidth(176)
+        self.market_search_button.setFixedHeight(35)
+        self.market_search_button.setToolTip("条件を指定してアイテムを検索")
+        self.market_search_button.clicked.connect(self.open_market_search)
+        self.market_search_hint = QLabel("条件を指定してアイテムを検索")
+        self.market_search_hint.setObjectName("poetoreMarketSearchHint")
+        self.market_search_hint.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.market_search_hint.setStyleSheet(
+            f"color: {POETORE_THEME.muted_text}; font-size: 11px;"
+        )
+        market_action_widget = QWidget(body)
+        market_action_box = QVBoxLayout(market_action_widget)
+        market_action_box.setContentsMargins(0, 0, 0, 0)
+        market_action_box.setSpacing(2)
+        market_action_box.addWidget(self.market_search_button, 0, Qt.AlignRight)
+        market_action_box.addWidget(self.market_search_hint, 0, Qt.AlignRight)
 
         self.focus_button = QPushButton("隠れ家滞在通知\nOFF")
         self.focus_button.setObjectName("poetoreFocusButton")
@@ -653,7 +674,6 @@ class PoetoreModeWindow(QMainWindow):
         self.focus_button.setToolTip("隠れ家滞在通知の集中モードを切り替える")
         self.focus_button.setFixedSize(108, 35)
         self.focus_button.clicked.connect(self.toggle_focus_mode)
-        header.addWidget(self.focus_button)
 
         self.memo_button = self._header_button("", "共通メモを開く")
         self.memo_button.setIcon(_memo_icon())
@@ -719,9 +739,38 @@ class PoetoreModeWindow(QMainWindow):
             self.cheat_sheets_button,
             self.settings_button,
         )
-        for button in self.header_action_buttons:
-            header.addWidget(button)
-        body_layout.addLayout(header)
+        if self.poe_version == POE2:
+            self.header_intro_row = QWidget(body)
+            intro_layout = QHBoxLayout(self.header_intro_row)
+            intro_layout.setContentsMargins(0, 0, 0, 0)
+            intro_layout.setSpacing(12)
+            intro_layout.addWidget(title_box_widget)
+            intro_layout.addStretch()
+            intro_layout.addWidget(market_action_widget)
+
+            self.header_actions_row = QWidget(body)
+            actions_layout = QHBoxLayout(self.header_actions_row)
+            actions_layout.setContentsMargins(0, 0, 0, 0)
+            actions_layout.setSpacing(3)
+            actions_layout.addStretch()
+            actions_layout.addWidget(self.focus_button)
+            for button in self.header_action_buttons:
+                actions_layout.addWidget(button)
+
+            body_layout.addWidget(self.header_intro_row)
+            body_layout.addWidget(self.header_actions_row)
+        else:
+            self.market_search_button.hide()
+            self.market_search_hint.hide()
+            market_action_widget.hide()
+            self.header_intro_row = None
+            self.header_actions_row = None
+            header.addWidget(title_box_widget)
+            header.addStretch()
+            header.addWidget(self.focus_button)
+            for button in self.header_action_buttons:
+                header.addWidget(button)
+            body_layout.addLayout(header)
 
         self.focus_message_label = QLabel("")
         self.focus_message_label.setObjectName("focusMessageLabel")
@@ -815,6 +864,17 @@ class PoetoreModeWindow(QMainWindow):
 
     def toggle_focus_mode(self):
         self._ensure_hideout_notification().toggle()
+
+    def open_market_search(self):
+        if self.poe_version != POE2:
+            return
+        if self._market_search_window is None:
+            from src.ui.poetore_market_window import PoetoreMarketWindow
+
+            self._market_search_window = PoetoreMarketWindow(self)
+        self._market_search_window.showNormal()
+        self._market_search_window.raise_()
+        self._market_search_window.activateWindow()
 
     def _ensure_hideout_notification(self):
         if self._hideout_notification is not None:
