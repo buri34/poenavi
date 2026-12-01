@@ -2600,6 +2600,24 @@ class SettingsDialog(QDialog):
         mini_navi_display_mode_row.addStretch()
         mini_navi_window_layout.addLayout(mini_navi_display_mode_row)
 
+        self._reset_mini_navi_position = False
+        mini_navi_position_row = QHBoxLayout()
+        self.reset_mini_navi_position_button = QPushButton("みになび位置をリセット")
+        self.reset_mini_navi_position_button.setToolTip(
+            "標準・コンパクト両方の保存位置を消し、次回表示時に既定位置へ戻します"
+        )
+        self.reset_mini_navi_position_button.clicked.connect(
+            self._mark_mini_navi_position_for_reset
+        )
+        self.mini_navi_position_reset_note = QLabel("")
+        self.mini_navi_position_reset_note.setStyleSheet(
+            f"color: {theme.muted_text}; font-size: 12px;"
+        )
+        mini_navi_position_row.addWidget(self.reset_mini_navi_position_button)
+        mini_navi_position_row.addWidget(self.mini_navi_position_reset_note)
+        mini_navi_position_row.addStretch()
+        mini_navi_window_layout.addLayout(mini_navi_position_row)
+
         mini_navi_font_size = int(mini_navi_config.get("font_size", 15)) if isinstance(mini_navi_config, dict) else 15
         mini_navi_font_row = QHBoxLayout()
         mini_navi_font_label = QLabel("フォントサイズ:")
@@ -3488,6 +3506,11 @@ class SettingsDialog(QDialog):
             return
         super().accept()
 
+    def _mark_mini_navi_position_for_reset(self):
+        self._reset_mini_navi_position = True
+        self.mini_navi_position_reset_note.setText("保存時にリセットします")
+        self.reset_mini_navi_position_button.setEnabled(False)
+
     def get_settings(self):
         self._save_current_zone_ui_to_memory()
         self.town_zones_by_version[self.poe_version] = [z.strip() for z in self.town_zones_edit.toPlainText().split("\n") if z.strip()]
@@ -3515,6 +3538,9 @@ class SettingsDialog(QDialog):
         mini_navi_overlay_config["topmost_mode"] = self.mini_navi_topmost_mode_combo.currentData()
         mini_navi_overlay_config.pop("always_on_top", None)
         mini_navi_overlay_config["fade_enabled"] = self.mini_navi_fade_enabled_cb.isChecked()
+        if self._reset_mini_navi_position:
+            mini_navi_overlay_config.pop("position", None)
+            mini_navi_overlay_config.pop("compact_geometry", None)
         startup_config = self.current_config.get("startup")
         startup_config = dict(startup_config) if isinstance(startup_config, dict) else {}
         selected_app_mode = next(

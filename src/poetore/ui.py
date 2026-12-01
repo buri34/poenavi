@@ -81,6 +81,7 @@ from .performance import SearchPerformanceTrace, start_search_trace
 _MAX_UNIQUE_ICON_REQUESTS = 6
 DIVINE_RATE_TIMEOUT_MS = 45_000
 DIVINE_RATE_RETRY_SECONDS = 4 * 60
+TIER_MINIMUM_RANGE = "tier_minimum"
 
 
 def _compact_dust_amount(value: int) -> str:
@@ -1325,20 +1326,49 @@ class PoetoreWindow(QWidget):
                 else f"Mod数値：-{percent}%まで許容"
             )
             self.search_range_combo.addItem(label, percent)
+        if self.poe_version == POE2:
+            self.search_range_combo.addItem("Mod数値：Tier最低値", TIER_MINIMUM_RANGE)
         saved_range = self._app_config.get("poetore", {}).get("search_stat_range", 10)
-        try:
-            saved_range = int(saved_range)
-        except (TypeError, ValueError):
-            saved_range = 10
+        if saved_range != TIER_MINIMUM_RANGE:
+            try:
+                saved_range = int(saved_range)
+            except (TypeError, ValueError):
+                saved_range = 10
         index = self.search_range_combo.findData(saved_range)
         self.search_range_combo.setCurrentIndex(index if index >= 0 else 2)
         self.search_range_combo.setToolTip(
             "各Modの読取値を基準に、どこまで低い数値を検索に含めるか設定します。\n"
             "例：読取値100・-10%まで許容 → 最小値90で検索\n"
+            "Tier最低値では直接Modを同一Tierの下限にし、集約条件は右の許容率を使います。\n"
             "ユニーク品はModの可変範囲を基準に調整します。"
         )
         self.search_range_combo.currentIndexChanged.connect(self._search_range_changed)
         top_options.addWidget(self.search_range_combo)
+        self.tier_fallback_combo = QComboBox()
+        self.tier_fallback_combo.setObjectName("filterControl")
+        for percent in (0, 5, 10, 15, 20, 30, 50):
+            self.tier_fallback_combo.addItem(f"Tierなし：-{percent}%", percent)
+        saved_fallback = self._app_config.get("poetore", {}).get(
+            "search_stat_tier_fallback", 10,
+        )
+        try:
+            saved_fallback = int(saved_fallback)
+        except (TypeError, ValueError):
+            saved_fallback = 10
+        fallback_index = self.tier_fallback_combo.findData(saved_fallback)
+        self.tier_fallback_combo.setCurrentIndex(
+            fallback_index if fallback_index >= 0 else 2
+        )
+        self.tier_fallback_combo.setToolTip(
+            "Pseudo・DPS・防御値など、単一Tierを持たない条件に使う許容率です。"
+        )
+        self.tier_fallback_combo.currentIndexChanged.connect(
+            self._tier_fallback_changed
+        )
+        self.tier_fallback_combo.setVisible(
+            self.search_range_combo.currentData() == TIER_MINIMUM_RANGE
+        )
+        top_options.addWidget(self.tier_fallback_combo)
         self.magic_rarity_toggle = _BinaryToggle(
             ("非ユニーク", False), ("マジック完全一致", True),
         )
@@ -2600,17 +2630,18 @@ class PoetoreWindow(QWidget):
         return None
 
     def _fit_search_range_width(self):
-        """Mod数値コンボを全選択肢が収まる内容幅へ詰める。"""
+        """Mod数値とTierなし許容率を内容幅へ詰める。"""
         profile = _DISPLAY_SIZE_PROFILES[self._result_font_size]
-        font = self.search_range_combo.font()
-        font.setPixelSize(profile["font"])
-        metrics = QFontMetrics(font)
-        text_width = max(
-            (metrics.horizontalAdvance(self.search_range_combo.itemText(index))
-             for index in range(self.search_range_combo.count())),
-            default=0,
-        )
-        self.search_range_combo.setFixedWidth(text_width + 34)
+        for combo in (self.search_range_combo, self.tier_fallback_combo):
+            font = combo.font()
+            font.setPixelSize(profile["font"])
+            metrics = QFontMetrics(font)
+            text_width = max(
+                (metrics.horizontalAdvance(combo.itemText(index))
+                 for index in range(combo.count())),
+                default=0,
+            )
+            combo.setFixedWidth(text_width + 34)
 
     def _fit_compact_action_widths(self, *_args):
         """検索操作列を、現在表示中の文言に合う最小幅へ揃える。"""
@@ -3447,7 +3478,12 @@ class PoetoreWindow(QWidget):
         return str(poetore.get(key, "auto")).strip() or "auto"
 
     def _selected_search_range(self) -> int:
+        if self.search_range_combo.currentData() == TIER_MINIMUM_RANGE:
+            return int(self.tier_fallback_combo.currentData() or 0)
         return int(self.search_range_combo.currentData() or 0)
+
+    def _uses_tier_minimum(self) -> bool:
+        return self.search_range_combo.currentData() == TIER_MINIMUM_RANGE
 
     def _resolved_trade_filters(self, item, preset):
         if self.poe_version == POE2:
@@ -3466,6 +3502,7 @@ class PoetoreWindow(QWidget):
                 item,
                 poe2_rules=True,
                 preset=preset,
+                tier_minimum=self._uses_tier_minimum(),
             )
         resolved = apply_search_range(
             resolve_trade_stat_filters(
@@ -3500,10 +3537,25 @@ class PoetoreWindow(QWidget):
         return (*resolved, *generated)
 
     def _search_range_changed(self):
-        value = self._selected_search_range()
+        value = self.search_range_combo.currentData()
         self._app_config.setdefault("poetore", {})["search_stat_range"] = value
+        self.tier_fallback_combo.setVisible(value == TIER_MINIMUM_RANGE)
+        self._fit_search_range_width()
         if self._save_app_config is not None:
             self._save_app_config(self._app_config)
+        self._recalculate_search_range()
+
+    def _tier_fallback_changed(self):
+        value = int(self.tier_fallback_combo.currentData() or 0)
+        self._app_config.setdefault("poetore", {})[
+            "search_stat_tier_fallback"
+        ] = value
+        if self._save_app_config is not None:
+            self._save_app_config(self._app_config)
+        if self._uses_tier_minimum():
+            self._recalculate_search_range()
+
+    def _recalculate_search_range(self):
         item = getattr(self, "_parsed_item", None)
         if item is not None:
             previous_filters = self._selected_stat_filters()

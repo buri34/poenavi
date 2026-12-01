@@ -269,6 +269,45 @@ class MiniNaviStandaloneTest(unittest.TestCase):
         finally:
             self._dispose_overlay(overlay, main)
 
+    def test_apply_settings_does_not_restore_lock_button_while_obs_waiting(self):
+        main = QWidget()
+        main.config = {
+            "mini_guide_overlay": {
+                "enabled": True,
+                "show_lock_button": True,
+            }
+        }
+        overlay = MiniNaviOverlay(main)
+        try:
+            overlay.apply_settings(refresh_window_flags=False)
+            self.app.processEvents()
+
+            self.assertTrue(overlay._obs_waiting)
+            self.assertFalse(overlay.outer.isVisible())
+            self.assertFalse(overlay.lock_button_window.isVisible())
+        finally:
+            self._dispose_overlay(overlay, main)
+
+    def test_offscreen_saved_position_is_restored_inside_primary_screen(self):
+        main = QWidget()
+        main.config = {
+            "mini_guide_overlay": {
+                "enabled": True,
+                "position": {"x": 999999, "y": 999999},
+                "width": 640,
+                "height": 120,
+            }
+        }
+        overlay = MiniNaviOverlay(main)
+        try:
+            overlay.update_content({"text": "次のエリアへ進む", "direction": "e"})
+            self.app.processEvents()
+            available = QApplication.primaryScreen().availableGeometry()
+
+            self.assertTrue(available.contains(overlay.geometry()))
+        finally:
+            self._dispose_overlay(overlay, main)
+
     def test_obs_window_keeps_native_id_when_content_expands_and_collapses(self):
         main = QWidget()
         main.config = {

@@ -677,9 +677,9 @@ def _group_price_listings(listings: list[PriceListing]) -> tuple[PriceListing, .
 def apply_search_range(
     filters: tuple[TradeStatFilter, ...], percent: float,
     item: ParsedItem | None = None, *, poe2_rules: bool = False,
-    preset: str = PRESET_FINISHED,
+    preset: str = PRESET_FINISHED, tier_minimum: bool = False,
 ) -> tuple[TradeStatFilter, ...]:
-    """検索値をAwakenedの共通幅設定で再計算する（0～50%）。"""
+    """検索値を共通幅、またはPoE2の同一Tier境界で再計算する。"""
     if item is not None and item.rarity.casefold() in {"magic", "マジック"} and (
         "mirrored" in item.flags
         or "corrupted" in item.flags
@@ -729,6 +729,14 @@ def apply_search_range(
             continue
         api_value = row.read_value
         row_percent = percent
+        use_tier_minimum = bool(
+            tier_minimum
+            and poe2_rules
+            and row.kind not in {"property", "pseudo"}
+            and row.tier is not None
+            and row.roll_min is not None
+            and row.roll_max is not None
+        )
         if poe2_rules:
             perfect_roll = (
                 row.roll_min is not None
@@ -763,6 +771,16 @@ def apply_search_range(
                 or selected_perfect_roll
             ):
                 row_percent = 0
+                use_tier_minimum = False
+        if use_tier_minimum:
+            minimum = row.min_value
+            maximum = row.max_value
+            if row.better == -1 and maximum is not None:
+                maximum = max(row.roll_min, row.roll_max)
+            elif minimum is not None:
+                minimum = min(row.roll_min, row.roll_max)
+            adjusted.append(replace(row, min_value=minimum, max_value=maximum))
+            continue
         if unique_item and row.roll_min is not None and row.roll_max is not None:
             delta = abs(row.roll_max - row.roll_min) * row_percent
         else:

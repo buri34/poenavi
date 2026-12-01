@@ -4688,6 +4688,38 @@ def test_common_search_range_recalculates_from_read_value():
     assert apply_search_range((row,), 20)[0].min_value == 80
 
 
+def test_poe2_tier_minimum_uses_direct_mod_tier_and_fallback_for_aggregates():
+    direct = TradeStatFilter(
+        "explicit.fire", "+43% to Fire Resistance", 43, "explicit", True,
+        read_value=43, tier=3, roll_min=40, roll_max=49, better=1,
+    )
+    pseudo = TradeStatFilter(
+        "pseudo.elemental", "合計元素耐性 +75%", 75, "pseudo", True,
+        read_value=75, roll_min=70, roll_max=80, better=1,
+    )
+
+    direct_result, pseudo_result = apply_search_range(
+        (direct, pseudo), 10, poe2_rules=True, tier_minimum=True,
+    )
+
+    assert direct_result.min_value == 40
+    assert pseudo_result.min_value == 67
+
+
+def test_poe2_tier_minimum_uses_worst_same_tier_bound_for_lower_is_better():
+    row = TradeStatFilter(
+        "explicit.inverted", "効果時間が38%減少", None, "explicit", True,
+        max_value=38, read_value=38, tier=2, roll_min=33, roll_max=38,
+        better=-1, inverted=True,
+    )
+
+    result = apply_search_range(
+        (row,), 20, poe2_rules=True, tier_minimum=True,
+    )[0]
+
+    assert (result.min_value, result.max_value) == (None, 38)
+
+
 @pytest.mark.parametrize("rarity", ["rare", "レア", "magic", "マジック"])
 def test_non_unique_search_range_uses_current_value_not_tier_width(rarity):
     item = ParsedItem("Spear", rarity, "Test", "Test Spear", "weapon")

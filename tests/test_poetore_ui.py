@@ -2689,6 +2689,62 @@ def test_poetore_search_range_is_persisted(qapp):
         window.close()
 
 
+def test_poe2_tier_minimum_shows_and_persists_fallback_control(qapp):
+    config = {
+        "poe_version": "poe2",
+        "poetore": {
+            "search_stat_range": "tier_minimum",
+            "search_stat_tier_fallback": 15,
+        },
+    }
+    saved = Mock()
+    window = PoetoreWindow(app_config=config, save_config=saved)
+    try:
+        assert window.search_range_combo.currentText() == "Mod数値：Tier最低値"
+        assert not window.tier_fallback_combo.isHidden()
+        assert window.tier_fallback_combo.currentText() == "Tierなし：-15%"
+
+        window.tier_fallback_combo.setCurrentIndex(
+            window.tier_fallback_combo.findData(5)
+        )
+        assert config["poetore"]["search_stat_tier_fallback"] == 5
+
+        window.search_range_combo.setCurrentIndex(
+            window.search_range_combo.findData(10)
+        )
+        assert not window.tier_fallback_combo.isVisible()
+        assert config["poetore"]["search_stat_range"] == 10
+        assert saved.called
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("setting", ("small", "medium", "large"))
+def test_poe2_tier_minimum_controls_fit_top_row_at_every_display_size(
+    qapp, setting,
+):
+    window = PoetoreWindow(app_config={
+        "poe_version": "poe2",
+        "poetore": {
+            "result_font_size": setting,
+            "search_stat_range": "tier_minimum",
+        },
+    })
+    try:
+        window.show()
+        qapp.processEvents()
+
+        assert not window.tier_fallback_combo.isHidden()
+        assert window.search_range_combo.geometry().right() < window._panel.width()
+        assert window.tier_fallback_combo.geometry().right() < window._panel.width()
+        assert (
+            window.tier_fallback_combo.geometry().left()
+            > window.search_range_combo.geometry().right()
+        )
+    finally:
+        window.close()
+
+
 def test_poe2_search_range_applies_ee2_rules_through_ui(qapp):
     window = PoetoreWindow(
         app_config={

@@ -27,6 +27,7 @@ from src.ui.window_flags import (
     native_window_z_order_state,
     set_native_window_topmost,
 )
+from src.ui.window_geometry import fit_saved_window_geometry
 from src.utils.config_manager import ConfigManager
 from src.utils.window_focus import (
     get_foreground_window,
@@ -119,7 +120,12 @@ class MiniNaviLockButtonWindow(QWidget):
     def sync_from_overlay(self):
         cfg = self.overlay.config()
         show_lock_button = bool(cfg.get("show_lock_button", True))
-        if not self.overlay.isVisible() or not cfg.get("enabled", False):
+        if (
+            not self.overlay.isVisible()
+            or not cfg.get("enabled", False)
+            or self.overlay._obs_waiting
+            or not self.overlay.outer.isVisible()
+        ):
             self.hide()
             return
         self.restore_button.setVisible(True)
@@ -329,15 +335,9 @@ class MiniNaviOverlay(QWidget):
         geometry = self._geometry_config()
         if self.is_compact_mode() and not geometry:
             default_geometry = self._compact_default_geometry()
-            self.resize(default_geometry.width(), default_geometry.height())
-            self.move(default_geometry.topLeft())
+            self.setGeometry(default_geometry)
         else:
-            self.resize(
-                int(geometry.get("width", cfg.get("width", 800))),
-                int(geometry.get("height", cfg.get("height", 130))),
-            )
-            pos = geometry.get("position", {}) if isinstance(geometry.get("position"), dict) else {}
-            self.move(int(pos.get("x", cfg.get("position", {}).get("x", 80))), int(pos.get("y", cfg.get("position", {}).get("y", 160))))
+            self.setGeometry(self._visible_geometry(geometry, cfg))
         self._show_strong_opacity(restart_fade=False)
         font_size = int(cfg.get("font_size", 18))
         window_opacity_pct = max(5, min(int(cfg.get("window_opacity", 100)), 100))
@@ -513,6 +513,53 @@ class MiniNaviOverlay(QWidget):
         if screen is not None:
             return screen.availableGeometry()
         return QRect(0, 0, self.COMPACT_DEFAULT_WIDTH, self.COMPACT_DEFAULT_HEIGHT)
+
+    def _visible_geometry(self, geometry: dict, cfg: dict) -> QRect:
+        """保存位置を有効な画面内へ収め、完全に画面外なら既定位置へ戻す。"""
+        position = geometry.get("position")
+        if not isinstance(position, dict):
+            position = cfg.get("position")
+        if not isinstance(position, dict):
+            position = self.DEFAULT_CONFIG["position"]
+
+        def integer(value, default):
+            try:
+                return int(value)
+            except (TypeError, ValueError, OverflowError):
+                return default
+
+        width = integer(
+            geometry.get("width", cfg.get("width")), self.DEFAULT_CONFIG["width"],
+        )
+        height = integer(
+            geometry.get("height", cfg.get("height")), self.DEFAULT_CONFIG["height"],
+        )
+        if width <= 0:
+            width = self.DEFAULT_CONFIG["width"]
+        if height <= 0:
+            height = self.DEFAULT_CONFIG["height"]
+        saved = {
+            "x": integer(position.get("x"), self.DEFAULT_CONFIG["position"]["x"]),
+            "y": integer(position.get("y"), self.DEFAULT_CONFIG["position"]["y"]),
+            "width": width,
+            "height": height,
+        }
+        screens = [screen.availableGeometry() for screen in QApplication.screens()]
+        fitted = fit_saved_window_geometry(
+            saved, screens, minimum_width=220, minimum_height=70,
+        )
+        if fitted is not None:
+            return fitted
+
+        available = QApplication.primaryScreen().availableGeometry()
+        fallback = {
+            **saved,
+            "x": available.x() + self.DEFAULT_CONFIG["position"]["x"],
+            "y": available.y() + self.DEFAULT_CONFIG["position"]["y"],
+        }
+        return fit_saved_window_geometry(
+            fallback, (available,), minimum_width=220, minimum_height=70,
+        ) or QRect(available.topLeft(), available.size())
 
     def _compact_default_geometry(self) -> QRect:
         available = self._available_screen_geometry()

@@ -211,6 +211,28 @@ def test_ee2_base_range_intentionally_keeps_full_user_tolerance():
     assert ranged[0].min_value == 80
 
 
+def test_tier_minimum_uses_detailed_copy_roll_floor_end_to_end():
+    item = parse_item_text(
+        (Path(__file__).parent / "fixtures" / "poe2" / "rare_body_armour_ja.txt")
+        .read_text(encoding="utf-8")
+    )
+    ranged = apply_search_range(
+        poe2_trade_filters(item, preset=PRESET_FINISHED),
+        10,
+        item,
+        poe2_rules=True,
+        preset=PRESET_FINISHED,
+        tier_minimum=True,
+    )
+    chaos_resistance = next(
+        row for row in ranged if row.stat_id == "explicit.stat_2923486259"
+    )
+
+    assert chaos_resistance.read_value == 21
+    assert (chaos_resistance.tier, chaos_resistance.roll_min) == (2, 20)
+    assert chaos_resistance.min_value == 20
+
+
 def _unique_fixture():
     rows = json.loads(FIXTURES.read_text(encoding="utf-8"))["fixtures"]
     return next(row for row in rows if row["id"] == "unique_focus_en")
