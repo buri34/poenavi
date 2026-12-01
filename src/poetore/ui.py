@@ -1321,7 +1321,9 @@ class PoetoreWindow(QWidget):
         self.search_range_combo.setObjectName("filterControl")
         self.search_range_combo.addItem("Mod数値：完全一致", 0)
         if self.poe_version == POE2:
-            self.search_range_combo.addItem("Mod数値：Tier最低値", TIER_MINIMUM_RANGE)
+            self.search_range_combo.addItem(
+                "Mod数値：同Tierの最低値", TIER_MINIMUM_RANGE,
+            )
         for percent in (5, 10, 15, 20, 30, 50):
             self.search_range_combo.addItem(
                 f"Mod数値：-{percent}%まで許容", percent,
@@ -1337,7 +1339,7 @@ class PoetoreWindow(QWidget):
         self.search_range_combo.setToolTip(
             "各Modの読取値を基準に、どこまで低い数値を検索に含めるか設定します。\n"
             "例：読取値100・-10%まで許容 → 最小値90で検索\n"
-            "Tier最低値では直接Modを同一Tierの下限にし、集約条件は右の許容率を使います。\n"
+            "同Tierの最低値では直接Modを同一Tierの下限にし、集約条件は右の許容率を使います。\n"
             "ユニーク品はModの可変範囲を基準に調整します。"
         )
         self.search_range_combo.currentIndexChanged.connect(self._search_range_changed)
