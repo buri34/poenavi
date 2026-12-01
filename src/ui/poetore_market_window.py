@@ -1,5 +1,6 @@
 """PoE2 Market検索の専用ウィンドウ。"""
 
+import re
 import threading
 
 from PySide6.QtCore import QObject, Qt, QUrl, Signal
@@ -45,6 +46,7 @@ from src.poetore.poe2.market import (
 from src.poetore.poe2.trade import (
     FALLBACK_LEAGUES,
     default_pc_league,
+    fetch_market_result_page,
     search_market_page,
 )
 from src.poetore.trade import TradeSearchCancelled
@@ -64,11 +66,19 @@ class PoetoreMarketWindow(QMainWindow):
     def __init__(
         self, parent=None, *, leagues=None, selected_league=None,
         search_executor=search_market_page,
+        page_executor=fetch_market_result_page,
     ):
         super().__init__(parent, Qt.Window)
         self._search_executor = search_executor
+        self._page_executor = page_executor
+        self._page_size = 10
         self._search_generation = 0
         self._active_search_cancel_event = None
+        self._market_query_id = ""
+        self._market_result_ids = ()
+        self._market_total = 0
+        self._market_page_offset = 0
+        self._market_web_url = ""
         self._market_signals = _MarketSignals(self)
         self._market_signals.succeeded.connect(self._show_search_success)
         self._market_signals.failed.connect(self._show_search_error)
@@ -140,10 +150,35 @@ class PoetoreMarketWindow(QMainWindow):
         self.results_scroll.hide()
         layout.addWidget(self.results_scroll, 2)
 
-        self.result_status_label = QLabel("検索条件を指定してください", root)
+        result_footer = QWidget(root)
+        result_footer_layout = QHBoxLayout(result_footer)
+        result_footer_layout.setContentsMargins(0, 0, 0, 0)
+        result_footer_layout.setSpacing(8)
+        self.result_status_label = QLabel("検索条件を指定してください", result_footer)
         self.result_status_label.setObjectName("poetoreMarketResultStatus")
         self.result_status_label.setStyleSheet(f"color: {POETORE_THEME.muted_text};")
-        layout.addWidget(self.result_status_label)
+        result_footer_layout.addWidget(self.result_status_label)
+        result_footer_layout.addStretch()
+
+        self.pagination_widget = QWidget(result_footer)
+        self.pagination_widget.setObjectName("poetoreMarketPagination")
+        pagination_layout = QHBoxLayout(self.pagination_widget)
+        pagination_layout.setContentsMargins(0, 0, 0, 0)
+        pagination_layout.setSpacing(6)
+        self.previous_page_button = QPushButton("前へ", self.pagination_widget)
+        self.previous_page_button.setObjectName("poetoreMarketPreviousPage")
+        self.previous_page_button.clicked.connect(self._load_previous_result_page)
+        pagination_layout.addWidget(self.previous_page_button)
+        self.page_label = QLabel("", self.pagination_widget)
+        self.page_label.setObjectName("poetoreMarketPageLabel")
+        pagination_layout.addWidget(self.page_label)
+        self.next_page_button = QPushButton("次へ", self.pagination_widget)
+        self.next_page_button.setObjectName("poetoreMarketNextPage")
+        self.next_page_button.clicked.connect(self._load_next_result_page)
+        pagination_layout.addWidget(self.next_page_button)
+        self.pagination_widget.hide()
+        result_footer_layout.addWidget(self.pagination_widget)
+        layout.addWidget(result_footer)
 
         self._apply_styles(root)
         self.setCentralWidget(root)
@@ -754,6 +789,10 @@ class PoetoreMarketWindow(QMainWindow):
         return build_market_search_payload(self.current_search_criteria())
 
     def clear_filters(self):
+        if self._active_search_cancel_event is not None:
+            self._active_search_cancel_event.set()
+            self._active_search_cancel_event = None
+        self._search_generation += 1
         self.item_type_edit.clear()
         self.category_combo.setCurrentIndex(0)
         self.rarity_combo.setCurrentIndex(0)
@@ -788,6 +827,7 @@ class PoetoreMarketWindow(QMainWindow):
         self.stat_search_edit.clear()
         self.stat_picker.hide()
         self._clear_result_cards()
+        self._reset_market_result_state()
         self.results_scroll.hide()
         self.filters_scroll.setMaximumHeight(16777215)
         self.result_status_label.setText("検索条件を指定してください")
@@ -811,6 +851,9 @@ class PoetoreMarketWindow(QMainWindow):
         generation = self._search_generation
         cancel_event = threading.Event()
         self._active_search_cancel_event = cancel_event
+        self._reset_market_result_state()
+        self._clear_result_cards()
+        self.results_scroll.hide()
         self.search_button.setText("再検索")
         self.result_status_label.setText("検索中…")
 
@@ -841,6 +884,7 @@ class PoetoreMarketWindow(QMainWindow):
         self._active_search_cancel_event = None
         self.search_button.setText("検索")
         self.result_status_label.setText(f"検索に失敗しました: {message}")
+        self._update_pagination_controls()
 
     def _clear_result_cards(self):
         while self.result_cards_layout.count() > 1:
@@ -848,6 +892,75 @@ class PoetoreMarketWindow(QMainWindow):
             widget = item.widget()
             if widget is not None:
                 widget.deleteLater()
+
+    def _reset_market_result_state(self):
+        self._market_query_id = ""
+        self._market_result_ids = ()
+        self._market_total = 0
+        self._market_page_offset = 0
+        self._market_web_url = ""
+        self.pagination_widget.hide()
+
+    def _update_pagination_controls(self):
+        result_count = len(self._market_result_ids)
+        if result_count <= self._page_size:
+            self.pagination_widget.hide()
+            return
+        page_count = (result_count + self._page_size - 1) // self._page_size
+        current_page = self._market_page_offset // self._page_size + 1
+        busy = self._active_search_cancel_event is not None
+        self.page_label.setText(f"{current_page} / {page_count}ページ")
+        self.previous_page_button.setEnabled(
+            not busy and self._market_page_offset > 0
+        )
+        self.next_page_button.setEnabled(
+            not busy and self._market_page_offset + self._page_size < result_count
+        )
+        self.pagination_widget.show()
+
+    def _load_previous_result_page(self):
+        self._load_result_page(max(0, self._market_page_offset - self._page_size))
+
+    def _load_next_result_page(self):
+        self._load_result_page(self._market_page_offset + self._page_size)
+
+    def _load_result_page(self, offset):
+        if self._page_executor is None or not self._market_query_id:
+            return
+        offset = int(offset)
+        if offset < 0 or offset >= len(self._market_result_ids):
+            return
+        if self._active_search_cancel_event is not None:
+            self._active_search_cancel_event.set()
+        self._search_generation += 1
+        generation = self._search_generation
+        cancel_event = threading.Event()
+        self._active_search_cancel_event = cancel_event
+        query_id = self._market_query_id
+        result_ids = self._market_result_ids
+        total = self._market_total
+        web_url = self._market_web_url
+        self.result_status_label.setText(
+            f"{offset + 1}〜{min(offset + self._page_size, len(result_ids))}件を読み込み中…"
+        )
+        self._update_pagination_controls()
+
+        def run():
+            try:
+                page = dict(self._page_executor(
+                    query_id, result_ids, offset=offset, limit=self._page_size,
+                    cancelled=cancel_event.is_set,
+                ))
+            except TradeSearchCancelled:
+                return
+            except Exception as exc:  # noqa: BLE001 - worker errors belong in the UI.
+                self._market_signals.failed.emit(generation, str(exc))
+                return
+            page["total"] = total
+            page["web_url"] = web_url
+            self._market_signals.succeeded.emit(generation, page)
+
+        threading.Thread(target=run, daemon=True).start()
 
     @staticmethod
     def _price_text(listing):
@@ -860,13 +973,55 @@ class PoetoreMarketWindow(QMainWindow):
         formatted = str(int(numeric)) if numeric.is_integer() else f"{numeric:g}"
         return f"{formatted} {currency}"
 
+    @staticmethod
+    def _display_trade_text(value):
+        text = str(value or "").strip()
+        return re.sub(r"\[(?:[^\]|]+\|)?([^\]]+)\]", r"\1", text)
+
+    @staticmethod
+    def _metric_text(value):
+        numeric = float(value)
+        return str(int(numeric)) if numeric.is_integer() else f"{numeric:g}"
+
+    @classmethod
+    def _mod_text(cls, value, label):
+        if not isinstance(value, dict):
+            text = cls._display_trade_text(value)
+            return f"{label}: {text}" if text else ""
+        description = cls._display_trade_text(value.get("description"))
+        mod_parts = []
+        for mod in value.get("mods") or ():
+            tier = str(mod.get("tier", "")).strip()
+            name = cls._display_trade_text(mod.get("name"))
+            metadata = " ".join(part for part in (
+                f"[{tier}]" if tier else "", name,
+            ) if part)
+            if metadata and metadata not in mod_parts:
+                mod_parts.append(metadata)
+        prefix = f"{label} {' / '.join(mod_parts)}" if mod_parts else label
+        return f"{prefix}: {description}" if description else prefix
+
     def _render_search_page(self, page):
         self._clear_result_cards()
         rows = tuple(page.get("rows", ()))
         total = int(page.get("total", len(rows)) or 0)
-        self.result_status_label.setText(
-            f"{len(rows)}件を表示中（{total}件が条件一致）"
+        self._market_query_id = str(page.get("query_id", self._market_query_id))
+        self._market_result_ids = tuple(
+            page.get("result_ids", self._market_result_ids)
         )
+        self._market_total = total
+        self._market_page_offset = int(page.get("offset", 0) or 0)
+        self._market_web_url = str(page.get("web_url", self._market_web_url))
+        result_scope = f"{total}件が条件一致"
+        if self._market_result_ids and total > len(self._market_result_ids):
+            result_scope += f"／上位{len(self._market_result_ids)}件を取得"
+        if rows:
+            first = self._market_page_offset + 1
+            last = self._market_page_offset + len(rows)
+            status = f"{first}〜{last}件を表示中（{result_scope}）"
+        else:
+            status = f"0件を表示中（{result_scope}）"
+        self.result_status_label.setText(status)
         web_url = str(page.get("web_url", ""))
         for row in rows:
             self.result_cards_layout.insertWidget(
@@ -875,6 +1030,7 @@ class PoetoreMarketWindow(QMainWindow):
             )
         self.filters_scroll.setMaximumHeight(360)
         self.results_scroll.show()
+        self._update_pagination_controls()
 
     def _build_result_card(self, row, web_url):
         listing = row.get("listing") or {}
@@ -897,10 +1053,20 @@ class PoetoreMarketWindow(QMainWindow):
         details = []
         if item.get("ilvl") is not None:
             details.append(f"アイテムレベル: {item['ilvl']}")
+        extended = item.get("extended") or {}
+        for key, label in (
+            ("dps", "総DPS"), ("pdps", "物理DPS"), ("edps", "元素DPS"),
+            ("ar", "アーマー"), ("ev", "回避力"),
+            ("es", "エナジーシールド"),
+        ):
+            value = extended.get(key)
+            if value not in (None, 0, 0.0):
+                details.append(f"{label}: {self._metric_text(value)}")
         for prop in tuple(item.get("properties", ())) + tuple(item.get("requirements", ())):
-            name = str(prop.get("name", "")).strip()
+            name = self._display_trade_text(prop.get("name"))
             values = ", ".join(
-                str(value[0]) for value in prop.get("values", ()) if value
+                self._display_trade_text(value[0])
+                for value in prop.get("values", ()) if value
             )
             if name and values:
                 details.append(f"{name}: {values}")
@@ -908,8 +1074,15 @@ class PoetoreMarketWindow(QMainWindow):
                 details.append(name)
             elif values:
                 details.append(values)
-        for key in ("enchantMods", "implicitMods", "explicitMods", "runeMods"):
-            details.extend(str(value) for value in item.get(key, ()))
+        for key, label in (
+            ("enchantMods", "エンチャント"), ("implicitMods", "暗黙"),
+            ("explicitMods", "明示"), ("runeMods", "ルーン"),
+        ):
+            details.extend(
+                text for text in (
+                    self._mod_text(value, label) for value in item.get(key, ())
+                ) if text
+            )
         if item.get("corrupted"):
             details.append("コラプト状態")
         if details:

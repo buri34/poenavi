@@ -253,22 +253,107 @@ def test_market_window_renders_search_result_cards(qapp):
                 "name": "従昔の激励",
                 "typeLine": "夢見るクォータースタッフ",
                 "ilvl": 78,
-                "explicitMods": ["物理ダメージが36%増加する"],
+                "properties": [{
+                    "name": "物理ダメージ",
+                    "values": [["123-456", 1]],
+                }],
+                "extended": {"dps": 321.4, "pdps": 300.1, "edps": 21.3},
+                "explicitMods": [{
+                    "description": "物理ダメージが36%増加する",
+                    "domain": "explicit",
+                    "mods": [{"name": "残酷な", "tier": "P3"}],
+                }],
             },
         },),
+        "result_ids": tuple(f"listing-{index}" for index in range(20)),
+        "offset": 0,
     }
     try:
         window._render_search_page(page)
         assert window.results_scroll.isVisibleTo(window)
-        assert "1件を表示中（1885件が条件一致）" in window.result_status_label.text()
+        assert window.result_status_label.text() == (
+            "1〜1件を表示中（1885件が条件一致／上位20件を取得）"
+        )
+        assert window.page_label.text() == "1 / 2ページ"
+        assert not window.previous_page_button.isEnabled()
+        assert window.next_page_button.isEnabled()
         card = window.result_cards_widget.findChild(QWidget, "poetoreMarketResultCard")
         assert card is not None
         text = "\n".join(label.text() for label in card.findChildren(QLabel))
         assert "従昔の激励" in text
+        assert "総DPS: 321.4" in text
+        assert "物理DPS: 300.1" in text
+        assert "元素DPS: 21.3" in text
+        assert "明示 [P3] 残酷な: 物理ダメージが36%増加する" in text
         assert "10 divine" in text
         assert "ゴールド手数料: 94,539" in text
         assert "Seller" in text
         assert "掲載: 2026-12-01T10:00:00Z" in text
+    finally:
+        window.close()
+
+
+def test_market_window_loads_next_and_previous_result_pages(qapp):
+    calls = []
+    result_ids = tuple(f"listing-{index}" for index in range(25))
+
+    def fetch_page(query_id, ids, *, offset, limit, cancelled):
+        calls.append((query_id, ids, offset, limit, cancelled()))
+        return {
+            "query_id": query_id,
+            "result_ids": ids,
+            "offset": offset,
+            "limit": limit,
+            "rows": tuple(
+                {"item": {"name": f"結果{index}"}, "listing": {}}
+                for index in range(offset, min(offset + limit, len(ids)))
+            ),
+            "fetched_count": min(limit, len(ids) - offset),
+            "cached": False,
+        }
+
+    class SynchronousMarketWindow(PoetoreMarketWindow):
+        def _load_result_page(self, offset):
+            page = dict(self._page_executor(
+                self._market_query_id, self._market_result_ids,
+                offset=offset, limit=self._page_size, cancelled=lambda: False,
+            ))
+            page["total"] = self._market_total
+            page["web_url"] = self._market_web_url
+            self._render_search_page(page)
+
+    window = SynchronousMarketWindow(
+        leagues=("Standard",), search_executor=None, page_executor=fetch_page,
+    )
+    try:
+        window._render_search_page({
+            "query_id": "query-id",
+            "total": 25,
+            "result_ids": result_ids,
+            "offset": 0,
+            "rows": tuple(
+                {"item": {"name": f"結果{index}"}, "listing": {}}
+                for index in range(10)
+            ),
+            "web_url": "https://example.test/result",
+        })
+
+        window.next_page_button.click()
+        assert window.page_label.text() == "2 / 3ページ"
+        assert calls[-1][:4] == ("query-id", result_ids, 10, 10)
+        assert "11〜20件を表示中（25件が条件一致）" == window.result_status_label.text()
+        assert window.previous_page_button.isEnabled()
+        assert window.next_page_button.isEnabled()
+
+        window.next_page_button.click()
+        assert window.page_label.text() == "3 / 3ページ"
+        assert "21〜25件を表示中（25件が条件一致）" == window.result_status_label.text()
+        assert window.previous_page_button.isEnabled()
+        assert not window.next_page_button.isEnabled()
+
+        window.previous_page_button.click()
+        assert window.page_label.text() == "2 / 3ページ"
+        assert calls[-1][2] == 10
     finally:
         window.close()
 

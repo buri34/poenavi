@@ -1302,6 +1302,52 @@ def search_items(
     return request_json(request)
 
 
+def fetch_market_result_page(
+    query_id: str,
+    result_ids: tuple[str, ...] | list[str],
+    *,
+    offset: int = 0,
+    limit: int = 10,
+    cancelled: Callable[[], bool] | None = None,
+) -> dict:
+    """Fetch one Market result page from an existing Trade2 query."""
+    query_id = str(query_id).strip()
+    if not query_id:
+        raise ValueError("query_id must not be empty")
+    offset = int(offset)
+    limit = int(limit)
+    if offset < 0:
+        raise ValueError("offset must be zero or greater")
+    if not 1 <= limit <= 10:
+        raise ValueError("limit must be between 1 and 10")
+    if cancelled is not None and cancelled():
+        raise TradeSearchCancelled
+
+    normalized_ids = tuple(str(value) for value in result_ids)
+    page_ids = normalized_ids[offset:offset + limit]
+    rows = ()
+    fetch_cached = False
+    if page_ids:
+        fetch_options = {"cancelled": cancelled} if cancelled is not None else {}
+        fetched, _, fetch_cached = _cached_request_json(
+            f"{API_ROOT}/fetch/{','.join(page_ids)}?query={quote(query_id)}",
+            **fetch_options,
+        )
+        if cancelled is not None and cancelled():
+            raise TradeSearchCancelled
+        rows = tuple(fetched.get("result", ()))
+
+    return {
+        "query_id": query_id,
+        "result_ids": normalized_ids,
+        "rows": rows,
+        "fetched_count": len(rows),
+        "offset": offset,
+        "limit": limit,
+        "cached": fetch_cached,
+    }
+
+
 def search_market_page(
     league: str,
     payload: dict,
@@ -1327,28 +1373,14 @@ def search_market_page(
     if not query_id:
         raise TradeApiError("PoE2 Trade APIから検索IDを取得できませんでした。")
 
-    rows = ()
-    fetch_cached = False
-    first_page_ids = result_ids[:10]
-    if first_page_ids:
-        if cancelled is not None and cancelled():
-            raise TradeSearchCancelled
-        fetch_options = {"cancelled": cancelled} if cancelled is not None else {}
-        fetched, _, fetch_cached = _cached_request_json(
-            f"{API_ROOT}/fetch/{','.join(first_page_ids)}?query={quote(query_id)}",
-            **fetch_options,
-        )
-        if cancelled is not None and cancelled():
-            raise TradeSearchCancelled
-        rows = tuple(fetched.get("result", ()))
+    first_page = fetch_market_result_page(
+        query_id, result_ids, cancelled=cancelled,
+    )
 
     return {
-        "query_id": query_id,
+        **first_page,
         "total": int(search.get("total", len(result_ids)) or 0),
-        "result_ids": result_ids,
-        "rows": rows,
-        "fetched_count": len(rows),
-        "cached": bool(search_cached or fetch_cached),
+        "cached": bool(search_cached or first_page["cached"]),
         "rate_limit": headers.get("X-Rate-Limit-Ip-State", "") if headers else "",
         "web_url": (
             "https://jp.pathofexile.com/trade2/search/poe2/"
