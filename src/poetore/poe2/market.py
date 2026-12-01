@@ -190,6 +190,16 @@ PRICE_CURRENCY_OPTIONS = (
     ("カランドラの鏡", "mirror"),
 )
 
+# Verified against the live Trade2 search endpoint on 2026-12-01.
+SORT_OPTIONS = (
+    ("価格が安い順", "price", "asc"),
+    ("価格が高い順", "price", "desc"),
+    ("総DPSが高い順", "dps", "desc"),
+    ("物理DPSが高い順", "pdps", "desc"),
+    ("元素DPSが高い順", "edps", "desc"),
+    ("掲載が新しい順", "indexed", "desc"),
+)
+
 
 Number = int | float
 
@@ -248,6 +258,8 @@ class MarketSearchCriteria:
     buyout_price_max: Number | None = None
     buyout_currency: str | None = None
     stat_filters: tuple[MarketStatFilter, ...] = ()
+    sort_key: str = "price"
+    sort_direction: str = "asc"
 
 
 def _range_filter(minimum: Number | None, maximum: Number | None) -> dict:
@@ -394,4 +406,11 @@ def build_market_search_payload(criteria: MarketSearchCriteria) -> dict:
     if trade_filters:
         query["filters"]["trade_filters"] = {"filters": trade_filters}
 
-    return {"query": query, "sort": {"price": "asc"}}
+    result_sort = (criteria.sort_key, criteria.sort_direction)
+    known_sorts = {(key, direction) for _label, key, direction in SORT_OPTIONS}
+    if result_sort not in known_sorts:
+        raise ValueError(
+            f"PoE2検索結果の並べ替え未対応: {criteria.sort_key} "
+            f"{criteria.sort_direction}"
+        )
+    return {"query": query, "sort": {criteria.sort_key: criteria.sort_direction}}

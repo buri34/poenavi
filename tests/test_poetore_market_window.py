@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QWidget
 
@@ -71,6 +73,36 @@ def test_market_window_emits_search_request_with_league_and_payload(qapp):
     try:
         window.search_button.click()
         assert emitted == [("Standard", window.current_search_payload())]
+    finally:
+        window.close()
+
+
+def test_market_window_sort_change_researches_with_current_conditions(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",), search_executor=None)
+    emitted = []
+    window.search_requested.connect(
+        lambda league, payload: emitted.append((league, payload))
+    )
+    try:
+        window.category_combo.setCurrentIndex(window.category_combo.findData("weapon"))
+        window._render_search_page({
+            "query_id": "query-id",
+            "total": 1,
+            "result_ids": ("listing-1",),
+            "rows": ({"item": {"name": "結果"}, "listing": {}},),
+        })
+        window._last_search_request = ("Standard", window.current_search_payload())
+
+        window.sort_combo.setCurrentIndex(
+            window.sort_combo.findData("pdps:desc")
+        )
+
+        assert len(emitted) == 1
+        assert emitted[0][0] == "Standard"
+        assert emitted[0][1]["sort"] == {"pdps": "desc"}
+        assert emitted[0][1]["query"]["filters"]["type_filters"]["filters"] == {
+            "category": {"option": "weapon"},
+        }
     finally:
         window.close()
 
@@ -253,6 +285,8 @@ def test_market_window_renders_search_result_cards(qapp):
                 "name": "従昔の激励",
                 "typeLine": "夢見るクォータースタッフ",
                 "ilvl": 78,
+                "stackSize": 20,
+                "maxStackSize": 40,
                 "properties": [{
                     "name": "物理ダメージ",
                     "values": [["123-456", 1]],
@@ -284,11 +318,53 @@ def test_market_window_renders_search_result_cards(qapp):
         assert "総DPS: 321.4" in text
         assert "物理DPS: 300.1" in text
         assert "元素DPS: 21.3" in text
+        assert "スタック: 20 / 40" in text
         assert "明示 [P3] 残酷な: 物理ダメージが36%増加する" in text
         assert "10 divine" in text
         assert "ゴールド手数料: 94,539" in text
         assert "Seller" in text
-        assert "掲載: 2026-12-01T10:00:00Z" in text
+        assert "掲載:" in text
+        assert "2026-12-01T10:00:00Z" not in text
+    finally:
+        window.close()
+
+
+def test_market_window_formats_listing_age_for_people():
+    now = datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc)
+
+    assert PoetoreMarketWindow._indexed_text(
+        "2026-12-01T11:42:00Z", now=now,
+    ) == "18分前"
+    assert PoetoreMarketWindow._indexed_text(
+        "2026-11-29T12:00:00Z", now=now,
+    ) == "2日前"
+    assert PoetoreMarketWindow._indexed_text("invalid", now=now) == "invalid"
+
+
+def test_market_window_shows_empty_result_and_retryable_errors(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",), search_executor=None)
+    emitted = []
+    window.search_requested.connect(
+        lambda league, payload: emitted.append((league, payload))
+    )
+    try:
+        window._render_search_page({
+            "query_id": "empty-query",
+            "total": 0,
+            "result_ids": (),
+            "rows": (),
+        })
+        assert window.result_status_label.text() == "条件に一致するアイテムはありません"
+        assert not window.retry_button.isVisibleTo(window)
+
+        payload = window.current_search_payload()
+        window._last_search_request = ("Standard", payload)
+        window._show_search_error(0, "通信間隔を調整中です。約10秒後に再試行")
+        assert window.result_status_label.text().startswith("API制限中:")
+        assert window.retry_button.isVisibleTo(window)
+
+        window.retry_button.click()
+        assert emitted == [("Standard", payload)]
     finally:
         window.close()
 

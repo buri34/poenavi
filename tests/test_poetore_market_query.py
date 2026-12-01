@@ -51,6 +51,22 @@ def test_market_payload_omits_blank_filter_groups_and_keeps_instant_default():
     }
 
 
+def test_market_payload_uses_confirmed_result_sort():
+    payload = build_market_search_payload(MarketSearchCriteria(
+        sort_key="pdps",
+        sort_direction="desc",
+    ))
+
+    assert payload["sort"] == {"pdps": "desc"}
+
+
+def test_market_payload_rejects_unknown_result_sort():
+    import pytest
+
+    with pytest.raises(ValueError, match="並べ替え"):
+        build_market_search_payload(MarketSearchCriteria(sort_key="unknown"))
+
+
 def test_market_payload_keeps_min_max_ranges_and_item_type():
     payload = build_market_search_payload(MarketSearchCriteria(
         item_type="クォータースタッフ",

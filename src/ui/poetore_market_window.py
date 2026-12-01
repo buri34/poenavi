@@ -2,6 +2,7 @@
 
 import re
 import threading
+from datetime import datetime, timezone
 
 from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QDoubleValidator, QIntValidator
@@ -33,6 +34,7 @@ from src.poetore.poe2.market import (
     RARITY_OPTIONS,
     REQUIREMENT_FILTER_OPTIONS,
     SALE_TYPE_OPTIONS,
+    SORT_OPTIONS,
     STATUS_OPTIONS,
     YES_NO_OPTIONS,
     MarketOptionFilter,
@@ -79,6 +81,7 @@ class PoetoreMarketWindow(QMainWindow):
         self._market_total = 0
         self._market_page_offset = 0
         self._market_web_url = ""
+        self._last_search_request = None
         self._market_signals = _MarketSignals(self)
         self._market_signals.succeeded.connect(self._show_search_success)
         self._market_signals.failed.connect(self._show_search_error)
@@ -160,6 +163,12 @@ class PoetoreMarketWindow(QMainWindow):
         result_footer_layout.addWidget(self.result_status_label)
         result_footer_layout.addStretch()
 
+        self.retry_button = QPushButton("再試行", result_footer)
+        self.retry_button.setObjectName("poetoreMarketRetry")
+        self.retry_button.clicked.connect(self._retry_last_search)
+        self.retry_button.hide()
+        result_footer_layout.addWidget(self.retry_button)
+
         self.pagination_widget = QWidget(result_footer)
         self.pagination_widget.setObjectName("poetoreMarketPagination")
         pagination_layout = QHBoxLayout(self.pagination_widget)
@@ -222,6 +231,15 @@ class PoetoreMarketWindow(QMainWindow):
 
         action_row = QHBoxLayout()
         action_row.setSpacing(8)
+        sort_label = QLabel("並べ替え", self)
+        action_row.addWidget(sort_label)
+        self.sort_combo = QComboBox(self)
+        self.sort_combo.setObjectName("poetoreMarketSort")
+        for label, key, direction in SORT_OPTIONS:
+            self.sort_combo.addItem(label, f"{key}:{direction}")
+        self.sort_combo.currentIndexChanged.connect(self._on_sort_changed)
+        action_row.addWidget(self.sort_combo)
+
         self.search_button = QPushButton("検索", self)
         self.search_button.setObjectName("poetoreMarketSearch")
         self.search_button.clicked.connect(self._emit_search_request)
@@ -723,6 +741,8 @@ class PoetoreMarketWindow(QMainWindow):
         return str(self.league_combo.currentData() or self.league_combo.currentText()).strip()
 
     def current_search_criteria(self):
+        sort_value = str(self.sort_combo.currentData() or "price:asc")
+        sort_key, sort_direction = sort_value.split(":", 1)
         return MarketSearchCriteria(
             item_type=self.item_type_edit.text(),
             status=str(self.status_combo.currentData() or "securable"),
@@ -783,6 +803,8 @@ class PoetoreMarketWindow(QMainWindow):
                     _row, enabled, minimum, maximum, _definition,
                 ) in self.stat_filter_rows.items()
             ),
+            sort_key=str(sort_key),
+            sort_direction=str(sort_direction),
         )
 
     def current_search_payload(self):
@@ -797,6 +819,9 @@ class PoetoreMarketWindow(QMainWindow):
         self.category_combo.setCurrentIndex(0)
         self.rarity_combo.setCurrentIndex(0)
         self.status_combo.setCurrentIndex(self.status_combo.findData("securable"))
+        self.sort_combo.blockSignals(True)
+        self.sort_combo.setCurrentIndex(0)
+        self.sort_combo.blockSignals(False)
         for edit in (
             self.item_level_min_edit, self.item_level_max_edit,
             self.quality_min_edit, self.quality_max_edit,
@@ -828,6 +853,8 @@ class PoetoreMarketWindow(QMainWindow):
         self.stat_picker.hide()
         self._clear_result_cards()
         self._reset_market_result_state()
+        self._last_search_request = None
+        self.retry_button.hide()
         self.results_scroll.hide()
         self.filters_scroll.setMaximumHeight(16777215)
         self.result_status_label.setText("検索条件を指定してください")
@@ -841,8 +868,22 @@ class PoetoreMarketWindow(QMainWindow):
 
     def _emit_search_request(self):
         payload = self.current_search_payload()
+        self._last_search_request = (self.selected_league(), payload)
+        self.retry_button.hide()
         self.result_status_label.setText("検索を開始しました")
         self.search_requested.emit(self.selected_league(), payload)
+
+    def _on_sort_changed(self, _index):
+        if self._last_search_request is not None:
+            self._emit_search_request()
+
+    def _retry_last_search(self):
+        if self._last_search_request is None:
+            return
+        league, payload = self._last_search_request
+        self.retry_button.hide()
+        self.result_status_label.setText("再試行しています…")
+        self.search_requested.emit(league, payload)
 
     def _start_search(self, league, payload):
         if self._active_search_cancel_event is not None:
@@ -851,6 +892,8 @@ class PoetoreMarketWindow(QMainWindow):
         generation = self._search_generation
         cancel_event = threading.Event()
         self._active_search_cancel_event = cancel_event
+        self._last_search_request = (league, payload)
+        self.retry_button.hide()
         self._reset_market_result_state()
         self._clear_result_cards()
         self.results_scroll.hide()
@@ -876,6 +919,7 @@ class PoetoreMarketWindow(QMainWindow):
             return
         self._active_search_cancel_event = None
         self.search_button.setText("検索")
+        self.retry_button.hide()
         self._render_search_page(page)
 
     def _show_search_error(self, generation, message):
@@ -883,7 +927,15 @@ class PoetoreMarketWindow(QMainWindow):
             return
         self._active_search_cancel_event = None
         self.search_button.setText("検索")
-        self.result_status_label.setText(f"検索に失敗しました: {message}")
+        normalized = str(message)
+        if any(value in normalized.casefold() for value in (
+            "通信間隔", "rate limit", "429",
+        )):
+            prefix = "API制限中"
+        else:
+            prefix = "検索に失敗しました"
+        self.result_status_label.setText(f"{prefix}: {normalized}")
+        self.retry_button.setVisible(self._last_search_request is not None)
         self._update_pagination_controls()
 
     def _clear_result_cards(self):
@@ -983,6 +1035,29 @@ class PoetoreMarketWindow(QMainWindow):
         numeric = float(value)
         return str(int(numeric)) if numeric.is_integer() else f"{numeric:g}"
 
+    @staticmethod
+    def _indexed_text(value, *, now=None):
+        text = str(value or "").strip()
+        if not text:
+            return ""
+        try:
+            indexed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+            if indexed.tzinfo is None:
+                indexed = indexed.replace(tzinfo=timezone.utc)
+        except ValueError:
+            return text
+        current = now or datetime.now(timezone.utc)
+        seconds = max(0, int((current.astimezone(timezone.utc) - indexed).total_seconds()))
+        if seconds < 60:
+            return "たった今"
+        if seconds < 3600:
+            return f"{seconds // 60}分前"
+        if seconds < 86400:
+            return f"{seconds // 3600}時間前"
+        if seconds < 7 * 86400:
+            return f"{seconds // 86400}日前"
+        return indexed.astimezone().strftime("%Y/%m/%d %H:%M")
+
     @classmethod
     def _mod_text(cls, value, label):
         if not isinstance(value, dict):
@@ -1012,6 +1087,12 @@ class PoetoreMarketWindow(QMainWindow):
         self._market_total = total
         self._market_page_offset = int(page.get("offset", 0) or 0)
         self._market_web_url = str(page.get("web_url", self._market_web_url))
+        if total == 0:
+            self.result_status_label.setText("条件に一致するアイテムはありません")
+            self.pagination_widget.hide()
+            self.results_scroll.hide()
+            self.filters_scroll.setMaximumHeight(16777215)
+            return
         result_scope = f"{total}件が条件一致"
         if self._market_result_ids and total > len(self._market_result_ids):
             result_scope += f"／上位{len(self._market_result_ids)}件を取得"
@@ -1053,6 +1134,12 @@ class PoetoreMarketWindow(QMainWindow):
         details = []
         if item.get("ilvl") is not None:
             details.append(f"アイテムレベル: {item['ilvl']}")
+        stack_size = item.get("stackSize")
+        max_stack_size = item.get("maxStackSize")
+        if stack_size is not None and max_stack_size is not None:
+            details.append(f"スタック: {int(stack_size):,} / {int(max_stack_size):,}")
+        elif stack_size is not None and int(stack_size) > 1:
+            details.append(f"スタック: {int(stack_size):,}")
         extended = item.get("extended") or {}
         for key, label in (
             ("dps", "総DPS"), ("pdps", "物理DPS"), ("edps", "元素DPS"),
@@ -1103,7 +1190,9 @@ class PoetoreMarketWindow(QMainWindow):
             footer.addWidget(QLabel(f"販売者: {account}", card))
         indexed = str(listing.get("indexed", "")).strip()
         if indexed:
-            footer.addWidget(QLabel(f"掲載: {indexed}", card))
+            indexed_label = QLabel(f"掲載: {self._indexed_text(indexed)}", card)
+            indexed_label.setToolTip(f"掲載日時: {indexed}")
+            footer.addWidget(indexed_label)
         footer.addStretch()
         if web_url:
             open_button = QPushButton("公式サイトで開く", card)
