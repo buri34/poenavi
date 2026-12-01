@@ -1302,6 +1302,61 @@ def search_items(
     return request_json(request)
 
 
+def search_market_page(
+    league: str,
+    payload: dict,
+    *,
+    cancelled: Callable[[], bool] | None = None,
+) -> dict:
+    """Search arbitrary Market conditions and fetch the first result page."""
+    if cancelled is not None and cancelled():
+        raise TradeSearchCancelled
+    request_options = {"prevent_queue": True}
+    if cancelled is not None:
+        request_options["cancelled"] = cancelled
+    search, headers, search_cached = _cached_request_json(
+        f"{API_ROOT}/search/{quote(league, safe='')}",
+        payload,
+        **request_options,
+    )
+    if cancelled is not None and cancelled():
+        raise TradeSearchCancelled
+
+    query_id = str(search.get("id", ""))
+    result_ids = tuple(str(value) for value in search.get("result", ()))
+    if not query_id:
+        raise TradeApiError("PoE2 Trade APIから検索IDを取得できませんでした。")
+
+    rows = ()
+    fetch_cached = False
+    first_page_ids = result_ids[:10]
+    if first_page_ids:
+        if cancelled is not None and cancelled():
+            raise TradeSearchCancelled
+        fetch_options = {"cancelled": cancelled} if cancelled is not None else {}
+        fetched, _, fetch_cached = _cached_request_json(
+            f"{API_ROOT}/fetch/{','.join(first_page_ids)}?query={quote(query_id)}",
+            **fetch_options,
+        )
+        if cancelled is not None and cancelled():
+            raise TradeSearchCancelled
+        rows = tuple(fetched.get("result", ()))
+
+    return {
+        "query_id": query_id,
+        "total": int(search.get("total", len(result_ids)) or 0),
+        "result_ids": result_ids,
+        "rows": rows,
+        "fetched_count": len(rows),
+        "cached": bool(search_cached or fetch_cached),
+        "rate_limit": headers.get("X-Rate-Limit-Ip-State", "") if headers else "",
+        "web_url": (
+            "https://jp.pathofexile.com/trade2/search/poe2/"
+            f"{quote(league, safe='')}/{quote(query_id, safe='')}"
+        ),
+    }
+
+
 def _property_number(item: dict, *names: str) -> int | None:
     wanted = {name.casefold() for name in names}
     for prop in item.get("properties") or ():

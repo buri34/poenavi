@@ -1,5 +1,7 @@
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QLabel, QWidget
 
+from src.poetore.poe2.market import EQUIPMENT_FILTER_OPTIONS
 from src.ui.poetore_market_window import PoetoreMarketWindow
 
 
@@ -57,7 +59,7 @@ def test_market_window_clear_and_filter_toggle(qapp):
 
 
 def test_market_window_emits_search_request_with_league_and_payload(qapp):
-    window = PoetoreMarketWindow(leagues=("Standard",))
+    window = PoetoreMarketWindow(leagues=("Standard",), search_executor=None)
     emitted = []
     window.search_requested.connect(lambda league, payload: emitted.append((league, payload)))
     try:
@@ -73,5 +75,75 @@ def test_market_window_prefers_selected_current_league(qapp):
     )
     try:
         assert window.selected_league() == "Runes of Aldur"
+    finally:
+        window.close()
+
+
+def test_market_window_renders_every_official_equipment_filter(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",))
+    try:
+        assert tuple(window.equipment_range_edits) == tuple(
+            row[0] for row in EQUIPMENT_FILTER_OPTIONS
+        )
+        assert len(window.equipment_range_edits) == 15
+        minimum, maximum = window.equipment_range_edits["total_augment_sockets"]
+        minimum.setText("2")
+        maximum.setText("4")
+        sent = window.current_search_payload()["query"]["filters"]
+        assert sent["equipment_filters"]["filters"] == {
+            "total_augment_sockets": {"min": 2, "max": 4},
+        }
+    finally:
+        window.close()
+
+
+def test_market_window_renders_search_result_cards(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",))
+    page = {
+        "query_id": "query-id",
+        "total": 1885,
+        "fetched_count": 1,
+        "rows": ({
+            "id": "listing-id",
+            "listing": {
+                "indexed": "2026-12-01T10:00:00Z",
+                "fee": 94539,
+                "price": {"amount": 10, "currency": "divine"},
+                "account": {"name": "Seller"},
+            },
+            "item": {
+                "name": "従昔の激励",
+                "typeLine": "夢見るクォータースタッフ",
+                "ilvl": 78,
+                "explicitMods": ["物理ダメージが36%増加する"],
+            },
+        },),
+    }
+    try:
+        window._render_search_page(page)
+        assert window.results_scroll.isVisibleTo(window)
+        assert "1件を表示中（1885件が条件一致）" in window.result_status_label.text()
+        card = window.result_cards_widget.findChild(QWidget, "poetoreMarketResultCard")
+        assert card is not None
+        text = "\n".join(label.text() for label in card.findChildren(QLabel))
+        assert "従昔の激励" in text
+        assert "10 divine" in text
+        assert "ゴールド手数料: 94,539" in text
+        assert "Seller" in text
+        assert "掲載: 2026-12-01T10:00:00Z" in text
+    finally:
+        window.close()
+
+
+def test_market_window_discards_stale_search_result(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",), search_executor=None)
+    try:
+        window._search_generation = 2
+        window._show_search_success(1, {
+            "total": 1,
+            "rows": ({"item": {"name": "古い結果"}, "listing": {}},),
+        })
+        assert not window.results_scroll.isVisible()
+        assert window.result_status_label.text() == "検索条件を指定してください"
     finally:
         window.close()

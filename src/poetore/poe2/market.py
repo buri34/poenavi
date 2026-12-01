@@ -91,13 +91,45 @@ RARITY_OPTIONS = (
     ("いずれかの非ユニーク", "nonunique"),
 )
 
+# Current official Trade2 `/api/trade2/data/filters` order, verified from the
+# Japanese endpoint on 2026-12-01. The final field was added after the archived
+# 2026-08-09 snapshot.
+EQUIPMENT_FILTER_OPTIONS = (
+    ("damage", "ダメージ", ""),
+    ("aps", "1秒あたりのアタック回数", ""),
+    ("crit", "クリティカル率", ""),
+    ("dps", "1秒あたりのダメージ", ""),
+    ("pdps", "物理DPS", ""),
+    ("edps", "元素DPS", ""),
+    ("reload_time", "リロード時間", ""),
+    ("ar", "アーマー", "基礎数値、ローカルModおよび最大品質を含む"),
+    ("ev", "回避力", "基礎数値、ローカルModおよび最大品質を含む"),
+    ("es", "エナジーシールド", "基礎数値、ローカルModおよび最大品質を含む"),
+    ("ward", "ルーンワード", "基礎数値、ローカルModおよび最大品質を含む"),
+    ("block", "ブロック", "基礎数値およびローカルModを含む"),
+    ("spirit", "スピリット", "基礎数値、ローカルModおよび最大品質を含む"),
+    ("rune_sockets", "オーグメント可能ソケット", ""),
+    (
+        "total_augment_sockets",
+        "合計オーグメントソケット",
+        "ソケットバウンドオーグメントをはめられているソケットを含む",
+    ),
+)
+
 
 Number = int | float
 
 
 @dataclass(frozen=True)
+class MarketRangeFilter:
+    filter_id: str
+    minimum: Number | None = None
+    maximum: Number | None = None
+
+
+@dataclass(frozen=True)
 class MarketSearchCriteria:
-    """The first Market slice shared by UI and Trade2 payload tests."""
+    """Market conditions shared by UI and Trade2 payload tests."""
 
     item_type: str = ""
     status: str = "securable"
@@ -107,8 +139,7 @@ class MarketSearchCriteria:
     item_level_max: Number | None = None
     quality_min: Number | None = None
     quality_max: Number | None = None
-    pdps_min: Number | None = None
-    pdps_max: Number | None = None
+    equipment_filters: tuple[MarketRangeFilter, ...] = ()
 
 
 def _range_filter(minimum: Number | None, maximum: Number | None) -> dict:
@@ -145,10 +176,14 @@ def build_market_search_payload(criteria: MarketSearchCriteria) -> dict:
     if type_filters:
         query["filters"]["type_filters"] = {"filters": type_filters}
 
+    known_equipment_ids = {row[0] for row in EQUIPMENT_FILTER_OPTIONS}
     equipment_filters = {}
-    pdps = _range_filter(criteria.pdps_min, criteria.pdps_max)
-    if pdps:
-        equipment_filters["pdps"] = pdps
+    for selected in criteria.equipment_filters:
+        if selected.filter_id not in known_equipment_ids:
+            raise ValueError(f"PoE2装備フィルターID未対応: {selected.filter_id}")
+        values = _range_filter(selected.minimum, selected.maximum)
+        if values:
+            equipment_filters[selected.filter_id] = values
     if equipment_filters:
         query["filters"]["equipment_filters"] = {"filters": equipment_filters}
 
