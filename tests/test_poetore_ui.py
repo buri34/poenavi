@@ -2702,7 +2702,10 @@ def test_poe2_tier_minimum_shows_and_persists_fallback_control(qapp):
     try:
         assert window.search_range_combo.currentText() == "Mod数値：Tier最低値"
         assert not window.tier_fallback_combo.isHidden()
-        assert window.tier_fallback_combo.currentText() == "Tierなし：-15%"
+        assert (
+            window.tier_fallback_combo.currentText()
+            == "Tierなしmodの許容値：-15%"
+        )
 
         window.tier_fallback_combo.setCurrentIndex(
             window.tier_fallback_combo.findData(5)
@@ -4599,6 +4602,51 @@ def test_overflowing_mod_rows_reserve_real_action_area(qapp, monkeypatch):
         qapp.processEvents()
 
         assert layout_sizes.call_args.kwargs["profile_height"] > 900
+        tree_bottom = (
+            window.mod_filter_tree.mapTo(window, QPoint(0, 0)).y()
+            + window.mod_filter_tree.height()
+        )
+        actions_top = window.mod_conditions_toggle.mapTo(window, QPoint(0, 0)).y()
+        assert tree_bottom <= actions_top
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("listing_count", [0, 10])
+def test_price_result_reflows_overflowing_mod_rows_after_layout_change(
+    qapp, listing_count,
+):
+    window = PoetoreWindow()
+    try:
+        window.show()
+        filters = tuple(
+            TradeStatFilter(
+                f"explicit.stat_{index}", f"レア靴相当Mod {index}", index,
+                "prefix" if index < 6 else "suffix", True,
+            )
+            for index in range(12)
+        )
+        window._populate_stat_filters(filters)
+        listings = tuple(
+            PriceListing(
+                index + 1, "chaos", indexed="2026-12-01T00:00:00Z",
+                item_level=80 + index % 4,
+            )
+            for index in range(listing_count)
+        )
+
+        with patch.object(
+            window, "_adjust_window_height_to_mod_rows",
+            wraps=window._adjust_window_height_to_mod_rows,
+        ) as adjust_layout:
+            window._show_price_result(PriceResult(
+                "Forbidden Rites", "query-id", 100, listings,
+                fetched_count=listing_count,
+            ))
+        qapp.processEvents()
+
+        adjust_layout.assert_called_once_with()
+        assert window.price_list.topLevelItemCount() == listing_count
         tree_bottom = (
             window.mod_filter_tree.mapTo(window, QPoint(0, 0)).y()
             + window.mod_filter_tree.height()

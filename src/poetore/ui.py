@@ -1347,7 +1347,9 @@ class PoetoreWindow(QWidget):
         self.tier_fallback_combo = QComboBox()
         self.tier_fallback_combo.setObjectName("filterControl")
         for percent in (0, 5, 10, 15, 20, 30, 50):
-            self.tier_fallback_combo.addItem(f"Tierなし：-{percent}%", percent)
+            self.tier_fallback_combo.addItem(
+                f"Tierなしmodの許容値：-{percent}%", percent,
+            )
         saved_fallback = self._app_config.get("poetore", {}).get(
             "search_stat_tier_fallback", 10,
         )
@@ -2630,7 +2632,7 @@ class PoetoreWindow(QWidget):
         return None
 
     def _fit_search_range_width(self):
-        """Mod数値とTierなし許容率を内容幅へ詰める。"""
+        """Mod数値とTierなしmod許容値を内容幅へ詰める。"""
         profile = _DISPLAY_SIZE_PROFILES[self._result_font_size]
         for combo in (self.search_range_combo, self.tier_fallback_combo):
             font = combo.font()
@@ -6912,6 +6914,7 @@ class PoetoreWindow(QWidget):
                 f"{result.league}: 検索候補{result.total}件{cache_note}。"
                 "価格付き出品は取得できませんでした。"
             )
+            self._adjust_window_height_to_mod_rows()
             return
         progress_note = "取得中 / " if partial else ""
         fetched_count = result.fetched_count or len(result.listings)
@@ -6995,6 +6998,7 @@ class PoetoreWindow(QWidget):
                 price_width = math.ceil((widget_hint.width() + 20) * 1.3)
                 row.setSizeHint(0, QSize(price_width, widget_hint.height()))
                 self.price_list.setItemWidget(row, 0, price_widget)
+        self._adjust_window_height_to_mod_rows()
 
     def _hide_augment_values(self):
         if not hasattr(self, "virtual_augment_cost_label"):
