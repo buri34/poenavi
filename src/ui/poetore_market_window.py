@@ -5,6 +5,7 @@ import threading
 from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices, QDoubleValidator, QIntValidator
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QFrame,
     QGridLayout,
@@ -12,6 +13,8 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QPushButton,
     QScrollArea,
@@ -34,7 +37,10 @@ from src.poetore.poe2.market import (
     MarketOptionFilter,
     MarketRangeFilter,
     MarketSearchCriteria,
+    MarketStatDefinition,
+    MarketStatFilter,
     build_market_search_payload,
+    search_market_stat_definitions,
 )
 from src.poetore.poe2.trade import (
     FALLBACK_LEAGUES,
@@ -111,6 +117,7 @@ class PoetoreMarketWindow(QMainWindow):
         filters_layout.setContentsMargins(0, 0, 0, 0)
         filters_layout.setSpacing(10)
         filters_layout.addWidget(self._build_type_filters())
+        filters_layout.addWidget(self._build_stat_filters())
         filters_layout.addWidget(self._build_equipment_filters())
         filters_layout.addWidget(self._build_requirement_filters())
         filters_layout.addWidget(self._build_misc_filters())
@@ -279,6 +286,160 @@ class PoetoreMarketWindow(QMainWindow):
                 grid.addWidget(control, row, column)
                 self.requirement_range_edits[filter_id] = (minimum, maximum)
         return group
+
+    def _build_stat_filters(self):
+        group = QGroupBox("スタットフィルター", self)
+        group.setObjectName("poetoreMarketStatFilters")
+        layout = QVBoxLayout(group)
+        layout.setSpacing(8)
+
+        self.add_stat_button = QPushButton("スタットフィルターを追加", group)
+        self.add_stat_button.clicked.connect(self._toggle_stat_picker)
+        layout.addWidget(self.add_stat_button)
+
+        self.stat_picker = QFrame(group)
+        self.stat_picker.setObjectName("poetoreMarketStatPicker")
+        picker_layout = QVBoxLayout(self.stat_picker)
+        picker_layout.setContentsMargins(0, 0, 0, 0)
+        picker_layout.setSpacing(6)
+        self.stat_search_edit = QLineEdit(self.stat_picker)
+        self.stat_search_edit.setPlaceholderText("スタット名を検索…")
+        self.stat_search_edit.textChanged.connect(self._refresh_stat_matches)
+        picker_layout.addWidget(self.stat_search_edit)
+        self.stat_match_list = QListWidget(self.stat_picker)
+        self.stat_match_list.setMaximumHeight(220)
+        self.stat_match_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.stat_match_list.setWordWrap(True)
+        self.stat_match_list.setStyleSheet(f"""
+            QListWidget {{
+                background: {POETORE_THEME.panel};
+                color: {POETORE_THEME.text};
+                border: 1px solid #34403D;
+            }}
+            QListWidget::item:selected {{
+                background: {POETORE_THEME.accent};
+                color: {POETORE_THEME.background};
+            }}
+            QScrollBar:vertical {{
+                background: {POETORE_THEME.panel};
+                width: 14px;
+            }}
+            QScrollBar::handle:vertical {{
+                background: #46524F;
+                min-height: 24px;
+            }}
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+                height: 0;
+            }}
+        """)
+        self.stat_match_list.itemDoubleClicked.connect(self._add_selected_stat)
+        picker_layout.addWidget(self.stat_match_list)
+        self.confirm_stat_button = QPushButton("選択したスタットを追加", self.stat_picker)
+        self.confirm_stat_button.clicked.connect(self._add_selected_stat)
+        picker_layout.addWidget(self.confirm_stat_button)
+        self.stat_picker.hide()
+        layout.addWidget(self.stat_picker)
+
+        self.stat_rows_widget = QWidget(group)
+        self.stat_rows_layout = QVBoxLayout(self.stat_rows_widget)
+        self.stat_rows_layout.setContentsMargins(0, 0, 0, 0)
+        self.stat_rows_layout.setSpacing(6)
+        layout.addWidget(self.stat_rows_widget)
+        self.stat_filter_rows = {}
+        return group
+
+    def _toggle_stat_picker(self):
+        visible = not self.stat_picker.isVisible()
+        self.stat_picker.setVisible(visible)
+        if visible:
+            self.stat_search_edit.setFocus()
+
+    def _refresh_stat_matches(self, query):
+        self.stat_match_list.clear()
+        for definition in search_market_stat_definitions(query, limit=100):
+            type_label = self._stat_type_label(definition.stat_type)
+            text = definition.text.replace("\n", " / ")
+            item = QListWidgetItem(f"[{type_label}] {text}")
+            item.setData(Qt.UserRole, definition)
+            self.stat_match_list.addItem(item)
+        if self.stat_match_list.count():
+            self.stat_match_list.setCurrentRow(0)
+
+    def _add_selected_stat(self, _item=None):
+        item = self.stat_match_list.currentItem()
+        if item is None:
+            return
+        definition = item.data(Qt.UserRole)
+        if not isinstance(definition, MarketStatDefinition):
+            return
+        self.add_stat_filter(definition)
+        self.stat_search_edit.clear()
+        self.stat_picker.hide()
+
+    @staticmethod
+    def _stat_type_label(stat_type):
+        return {
+            "pseudo": "疑似",
+            "explicit": "明示",
+            "implicit": "暗黙",
+            "fractured": "フラクチャー",
+            "crafted": "クラフト済み",
+            "enchant": "エンチャント",
+            "rune": "オーグメント",
+            "desecrated": "冒涜された",
+            "sanctum": "Sanctum",
+            "skill": "スキル",
+        }.get(stat_type, stat_type)
+
+    def add_stat_filter(self, definition):
+        existing = self.stat_filter_rows.get(definition.stat_id)
+        if existing is not None:
+            existing[1].setChecked(True)
+            return existing[0]
+
+        row = QFrame(self.stat_rows_widget)
+        row.setObjectName("poetoreMarketStatFilterRow")
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(8, 6, 8, 6)
+        layout.setSpacing(6)
+        enabled = QCheckBox(row)
+        enabled.setChecked(True)
+        enabled.setToolTip("このスタット条件を検索に含める")
+        layout.addWidget(enabled)
+        kind = QLabel(self._stat_type_label(definition.stat_type), row)
+        kind.setMinimumWidth(70)
+        layout.addWidget(kind)
+        text = QLabel(definition.text.replace("\n", " / "), row)
+        text.setToolTip(definition.text)
+        layout.addWidget(text, 1)
+        minimum = QLineEdit(row)
+        maximum = QLineEdit(row)
+        minimum.setPlaceholderText("最小")
+        maximum.setPlaceholderText("最大")
+        minimum.setValidator(QDoubleValidator(-999999, 999999, 2, minimum))
+        maximum.setValidator(QDoubleValidator(-999999, 999999, 2, maximum))
+        minimum.setMaximumWidth(96)
+        maximum.setMaximumWidth(96)
+        layout.addWidget(minimum)
+        layout.addWidget(QLabel("—", row))
+        layout.addWidget(maximum)
+        delete_button = QPushButton("削除", row)
+        delete_button.clicked.connect(
+            lambda _checked=False, stat_id=definition.stat_id:
+            self._remove_stat_filter(stat_id)
+        )
+        layout.addWidget(delete_button)
+        self.stat_rows_layout.addWidget(row)
+        self.stat_filter_rows[definition.stat_id] = (
+            row, enabled, minimum, maximum, definition,
+        )
+        return row
+
+    def _remove_stat_filter(self, stat_id):
+        values = self.stat_filter_rows.pop(stat_id, None)
+        if values is None:
+            return
+        values[0].deleteLater()
 
     def _build_misc_filters(self):
         group = QGroupBox("その他", self)
@@ -576,6 +737,17 @@ class PoetoreMarketWindow(QMainWindow):
             buyout_price_min=self._number(self.buyout_price_min_edit),
             buyout_price_max=self._number(self.buyout_price_max_edit),
             buyout_currency=self.buyout_currency_combo.currentData(),
+            stat_filters=tuple(
+                MarketStatFilter(
+                    stat_id,
+                    self._number(minimum),
+                    self._number(maximum),
+                    enabled.isChecked(),
+                )
+                for stat_id, (
+                    _row, enabled, minimum, maximum, _definition,
+                ) in self.stat_filter_rows.items()
+            ),
         )
 
     def current_search_payload(self):
@@ -611,6 +783,10 @@ class PoetoreMarketWindow(QMainWindow):
         self.buyout_currency_combo.setCurrentIndex(0)
         self.buyout_price_min_edit.clear()
         self.buyout_price_max_edit.clear()
+        for stat_id in tuple(self.stat_filter_rows):
+            self._remove_stat_filter(stat_id)
+        self.stat_search_edit.clear()
+        self.stat_picker.hide()
         self._clear_result_cards()
         self.results_scroll.hide()
         self.filters_scroll.setMaximumHeight(16777215)

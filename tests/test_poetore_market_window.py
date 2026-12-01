@@ -6,6 +6,7 @@ from src.poetore.poe2.market import (
     MISC_OPTION_FILTER_OPTIONS,
     MISC_RANGE_FILTER_OPTIONS,
     REQUIREMENT_FILTER_OPTIONS,
+    MarketStatDefinition,
 )
 from src.ui.poetore_market_window import PoetoreMarketWindow
 
@@ -178,6 +179,58 @@ def test_market_window_clear_resets_remaining_basic_filters(qapp):
         assert window.buyout_currency_combo.currentData() is None
         assert window.buyout_price_max_edit.text() == ""
         assert window.current_search_payload()["query"]["filters"] == {}
+    finally:
+        window.close()
+
+
+def test_market_window_searches_adds_and_sends_stat_filters(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",))
+    try:
+        window.add_stat_button.click()
+        window.stat_search_edit.setText("火 耐性")
+        assert window.stat_match_list.count() > 0
+        assert "火耐性合計" in window.stat_match_list.item(0).text()
+
+        window.confirm_stat_button.click()
+        stat_id = "pseudo.pseudo_total_fire_resistance"
+        assert tuple(window.stat_filter_rows) == (stat_id,)
+        _row, enabled, minimum, maximum, _definition = window.stat_filter_rows[stat_id]
+        minimum.setText("30")
+        maximum.setText("45")
+
+        filters = window.current_search_payload()["query"]["stats"][0]["filters"]
+        assert filters == [{
+            "id": stat_id,
+            "value": {"min": 30, "max": 45},
+        }]
+
+        enabled.setChecked(False)
+        assert window.current_search_payload()["query"]["stats"][0]["filters"] == []
+    finally:
+        window.close()
+
+
+def test_market_window_stat_filter_delete_duplicate_and_clear(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",))
+    definition = MarketStatDefinition(
+        "explicit.stat_3299347043", "explicit", "最大ライフ #",
+    )
+    try:
+        first = window.add_stat_filter(definition)
+        second = window.add_stat_filter(definition)
+        assert first is second
+        assert len(window.stat_filter_rows) == 1
+
+        window._remove_stat_filter(definition.stat_id)
+        assert window.stat_filter_rows == {}
+
+        window.add_stat_filter(definition)
+        window.clear_button.click()
+        assert window.stat_filter_rows == {}
+        assert window.current_search_payload()["query"]["stats"] == [{
+            "type": "and",
+            "filters": [],
+        }]
     finally:
         window.close()
 

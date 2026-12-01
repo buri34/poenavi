@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from functools import lru_cache
 import json
-from pathlib import Path
 import re
 import threading
-
+from functools import lru_cache
+from pathlib import Path
 
 IDENTITY_PATH = (
     Path(__file__).resolve().parents[3] / "data" / "poetore" / "poe2" / "identity_index.json"
@@ -172,10 +171,9 @@ def stat_matchers() -> tuple[tuple[dict, re.Pattern], ...]:
         return _STAT_MATCHERS
     with _MATCHER_BUILD_LOCK:
         if _STAT_MATCHERS is None:
-            payload = json.loads(STAT_PATH.read_text(encoding="utf-8"))
             rows = []
             index: dict[str, list[tuple[dict, re.Pattern]]] = {}
-            for entry in payload.get("entries", ()):
+            for entry in stat_entries():
                 if entry.get("type") == "pseudo":
                     continue
                 for text in (entry.get("text") or {}).values():
@@ -197,8 +195,14 @@ def stat_matcher_index() -> dict[str, tuple[tuple[dict, re.Pattern], ...]]:
 
 @lru_cache(maxsize=1)
 def stat_ids() -> frozenset[str]:
+    return frozenset(str(entry.get("id", "")) for entry in stat_entries())
+
+
+@lru_cache(maxsize=1)
+def stat_entries() -> tuple[dict, ...]:
+    """Return the bundled PoE2 Trade stat catalog in official source order."""
     payload = json.loads(STAT_PATH.read_text(encoding="utf-8"))
-    return frozenset(str(entry.get("id", "")) for entry in payload.get("entries", ()))
+    return tuple(payload.get("entries", ()))
 
 
 def explicit_variant_id(stat_id: str | None) -> str | None:

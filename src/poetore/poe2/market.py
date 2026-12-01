@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
+
+from .metadata import stat_entries
 
 # Official Trade2 `/data/filters` Japanese snapshot (2026-08-09), kept in
 # `vendor-sources/poe2-trade-api-2026-08-09/filters_ja.json`.
@@ -205,6 +208,21 @@ class MarketOptionFilter:
 
 
 @dataclass(frozen=True)
+class MarketStatDefinition:
+    stat_id: str
+    stat_type: str
+    text: str
+
+
+@dataclass(frozen=True)
+class MarketStatFilter:
+    stat_id: str
+    minimum: Number | None = None
+    maximum: Number | None = None
+    enabled: bool = True
+
+
+@dataclass(frozen=True)
 class MarketSearchCriteria:
     """Market conditions shared by UI and Trade2 payload tests."""
 
@@ -229,6 +247,7 @@ class MarketSearchCriteria:
     buyout_price_min: Number | None = None
     buyout_price_max: Number | None = None
     buyout_currency: str | None = None
+    stat_filters: tuple[MarketStatFilter, ...] = ()
 
 
 def _range_filter(minimum: Number | None, maximum: Number | None) -> dict:
@@ -240,11 +259,61 @@ def _range_filter(minimum: Number | None, maximum: Number | None) -> dict:
     return values
 
 
+def _stat_filter_payload(selected: MarketStatFilter) -> dict:
+    row = {"id": selected.stat_id}
+    values = _range_filter(selected.minimum, selected.maximum)
+    if values:
+        row["value"] = values
+    return row
+
+
+@lru_cache(maxsize=1)
+def market_stat_definitions() -> tuple[MarketStatDefinition, ...]:
+    """Expose the bundled PoE2 catalog without falling back to PoE1 stats."""
+    rows = []
+    for entry in stat_entries():
+        stat_id = str(entry.get("id", "")).strip()
+        text = str((entry.get("text") or {}).get("ja", "")).strip()
+        if stat_id and text:
+            rows.append(MarketStatDefinition(
+                stat_id=stat_id,
+                stat_type=str(entry.get("type", "")),
+                text=text,
+            ))
+    return tuple(rows)
+
+
+def search_market_stat_definitions(
+    query: str, *, limit: int = 100,
+) -> tuple[MarketStatDefinition, ...]:
+    """Find PoE2 stats by every whitespace-separated fragment."""
+    terms = tuple(part.casefold() for part in query.split() if part)
+    if not terms or limit <= 0:
+        return ()
+    matches = []
+    for position, row in enumerate(market_stat_definitions()):
+        haystack = f"{row.stat_type} {row.text}".casefold()
+        if not all(term in haystack for term in terms):
+            continue
+        text = row.text.casefold()
+        rank = 0 if text.startswith(terms[0]) else 1
+        matches.append((rank, position, row))
+    matches.sort(key=lambda match: match[:2])
+    return tuple(row for _rank, _position, row in matches[:limit])
+
+
 def build_market_search_payload(criteria: MarketSearchCriteria) -> dict:
     """Build a minimal official Trade2 payload, omitting every blank group."""
     query = {
         "status": {"option": criteria.status},
-        "stats": [{"type": "and", "filters": []}],
+        "stats": [{
+            "type": "and",
+            "filters": [
+                _stat_filter_payload(selected)
+                for selected in criteria.stat_filters
+                if selected.enabled and selected.stat_id
+            ],
+        }],
         "filters": {},
     }
     item_type = criteria.item_type.strip()

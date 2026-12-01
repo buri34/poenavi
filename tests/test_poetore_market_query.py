@@ -7,7 +7,9 @@ from src.poetore.poe2.market import (
     MarketOptionFilter,
     MarketRangeFilter,
     MarketSearchCriteria,
+    MarketStatFilter,
     build_market_search_payload,
+    search_market_stat_definitions,
 )
 
 
@@ -171,3 +173,36 @@ def test_blank_remaining_basic_filters_are_omitted():
     assert "req_filters" not in filters
     assert "misc_filters" not in filters
     assert "trade_filters" not in filters
+
+
+def test_market_stat_filters_build_one_and_group_and_skip_disabled_rows():
+    payload = build_market_search_payload(MarketSearchCriteria(stat_filters=(
+        MarketStatFilter("pseudo.pseudo_total_fire_resistance", 30, 45),
+        MarketStatFilter("explicit.stat_3299347043", 100, None),
+        MarketStatFilter("explicit.disabled", enabled=False),
+    )))
+
+    assert payload["query"]["stats"] == [{
+        "type": "and",
+        "filters": [
+            {
+                "id": "pseudo.pseudo_total_fire_resistance",
+                "value": {"min": 30, "max": 45},
+            },
+            {
+                "id": "explicit.stat_3299347043",
+                "value": {"min": 100},
+            },
+        ],
+    }]
+
+
+def test_market_stat_search_uses_bundled_poe2_japanese_catalog():
+    matches = search_market_stat_definitions("火 耐性", limit=20)
+
+    assert matches
+    assert all("火" in row.text and "耐性" in row.text for row in matches)
+    assert matches[0].stat_id == "pseudo.pseudo_total_fire_resistance"
+    assert matches[0].stat_type == "pseudo"
+    assert matches[0].text == "火耐性合計 +#%"
+    assert search_market_stat_definitions("") == ()
