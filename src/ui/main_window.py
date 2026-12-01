@@ -4526,7 +4526,7 @@ class MainWindow(QMainWindow):
         zone_id = "act10_area11"
         self.current_zone = zone_name
         self.zone_label.setText("📍 Act 10 — 渇望の祭壇")
-        self.advice_label.setText("🎉 Act10クリア — クリア後ガイドを表示中")
+        self.advice_label.setText("🎉 Act10クリア！おつかれさまでした")
         self.advice_label.setStyleSheet("color: #ffd700; font-size: 12px;")
         self._update_guide_and_map(zone_name, zone_id, 1, zone_changed=True)
 
