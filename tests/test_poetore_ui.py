@@ -4657,6 +4657,57 @@ def test_price_result_reflows_overflowing_mod_rows_after_layout_change(
         window.close()
 
 
+def test_augment_result_reflows_overflowing_mod_rows_after_panel_appears(qapp):
+    from src.poetore.poe2.augment_pricing import InstalledAugmentRecovery
+
+    window = PoetoreWindow(app_config={"poe_version": POE2, "poetore": {}})
+    try:
+        window._search_generation = 7
+        window.show()
+        window._populate_stat_filters(tuple(
+            TradeStatFilter(
+                f"explicit.stat_{index}", f"レア靴相当Mod {index}", index,
+                "prefix" if index < 6 else "suffix", True,
+            )
+            for index in range(12)
+        ))
+        listings = tuple(
+            PriceListing(
+                index + 1, "exalted", indexed="2026-12-01T00:00:00Z",
+                item_level=80 + index % 4,
+            )
+            for index in range(10)
+        )
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "query-id", 100, listings,
+            next_result_ids=tuple(f"listing-{index}" for index in range(10, 20)),
+            fetched_count=10,
+        ))
+
+        with patch.object(
+            window, "_adjust_window_height_to_mod_rows",
+            wraps=window._adjust_window_height_to_mod_rows,
+        ) as adjust_layout:
+            window._show_augment_values({
+                "recovery": InstalledAugmentRecovery(
+                    ("Adept Rune",), 96.2, 30, 66.2, 1,
+                ),
+            }, 7)
+        qapp.processEvents()
+
+        adjust_layout.assert_called_once_with()
+        assert not window.installed_augment_recovery_panel.isHidden()
+        assert not window.additional_results_button.isHidden()
+        tree_bottom = (
+            window.mod_filter_tree.mapTo(window, QPoint(0, 0)).y()
+            + window.mod_filter_tree.height()
+        )
+        actions_top = window.mod_conditions_toggle.mapTo(window, QPoint(0, 0)).y()
+        assert tree_bottom <= actions_top
+    finally:
+        window.close()
+
+
 def test_mod_condition_checks_toggle_all_without_changing_item_level(qapp):
     window = PoetoreWindow()
     try:

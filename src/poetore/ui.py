@@ -7000,7 +7000,7 @@ class PoetoreWindow(QWidget):
                 self.price_list.setItemWidget(row, 0, price_widget)
         self._adjust_window_height_to_mod_rows()
 
-    def _hide_augment_values(self):
+    def _hide_augment_values(self, *, reflow: bool = True):
         if not hasattr(self, "virtual_augment_cost_label"):
             return
         self.virtual_augment_cost_label.clear()
@@ -7009,6 +7009,8 @@ class PoetoreWindow(QWidget):
         self.installed_augment_recovery_comparison.clear()
         self.installed_augment_recovery_hint.hide()
         self.installed_augment_recovery_panel.hide()
+        if reflow:
+            self._adjust_window_height_to_mod_rows()
 
     def _queue_augment_values(self, result: PriceResult, search_generation: int):
         self._hide_augment_values()
@@ -7172,7 +7174,7 @@ class PoetoreWindow(QWidget):
             return
         from .poe2.augment_pricing import compact_exalted
 
-        self._hide_augment_values()
+        self._hide_augment_values(reflow=False)
         virtual = payload.get("virtual")
         if virtual is not None:
             self.virtual_augment_cost_label.setText(
@@ -7198,6 +7200,7 @@ class PoetoreWindow(QWidget):
                 recovery.extraction_may_be_worthwhile
             )
             self.installed_augment_recovery_panel.show()
+        self._adjust_window_height_to_mod_rows()
 
     def _price_list_currency_widget(self, listing) -> QWidget | None:
         """対応通貨の価格を数値 × 通貨アイコンで描画する。"""
