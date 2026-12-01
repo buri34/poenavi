@@ -747,10 +747,16 @@ class PoetoreModeWindow(QMainWindow):
             for button in self.header_action_buttons:
                 actions_layout.addWidget(button)
 
-            body_layout.addWidget(self.header_intro_row)
-            body_layout.addWidget(self.header_actions_row)
+            self.header_group = QWidget(body)
+            header_group_layout = QVBoxLayout(self.header_group)
+            header_group_layout.setContentsMargins(0, 0, 0, 0)
+            header_group_layout.setSpacing(0)
+            header_group_layout.addWidget(self.header_intro_row)
+            header_group_layout.addWidget(self.header_actions_row)
+            body_layout.addWidget(self.header_group)
         else:
             self.market_search_button.hide()
+            self.header_group = None
             self.header_intro_row = None
             self.header_actions_row = None
             header.addWidget(title_box_widget)

@@ -81,13 +81,15 @@ def test_poe2_header_places_market_search_next_to_title_and_actions_below():
         )
         assert (
             window.header_actions_row.geometry().top()
-            > window.header_intro_row.geometry().bottom()
+            - window.header_intro_row.geometry().bottom()
+            - 1
+            == 0
         )
         assert (
             window.settings_button.geometry().right()
             == window.header_actions_row.rect().right()
         )
-        assert window.height() == 389
+        assert window.height() == 373
         assert window.rate_panel.height() >= window.rate_panel.minimumSizeHint().height()
     finally:
         window.close()
@@ -147,7 +149,7 @@ def test_poe2_market_header_keeps_four_rate_rows_visible():
         window.show()
         app.processEvents()
         assert len(window.rate_panel.row_widgets) == 4
-        assert window.height() == 533
+        assert window.height() == 517
         assert window.rate_panel.height() >= window.rate_panel.minimumSizeHint().height()
         assert all(row.isVisibleTo(window) for row in window.rate_panel.row_widgets)
     finally:
