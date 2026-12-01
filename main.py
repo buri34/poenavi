@@ -166,10 +166,15 @@ def run():
     config, app_mode = startup_selection
     app.setProperty("startupPoeVersionSelected", True)
 
+    from src.poetore.prewarm import start_search_metadata_prewarm
+
+    poe_version = config.get("poe_version", POE1)
+    start_search_metadata_prewarm(poe_version)
+
     from src.app_composition import create_mode_window
 
     app.setProperty("appMode", app_mode)
-    window = create_mode_window(app_mode, config.get("poe_version", POE1))
+    window = create_mode_window(app_mode, poe_version)
     single_instance.set_window(window)
     window.show()
 

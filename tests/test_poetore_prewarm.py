@@ -1,4 +1,4 @@
-from unittest.mock import Mock, call, patch
+from unittest.mock import Mock, patch
 
 from src.poetore import prewarm
 from src.utils.poe_version_data import POE1, POE2
@@ -16,7 +16,7 @@ class _ImmediateThread:
         self.target()
 
 
-def test_prewarm_runs_once_and_prioritises_selected_mode(monkeypatch):
+def test_prewarm_runs_once_for_selected_mode(monkeypatch):
     monkeypatch.setattr(prewarm, "_STARTED", False)
     warm = Mock()
     monkeypatch.setattr(prewarm, "warm_search_metadata", warm)
@@ -28,9 +28,9 @@ def test_prewarm_runs_once_and_prioritises_selected_mode(monkeypatch):
     assert thread.started
     assert thread.name == "poetore-metadata-prewarm"
     assert thread.daemon
-    assert warm.call_args_list == [call(POE2), call(POE1)]
+    warm.assert_called_once_with(POE2)
     assert prewarm.start_search_metadata_prewarm(POE1) is None
-    assert warm.call_count == 2
+    assert warm.call_count == 1
 
 
 def test_prewarm_dispatches_to_local_metadata_only():

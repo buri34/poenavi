@@ -23,21 +23,19 @@ def warm_search_metadata(poe_version: str) -> None:
     default_metadata_index()
 
 
-def start_search_metadata_prewarm(preferred_version: str) -> threading.Thread | None:
-    """Warm both modes once, prioritising the currently selected mode."""
+def start_search_metadata_prewarm(poe_version: str) -> threading.Thread | None:
+    """Warm the currently selected mode's metadata once."""
     global _STARTED
     with _START_LOCK:
         if _STARTED:
             return None
         _STARTED = True
 
-    first = POE2 if preferred_version == POE2 else POE1
-    second = POE1 if first == POE2 else POE2
+    selected_version = POE2 if poe_version == POE2 else POE1
 
     def run() -> None:
         # Metadata is bundled local data.  Never perform Trade/API requests here.
-        warm_search_metadata(first)
-        warm_search_metadata(second)
+        warm_search_metadata(selected_version)
 
     thread = threading.Thread(
         target=run,

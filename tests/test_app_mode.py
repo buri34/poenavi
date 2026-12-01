@@ -270,12 +270,20 @@ class AppModeTest(unittest.TestCase):
 
         def select_startup(config):
             events.append("select_startup")
-            return config, POENAVI_MODE
+            return {**config, "poe_version": POE2}, POENAVI_MODE
+
+        def start_prewarm(poe_version):
+            events.append(("prewarm", poe_version))
+
+        def create_mode_window(mode, poe_version):
+            events.append(("create_window", mode, poe_version))
+            return window
 
         update_module = SimpleNamespace(run_startup_update_gate=update_gate)
-        composition_module = SimpleNamespace(
-            create_mode_window=lambda _mode, _version: window
+        prewarm_module = SimpleNamespace(
+            start_search_metadata_prewarm=start_prewarm,
         )
+        composition_module = SimpleNamespace(create_mode_window=create_mode_window)
         single_instance = MagicMock()
         single_instance.start.return_value = True
         with patch.object(main, "QApplication", return_value=app), \
@@ -286,15 +294,23 @@ class AppModeTest(unittest.TestCase):
              patch.dict(
                  "sys.modules",
                  {
-                     "src.update.startup_gate": update_module,
-                     "src.app_composition": composition_module,
+                    "src.update.startup_gate": update_module,
+                    "src.poetore.prewarm": prewarm_module,
+                    "src.app_composition": composition_module,
                  },
              ):
             self.assertEqual(main.run(), 0)
 
         self.assertEqual(
             events,
-            ["load_config", "update_gate", "load_config", "select_startup"],
+            [
+                "load_config",
+                "update_gate",
+                "load_config",
+                "select_startup",
+                ("prewarm", POE2),
+                ("create_window", POENAVI_MODE, POE2),
+            ],
         )
         app.setProperty.assert_any_call("startupUpdateChecked", True)
         app.setProperty.assert_any_call("startupPoeVersionSelected", True)
