@@ -2675,6 +2675,14 @@ def test_poetore_search_range_is_persisted(qapp):
     saved = Mock()
     window = PoetoreWindow(app_config=config, save_config=saved)
     try:
+        assert [
+            window.search_range_combo.itemText(index)
+            for index in range(3)
+        ] == [
+            "Mod数値：完全一致",
+            "Mod数値：-5%まで許容",
+            "Mod数値：-10%まで許容",
+        ]
         assert window.search_range_combo.currentData() == 20
         assert window.search_range_combo.currentText() == "Mod数値：-20%まで許容"
         assert "読取値100・-10%まで許容 → 最小値90で検索" in (
@@ -2700,6 +2708,14 @@ def test_poe2_tier_minimum_shows_and_persists_fallback_control(qapp):
     saved = Mock()
     window = PoetoreWindow(app_config=config, save_config=saved)
     try:
+        assert [
+            window.search_range_combo.itemText(index)
+            for index in range(3)
+        ] == [
+            "Mod数値：完全一致",
+            "Mod数値：Tier最低値",
+            "Mod数値：-5%まで許容",
+        ]
         assert window.search_range_combo.currentText() == "Mod数値：Tier最低値"
         assert not window.tier_fallback_combo.isHidden()
         assert (

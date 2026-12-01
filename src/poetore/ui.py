@@ -1319,15 +1319,13 @@ class PoetoreWindow(QWidget):
         top_options.addStretch(1)
         self.search_range_combo = QComboBox()
         self.search_range_combo.setObjectName("filterControl")
-        for percent in (0, 5, 10, 15, 20, 30, 50):
-            label = (
-                "Mod数値：完全一致"
-                if percent == 0
-                else f"Mod数値：-{percent}%まで許容"
-            )
-            self.search_range_combo.addItem(label, percent)
+        self.search_range_combo.addItem("Mod数値：完全一致", 0)
         if self.poe_version == POE2:
             self.search_range_combo.addItem("Mod数値：Tier最低値", TIER_MINIMUM_RANGE)
+        for percent in (5, 10, 15, 20, 30, 50):
+            self.search_range_combo.addItem(
+                f"Mod数値：-{percent}%まで許容", percent,
+            )
         saved_range = self._app_config.get("poetore", {}).get("search_stat_range", 10)
         if saved_range != TIER_MINIMUM_RANGE:
             try:
