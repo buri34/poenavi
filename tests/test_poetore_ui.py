@@ -7736,6 +7736,62 @@ def test_poe2_new_search_cancels_old_worker_and_displays_latest_result(qapp):
         window.close()
 
 
+def test_poe1_new_search_cancels_old_worker_and_displays_latest_result(qapp):
+    window = PoetoreWindow(app_config={"poe_version": "poe1"})
+    first_started = threading.Event()
+    first_cancelled = threading.Event()
+    second_finished = threading.Event()
+    call_count = 0
+    call_lock = threading.Lock()
+
+    def search_prices(*_args, **kwargs):
+        nonlocal call_count
+        with call_lock:
+            call_count += 1
+            current_call = call_count
+        if current_call == 1:
+            first_started.set()
+            for _ in range(100):
+                if kwargs["cancelled"]():
+                    first_cancelled.set()
+                    raise TradeSearchCancelled
+                threading.Event().wait(0.01)
+            raise AssertionError("old search was not cancelled")
+        assert kwargs["cancelled"]() is False
+        second_finished.set()
+        return PriceResult("Standard", "latest-poe1-query", 0, ())
+
+    try:
+        window._trade_base_type = "Reaver Sword"
+        window.input_edit.setPlainText("""アイテムクラス: 両手剣
+レアリティ: レア
+破滅の刃
+略奪者の剣
+--------
+アイテムレベル: 83
+""")
+        window.parse_current_text()
+
+        with patch("src.poetore.ui.search_prices", side_effect=search_prices):
+            window.search_current_item()
+            assert first_started.wait(1.0)
+            window.search_current_item()
+            assert first_cancelled.wait(1.0)
+            assert second_finished.wait(1.0)
+            for _ in range(100):
+                qapp.processEvents()
+                result = window._last_price_result
+                if result is not None and result.query_id == "latest-poe1-query":
+                    break
+                QTest.qWait(10)
+
+        assert window._last_price_result.query_id == "latest-poe1-query"
+        assert window.price_button.isEnabled()
+        assert window._search_performance_traces == {}
+    finally:
+        window.close()
+
+
 def test_related_items_panel_renders_materials_and_rewards(qapp):
     window = PoetoreWindow()
     try:

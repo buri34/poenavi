@@ -4959,6 +4959,89 @@ def test_search_prices_fetches_exactly_twenty_results():
     assert len(result.listings) == 20
 
 
+def test_poe1_search_cancelled_before_post_sends_no_request():
+    _trade_response_cache.clear()
+    cancelled = threading.Event()
+    cancelled.set()
+
+    with patch("src.poetore.trade._request_json") as request:
+        with pytest.raises(TradeSearchCancelled):
+            search_prices(
+                parse_item_text(ITEM), "Reaver Sword", "Mirage",
+                cancelled=cancelled.is_set,
+            )
+
+    request.assert_not_called()
+
+
+def test_poe1_search_cancelled_after_post_skips_fetch():
+    _trade_response_cache.clear()
+    cancelled = threading.Event()
+
+    def request(*_args, **_kwargs):
+        cancelled.set()
+        return {"id": "query1", "result": ["item1"]}, {}
+
+    with patch("src.poetore.trade._request_json", side_effect=request) as mocked:
+        with pytest.raises(TradeSearchCancelled):
+            search_prices(
+                parse_item_text(ITEM), "Reaver Sword", "Mirage",
+                cancelled=cancelled.is_set,
+            )
+
+    assert mocked.call_count == 1
+
+
+def test_poe1_search_cancelled_after_first_fetch_skips_second_fetch_and_partial_result():
+    _trade_response_cache.clear()
+    cancelled = threading.Event()
+    partial_results = []
+    search = ({"id": "query1", "result": [f"item{i}" for i in range(20)]}, {})
+    fetch = ({"result": []}, {})
+
+    def request(*_args, **_kwargs):
+        if request.calls == 0:
+            response = search
+        else:
+            cancelled.set()
+            response = fetch
+        request.calls += 1
+        return response
+
+    request.calls = 0
+    with patch("src.poetore.trade._request_json", side_effect=request) as mocked:
+        with pytest.raises(TradeSearchCancelled):
+            search_prices(
+                parse_item_text(ITEM), "Reaver Sword", "Mirage",
+                partial_result_callback=partial_results.append,
+                cancelled=cancelled.is_set,
+            )
+
+    assert mocked.call_count == 2
+    assert partial_results == []
+
+
+def test_poe1_single_search_with_cancellation_check_keeps_normal_request_count():
+    _trade_response_cache.clear()
+    search = ({"id": "query1", "result": [f"item{i}" for i in range(20)]}, {})
+    fetch = ({"result": []}, {})
+
+    with patch(
+        "src.poetore.trade._request_json", side_effect=[search, fetch, fetch],
+    ) as request, patch(
+        "src.poetore.trade._japanese_trade_item_type",
+        return_value="略奪者の剣",
+    ):
+        result = search_prices(
+            parse_item_text(ITEM), "Reaver Sword", "Mirage",
+            cancelled=lambda: False,
+        )
+
+    assert result.query_id == "query1"
+    assert request.call_count == 3
+    assert all(call.kwargs["cancelled"]() is False for call in request.call_args_list)
+
+
 def test_search_prices_stops_at_twenty_even_when_sellers_are_grouped():
     _trade_response_cache.clear()
     search = ({"id": "query1", "result": [f"item{i}" for i in range(100)]}, {})

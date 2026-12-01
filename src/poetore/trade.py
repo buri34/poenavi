@@ -4954,7 +4954,9 @@ def search_prices(
     performance_trace: SearchPerformanceTrace | None = None,
     partial_result_callback: Callable[[PriceResult], None] | None = None,
     chart_area_exact: bool = True,
+    cancelled: Callable[[], bool] | None = None,
 ) -> PriceResult:
+    _raise_if_trade_search_cancelled(cancelled)
     if performance_trace is not None:
         performance_trace.mark("trade_worker_started")
     league = league or active_pc_league()
@@ -5004,9 +5006,13 @@ def search_prices(
     _trade_log_payload(payload)
     if performance_trace is not None:
         performance_trace.mark("trade_search_request_started")
+    request_options = {"prevent_queue": True}
+    if cancelled is not None:
+        request_options["cancelled"] = cancelled
     search, headers, search_cached = _cached_request_json(
-        search_url, payload, prevent_queue=True,
+        search_url, payload, **request_options,
     )
+    _raise_if_trade_search_cancelled(cancelled)
     query_id = str(search.get("id", ""))
     ids = list(search.get("result", ()))
     if performance_trace is not None:
@@ -5023,6 +5029,7 @@ def search_prices(
     fetch_cached = False
     fetched_count = 0
     while fetched_count < min(len(ids), 20):
+        _raise_if_trade_search_cancelled(cancelled)
         block_number = fetched_count // 10 + 1
         fetch_ids = ",".join(ids[fetched_count:fetched_count + 10])
         fetch_url = f"{api_root}/fetch/{fetch_ids}?query={quote(query_id)}"
@@ -5036,7 +5043,9 @@ def search_prices(
                 block=block_number,
                 first_candidate=fetched_count + 1,
             )
-        fetched, _, block_cached = _cached_request_json(fetch_url)
+        fetch_options = {"cancelled": cancelled} if cancelled is not None else {}
+        fetched, _, block_cached = _cached_request_json(fetch_url, **fetch_options)
+        _raise_if_trade_search_cancelled(cancelled)
         if performance_trace is not None:
             performance_trace.mark(
                 "trade_fetch_response",
@@ -5095,6 +5104,7 @@ def search_prices(
             and fetched_count == 10
             and len(ids) > fetched_count
         ):
+            _raise_if_trade_search_cancelled(cancelled)
             rate_limit = headers.get("X-Rate-Limit-Ip-State", "") if headers else ""
             partial_result_callback(PriceResult(
                 league, query_id, len(ids), tuple(grouped), rate_limit,

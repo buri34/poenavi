@@ -5394,9 +5394,8 @@ class PoetoreWindow(QWidget):
         exact_base_type = self._searches_exact_base_type(item)
         chart_area_exact = self._searches_exact_chart_area(item)
         poe_version = self.poe_version
-        search_cancel_event = threading.Event() if poe_version == POE2 else None
-        if search_cancel_event is not None:
-            self._active_search_cancel_event = search_cancel_event
+        search_cancel_event = threading.Event()
+        self._active_search_cancel_event = search_cancel_event
         trade_base_type = self._trade_base_type
         unique_variant_selector_visible = self.unique_variant_combo.isVisible()
         poe2_search_item = self._poe2_search_item(item) if poe_version == POE2 else None
@@ -5525,6 +5524,7 @@ class PoetoreWindow(QWidget):
                                 partial, search_generation,
                             )
                         ),
+                        cancelled=search_cancel_event.is_set,
                     )
             except TradeSearchCancelled:
                 trace.mark("stale_search_cancelled")
@@ -6403,6 +6403,7 @@ class PoetoreWindow(QWidget):
             and search_generation != self._search_generation
         ):
             return
+        self._active_search_cancel_event = None
         self.price_button.setEnabled(True)
         self._reset_unique_candidates()
         for candidate in candidates:
@@ -6514,6 +6515,7 @@ class PoetoreWindow(QWidget):
             and search_generation != self._search_generation
         ):
             return
+        self._active_search_cancel_event = None
         self.price_button.setEnabled(True)
         self.unique_variant_combo.clear()
         for label, discriminator in variants:
