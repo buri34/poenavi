@@ -865,7 +865,9 @@ class PoetoreModeWindow(QMainWindow):
         if self._market_search_window is None:
             from src.ui.poetore_market_window import PoetoreMarketWindow
 
-            self._market_search_window = PoetoreMarketWindow(self)
+            self._market_search_window = PoetoreMarketWindow(
+                self, selected_league=self._resolved_rate_league,
+            )
         self._market_search_window.showNormal()
         self._market_search_window.raise_()
         self._market_search_window.activateWindow()
