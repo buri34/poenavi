@@ -22,8 +22,16 @@ from PySide6.QtWidgets import (
 from src.poetore.poe2.market import (
     CATEGORY_OPTIONS,
     EQUIPMENT_FILTER_OPTIONS,
+    INDEXED_OPTIONS,
+    MISC_OPTION_FILTER_OPTIONS,
+    MISC_RANGE_FILTER_OPTIONS,
+    PRICE_CURRENCY_OPTIONS,
     RARITY_OPTIONS,
+    REQUIREMENT_FILTER_OPTIONS,
+    SALE_TYPE_OPTIONS,
     STATUS_OPTIONS,
+    YES_NO_OPTIONS,
+    MarketOptionFilter,
     MarketRangeFilter,
     MarketSearchCriteria,
     build_market_search_payload,
@@ -104,6 +112,9 @@ class PoetoreMarketWindow(QMainWindow):
         filters_layout.setSpacing(10)
         filters_layout.addWidget(self._build_type_filters())
         filters_layout.addWidget(self._build_equipment_filters())
+        filters_layout.addWidget(self._build_requirement_filters())
+        filters_layout.addWidget(self._build_misc_filters())
+        filters_layout.addWidget(self._build_trade_filters())
         filters_layout.addStretch()
         self.filters_scroll.setWidget(self.filters_panel)
         layout.addWidget(self.filters_scroll, 1)
@@ -251,6 +262,154 @@ class PoetoreMarketWindow(QMainWindow):
         self.pdps_min_edit, self.pdps_max_edit = self.equipment_range_edits["pdps"]
         return group
 
+    def _build_requirement_filters(self):
+        group = QGroupBox("装備要求", self)
+        group.setObjectName("poetoreMarketRequirementFilters")
+        grid = self._two_column_filter_grid(group)
+        options = {
+            filter_id: (label, tip)
+            for filter_id, label, tip in REQUIREMENT_FILTER_OPTIONS
+        }
+        rows = (("lvl", "str"), ("dex", "int"))
+        self.requirement_range_edits = {}
+        for row, filter_ids in enumerate(rows):
+            for column, filter_id in enumerate(filter_ids):
+                label, tip = options[filter_id]
+                control, minimum, maximum = self._range_control(group, label, tip)
+                grid.addWidget(control, row, column)
+                self.requirement_range_edits[filter_id] = (minimum, maximum)
+        return group
+
+    def _build_misc_filters(self):
+        group = QGroupBox("その他", self)
+        group.setObjectName("poetoreMarketMiscFilters")
+        grid = self._two_column_filter_grid(group)
+        range_options = {
+            filter_id: (label, tip)
+            for filter_id, label, tip in MISC_RANGE_FILTER_OPTIONS
+        }
+        option_labels = dict(MISC_OPTION_FILTER_OPTIONS)
+        rows = (
+            (("range", "gem_level"), ("range", "gem_sockets")),
+            (("range", "area_level"), ("range", "stack_size")),
+            (("option", "identified"), ("option", "fractured_item")),
+            (("option", "corrupted"), ("option", "sanctified")),
+            (("option", "twice_corrupted"), ("option", "mutated")),
+            (("option", "veiled"), ("option", "desecrated")),
+            (("option", "crafted"), ("option", "foreseeing")),
+            (("option", "mirrored"), ("range", "sanctum_gold")),
+            (("range", "unidentified_tier"), None),
+        )
+        self.misc_range_edits = {}
+        self.misc_option_combos = {}
+        for row, controls in enumerate(rows):
+            for column, spec in enumerate(controls):
+                if spec is None:
+                    continue
+                kind, filter_id = spec
+                if kind == "range":
+                    label, tip = range_options[filter_id]
+                    control, minimum, maximum = self._range_control(group, label, tip)
+                    self.misc_range_edits[filter_id] = (minimum, maximum)
+                else:
+                    control, combo = self._option_control(
+                        group, option_labels[filter_id], YES_NO_OPTIONS,
+                    )
+                    self.misc_option_combos[filter_id] = combo
+                grid.addWidget(control, row, column)
+        return group
+
+    def _build_trade_filters(self):
+        group = QGroupBox("トレードフィルター", self)
+        group.setObjectName("poetoreMarketTradeFilters")
+        layout = QVBoxLayout(group)
+        layout.setSpacing(8)
+
+        account_control = QWidget(group)
+        account_layout = QHBoxLayout(account_control)
+        account_layout.setContentsMargins(0, 0, 0, 0)
+        account_layout.setSpacing(6)
+        account_label = QLabel("販売者アカウント", account_control)
+        account_label.setMinimumWidth(174)
+        account_layout.addWidget(account_label)
+        self.seller_account_edit = QLineEdit(account_control)
+        self.seller_account_edit.setPlaceholderText("アカウント名を入力…")
+        account_layout.addWidget(self.seller_account_edit, 1)
+        layout.addWidget(account_control)
+
+        collapse_control, self.collapse_listings_combo = self._option_control(
+            group,
+            "アカウントごとに出品を折りたたむ",
+            (("いいえ", None), ("はい", "true")),
+        )
+        layout.addWidget(collapse_control)
+        indexed_control, self.indexed_combo = self._option_control(
+            group, "掲載日時", INDEXED_OPTIONS,
+        )
+        layout.addWidget(indexed_control)
+        sale_control, self.sale_type_combo = self._option_control(
+            group, "販売タイプ", SALE_TYPE_OPTIONS,
+        )
+        layout.addWidget(sale_control)
+
+        fee_control, self.gold_fee_min_edit, self.gold_fee_max_edit = (
+            self._range_control(group, "ゴールド手数料", "")
+        )
+        layout.addWidget(fee_control)
+
+        price_control = QWidget(group)
+        price_grid = QGridLayout(price_control)
+        price_grid.setContentsMargins(0, 0, 0, 0)
+        price_grid.setHorizontalSpacing(6)
+        price_label = QLabel("バイアウト価格", price_control)
+        price_label.setMinimumWidth(174)
+        price_grid.addWidget(price_label, 0, 0)
+        self.buyout_currency_combo = QComboBox(price_control)
+        for label, value in PRICE_CURRENCY_OPTIONS:
+            self.buyout_currency_combo.addItem(label, value)
+        price_grid.addWidget(self.buyout_currency_combo, 0, 1)
+        self.buyout_price_min_edit = QLineEdit(price_control)
+        self.buyout_price_max_edit = QLineEdit(price_control)
+        self.buyout_price_min_edit.setPlaceholderText("最小")
+        self.buyout_price_max_edit.setPlaceholderText("最大")
+        self.buyout_price_min_edit.setValidator(
+            QDoubleValidator(0, 999999, 2, self.buyout_price_min_edit)
+        )
+        self.buyout_price_max_edit.setValidator(
+            QDoubleValidator(0, 999999, 2, self.buyout_price_max_edit)
+        )
+        price_grid.addWidget(self.buyout_price_min_edit, 0, 2)
+        price_grid.addWidget(QLabel("—", price_control), 0, 3)
+        price_grid.addWidget(self.buyout_price_max_edit, 0, 4)
+        price_grid.setColumnStretch(1, 2)
+        price_grid.setColumnStretch(2, 1)
+        price_grid.setColumnStretch(4, 1)
+        layout.addWidget(price_control)
+        return group
+
+    @staticmethod
+    def _two_column_filter_grid(group):
+        grid = QGridLayout(group)
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(8)
+        grid.setColumnStretch(0, 1)
+        grid.setColumnStretch(1, 1)
+        return grid
+
+    def _option_control(self, parent, label, options):
+        control = QWidget(parent)
+        layout = QHBoxLayout(control)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(6)
+        label_widget = QLabel(label, control)
+        label_widget.setMinimumWidth(174)
+        layout.addWidget(label_widget)
+        combo = QComboBox(control)
+        for option_label, value in options:
+            combo.addItem(option_label, value)
+        layout.addWidget(combo, 1)
+        return control, combo
+
     def _range_control(self, parent, label, tip):
         control = QWidget(parent)
         control.setObjectName("poetoreMarketRangeControl")
@@ -386,6 +545,37 @@ class PoetoreMarketWindow(QMainWindow):
                 for filter_id, (minimum, maximum)
                 in self.equipment_range_edits.items()
             ),
+            requirement_filters=tuple(
+                MarketRangeFilter(
+                    filter_id,
+                    self._number(minimum),
+                    self._number(maximum),
+                )
+                for filter_id, (minimum, maximum)
+                in self.requirement_range_edits.items()
+            ),
+            misc_range_filters=tuple(
+                MarketRangeFilter(
+                    filter_id,
+                    self._number(minimum),
+                    self._number(maximum),
+                )
+                for filter_id, (minimum, maximum)
+                in self.misc_range_edits.items()
+            ),
+            misc_option_filters=tuple(
+                MarketOptionFilter(filter_id, combo.currentData())
+                for filter_id, combo in self.misc_option_combos.items()
+            ),
+            seller_account=self.seller_account_edit.text(),
+            collapse_listings=self.collapse_listings_combo.currentData() == "true",
+            indexed=self.indexed_combo.currentData(),
+            sale_type=self.sale_type_combo.currentData(),
+            gold_fee_min=self._number(self.gold_fee_min_edit),
+            gold_fee_max=self._number(self.gold_fee_max_edit),
+            buyout_price_min=self._number(self.buyout_price_min_edit),
+            buyout_price_max=self._number(self.buyout_price_max_edit),
+            buyout_currency=self.buyout_currency_combo.currentData(),
         )
 
     def current_search_payload(self):
@@ -404,6 +594,23 @@ class PoetoreMarketWindow(QMainWindow):
         for minimum, maximum in self.equipment_range_edits.values():
             minimum.clear()
             maximum.clear()
+        for minimum, maximum in self.requirement_range_edits.values():
+            minimum.clear()
+            maximum.clear()
+        for minimum, maximum in self.misc_range_edits.values():
+            minimum.clear()
+            maximum.clear()
+        for combo in self.misc_option_combos.values():
+            combo.setCurrentIndex(0)
+        self.seller_account_edit.clear()
+        self.collapse_listings_combo.setCurrentIndex(0)
+        self.indexed_combo.setCurrentIndex(0)
+        self.sale_type_combo.setCurrentIndex(0)
+        self.gold_fee_min_edit.clear()
+        self.gold_fee_max_edit.clear()
+        self.buyout_currency_combo.setCurrentIndex(0)
+        self.buyout_price_min_edit.clear()
+        self.buyout_price_max_edit.clear()
         self._clear_result_cards()
         self.results_scroll.hide()
         self.filters_scroll.setMaximumHeight(16777215)

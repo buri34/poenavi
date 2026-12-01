@@ -1,7 +1,12 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QWidget
 
-from src.poetore.poe2.market import EQUIPMENT_FILTER_OPTIONS
+from src.poetore.poe2.market import (
+    EQUIPMENT_FILTER_OPTIONS,
+    MISC_OPTION_FILTER_OPTIONS,
+    MISC_RANGE_FILTER_OPTIONS,
+    REQUIREMENT_FILTER_OPTIONS,
+)
 from src.ui.poetore_market_window import PoetoreMarketWindow
 
 
@@ -93,6 +98,86 @@ def test_market_window_renders_every_official_equipment_filter(qapp):
         assert sent["equipment_filters"]["filters"] == {
             "total_augment_sockets": {"min": 2, "max": 4},
         }
+    finally:
+        window.close()
+
+
+def test_market_window_renders_and_sends_remaining_basic_filters(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",))
+    try:
+        assert tuple(window.requirement_range_edits) == tuple(
+            row[0] for row in REQUIREMENT_FILTER_OPTIONS
+        )
+        assert tuple(window.misc_range_edits) == tuple(
+            row[0] for row in MISC_RANGE_FILTER_OPTIONS
+        )
+        assert tuple(window.misc_option_combos) == tuple(
+            row[0] for row in MISC_OPTION_FILTER_OPTIONS
+        )
+
+        window.requirement_range_edits["lvl"][0].setText("70")
+        window.misc_range_edits["gem_level"][1].setText("20")
+        identified = window.misc_option_combos["identified"]
+        identified.setCurrentIndex(identified.findData("false"))
+        window.seller_account_edit.setText("Seller#1234")
+        window.collapse_listings_combo.setCurrentIndex(
+            window.collapse_listings_combo.findData("true")
+        )
+        window.indexed_combo.setCurrentIndex(window.indexed_combo.findData("1day"))
+        window.sale_type_combo.setCurrentIndex(
+            window.sale_type_combo.findData("priced_with_info")
+        )
+        window.gold_fee_min_edit.setText("1000")
+        window.buyout_currency_combo.setCurrentIndex(
+            window.buyout_currency_combo.findData("divine")
+        )
+        window.buyout_price_max_edit.setText("5")
+
+        filters = window.current_search_payload()["query"]["filters"]
+        assert filters["req_filters"]["filters"] == {"lvl": {"min": 70}}
+        assert filters["misc_filters"]["filters"] == {
+            "gem_level": {"max": 20},
+            "identified": {"option": "false"},
+        }
+        assert filters["trade_filters"]["filters"] == {
+            "account": {"input": "Seller#1234"},
+            "collapse": {"option": "true"},
+            "indexed": {"option": "1day"},
+            "sale_type": {"option": "priced_with_info"},
+            "fee": {"min": 1000},
+            "price": {"max": 5, "option": "divine"},
+        }
+    finally:
+        window.close()
+
+
+def test_market_window_clear_resets_remaining_basic_filters(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",))
+    try:
+        window.requirement_range_edits["lvl"][0].setText("70")
+        window.misc_range_edits["gem_level"][0].setText("15")
+        window.misc_option_combos["identified"].setCurrentIndex(1)
+        window.seller_account_edit.setText("Seller")
+        window.collapse_listings_combo.setCurrentIndex(1)
+        window.indexed_combo.setCurrentIndex(1)
+        window.sale_type_combo.setCurrentIndex(2)
+        window.gold_fee_min_edit.setText("100")
+        window.buyout_currency_combo.setCurrentIndex(1)
+        window.buyout_price_max_edit.setText("5")
+
+        window.clear_button.click()
+
+        assert window.requirement_range_edits["lvl"][0].text() == ""
+        assert window.misc_range_edits["gem_level"][0].text() == ""
+        assert window.misc_option_combos["identified"].currentData() is None
+        assert window.seller_account_edit.text() == ""
+        assert window.collapse_listings_combo.currentData() is None
+        assert window.indexed_combo.currentData() is None
+        assert window.sale_type_combo.currentData() is None
+        assert window.gold_fee_min_edit.text() == ""
+        assert window.buyout_currency_combo.currentData() is None
+        assert window.buyout_price_max_edit.text() == ""
+        assert window.current_search_payload()["query"]["filters"] == {}
     finally:
         window.close()
 

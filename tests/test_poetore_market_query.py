@@ -1,6 +1,10 @@
 from src.poetore.poe2.market import (
     CATEGORY_OPTIONS,
     EQUIPMENT_FILTER_OPTIONS,
+    MISC_OPTION_FILTER_OPTIONS,
+    MISC_RANGE_FILTER_OPTIONS,
+    REQUIREMENT_FILTER_OPTIONS,
+    MarketOptionFilter,
     MarketRangeFilter,
     MarketSearchCriteria,
     build_market_search_payload,
@@ -94,3 +98,76 @@ def test_all_current_equipment_filters_reach_the_official_group():
     assert tuple(sent) == tuple(row[0] for row in EQUIPMENT_FILTER_OPTIONS)
     assert sent["damage"] == {"min": 1, "max": 1.5}
     assert sent["total_augment_sockets"] == {"min": 15, "max": 15.5}
+
+
+def test_remaining_basic_filters_reach_their_official_groups():
+    requirements = tuple(
+        MarketRangeFilter(filter_id, index, index + 1)
+        for index, (filter_id, _label, _tip) in enumerate(
+            REQUIREMENT_FILTER_OPTIONS, start=1,
+        )
+    )
+    misc_ranges = tuple(
+        MarketRangeFilter(filter_id, index, index + 1)
+        for index, (filter_id, _label, _tip) in enumerate(
+            MISC_RANGE_FILTER_OPTIONS, start=10,
+        )
+    )
+    misc_options = tuple(
+        MarketOptionFilter(filter_id, "true" if index % 2 else "false")
+        for index, (filter_id, _label) in enumerate(
+            MISC_OPTION_FILTER_OPTIONS, start=1,
+        )
+    )
+    payload = build_market_search_payload(MarketSearchCriteria(
+        requirement_filters=requirements,
+        misc_range_filters=misc_ranges,
+        misc_option_filters=misc_options,
+        seller_account="  Seller#1234  ",
+        collapse_listings=True,
+        indexed="3hours",
+        sale_type="priced_with_info",
+        gold_fee_min=100,
+        gold_fee_max=200,
+        buyout_price_min=2.5,
+        buyout_price_max=8,
+        buyout_currency="divine",
+    ))
+
+    filters = payload["query"]["filters"]
+    assert tuple(filters["req_filters"]["filters"]) == tuple(
+        row[0] for row in REQUIREMENT_FILTER_OPTIONS
+    )
+    assert filters["req_filters"]["filters"]["lvl"] == {"min": 1, "max": 2}
+    assert filters["misc_filters"]["filters"]["gem_level"] == {
+        "min": 10,
+        "max": 11,
+    }
+    assert filters["misc_filters"]["filters"]["identified"] == {
+        "option": "true",
+    }
+    assert filters["misc_filters"]["filters"]["fractured_item"] == {
+        "option": "false",
+    }
+    assert filters["trade_filters"]["filters"] == {
+        "account": {"input": "Seller#1234"},
+        "collapse": {"option": "true"},
+        "indexed": {"option": "3hours"},
+        "sale_type": {"option": "priced_with_info"},
+        "fee": {"min": 100, "max": 200},
+        "price": {"min": 2.5, "max": 8, "option": "divine"},
+    }
+
+
+def test_blank_remaining_basic_filters_are_omitted():
+    payload = build_market_search_payload(MarketSearchCriteria(
+        requirement_filters=(MarketRangeFilter("lvl"),),
+        misc_range_filters=(MarketRangeFilter("gem_level"),),
+        misc_option_filters=(MarketOptionFilter("identified"),),
+        seller_account="   ",
+    ))
+
+    filters = payload["query"]["filters"]
+    assert "req_filters" not in filters
+    assert "misc_filters" not in filters
+    assert "trade_filters" not in filters

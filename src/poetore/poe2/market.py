@@ -116,6 +116,77 @@ EQUIPMENT_FILTER_OPTIONS = (
     ),
 )
 
+REQUIREMENT_FILTER_OPTIONS = (
+    ("lvl", "レベル", ""),
+    ("str", "筋力", ""),
+    ("dex", "器用さ", ""),
+    ("int", "知性", ""),
+)
+
+MISC_RANGE_FILTER_OPTIONS = (
+    ("gem_level", "ジェムレベル", ""),
+    ("gem_sockets", "ジェムソケット", ""),
+    ("area_level", "エリアレベル", ""),
+    ("stack_size", "スタックサイズ", ""),
+    ("sanctum_gold", "バリャの神聖な水", ""),
+    ("unidentified_tier", "未鑑定ティア", ""),
+)
+
+MISC_OPTION_FILTER_OPTIONS = (
+    ("identified", "鑑定済み"),
+    ("fractured_item", "フラクチャー"),
+    ("corrupted", "コラプト状態"),
+    ("sanctified", "聖別化された"),
+    ("twice_corrupted", "二重コラプト"),
+    ("mutated", "培養済みヴァールユニーク"),
+    ("veiled", "未発現"),
+    ("desecrated", "冒涜された"),
+    ("crafted", "クラフト済み"),
+    ("foreseeing", "予見"),
+    ("mirrored", "ミラー化"),
+)
+
+YES_NO_OPTIONS = (
+    ("指定なし", None),
+    ("はい", "true"),
+    ("いいえ", "false"),
+)
+
+INDEXED_OPTIONS = (
+    ("いつでも", None),
+    ("最大1時間前", "1hour"),
+    ("最大3時間前", "3hours"),
+    ("最大12時間前", "12hours"),
+    ("1日前まで", "1day"),
+    ("3日前まで", "3days"),
+    ("1週間前まで", "1week"),
+    ("2週間前まで", "2weeks"),
+    ("1ヶ月前まで", "1month"),
+    ("2ヶ月前まで", "2months"),
+)
+
+SALE_TYPE_OPTIONS = (
+    ("バイアウトまたは固定価格", None),
+    ("指定なし", "any"),
+    ("メモ付きの価格", "priced_with_info"),
+    ("価格提示なし", "unpriced"),
+)
+
+PRICE_CURRENCY_OPTIONS = (
+    ("高貴なオーブ同等物", None),
+    ("高貴なまたは神のオーブ", "exalted_divine"),
+    ("増強のオーブ", "aug"),
+    ("変成のオーブ", "transmute"),
+    ("高貴なオーブ", "exalted"),
+    ("王者のオーブ", "regal"),
+    ("カオスオーブ", "chaos"),
+    ("ヴァールオーブ", "vaal"),
+    ("錬金術のオーブ", "alch"),
+    ("神のオーブ", "divine"),
+    ("消去のオーブ", "annul"),
+    ("カランドラの鏡", "mirror"),
+)
+
 
 Number = int | float
 
@@ -125,6 +196,12 @@ class MarketRangeFilter:
     filter_id: str
     minimum: Number | None = None
     maximum: Number | None = None
+
+
+@dataclass(frozen=True)
+class MarketOptionFilter:
+    filter_id: str
+    option: str | None = None
 
 
 @dataclass(frozen=True)
@@ -140,6 +217,18 @@ class MarketSearchCriteria:
     quality_min: Number | None = None
     quality_max: Number | None = None
     equipment_filters: tuple[MarketRangeFilter, ...] = ()
+    requirement_filters: tuple[MarketRangeFilter, ...] = ()
+    misc_range_filters: tuple[MarketRangeFilter, ...] = ()
+    misc_option_filters: tuple[MarketOptionFilter, ...] = ()
+    seller_account: str = ""
+    collapse_listings: bool = False
+    indexed: str | None = None
+    sale_type: str | None = None
+    gold_fee_min: Number | None = None
+    gold_fee_max: Number | None = None
+    buyout_price_min: Number | None = None
+    buyout_price_max: Number | None = None
+    buyout_currency: str | None = None
 
 
 def _range_filter(minimum: Number | None, maximum: Number | None) -> dict:
@@ -186,5 +275,54 @@ def build_market_search_payload(criteria: MarketSearchCriteria) -> dict:
             equipment_filters[selected.filter_id] = values
     if equipment_filters:
         query["filters"]["equipment_filters"] = {"filters": equipment_filters}
+
+    known_requirement_ids = {row[0] for row in REQUIREMENT_FILTER_OPTIONS}
+    requirement_filters = {}
+    for selected in criteria.requirement_filters:
+        if selected.filter_id not in known_requirement_ids:
+            raise ValueError(f"PoE2装備要求フィルターID未対応: {selected.filter_id}")
+        values = _range_filter(selected.minimum, selected.maximum)
+        if values:
+            requirement_filters[selected.filter_id] = values
+    if requirement_filters:
+        query["filters"]["req_filters"] = {"filters": requirement_filters}
+
+    known_misc_range_ids = {row[0] for row in MISC_RANGE_FILTER_OPTIONS}
+    known_misc_option_ids = {row[0] for row in MISC_OPTION_FILTER_OPTIONS}
+    misc_filters = {}
+    for selected in criteria.misc_range_filters:
+        if selected.filter_id not in known_misc_range_ids:
+            raise ValueError(f"PoE2その他範囲フィルターID未対応: {selected.filter_id}")
+        values = _range_filter(selected.minimum, selected.maximum)
+        if values:
+            misc_filters[selected.filter_id] = values
+    for selected in criteria.misc_option_filters:
+        if selected.filter_id not in known_misc_option_ids:
+            raise ValueError(f"PoE2その他選択フィルターID未対応: {selected.filter_id}")
+        if selected.option is not None:
+            misc_filters[selected.filter_id] = {"option": selected.option}
+    if misc_filters:
+        query["filters"]["misc_filters"] = {"filters": misc_filters}
+
+    trade_filters = {}
+    seller_account = criteria.seller_account.strip()
+    if seller_account:
+        trade_filters["account"] = {"input": seller_account}
+    if criteria.collapse_listings:
+        trade_filters["collapse"] = {"option": "true"}
+    if criteria.indexed is not None:
+        trade_filters["indexed"] = {"option": criteria.indexed}
+    if criteria.sale_type is not None:
+        trade_filters["sale_type"] = {"option": criteria.sale_type}
+    fee = _range_filter(criteria.gold_fee_min, criteria.gold_fee_max)
+    if fee:
+        trade_filters["fee"] = fee
+    price = _range_filter(criteria.buyout_price_min, criteria.buyout_price_max)
+    if criteria.buyout_currency is not None:
+        price["option"] = criteria.buyout_currency
+    if price:
+        trade_filters["price"] = price
+    if trade_filters:
+        query["filters"]["trade_filters"] = {"filters": trade_filters}
 
     return {"query": query, "sort": {"price": "asc"}}
