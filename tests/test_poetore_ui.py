@@ -191,8 +191,9 @@ def test_obs_streaming_mode_restores_saved_position_and_expanded_size(qapp):
         window.close()
 from src.poetore.window_position import PlacementContext, position_for_context
 from src.poetore.trade import (
-    PRESET_BASE, PRESET_FINISHED, PriceListing, PriceResult, TradeLeague, TradeStatFilter,
-    UniqueCandidate, available_trade_presets, build_search_query, resolve_trade_stat_filters,
+    PRESET_BASE, PRESET_FINISHED, PriceListing, PriceResult, TradeLeague,
+    TradeSearchCancelled, TradeStatFilter, UniqueCandidate, available_trade_presets,
+    build_search_query, resolve_trade_stat_filters,
 )
 from src.poetore.parser import parse_item_text
 from src.poetore.poe2.parser import parse_item_text as parse_poe2_item_text
@@ -856,6 +857,8 @@ def test_search_does_not_reuse_item_parsed_for_another_mode(qapp):
 def test_new_capture_invalidates_older_search_before_parse_finishes(qapp):
     window = PoetoreWindow()
     window._search_generation = 8
+    cancel_event = threading.Event()
+    window._active_search_cancel_event = cancel_event
     window._parsed_item = Mock()
     window._parsed_item_source_text = "old"
     window._parsed_item_poe_version = "poe1"
@@ -871,6 +874,8 @@ def test_new_capture_invalidates_older_search_before_parse_finishes(qapp):
             window._capture_item_copy()
 
         assert window._search_generation == 9
+        assert cancel_event.is_set()
+        assert window._active_search_cancel_event is None
         assert window._parsed_item is None
         assert window._parsed_item_source_text is None
         assert window._parsed_item_poe_version is None
@@ -1088,6 +1093,10 @@ def test_early_and_post_ui_poe2_search_send_identical_request(qapp):
     assert early_args == normal_args
     assert callable(early_kwargs.pop("partial_result_callback"))
     assert callable(normal_kwargs.pop("partial_result_callback"))
+    early_cancelled = early_kwargs.pop("cancelled")
+    normal_cancelled = normal_kwargs.pop("cancelled")
+    assert callable(early_cancelled) and not early_cancelled()
+    assert callable(normal_cancelled) and not normal_cancelled()
     assert early_kwargs == normal_kwargs
 
 
@@ -7669,6 +7678,60 @@ def test_poe2_shared_search_controls_reach_trade_adapter(qapp):
         assert kwargs["gem_level_min"] == 20
         assert kwargs["quality_min"] == 20
         assert kwargs["gem_sockets_min"] == 2
+    finally:
+        window.close()
+
+
+def test_poe2_new_search_cancels_old_worker_and_displays_latest_result(qapp):
+    window = PoetoreWindow(app_config={"poe_version": "poe2"})
+    first_started = threading.Event()
+    first_cancelled = threading.Event()
+    second_finished = threading.Event()
+    call_count = 0
+    call_lock = threading.Lock()
+
+    def search_prices(*_args, **kwargs):
+        nonlocal call_count
+        with call_lock:
+            call_count += 1
+            current_call = call_count
+        if current_call == 1:
+            first_started.set()
+            for _ in range(100):
+                if kwargs["cancelled"]():
+                    first_cancelled.set()
+                    raise TradeSearchCancelled
+                threading.Event().wait(0.01)
+            raise AssertionError("old search was not cancelled")
+        assert kwargs["cancelled"]() is False
+        second_finished.set()
+        return PriceResult("Standard", "latest-query", 0, ())
+
+    try:
+        text = (
+            Path(__file__).parent / "fixtures" / "poe2" / "mageblood_ja.txt"
+        ).read_text(encoding="utf-8")
+        window.input_edit.setPlainText(text)
+        window.parse_current_text()
+
+        with patch(
+            "src.poetore.poe2.trade.search_prices", side_effect=search_prices,
+        ):
+            window.search_current_item()
+            assert first_started.wait(1.0)
+            window.search_current_item()
+            assert first_cancelled.wait(1.0)
+            assert second_finished.wait(1.0)
+            for _ in range(100):
+                qapp.processEvents()
+                result = window._last_price_result
+                if result is not None and result.query_id == "latest-query":
+                    break
+                QTest.qWait(10)
+
+        assert window._last_price_result.query_id == "latest-query"
+        assert window.price_button.isEnabled()
+        assert window._search_performance_traces == {}
     finally:
         window.close()
 

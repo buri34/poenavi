@@ -19,8 +19,8 @@ from src.poetore.poe2.trade import (
 )
 from src.poetore.models import ItemModifier, ParsedItem
 from src.poetore.trade import (
-    PRESET_BASE, PRESET_FINISHED, TradeStatFilter, apply_search_range,
-    unresolved_modifier_warnings,
+    PRESET_BASE, PRESET_FINISHED, TradeSearchCancelled, TradeStatFilter,
+    apply_search_range, unresolved_modifier_warnings,
 )
 
 
@@ -988,6 +988,73 @@ def test_poe2_price_search_fetches_ten_then_fetches_next_ten_on_demand(monkeypat
     assert expanded.listings[0].listed_times == 20
     assert expanded.next_result_ids == ()
     assert expanded.fetched_count == 20
+
+
+def test_poe2_price_search_cancelled_before_post_sends_no_request(monkeypatch):
+    item = parse_item_text(_unique_fixture()["text"])
+    cached_request = []
+
+    def fake_cached_request(*args, **kwargs):
+        cached_request.append((args, kwargs))
+        raise AssertionError("cancelled search must not send POST")
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.trade._cached_request_json", fake_cached_request,
+    )
+    with pytest.raises(TradeSearchCancelled):
+        search_prices(item, "Standard", cancelled=lambda: True)
+
+    assert cached_request == []
+
+
+def test_poe2_price_search_cancelled_after_post_skips_fetch(monkeypatch):
+    item = parse_item_text(_unique_fixture()["text"])
+    cancelled = False
+    calls = []
+
+    def fake_cached_request(url, payload=None, **kwargs):
+        nonlocal cancelled
+        calls.append((url, payload, kwargs))
+        assert "/search/" in url
+        cancelled = True
+        return {
+            "id": "stale-query",
+            "result": ["listing-1"],
+        }, {}, False
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.trade._cached_request_json", fake_cached_request,
+    )
+    with pytest.raises(TradeSearchCancelled):
+        search_prices(item, "Standard", cancelled=lambda: cancelled)
+
+    assert len(calls) == 1
+    assert calls[0][2]["prevent_queue"] is True
+
+
+def test_poe2_single_search_with_cancellation_check_keeps_normal_request_count(
+    monkeypatch,
+):
+    item = parse_item_text(_unique_fixture()["text"])
+    calls = []
+
+    def fake_cached_request(url, payload=None, **kwargs):
+        calls.append((url, kwargs))
+        assert kwargs["cancelled"]() is False
+        if "/search/" in url:
+            assert kwargs["prevent_queue"] is True
+            return {"id": "current-query", "result": ["listing-1"]}, {}, False
+        return {"result": []}, {}, False
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.trade._cached_request_json", fake_cached_request,
+    )
+    result = search_prices(item, "Standard", cancelled=lambda: False)
+
+    assert result.query_id == "current-query"
+    assert len(calls) == 2
+    assert sum("/search/" in url for url, _kwargs in calls) == 1
+    assert sum("/fetch/" in url for url, _kwargs in calls) == 1
 
 
 def test_poe2_leagues_use_realm_specific_endpoint_and_auto_select_current_softcore(

@@ -12,8 +12,8 @@ from urllib.request import Request, urlopen
 from ..models import ParsedItem
 from ..trade import (
     LISTED_WITHIN_OPTIONS, PRESET_BASE, PRESET_FINISHED,
-    PriceListing, PriceResult, TradeApiError, TradeLeague, TradeStatFilter, _cached_request_json,
-    _request_json,
+    PriceListing, PriceResult, TradeApiError, TradeLeague, TradeSearchCancelled,
+    TradeStatFilter, _cached_request_json, _request_json,
     _defence_at_20_quality, _group_price_listings, _property_value,
     physical_dps_at_20_quality,
 )
@@ -1335,6 +1335,7 @@ def search_prices(
     include_mirrored: bool | None = None,
     include_sanctified=None,
     partial_result_callback: Callable[[PriceResult], None] | None = None,
+    cancelled: Callable[[], bool] | None = None,
 ) -> PriceResult:
     """Search Trade2 and adapt its rows to the existing shared price UI model."""
     payload = build_search_query(
@@ -1359,10 +1360,17 @@ def search_prices(
         misc["sanctified"] = {"option": "false"}
     if not misc:
         payload["query"]["filters"].pop("misc_filters", None)
+    if cancelled is not None and cancelled():
+        raise TradeSearchCancelled
     search_url = f"{API_ROOT}/search/{quote(league, safe='')}"
+    request_options = {"prevent_queue": True}
+    if cancelled is not None:
+        request_options["cancelled"] = cancelled
     search, headers, search_cached = _cached_request_json(
-        search_url, payload, prevent_queue=True,
+        search_url, payload, **request_options,
     )
+    if cancelled is not None and cancelled():
+        raise TradeSearchCancelled
     query_id = str(search.get("id", ""))
     ids = list(search.get("result", ()))
     if not query_id:
@@ -1373,9 +1381,13 @@ def search_prices(
     fetch_cached = False
     fetched_count = 0
     while fetched_count < min(len(ids), 10):
+        if cancelled is not None and cancelled():
+            raise TradeSearchCancelled
         fetch_ids = ",".join(ids[fetched_count:fetched_count + 10])
+        fetch_options = {"cancelled": cancelled} if cancelled is not None else {}
         fetched, _, block_cached = _cached_request_json(
-            f"{API_ROOT}/fetch/{fetch_ids}?query={quote(query_id)}"
+            f"{API_ROOT}/fetch/{fetch_ids}?query={quote(query_id)}",
+            **fetch_options,
         )
         fetch_cached = fetch_cached or block_cached
         for row in fetched.get("result", ()):

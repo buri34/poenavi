@@ -374,6 +374,10 @@ class TradeApiError(RuntimeError):
     pass
 
 
+class TradeSearchCancelled(RuntimeError):
+    pass
+
+
 @dataclass
 class _RateLimitRule:
     maximum: int
@@ -908,7 +912,9 @@ def _cached_request_json(
     payload: dict | None = None,
     *,
     prevent_queue: bool = False,
+    cancelled: Callable[[], bool] | None = None,
 ) -> tuple[dict, object, bool]:
+    _raise_if_trade_search_cancelled(cancelled)
     key = json.dumps([url, payload], ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     cached = _trade_response_cache.get(key)
     if cached is not None:
@@ -916,12 +922,29 @@ def _cached_request_json(
         return data, headers, True
     if prevent_queue:
         _prevent_trade_queue(url)
-    data, headers = _request_json(url, payload)
+    _raise_if_trade_search_cancelled(cancelled)
+    if cancelled is None:
+        data, headers = _request_json(url, payload)
+    else:
+        data, headers = _request_json(url, payload, cancelled=cancelled)
     _trade_response_cache.set(key, (data, headers))
     return data, headers, False
 
 
-def _request_json(url: str, payload: dict | None = None) -> tuple[dict, object]:
+def _raise_if_trade_search_cancelled(
+    cancelled: Callable[[], bool] | None,
+) -> None:
+    if cancelled is not None and cancelled():
+        raise TradeSearchCancelled
+
+
+def _request_json(
+    url: str,
+    payload: dict | None = None,
+    *,
+    cancelled: Callable[[], bool] | None = None,
+) -> tuple[dict, object]:
+    _raise_if_trade_search_cancelled(cancelled)
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
     if data is not None:
@@ -937,6 +960,7 @@ def _request_json(url: str, payload: dict | None = None) -> tuple[dict, object]:
     # retry after clearing pooled connections, so HTTP errors and connect errors
     # are never duplicated.
     with _trade_http_request_lock:
+        _raise_if_trade_search_cancelled(cancelled)
         for attempt in range(1, TRADE_READ_TIMEOUT_MAX_ATTEMPTS + 1):
             if rate_limiter is not None and rate_policy is not None:
                 waited = rate_limiter.wait_and_borrow(rate_policy)
@@ -944,6 +968,7 @@ def _request_json(url: str, payload: dict | None = None) -> tuple[dict, object]:
                     _trade_log(
                         f"rate limit wait: policy={rate_policy} seconds={waited:.3f}"
                     )
+            _raise_if_trade_search_cancelled(cancelled)
             started = time.monotonic()
             try:
                 response = _trade_http_pool.request(

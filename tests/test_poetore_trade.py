@@ -1,5 +1,6 @@
 import json
 from dataclasses import replace
+import threading
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlsplit
@@ -11,8 +12,8 @@ from src.poetore.parser import parse_item_text
 from src.poetore.metadata import unique_fixed_stats
 from src.poetore.models import ItemModifier, ParsedItem
 from src.poetore.trade import (
-    PRESET_BASE, PRESET_FINISHED, PriceListing, PriceResult, TradeApiError, TradeStatFilter,
-    UniqueCandidate,
+    PRESET_BASE, PRESET_FINISHED, PriceListing, PriceResult, TradeApiError,
+    TradeSearchCancelled, TradeStatFilter, UniqueCandidate,
     active_pc_league, apply_search_range, available_pc_leagues, available_trade_presets, build_search_query,
     default_pc_league, elemental_dps, english_trade_identity,
     japanese_trade_item_label,
@@ -30,7 +31,8 @@ from src.poetore.trade import _awakened_tier_tags
 from src.poetore.trade import _apply_atzoatl_room_rules
 from src.poetore.trade import _group_price_listings
 from src.poetore.trade import (
-    _prevent_trade_queue, _trade2_rate_limiter, _trade_rate_limiter,
+    _prevent_trade_queue, _trade2_rate_limiter, _trade_http_request_lock,
+    _trade_rate_limiter,
 )
 from src.poetore.trade import (
     _divination_card_identities,
@@ -61,6 +63,42 @@ def test_value_for_template_uses_single_placeholder_not_fixed_number():
         "エンデュランスチャージ1個ごとに毎秒ライフの0.2%を自動回復する",
         "エンデュランスチャージ1個ごとに毎秒ライフの#%を自動回復する",
     ) == 0.2
+
+
+def test_trade_request_cancelled_while_waiting_for_lock_is_never_sent(monkeypatch):
+    cancelled = threading.Event()
+    worker_started = threading.Event()
+    worker_finished = threading.Event()
+    errors = []
+    request = MagicMock()
+    monkeypatch.setattr("src.poetore.trade._trade_http_pool.request", request)
+
+    def run():
+        worker_started.set()
+        try:
+            _request_json(
+                "https://example.test/data",
+                cancelled=cancelled.is_set,
+            )
+        except Exception as error:
+            errors.append(error)
+        finally:
+            worker_finished.set()
+
+    _trade_http_request_lock.acquire()
+    try:
+        thread = threading.Thread(target=run)
+        thread.start()
+        assert worker_started.wait(1.0)
+        cancelled.set()
+    finally:
+        _trade_http_request_lock.release()
+
+    assert worker_finished.wait(1.0)
+    thread.join(timeout=1.0)
+    assert len(errors) == 1
+    assert isinstance(errors[0], TradeSearchCancelled)
+    request.assert_not_called()
 
 
 def test_value_for_template_averages_added_damage_range_only():

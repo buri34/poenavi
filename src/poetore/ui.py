@@ -45,7 +45,8 @@ from .window_position import (
     relative_panel_position,
 )
 from .trade import (
-    PRESET_BASE, PRESET_FINISHED, PriceResult, TradeApiError, TradeStatFilter,
+    PRESET_BASE, PRESET_FINISHED, PriceResult, TradeApiError, TradeSearchCancelled,
+    TradeStatFilter,
     available_pc_leagues, available_trade_presets, default_pc_league,
     apply_search_range, english_trade_identity, gem_metadata,
     elemental_dps, physical_dps_at_20_quality,
@@ -96,6 +97,7 @@ def _compact_dust_amount(value: int) -> str:
 class _TradeSignals(QObject):
     completed = Signal(object, object, int)
     partial_completed = Signal(object, int)
+    cancelled = Signal(int)
     additional_completed = Signal(object, int)
     additional_failed = Signal(str, int)
     failed = Signal(str, int)
@@ -1081,6 +1083,7 @@ class PoetoreWindow(QWidget):
         self._has_searched_current_item = False
         self._search_dirty = False
         self._search_generation = 0
+        self._active_search_cancel_event: threading.Event | None = None
         self._active_item_key: str | None = None
         self._auto_search_queued = False
         self._unique_icon_manager = QNetworkAccessManager(self)
@@ -2034,6 +2037,7 @@ class PoetoreWindow(QWidget):
         self._trade_signals = _TradeSignals(self)
         self._trade_signals.completed.connect(self._search_completed)
         self._trade_signals.partial_completed.connect(self._search_partially_completed)
+        self._trade_signals.cancelled.connect(self._search_cancelled)
         self._trade_signals.additional_completed.connect(self._additional_results_completed)
         self._trade_signals.additional_failed.connect(self._additional_results_failed)
         self._trade_signals.failed.connect(self._show_price_error)
@@ -2175,7 +2179,7 @@ class PoetoreWindow(QWidget):
     def _mark_search_dirty(self, *_args):
         if not self._has_searched_current_item or getattr(self, "_parsed_item", None) is None:
             return
-        self._search_generation += 1
+        self._invalidate_search_cycle()
         self._search_dirty = True
         self.price_list.clear()
         self._last_trade_url = ""
@@ -2197,7 +2201,7 @@ class PoetoreWindow(QWidget):
     def _auto_search_after_trade_option_change(self, *_args):
         if not self._has_searched_current_item or getattr(self, "_parsed_item", None) is None:
             return
-        self._search_generation += 1
+        self._invalidate_search_cycle()
         self._search_dirty = False
         self.price_list.clear()
         self._last_trade_url = ""
@@ -4833,7 +4837,7 @@ class PoetoreWindow(QWidget):
         # Invalidate an older asynchronous search before parsing the new copy.
         # Otherwise an old result can arrive during a slower PoE2 parse and be
         # painted briefly for the newly captured item.
-        self._search_generation += 1
+        self._invalidate_search_cycle()
         self._parsed_item = None
         self._parsed_item_source_text = None
         self._parsed_item_poe_version = None
@@ -4914,7 +4918,7 @@ class PoetoreWindow(QWidget):
 
         item = match.item
         copied_text = curio_item_text(item)
-        self._search_generation += 1
+        self._invalidate_search_cycle()
         search = item.search
         self._placement_context = placement_context
         self._capture_auto_hide = False
@@ -5137,7 +5141,7 @@ class PoetoreWindow(QWidget):
             self._has_searched_current_item = False
             self._search_dirty = False
             if not search_cycle_already_invalidated:
-                self._search_generation += 1
+                self._invalidate_search_cycle()
             if not self._remember_trade_options:
                 self._reset_trade_options_to_defaults()
         if item.raw_text != self._unique_selector_item_key:
@@ -5307,8 +5311,7 @@ class PoetoreWindow(QWidget):
         trace.mark("search_ui_prepared")
         self._has_searched_current_item = True
         self._search_dirty = False
-        self._search_generation += 1
-        search_generation = self._search_generation
+        search_generation = self._invalidate_search_cycle()
         self._search_performance_traces[search_generation] = trace
         self.price_button.setEnabled(False)
         self.trade_url_button.setEnabled(False)
@@ -5391,6 +5394,9 @@ class PoetoreWindow(QWidget):
         exact_base_type = self._searches_exact_base_type(item)
         chart_area_exact = self._searches_exact_chart_area(item)
         poe_version = self.poe_version
+        search_cancel_event = threading.Event() if poe_version == POE2 else None
+        if search_cancel_event is not None:
+            self._active_search_cancel_event = search_cancel_event
         trade_base_type = self._trade_base_type
         unique_variant_selector_visible = self.unique_variant_combo.isVisible()
         poe2_search_item = self._poe2_search_item(item) if poe_version == POE2 else None
@@ -5487,6 +5493,7 @@ class PoetoreWindow(QWidget):
                                 partial, search_generation,
                             )
                         ),
+                        cancelled=search_cancel_event.is_set,
                     )
                 else:
                     result = search_prices(
@@ -5519,6 +5526,9 @@ class PoetoreWindow(QWidget):
                             )
                         ),
                     )
+            except TradeSearchCancelled:
+                trace.mark("stale_search_cancelled")
+                self._trade_signals.cancelled.emit(search_generation)
             except (TradeApiError, ValueError) as exc:
                 trace.mark("search_failed", error_type=type(exc).__name__)
                 self._trade_signals.failed.emit(str(exc), search_generation)
@@ -5535,6 +5545,14 @@ class PoetoreWindow(QWidget):
 
         threading.Thread(target=run, daemon=True).start()
         self._current_performance_trace = None
+
+    def _invalidate_search_cycle(self) -> int:
+        cancel_event = self._active_search_cancel_event
+        if cancel_event is not None:
+            cancel_event.set()
+            self._active_search_cancel_event = None
+        self._search_generation += 1
+        return self._search_generation
 
     def _configure_trade_presets(self, item):
         key = item.raw_text
@@ -6835,6 +6853,7 @@ class PoetoreWindow(QWidget):
             if trace is not None:
                 trace.mark("stale_search_result_discarded")
             return
+        self._active_search_cancel_event = None
         if initial_filters:
             self._populate_stat_filters(initial_filters)
         self._show_price_result(result)
@@ -6856,6 +6875,14 @@ class PoetoreWindow(QWidget):
             trace.mark(
                 "trade_partial_result_displayed", listings=len(result.listings),
             )
+
+    def _search_cancelled(self, search_generation: int):
+        trace = self._search_performance_traces.pop(search_generation, None)
+        if trace is not None:
+            trace.mark("search_cancelled_cleanup")
+        if search_generation == self._search_generation:
+            self._active_search_cancel_event = None
+            self.price_button.setEnabled(True)
 
     def _fetch_additional_results(self):
         result = getattr(self, "_last_price_result", None)
@@ -7288,6 +7315,7 @@ class PoetoreWindow(QWidget):
             if trace is not None:
                 trace.mark("stale_search_error_discarded")
             return
+        self._active_search_cancel_event = None
         self.price_button.setEnabled(True)
         self.price_list.clear()
         self._set_price_status(_user_facing_trade_error(message))
