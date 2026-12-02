@@ -87,8 +87,20 @@ try {
     $helperHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $helper).Hash
     Write-RunLog "HELPER_SHA256 $helperHash PoENaviWebView2LoginPoc.exe"
     Write-RunLog "Result: $ResultPath"
-    & $helper --result $ResultPath
-    if ($LASTEXITCODE -ne 0) { throw "WebView2 PoC exited with code $LASTEXITCODE" }
+    $helperProcess = Start-Process `
+        -FilePath $helper `
+        -ArgumentList @("--result", "`"$ResultPath`"") `
+        -Wait `
+        -PassThru
+    if ($helperProcess.ExitCode -ne 0) {
+        throw "WebView2 PoC exited with code $($helperProcess.ExitCode)"
+    }
+    if (Test-Path -LiteralPath $ResultPath -PathType Leaf) {
+        Write-RunLog "WebView2 PoC result:"
+        Get-Content -LiteralPath $ResultPath -Raw | Tee-Object -FilePath $logPath -Append
+    } else {
+        Write-RunLog "WARNING: WebView2 PoC result file was not created."
+    }
     Write-RunLog "WebView2 PoC finished. Result: $ResultPath"
 }
 catch {
@@ -98,7 +110,20 @@ catch {
 }
 finally {
     if (Test-Path -LiteralPath $localRoot) {
-        Remove-Item -LiteralPath $localRoot -Recurse -Force
+        $removed = $false
+        for ($attempt = 1; $attempt -le 5; $attempt++) {
+            try {
+                Remove-Item -LiteralPath $localRoot -Recurse -Force -ErrorAction Stop
+                $removed = $true
+                break
+            }
+            catch {
+                if ($attempt -lt 5) { Start-Sleep -Milliseconds 300 }
+            }
+        }
+        if (-not $removed) {
+            Write-RunLog "WARNING: Temporary build folder remains: $localRoot"
+        }
     }
 }
 

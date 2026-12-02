@@ -49,6 +49,20 @@ def test_webview2_poc_runner_builds_local_copy_and_hash_checks_source():
     assert "poenavi-webview2-login-result.json" in runner
 
 
+def test_webview2_poc_runner_waits_for_gui_and_reports_result():
+    runner = (
+        webview2_login_poc.project_root()
+        / "scripts"
+        / "run_webview2_login_poc.ps1"
+    ).read_text(encoding="utf-8")
+
+    assert "Start-Process" in runner
+    assert "-Wait" in runner
+    assert "-PassThru" in runner
+    assert "& $helper --result" not in runner
+    assert "Get-Content -LiteralPath $ResultPath -Raw" in runner
+
+
 def test_webview2_poc_launcher_rejects_non_windows(monkeypatch):
     monkeypatch.setattr(webview2_login_poc.sys, "platform", "darwin")
 
