@@ -10,6 +10,7 @@ from PySide6.QtGui import (
     QDoubleValidator,
     QGuiApplication,
     QIntValidator,
+    QPixmap,
 )
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -30,6 +31,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.poetore.exchange_icon_cache import ExchangeIconCache
 from src.poetore.poe2.market import (
     CATEGORY_OPTIONS,
     EQUIPMENT_FILTER_OPTIONS,
@@ -64,10 +66,45 @@ from src.poetore.poe2.webview2_login_poc import (
 from src.poetore.trade import TradeSearchCancelled
 from src.ui.app_theme import POETORE_THEME
 
+TRADE_ITEM_COLORS = {
+    "normal": "#C8C8C8",
+    "magic": "#8888FF",
+    "rare": "#FFFF77",
+    "unique": "#AF6025",
+    "gem": "#1BA29B",
+    "currency": "#AA9E82",
+    "divination": "#0EBAFF",
+    "quest": "#4AE63A",
+}
+TRADE_FRAME_COLORS = {
+    0: TRADE_ITEM_COLORS["normal"],
+    1: TRADE_ITEM_COLORS["magic"],
+    2: TRADE_ITEM_COLORS["rare"],
+    3: TRADE_ITEM_COLORS["unique"],
+    4: TRADE_ITEM_COLORS["gem"],
+    5: TRADE_ITEM_COLORS["currency"],
+    6: TRADE_ITEM_COLORS["divination"],
+    7: TRADE_ITEM_COLORS["quest"],
+}
+TRADE_MOD_COLORS = {
+    "enchant": "#B4B4FF",
+    "implicit": "#8888FF",
+    "explicit": POETORE_THEME.text,
+    "crafted": "#B4B4FF",
+    "fractured": "#A29162",
+    "rune": "#B4B4FF",
+    "desecrated": "#D7A6FF",
+    "sanctified": "#FFD37A",
+}
+TRADE_CORRUPTED_COLOR = "#D20000"
+MARKET_ITEM_IMAGE_WIDTH = 170
+MARKET_ITEM_IMAGE_HEIGHT = 210
+
 
 class _MarketSignals(QObject):
     succeeded = Signal(int, object)
     failed = Signal(int, str)
+    icon_loaded = Signal(int, str, object)
 
 
 class PoetoreMarketWindow(QMainWindow):
@@ -80,6 +117,7 @@ class PoetoreMarketWindow(QMainWindow):
         search_executor=search_market_page,
         page_executor=fetch_market_result_page,
         trade_session=None,
+        icon_cache=None,
     ):
         super().__init__(parent, Qt.Window)
         self._search_executor = search_executor
@@ -95,9 +133,16 @@ class PoetoreMarketWindow(QMainWindow):
         self._last_search_request = None
         self._trade_session = trade_session
         self._trade_session_connected = False
+        self._icon_cache = icon_cache
+        self._owns_icon_cache = icon_cache is None
+        self._result_render_generation = 0
+        self._market_icon_labels = {}
+        self._market_closed = False
         self._market_signals = _MarketSignals(self)
         self._market_signals.succeeded.connect(self._show_search_success)
         self._market_signals.failed.connect(self._show_search_error)
+        self._market_signals.icon_loaded.connect(self._apply_market_icon)
+        self.destroyed.connect(self._shutdown_market_icon_cache)
         if search_executor is not None:
             self.search_requested.connect(self._start_search)
         self.setObjectName("poetoreMarketWindow")
@@ -968,10 +1013,13 @@ class PoetoreMarketWindow(QMainWindow):
         self._update_pagination_controls()
 
     def _clear_result_cards(self):
+        self._result_render_generation += 1
+        self._market_icon_labels.clear()
         while self.result_cards_layout.count() > 1:
             item = self.result_cards_layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
+                widget.setParent(None)
                 widget.deleteLater()
 
     def _reset_market_result_state(self):
@@ -1087,23 +1135,145 @@ class PoetoreMarketWindow(QMainWindow):
             return f"{seconds // 86400}日前"
         return indexed.astimezone().strftime("%Y/%m/%d %H:%M")
 
+    @staticmethod
+    def _item_title_color(item):
+        rarity = str(item.get("rarity", "")).strip().casefold()
+        if rarity in TRADE_ITEM_COLORS:
+            return TRADE_ITEM_COLORS[rarity]
+        try:
+            frame_type = int(item.get("frameType"))
+        except (TypeError, ValueError):
+            frame_type = -1
+        return TRADE_FRAME_COLORS.get(frame_type, POETORE_THEME.accent)
+
     @classmethod
-    def _mod_text(cls, value, label):
+    def _mod_display(cls, value):
         if not isinstance(value, dict):
-            text = cls._display_trade_text(value)
-            return f"{label}: {text}" if text else ""
+            return cls._display_trade_text(value), "", ""
         description = cls._display_trade_text(value.get("description"))
-        mod_parts = []
+        tiers = []
+        names = []
         for mod in value.get("mods") or ():
             tier = str(mod.get("tier", "")).strip()
             name = cls._display_trade_text(mod.get("name"))
-            metadata = " ".join(part for part in (
-                f"[{tier}]" if tier else "", name,
-            ) if part)
-            if metadata and metadata not in mod_parts:
-                mod_parts.append(metadata)
-        prefix = f"{label} {' / '.join(mod_parts)}" if mod_parts else label
-        return f"{prefix}: {description}" if description else prefix
+            if tier and tier not in tiers:
+                tiers.append(tier)
+            if name and name not in names:
+                names.append(name)
+        return description, " + ".join(tiers), " / ".join(names)
+
+    @staticmethod
+    def _add_colored_line(
+        layout, text, *, color, object_name="", bold=False, tooltip="",
+    ):
+        label = QLabel(str(text), layout.parentWidget())
+        if object_name:
+            label.setObjectName(object_name)
+        weight = "font-weight: bold;" if bold else ""
+        label.setStyleSheet(f"color: {color}; {weight}")
+        label.setWordWrap(True)
+        label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        if tooltip:
+            label.setToolTip(tooltip)
+        layout.addWidget(label)
+        return label
+
+    @classmethod
+    def _add_mod_line(cls, layout, value, kind):
+        text, tiers, names = cls._mod_display(value)
+        if not text and not tiers:
+            return
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(10)
+        color = TRADE_MOD_COLORS.get(kind, POETORE_THEME.text)
+        text_label = QLabel(text or "—", layout.parentWidget())
+        text_label.setObjectName(
+            "poetoreMarketMod" + kind[:1].upper() + kind[1:]
+        )
+        text_label.setStyleSheet(f"color: {color};")
+        text_label.setWordWrap(True)
+        text_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        if names:
+            text_label.setToolTip(names)
+        row.addWidget(text_label, 1)
+        if tiers:
+            tier_label = QLabel(tiers, layout.parentWidget())
+            tier_label.setObjectName("poetoreMarketModTier")
+            tier_label.setStyleSheet(f"color: {color}; font-weight: bold;")
+            tier_label.setAlignment(Qt.AlignRight | Qt.AlignTop)
+            if names:
+                tier_label.setToolTip(names)
+            row.addWidget(tier_label)
+        layout.addLayout(row)
+
+    def _ensure_market_icon_cache(self):
+        if self._icon_cache is None:
+            self._icon_cache = ExchangeIconCache()
+        return self._icon_cache
+
+    def _shutdown_market_icon_cache(self, *_args):
+        self._market_closed = True
+        if self._icon_cache is not None and self._owns_icon_cache:
+            self._icon_cache.close(wait=False)
+
+    def _request_market_icon(self, label, icon_url):
+        icon_url = str(icon_url or "").strip()
+        if not icon_url:
+            label.setText("画像なし")
+            return
+        generation = self._result_render_generation
+        label.setProperty("iconUrl", icon_url)
+        label.setProperty("renderGeneration", generation)
+        self._market_icon_labels.setdefault((generation, icon_url), []).append(label)
+        future = self._ensure_market_icon_cache().request("remote", icon_url)
+
+        def finished(completed):
+            if self._market_closed:
+                return
+            try:
+                result = completed.result()
+            except Exception:  # noqa: BLE001 - image failure keeps the card usable.
+                return
+            self._market_signals.icon_loaded.emit(generation, icon_url, result)
+
+        future.add_done_callback(finished)
+
+    def _apply_market_icon(self, generation, icon_url, result):
+        labels = self._market_icon_labels.pop((generation, icon_url), ())
+        if generation != self._result_render_generation:
+            return
+        if getattr(result, "is_placeholder", False):
+            for label in labels:
+                try:
+                    label.setText("画像なし")
+                except RuntimeError:
+                    continue
+            return
+        try:
+            image_data = result.path.read_bytes()
+        except (AttributeError, OSError):
+            return
+        pixmap = QPixmap()
+        if not pixmap.loadFromData(image_data):
+            return
+        scaled = pixmap.scaled(
+            MARKET_ITEM_IMAGE_WIDTH - 16,
+            MARKET_ITEM_IMAGE_HEIGHT - 16,
+            Qt.KeepAspectRatio,
+            Qt.SmoothTransformation,
+        )
+        for label in labels:
+            try:
+                if (
+                    label.property("iconUrl") != icon_url
+                    or label.property("renderGeneration") != generation
+                ):
+                    continue
+                label.clear()
+                label.setPixmap(scaled)
+            except RuntimeError:
+                continue
 
     def _render_search_page(self, page):
         self._clear_result_cards()
@@ -1149,63 +1319,143 @@ class PoetoreMarketWindow(QMainWindow):
         card.setObjectName("poetoreMarketResultCard")
         layout = QVBoxLayout(card)
         layout.setContentsMargins(14, 12, 14, 12)
-        layout.setSpacing(5)
+        layout.setSpacing(8)
+
+        body = QHBoxLayout()
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(16)
+
+        image_label = QLabel("画像を読み込み中…", card)
+        image_label.setObjectName("poetoreMarketItemImage")
+        image_label.setMinimumSize(
+            MARKET_ITEM_IMAGE_WIDTH, MARKET_ITEM_IMAGE_HEIGHT,
+        )
+        image_label.setMaximumWidth(MARKET_ITEM_IMAGE_WIDTH)
+        image_label.setAlignment(Qt.AlignCenter)
+        image_label.setStyleSheet(
+            f"color: {POETORE_THEME.muted_text}; background: #101315;"
+            "border: 1px solid #2A3331; border-radius: 4px; padding: 6px;"
+        )
+        image_label.setToolTip(
+            f"アイテム画像（{item.get('w', '?')}×{item.get('h', '?')}マス）"
+        )
+        body.addWidget(image_label, 0, Qt.AlignTop)
+
+        detail_widget = QWidget(card)
+        detail_widget.setObjectName("poetoreMarketItemDetails")
+        details_layout = QVBoxLayout(detail_widget)
+        details_layout.setContentsMargins(0, 0, 0, 0)
+        details_layout.setSpacing(3)
+
+        header = QHBoxLayout()
+        header.setContentsMargins(0, 0, 0, 0)
+        header.setSpacing(16)
+        heading = QVBoxLayout()
+        heading.setContentsMargins(0, 0, 0, 0)
+        heading.setSpacing(1)
 
         name = str(item.get("name", "")).strip()
         type_line = str(item.get("typeLine") or item.get("baseType") or "").strip()
-        title = " ".join(value for value in (name, type_line) if value) or "名称不明"
-        title_label = QLabel(title, card)
+        title = name or type_line or "名称不明"
+        title_label = QLabel(title, detail_widget)
+        title_label.setObjectName("poetoreMarketItemName")
         title_label.setStyleSheet(
-            f"color: {POETORE_THEME.accent}; font-weight: bold; font-size: 14px;"
+            f"color: {self._item_title_color(item)};"
+            "font-weight: bold; font-size: 14px;"
         )
-        layout.addWidget(title_label)
+        title_label.setWordWrap(True)
+        title_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        heading.addWidget(title_label)
+        if type_line and type_line != title:
+            type_label = QLabel(type_line, detail_widget)
+            type_label.setObjectName("poetoreMarketItemTypeLine")
+            type_label.setStyleSheet(f"color: {TRADE_ITEM_COLORS['normal']};")
+            type_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            heading.addWidget(type_label)
+        header.addLayout(heading, 1)
 
-        details = []
-        if item.get("ilvl") is not None:
-            details.append(f"アイテムレベル: {item['ilvl']}")
-        stack_size = item.get("stackSize")
-        max_stack_size = item.get("maxStackSize")
-        if stack_size is not None and max_stack_size is not None:
-            details.append(f"スタック: {int(stack_size):,} / {int(max_stack_size):,}")
-        elif stack_size is not None and int(stack_size) > 1:
-            details.append(f"スタック: {int(stack_size):,}")
+        metrics_layout = QVBoxLayout()
+        metrics_layout.setContentsMargins(0, 0, 0, 0)
+        metrics_layout.setSpacing(1)
         extended = item.get("extended") or {}
         for key, label in (
-            ("dps", "総DPS"), ("pdps", "物理DPS"), ("edps", "元素DPS"),
+            ("dps", "DPS"), ("pdps", "物理DPS"), ("edps", "元素DPS"),
             ("ar", "アーマー"), ("ev", "回避力"),
             ("es", "エナジーシールド"),
         ):
             value = extended.get(key)
-            if value not in (None, 0, 0.0):
-                details.append(f"{label}: {self._metric_text(value)}")
-        for prop in tuple(item.get("properties", ())) + tuple(item.get("requirements", ())):
-            name = self._display_trade_text(prop.get("name"))
+            if value in (None, 0, 0.0):
+                continue
+            metric = QLabel(f"{label}: {self._metric_text(value)}", detail_widget)
+            metric.setObjectName("poetoreMarketMetric")
+            metric.setStyleSheet(f"color: {POETORE_THEME.text};")
+            metric.setAlignment(Qt.AlignRight)
+            metrics_layout.addWidget(metric)
+        header.addLayout(metrics_layout)
+        details_layout.addLayout(header)
+
+        if item.get("ilvl") is not None:
+            self._add_colored_line(
+                details_layout, f"アイテムレベル: {item['ilvl']}",
+                color=POETORE_THEME.text,
+                object_name="poetoreMarketItemLevel",
+            )
+        stack_size = item.get("stackSize")
+        max_stack_size = item.get("maxStackSize")
+        if stack_size is not None and max_stack_size is not None:
+            stack_text = f"スタック: {int(stack_size):,} / {int(max_stack_size):,}"
+        elif stack_size is not None and int(stack_size) > 1:
+            stack_text = f"スタック: {int(stack_size):,}"
+        else:
+            stack_text = ""
+        if stack_text:
+            self._add_colored_line(
+                details_layout, stack_text, color=POETORE_THEME.text,
+                object_name="poetoreMarketStackSize",
+            )
+        item_details = tuple(item.get("properties", ())) + tuple(
+            item.get("requirements", ())
+        )
+        for prop in item_details:
+            property_name = self._display_trade_text(prop.get("name"))
+            raw_values = tuple(value for value in prop.get("values", ()) if value)
             values = ", ".join(
-                self._display_trade_text(value[0])
-                for value in prop.get("values", ()) if value
+                self._display_trade_text(value[0]) for value in raw_values
             )
-            if name and values:
-                details.append(f"{name}: {values}")
-            elif name:
-                details.append(name)
-            elif values:
-                details.append(values)
-        for key, label in (
-            ("enchantMods", "エンチャント"), ("implicitMods", "暗黙"),
-            ("explicitMods", "明示"), ("runeMods", "ルーン"),
+            text = (
+                f"{property_name}: {values}" if property_name and values
+                else property_name or values
+            )
+            if not text:
+                continue
+            modified = any(
+                len(value) > 1 and value[1] not in (None, 0, "0")
+                for value in raw_values
+            )
+            self._add_colored_line(
+                details_layout, text,
+                color=TRADE_ITEM_COLORS["magic"] if modified else POETORE_THEME.text,
+                object_name="poetoreMarketProperty",
+            )
+        for key, kind in (
+            ("enchantMods", "enchant"), ("implicitMods", "implicit"),
+            ("explicitMods", "explicit"), ("craftedMods", "crafted"),
+            ("fracturedMods", "fractured"), ("runeMods", "rune"),
+            ("desecratedMods", "desecrated"),
+            ("sanctifiedMods", "sanctified"),
         ):
-            details.extend(
-                text for text in (
-                    self._mod_text(value, label) for value in item.get(key, ())
-                ) if text
-            )
+            for value in item.get(key, ()):
+                self._add_mod_line(details_layout, value, kind)
         if item.get("corrupted"):
-            details.append("コラプト状態")
-        if details:
-            detail_label = QLabel("\n".join(details), card)
-            detail_label.setWordWrap(True)
-            detail_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-            layout.addWidget(detail_label)
+            self._add_colored_line(
+                details_layout, "コラプト状態", color=TRADE_CORRUPTED_COLOR,
+                object_name="poetoreMarketCorrupted", bold=True,
+            )
+
+        details_layout.addStretch()
+        body.addWidget(detail_widget, 1)
+        layout.addLayout(body)
+        self._request_market_icon(image_label, item.get("icon"))
 
         footer = QHBoxLayout()
         price_label = QLabel(self._price_text(listing), card)

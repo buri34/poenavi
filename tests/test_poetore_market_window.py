@@ -1,9 +1,11 @@
+from concurrent.futures import Future
 from datetime import datetime, timezone
 
 from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QColor, QGuiApplication, QPixmap
 from PySide6.QtWidgets import QLabel, QPushButton, QWidget
 
+from src.poetore.exchange_icon_cache import IconResult
 from src.poetore.poe2.market import (
     EQUIPMENT_FILTER_OPTIONS,
     MISC_OPTION_FILTER_OPTIONS,
@@ -316,16 +318,146 @@ def test_market_window_renders_search_result_cards(qapp):
         assert card is not None
         text = "\n".join(label.text() for label in card.findChildren(QLabel))
         assert "従昔の激励" in text
-        assert "総DPS: 321.4" in text
+        assert "DPS: 321.4" in text
         assert "物理DPS: 300.1" in text
         assert "元素DPS: 21.3" in text
         assert "スタック: 20 / 40" in text
-        assert "明示 [P3] 残酷な: 物理ダメージが36%増加する" in text
+        assert "物理ダメージが36%増加する" in text
+        assert "P3" in text
         assert "10 divine" in text
         assert "ゴールド手数料: 94,539" in text
         assert "Seller" in text
         assert "掲載:" in text
         assert "2026-12-01T10:00:00Z" not in text
+    finally:
+        window.close()
+
+
+def test_market_window_renders_official_style_item_image_and_semantic_colors(
+    qapp, tmp_path,
+):
+    class FakeIconCache:
+        def __init__(self):
+            self.requests = []
+            self.future = Future()
+
+        def request(self, kind, url):
+            self.requests.append((kind, url))
+            return self.future
+
+        def close(self, *, wait=True):
+            pass
+
+    icon_cache = FakeIconCache()
+    window = PoetoreMarketWindow(
+        leagues=("Standard",), icon_cache=icon_cache,
+    )
+    page = {
+        "query_id": "query-id",
+        "total": 1,
+        "rows": ({
+            "id": "listing-id",
+            "listing": {"price": {"amount": 20, "currency": "divine"}},
+            "item": {
+                "name": "催眠の破滅",
+                "typeLine": "夢見るクォータースタッフ",
+                "rarity": "Rare",
+                "frameType": 2,
+                "icon": "https://web.poecdn.com/example.png",
+                "w": 2,
+                "h": 4,
+                "corrupted": True,
+                "implicitMods": [{
+                    "description": "クリティカルダメージボーナス +8%",
+                    "mods": [{"tier": "P2", "name": "暗黙名"}],
+                }],
+                "explicitMods": [{
+                    "description": "物理ダメージが207%増加する",
+                    "mods": [{"tier": "P2"}, {"tier": "P4"}],
+                }],
+            },
+        },),
+        "result_ids": ("listing-id",),
+        "offset": 0,
+    }
+    try:
+        window._render_search_page(page)
+
+        image = window.findChild(QLabel, "poetoreMarketItemImage")
+        title = window.findChild(QLabel, "poetoreMarketItemName")
+        implicit = window.findChild(QLabel, "poetoreMarketModImplicit")
+        explicit = window.findChild(QLabel, "poetoreMarketModExplicit")
+        corrupted = window.findChild(QLabel, "poetoreMarketCorrupted")
+        tiers = window.findChildren(QLabel, "poetoreMarketModTier")
+        assert image is not None
+        assert image.property("iconUrl") == "https://web.poecdn.com/example.png"
+        assert icon_cache.requests == [
+            ("remote", "https://web.poecdn.com/example.png"),
+        ]
+        assert title.text() == "催眠の破滅"
+        assert "#FFFF77" in title.styleSheet().upper()
+        assert implicit.text() == "クリティカルダメージボーナス +8%"
+        assert "#8888FF" in implicit.styleSheet().upper()
+        assert explicit.text() == "物理ダメージが207%増加する"
+        assert corrupted.text() == "コラプト状態"
+        assert "#D20000" in corrupted.styleSheet().upper()
+        assert [label.text() for label in tiers] == ["P2", "P2 + P4"]
+
+        icon_path = tmp_path / "item.img"
+        pixmap = QPixmap(20, 40)
+        pixmap.fill(QColor("#abcdef"))
+        assert pixmap.save(str(icon_path), "PNG")
+        icon_cache.future.set_result(IconResult(icon_path, "network", "png"))
+        qapp.processEvents()
+        assert image.pixmap() is not None
+        assert not image.pixmap().isNull()
+    finally:
+        window.close()
+
+
+def test_market_window_discards_late_item_image_from_previous_page(qapp, tmp_path):
+    class FakeIconCache:
+        def __init__(self):
+            self.futures = {}
+
+        def request(self, _kind, url):
+            future = Future()
+            self.futures[url] = future
+            return future
+
+        def close(self, *, wait=True):
+            pass
+
+    cache = FakeIconCache()
+    window = PoetoreMarketWindow(leagues=("Standard",), icon_cache=cache)
+
+    def page(listing_id, icon_url):
+        return {
+            "query_id": "query-id", "total": 1, "offset": 0,
+            "result_ids": (listing_id,),
+            "rows": ({
+                "id": listing_id,
+                "listing": {},
+                "item": {"typeLine": listing_id, "icon": icon_url},
+            },),
+        }
+
+    try:
+        old_url = "https://web.poecdn.com/old.png"
+        new_url = "https://web.poecdn.com/new.png"
+        window._render_search_page(page("old", old_url))
+        window._render_search_page(page("new", new_url))
+        current_image = window.findChild(QLabel, "poetoreMarketItemImage")
+        assert current_image.property("iconUrl") == new_url
+
+        icon_path = tmp_path / "old.img"
+        pixmap = QPixmap(12, 12)
+        pixmap.fill(QColor("red"))
+        assert pixmap.save(str(icon_path), "PNG")
+        cache.futures[old_url].set_result(IconResult(icon_path, "network", "png"))
+        qapp.processEvents()
+
+        assert current_image.pixmap() is None or current_image.pixmap().isNull()
     finally:
         window.close()
 
