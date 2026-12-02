@@ -1,5 +1,7 @@
 import json
 
+from PySide6.QtNetwork import QNetworkCookie
+
 from src.poetore.poe2.trade_session import (
     Poe2TradeSession,
     build_hideout_action_script,
@@ -22,10 +24,12 @@ def test_hideout_action_script_researches_with_authenticated_session_then_posts_
     }
     script = build_hideout_action_script("listing/id", "Standard", payload)
 
-    assert "/api/trade2/search/" in script
+    assert "/api/trade2/search/poe2/" in script
     assert "/api/trade2/fetch/" in script
+    assert "&realm=poe2" in script
     assert "/api/trade2/whisper" in script
     assert "X-Requested-With" in script
+    assert "row.listing.hideout_token || row.listing.whisper_token" in script
     assert script.count("method: 'POST'") == 2
     assert json.dumps("listing/id") in script
     assert json.dumps("Standard") in script
@@ -74,6 +78,61 @@ def test_trade_session_manual_reload_does_not_auto_execute_pending_action(
 
     assert reloads == [True]
     assert calls == []
+    session.close()
+    session.deleteLater()
+    qtbot.wait(50)
+
+
+def test_token_missing_without_poe_session_reopens_login(qapp, qtbot):
+    session = Poe2TradeSession()
+    session._pending_action = ("listing", "Standard", {}, "https://example.invalid")
+    session._has_poe_session = False
+    statuses = []
+    browser_requests = []
+    session.status_changed.connect(statuses.append)
+    session.browser_requested.connect(browser_requests.append)
+
+    session._handle_action_result({"status": "token_missing"})
+
+    assert statuses[-1] == "公式サイトへログインしてください"
+    assert browser_requests
+    session.close()
+    session.deleteLater()
+    qtbot.wait(50)
+
+
+def test_trade_session_tracks_poe_session_cookie_without_copying_value(qapp, qtbot):
+    session = Poe2TradeSession()
+    cookie = QNetworkCookie(b"POESESSID", b"test-session-value")
+
+    session._on_cookie_added(cookie)
+    assert session._has_poe_session
+
+    session._on_cookie_removed(cookie)
+    assert not session._has_poe_session
+    session.close()
+    session.deleteLater()
+    qtbot.wait(50)
+
+
+def test_trade_session_returns_from_external_login_host_before_action(
+    qapp, qtbot, monkeypatch
+):
+    session = Poe2TradeSession()
+    session._page_ready = True
+    loads = []
+    actions = []
+    monkeypatch.setattr(session, "_current_page_is_poe", lambda: False)
+    monkeypatch.setattr(session.browser_view, "load", loads.append)
+    monkeypatch.setattr(session, "_execute_pending_action", lambda: actions.append(True))
+
+    session.request_hideout(
+        "listing", "Standard", {"query": {}}, "https://example.invalid"
+    )
+
+    assert actions == []
+    assert loads[-1].toString() == "https://www.pathofexile.com/trade2"
+    assert session._execute_after_load
     session.close()
     session.deleteLater()
     qtbot.wait(50)

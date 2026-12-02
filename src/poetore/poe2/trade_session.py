@@ -25,13 +25,15 @@ window.__poenaviHideoutResult = null;
   const league = {league_json};
   const searchPayload = {payload_json};
   try {{
-    const searchUrl = '/api/trade2/search/' + encodeURIComponent(league);
+    const searchUrl = '/api/trade2/search/poe2/' + encodeURIComponent(league);
     const searchResponse = await fetch(searchUrl, {{
       method: 'POST',
       credentials: 'include',
+      referrer: 'https://www.pathofexile.com/trade2',
       headers: {{
         'Accept': 'application/json',
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
       }},
       body: JSON.stringify(searchPayload)
     }});
@@ -47,8 +49,15 @@ window.__poenaviHideoutResult = null;
     if (!queryId) return {{status: 'search_error'}};
 
     const fetchUrl = '/api/trade2/fetch/' + encodeURIComponent(listingId)
-      + '?query=' + encodeURIComponent(queryId);
-    const listingResponse = await fetch(fetchUrl, {{credentials: 'include'}});
+      + '?query=' + encodeURIComponent(queryId) + '&realm=poe2';
+    const listingResponse = await fetch(fetchUrl, {{
+      credentials: 'include',
+      referrer: 'https://www.pathofexile.com/trade2',
+      headers: {{
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
+      }}
+    }});
     if (listingResponse.status === 401 || listingResponse.status === 403) {{
       return {{status: 'login_required'}};
     }}
@@ -58,12 +67,14 @@ window.__poenaviHideoutResult = null;
     }}
     const listingData = await listingResponse.json();
     const row = listingData && listingData.result && listingData.result[0];
-    const token = row && row.listing && row.listing.hideout_token;
+    const token = row && row.listing
+      && (row.listing.hideout_token || row.listing.whisper_token);
     if (!token) return {{status: 'token_missing'}};
 
     const actionResponse = await fetch('/api/trade2/whisper', {{
       method: 'POST',
       credentials: 'include',
+      referrer: 'https://www.pathofexile.com/trade2',
       headers: {{
         'Content-Type': 'application/json',
         'X-Requested-With': 'XMLHttpRequest'
@@ -150,6 +161,11 @@ class Poe2TradeSession(QObject):
         self._profile.setPersistentCookiesPolicy(
             QWebEngineProfile.PersistentCookiesPolicy.ForcePersistentCookies
         )
+        self._has_poe_session = False
+        cookie_store = self._profile.cookieStore()
+        cookie_store.cookieAdded.connect(self._on_cookie_added)
+        cookie_store.cookieRemoved.connect(self._on_cookie_removed)
+        cookie_store.loadAllCookies()
         self._view = QWebEngineView()
         page = QWebEnginePage(self._profile, self._view)
         self._view.setPage(page)
@@ -185,7 +201,10 @@ class Poe2TradeSession(QObject):
         )
         self.status_changed.emit("隠れ家への移動情報を確認しています…")
         if self._page_ready:
-            self._execute_pending_action()
+            if self._current_page_is_poe():
+                self._execute_pending_action()
+            else:
+                self._load_trade_home_for_pending_action()
         else:
             self._execute_after_load = True
 
@@ -199,16 +218,36 @@ class Poe2TradeSession(QObject):
         if not self._pending_action:
             self.status_changed.emit("再実行する出品がありません")
             return
-        current_host = self._view.url().host().casefold()
-        if not current_host.endswith("pathofexile.com"):
-            self._page_ready = False
-            self._execute_after_load = True
-            self._view.load(QUrl(TRADE_HOME_URL))
+        if not self._current_page_is_poe():
+            self._load_trade_home_for_pending_action()
             return
         self._execute_pending_action()
 
+    def _current_page_is_poe(self) -> bool:
+        return self._view.url().host().casefold().endswith("pathofexile.com")
+
+    def _load_trade_home_for_pending_action(self):
+        self._page_ready = False
+        self._execute_after_load = True
+        self._view.load(QUrl(TRADE_HOME_URL))
+
     def _on_load_started(self):
         self._page_ready = False
+
+    @staticmethod
+    def _cookie_name(cookie) -> str:
+        try:
+            return bytes(cookie.name()).decode("ascii", errors="ignore")
+        except (AttributeError, TypeError, ValueError):
+            return ""
+
+    def _on_cookie_added(self, cookie):
+        if self._cookie_name(cookie) == "POESESSID":
+            self._has_poe_session = True
+
+    def _on_cookie_removed(self, cookie):
+        if self._cookie_name(cookie) == "POESESSID":
+            self._has_poe_session = False
 
     def _on_load_finished(self, ok: bool):
         self._page_ready = bool(ok)
@@ -254,6 +293,12 @@ class Poe2TradeSession(QObject):
 
     def _handle_action_result(self, result):
         self._running = False
+        if (
+            isinstance(result, dict)
+            and result.get("status") == "token_missing"
+            and not self._has_poe_session
+        ):
+            result = {"status": "login_required"}
         success, message = hideout_action_message(result)
         self.status_changed.emit(message)
         if success:

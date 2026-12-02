@@ -802,8 +802,11 @@ def test_mock_search_and_fetch_complete_the_minimal_vertical_slice():
     listings = fetch_listings(search["id"], search["result"], request_json=fake_request)
     assert listings["result"][0]["item"]["name"] == "The Eternal Spark"
     assert len(seen) == 2
-    assert "/api/trade2/search/Standard" in seen[0].full_url
-    assert "/api/trade2/fetch/listing-id?query=query-id" in seen[1].full_url
+    assert "/api/trade2/search/poe2/Standard" in seen[0].full_url
+    assert (
+        "/api/trade2/fetch/listing-id?query=query-id&realm=poe2"
+        in seen[1].full_url
+    )
 
 
 def test_poe2_web_trade_localizes_unique_identity_and_keeps_option_stat_ids():
@@ -878,7 +881,7 @@ def test_poe2_price_result_exposes_japanese_web_trade_url(monkeypatch):
     item = parse_item_text(text)
 
     def fake_cached_request(url, payload=None, **kwargs):
-        assert "/api/trade2/search/Runes%20of%20Aldur" in url
+        assert "/api/trade2/search/poe2/Runes%20of%20Aldur" in url
         assert payload["query"]["name"] == "Mageblood"
         assert kwargs == {"prevent_queue": True}
         return {"id": "english-query-id", "result": []}, {}, False
@@ -902,7 +905,7 @@ def test_phase45_search_prices_omits_mod_provenance_state_filters(monkeypatch):
     )
 
     def fake_cached_request(url, payload=None, **kwargs):
-        assert "/api/trade2/search/Standard" in url
+        assert "/api/trade2/search/poe2/Standard" in url
         assert kwargs == {"prevent_queue": True}
         misc = payload["query"]["filters"]["misc_filters"]["filters"]
         assert "desecrated" not in misc

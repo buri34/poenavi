@@ -22,7 +22,11 @@ def test_trade_session_real_webengine_researches_then_posts_action_once(qapp, qt
     <html><body><script>
     window.__calls = [];
     window.fetch = async (url, options = {}) => {
-      window.__calls.push({url, method: options.method || 'GET'});
+      window.__calls.push({
+        url,
+        method: options.method || 'GET',
+        xrw: (options.headers || {})['X-Requested-With'] || null
+      });
       if (url.startsWith('/api/trade2/search/')) {
         return {status: 200, ok: true, json: async () => ({id: 'auth-query'})};
       }
@@ -32,7 +36,7 @@ def test_trade_session_real_webengine_researches_then_posts_action_once(qapp, qt
       return {
         status: 200,
         ok: true,
-        json: async () => ({result: [{listing: {hideout_token: 'token'}}]})
+        json: async () => ({result: [{listing: {whisper_token: 'token'}}]})
       };
     };
     </script></body></html>
@@ -55,12 +59,23 @@ def test_trade_session_real_webengine_researches_then_posts_action_once(qapp, qt
     view.page().runJavaScript("JSON.stringify(window.__calls)", result.append)
     qtbot.waitUntil(lambda: bool(result), timeout=5_000)
     assert json.loads(result[0]) == [
-        {"url": "/api/trade2/search/Standard", "method": "POST"},
         {
-            "url": "/api/trade2/fetch/listing-id?query=auth-query",
-            "method": "GET",
+            "url": "/api/trade2/search/poe2/Standard",
+            "method": "POST",
+            "xrw": "XMLHttpRequest",
         },
-        {"url": "/api/trade2/whisper", "method": "POST"},
+        {
+            "url": (
+                "/api/trade2/fetch/listing-id?query=auth-query&realm=poe2"
+            ),
+            "method": "GET",
+            "xrw": "XMLHttpRequest",
+        },
+        {
+            "url": "/api/trade2/whisper",
+            "method": "POST",
+            "xrw": "XMLHttpRequest",
+        },
     ]
     assert statuses[-1] == "隠れ家への移動をリクエストしました"
     session.close()

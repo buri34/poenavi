@@ -31,8 +31,9 @@ def test_market_search_page_posts_then_fetches_first_ten(monkeypatch):
     assert page["rate_limit"] == "ok"
     assert calls[0][1] == payload
     assert calls[0][2]["prevent_queue"] is True
+    assert calls[0][0].endswith("/search/poe2/Runes%20of%20Aldur")
     assert calls[1][0].endswith(
-        "/fetch/item-0,item-1,item-2,item-3,item-4,item-5,item-6,item-7,item-8,item-9?query=query-id"
+        "/fetch/item-0,item-1,item-2,item-3,item-4,item-5,item-6,item-7,item-8,item-9?query=query-id&realm=poe2"
     )
 
 
@@ -60,7 +61,7 @@ def test_fetch_market_result_page_fetches_requested_ten(monkeypatch):
         "cached": False,
     }
     assert calls[0][0].endswith(
-        "/fetch/item-10,item-11,item-12,item-13,item-14,item-15,item-16,item-17,item-18,item-19?query=query-id"
+        "/fetch/item-10,item-11,item-12,item-13,item-14,item-15,item-16,item-17,item-18,item-19?query=query-id&realm=poe2"
     )
 
 

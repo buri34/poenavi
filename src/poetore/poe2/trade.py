@@ -38,6 +38,17 @@ _last_known_good_leagues = FALLBACK_LEAGUES
 _league_cache_lock = threading.Lock()
 
 
+def _trade_search_url(league: str) -> str:
+    return f"{API_ROOT}/search/poe2/{quote(str(league), safe='')}"
+
+
+def _trade_fetch_url(listing_ids: str, query_id: str) -> str:
+    return (
+        f"{API_ROOT}/fetch/{listing_ids}?query={quote(str(query_id), safe='')}"
+        "&realm=poe2"
+    )
+
+
 def _parse_pc_leagues(data: dict) -> tuple[TradeLeague, ...]:
     rows = data.get("result", ())
     leagues = []
@@ -1294,7 +1305,7 @@ def search_items(
 ) -> dict:
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     request = Request(
-        f"{API_ROOT}/search/{quote(league, safe='')}",
+        _trade_search_url(league),
         data=body,
         method="POST",
         headers={"User-Agent": USER_AGENT, "Content-Type": "application/json"},
@@ -1330,7 +1341,7 @@ def fetch_market_result_page(
     if page_ids:
         fetch_options = {"cancelled": cancelled} if cancelled is not None else {}
         fetched, _, fetch_cached = _cached_request_json(
-            f"{API_ROOT}/fetch/{','.join(page_ids)}?query={quote(query_id)}",
+            _trade_fetch_url(",".join(page_ids), query_id),
             **fetch_options,
         )
         if cancelled is not None and cancelled():
@@ -1361,7 +1372,7 @@ def search_market_page(
     if cancelled is not None:
         request_options["cancelled"] = cancelled
     search, headers, search_cached = _cached_request_json(
-        f"{API_ROOT}/search/{quote(league, safe='')}",
+        _trade_search_url(league),
         payload,
         **request_options,
     )
@@ -1449,7 +1460,7 @@ def search_prices(
         payload["query"]["filters"].pop("misc_filters", None)
     if cancelled is not None and cancelled():
         raise TradeSearchCancelled
-    search_url = f"{API_ROOT}/search/{quote(league, safe='')}"
+    search_url = _trade_search_url(league)
     request_options = {"prevent_queue": True}
     if cancelled is not None:
         request_options["cancelled"] = cancelled
@@ -1473,7 +1484,7 @@ def search_prices(
         fetch_ids = ",".join(ids[fetched_count:fetched_count + 10])
         fetch_options = {"cancelled": cancelled} if cancelled is not None else {}
         fetched, _, block_cached = _cached_request_json(
-            f"{API_ROOT}/fetch/{fetch_ids}?query={quote(query_id)}",
+            _trade_fetch_url(fetch_ids, query_id),
             **fetch_options,
         )
         fetch_cached = fetch_cached or block_cached
@@ -1516,7 +1527,7 @@ def fetch_additional_prices(result: PriceResult) -> PriceResult:
     if not ids:
         return result
     fetched, _, cached = _cached_request_json(
-        f"{API_ROOT}/fetch/{','.join(ids)}?query={quote(result.query_id)}"
+        _trade_fetch_url(",".join(ids), result.query_id)
     )
     raw = list(result.listings)
     for row in fetched.get("result", ()):
@@ -1555,7 +1566,7 @@ def fetch_listings(
 ) -> dict:
     ids = ",".join(result_ids[:10])
     request = Request(
-        f"{API_ROOT}/fetch/{ids}?query={quote(query_id, safe='')}",
+        _trade_fetch_url(ids, query_id),
         headers={"User-Agent": USER_AGENT},
     )
     return request_json(request)
