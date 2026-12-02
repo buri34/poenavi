@@ -40,7 +40,7 @@ def test_webview2_poc_never_reads_or_serializes_cookie_values():
     assert "Opacity = 0" in source
 
 
-def test_webview2_action_retries_transient_browser_failures_and_diagnoses_exhaustion():
+def test_webview2_action_retries_then_reveals_browser_for_manual_recovery():
     source = (
         webview2_login_poc.project_root()
         / "tools"
@@ -52,7 +52,10 @@ def test_webview2_action_retries_transient_browser_failures_and_diagnoses_exhaus
     assert "RecoverNavigationAsync()" in source
     assert "_cookieRecoveryAttempts < MaxBrowserRecoveryAttempts" in source
     assert '"navigation", eventArgs.WebErrorStatus.ToString()' in source
-    assert 'FinishBrowserError("cookie_check"' in source
+    assert "RevealForBrowserRecoveryAsync(" in source
+    assert "_visibleRecoveryNavigationAttempted" in source
+    assert "画面が更新されない場合は「ページ更新」を押してください" in source
+    assert 'FinishBrowserError("cookie_check"' not in source
     assert "browserFailureKind" in source
     assert "browserErrorType" in source
 

@@ -101,8 +101,11 @@ internal sealed class LoginForm : Form
     private bool _finalResultSaved;
     private bool _navigationRecoveryPending;
     private bool _cookieCheckInProgress;
+    private bool _visibleRecoveryNavigationAttempted;
     private int _navigationRecoveryAttempts;
     private int _cookieRecoveryAttempts;
+    private string _browserFailureKind = "unknown";
+    private string _browserErrorType = "Unknown";
 
     internal LoginForm(string resultPath, ActionRequest? actionRequest = null)
     {
@@ -173,6 +176,17 @@ internal sealed class LoginForm : Form
         {
             if (_finalResultSaved)
                 return;
+            if (_actionRequest is not null && _lastStatus == "browser_recovery")
+            {
+                SaveActionResult(JsonSerializer.SerializeToElement(new
+                {
+                    status = "network_error",
+                    stage = "browser",
+                    browserFailureKind = _browserFailureKind,
+                    browserErrorType = _browserErrorType,
+                }));
+                return;
+            }
             SaveResult(_actionRequest is null ? "closed_before_check" : "closed_before_action");
         };
     }
@@ -213,11 +227,9 @@ internal sealed class LoginForm : Form
                     if (_actionRequest is null)
                         SaveResult("navigation_error", eventArgs.WebErrorStatus.ToString());
                     else if (!await RecoverNavigationAsync())
-                    {
-                        FinishBrowserError(
+                        await RevealForBrowserRecoveryAsync(
                             "navigation", eventArgs.WebErrorStatus.ToString()
                         );
-                    }
                     return;
                 }
 
@@ -335,7 +347,9 @@ internal sealed class LoginForm : Form
                 return;
             }
             else
-                FinishBrowserError("cookie_check", exception.GetType().Name);
+                await RevealForBrowserRecoveryAsync(
+                    "cookie_check", exception.GetType().Name
+                );
         }
         finally
         {
@@ -355,6 +369,26 @@ internal sealed class LoginForm : Form
             browserErrorType = errorType,
         }));
         Close();
+    }
+
+    private async Task RevealForBrowserRecoveryAsync(
+        string failureKind, string errorType
+    )
+    {
+        if (_finalResultSaved || _actionRequest is null)
+            return;
+        _browserFailureKind = failureKind;
+        _browserErrorType = errorType;
+        _lastStatus = "browser_recovery";
+        RevealForLogin();
+        _status.ForeColor = Color.DarkRed;
+        _status.Text = $"ページを読み込めませんでした ({errorType})。画面が更新されない場合は「ページ更新」を押してください。";
+        if (_visibleRecoveryNavigationAttempted)
+            return;
+        _visibleRecoveryNavigationAttempted = true;
+        await Task.Delay(300);
+        if (!_finalResultSaved && !IsDisposed)
+            NavigateTradeHome();
     }
 
     private void RevealForLogin()
@@ -577,6 +611,8 @@ true;
             $"現在ホスト: {_currentHost}",
             $"POESESSID: {(_hasPoeSession ? "検出あり" : "検出なし")}",
             $"WebView2 Runtime: {_runtimeVersion}",
+            $"ブラウザ失敗箇所: {_browserFailureKind}",
+            $"ブラウザエラー種別: {_browserErrorType}",
             "※ Cookie値は含まれていません",
         });
         Clipboard.SetText(text);
