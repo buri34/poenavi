@@ -1,10 +1,18 @@
 import json
 
 from src.poetore.poe2.trade_session import (
+    Poe2TradeSession,
     build_hideout_action_script,
     hideout_action_message,
     parse_browser_action_result,
 )
+
+
+def test_trade_session_exposes_embeddable_browser_instead_of_login_window():
+    assert isinstance(Poe2TradeSession.browser_view, property)
+    assert hasattr(Poe2TradeSession, "browser_requested")
+    assert hasattr(Poe2TradeSession, "action_succeeded")
+    assert not hasattr(Poe2TradeSession, "show_login_window")
 
 
 def test_hideout_action_script_fetches_token_then_posts_once():

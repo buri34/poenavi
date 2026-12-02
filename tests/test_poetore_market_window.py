@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import QLabel, QPushButton, QWidget
 
 from src.poetore.poe2.market import (
@@ -409,6 +409,47 @@ def test_market_window_requests_authenticated_instant_hideout_action(qapp):
 
         assert trade_session.calls == [("listing-id", "query-id", web_url)]
         assert window.result_status_label.text() == "隠れ家への移動をリクエストしました"
+    finally:
+        window.close()
+
+
+def test_market_window_embeds_ee2_style_login_browser_and_returns_to_results(qapp):
+    class FakeTradeSession(QObject):
+        status_changed = Signal(str)
+        browser_requested = Signal(str)
+        action_succeeded = Signal()
+
+        def __init__(self):
+            super().__init__()
+            self.browser_view = QLabel("official trade browser")
+            self.retry_calls = 0
+
+        def retry_pending_action(self):
+            self.retry_calls += 1
+
+        def hide_browser(self):
+            pass
+
+    trade_session = FakeTradeSession()
+    window = PoetoreMarketWindow(
+        leagues=("Standard",), trade_session=trade_session,
+    )
+    try:
+        assert window.market_stack.currentWidget() is window.market_root
+
+        trade_session.browser_requested.emit(
+            "https://www.pathofexile.com/trade2/search/poe2/Standard/query-id"
+        )
+
+        assert window.market_stack.currentWidget() is window.trade_browser_panel
+        assert trade_session.browser_view.parent() is window.trade_browser_panel
+        assert window.trade_browser_retry_button.text() == "ログイン後に移動を実行"
+
+        window.trade_browser_retry_button.click()
+        assert trade_session.retry_calls == 1
+
+        trade_session.action_succeeded.emit()
+        assert window.market_stack.currentWidget() is window.market_root
     finally:
         window.close()
 

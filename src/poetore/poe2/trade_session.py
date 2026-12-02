@@ -4,16 +4,7 @@ from __future__ import annotations
 
 import json
 
-from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
-from PySide6.QtWidgets import (
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QMainWindow,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtCore import QObject, QTimer, QUrl, Signal
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
@@ -120,43 +111,12 @@ def parse_browser_action_result(result):
     return parsed if isinstance(parsed, dict) else None
 
 
-class _TradeLoginWindow(QMainWindow):
-    """Visible login surface that shares the action session's browser profile."""
-
-    def __init__(self, session, view, parent=None):
-        super().__init__(parent, Qt.Window)
-        self._session = session
-        self.setWindowTitle("Path of Exileへログイン")
-        self.setMinimumSize(900, 640)
-        self.resize(1100, 760)
-
-        root = QWidget(self)
-        layout = QVBoxLayout(root)
-        controls = QHBoxLayout()
-        self.message_label = QLabel(
-            "公式サイトへログイン後、右のボタンを押してください。",
-            root,
-        )
-        self.retry_button = QPushButton("ログイン後に移動を実行", root)
-        self.retry_button.clicked.connect(session.retry_pending_action)
-        controls.addWidget(self.message_label, 1)
-        controls.addWidget(self.retry_button)
-        layout.addLayout(controls)
-        self.address_line = QLineEdit(root)
-        self.address_line.setReadOnly(True)
-        self.address_line.setText(view.url().toString())
-        view.urlChanged.connect(
-            lambda url: self.address_line.setText(url.toString())
-        )
-        layout.addWidget(self.address_line)
-        layout.addWidget(view, 1)
-        self.setCentralWidget(root)
-
-
 class Poe2TradeSession(QObject):
-    """Keep official-site cookies in Qt's profile and execute manual actions."""
+    """Share one official-site browser session with manual Trade2 actions."""
 
     status_changed = Signal(str)
+    browser_requested = Signal(str)
+    action_succeeded = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -168,13 +128,17 @@ class Poe2TradeSession(QObject):
         page = QWebEnginePage(self._profile, self._view)
         self._view.setPage(page)
         page.newWindowRequested.connect(lambda request: request.openIn(page))
-        self._login_window = _TradeLoginWindow(self, self._view, parent)
         self._pending_action = None
         self._page_ready = False
         self._running = False
         self._poll_attempts = 0
         self._view.loadFinished.connect(self._on_load_finished)
         self._view.load(QUrl(TRADE_HOME_URL))
+
+    @property
+    def browser_view(self):
+        """Return the official-site view so the owning Market window can embed it."""
+        return self._view
 
     def request_hideout(self, listing_id: str, query_id: str, web_url: str):
         """Execute exactly one action for one explicit result-card click."""
@@ -204,11 +168,11 @@ class Poe2TradeSession(QObject):
 
     def _on_load_finished(self, ok: bool):
         self._page_ready = bool(ok)
-        if ok and self._pending_action and not self._login_window.isVisible():
+        if ok and self._pending_action:
             self._execute_pending_action()
         elif not ok and self._pending_action:
             self.status_changed.emit("公式サイトを読み込めませんでした")
-            self._show_login_window()
+            self.browser_requested.emit(self._view.url().toString())
 
     def _execute_pending_action(self):
         if self._running or not self._pending_action:
@@ -248,23 +212,17 @@ class Poe2TradeSession(QObject):
         self.status_changed.emit(message)
         if success:
             self._pending_action = None
-            self._login_window.hide()
+            self.action_succeeded.emit()
             return
         if isinstance(result, dict) and result.get("status") == "login_required":
-            self._show_login_window()
-
-    def _show_login_window(self):
-        if self._view.url().isEmpty():
-            self._view.load(QUrl(TRADE_HOME_URL))
-        self._login_window.show()
-        self._login_window.raise_()
-        self._login_window.activateWindow()
+            self.browser_requested.emit(self._view.url().toString())
 
     def close(self):
         self._pending_action = None
         self._running = False
-        self._login_window.close()
         self._view.stop()
+        self._view.page().deleteLater()
+        self._view.deleteLater()
 
-    def hide_login(self):
-        self._login_window.hide()
+    def hide_browser(self):
+        """The owner controls visibility; keeping the view alive preserves cookies."""

@@ -1,0 +1,58 @@
+"""Opt-in real Qt WebEngine smoke test for the Trade2 action bridge."""
+
+import json
+import os
+
+import pytest
+from PySide6.QtCore import QUrl
+
+from src.poetore.poe2.trade_session import Poe2TradeSession
+
+
+pytestmark = pytest.mark.skipif(
+    os.environ.get("POENAVI_WEBENGINE_SMOKE") != "1",
+    reason="set POENAVI_WEBENGINE_SMOKE=1 to run the real WebEngine smoke test",
+)
+
+
+def test_trade_session_real_webengine_fetches_token_then_posts_once(qapp, qtbot):
+    session = Poe2TradeSession()
+    view = session.browser_view
+    html = """
+    <html><body><script>
+    window.__calls = [];
+    window.fetch = async (url, options = {}) => {
+      window.__calls.push({url, method: options.method || 'GET'});
+      if ((options.method || 'GET') === 'POST') {
+        return {status: 200, ok: true, json: async () => ({success: true})};
+      }
+      return {
+        status: 200,
+        ok: true,
+        json: async () => ({result: [{listing: {hideout_token: 'token'}}]})
+      };
+    };
+    </script></body></html>
+    """
+    with qtbot.waitSignal(view.loadFinished, timeout=10_000):
+        view.setHtml(html, QUrl("https://www.pathofexile.com/"))
+
+    statuses = []
+    session.status_changed.connect(statuses.append)
+    with qtbot.waitSignal(session.action_succeeded, timeout=10_000):
+        session.request_hideout("listing-id", "query-id", "https://example.invalid")
+
+    result = []
+    view.page().runJavaScript("JSON.stringify(window.__calls)", result.append)
+    qtbot.waitUntil(lambda: bool(result), timeout=5_000)
+    assert json.loads(result[0]) == [
+        {
+            "url": "/api/trade2/fetch/listing-id?query=query-id",
+            "method": "GET",
+        },
+        {"url": "/api/trade2/whisper", "method": "POST"},
+    ]
+    assert statuses[-1] == "隠れ家への移動をリクエストしました"
+    session.close()
+    session.deleteLater()
+    qtbot.wait(50)

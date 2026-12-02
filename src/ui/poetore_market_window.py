@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QPushButton,
     QScrollArea,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -101,6 +102,7 @@ class PoetoreMarketWindow(QMainWindow):
         self.resize(1180, 800)
 
         root = QWidget(self)
+        self.market_root = root
         root.setObjectName("poetoreMarketRoot")
         root.setStyleSheet(f"""
             QWidget#poetoreMarketRoot {{
@@ -198,7 +200,13 @@ class PoetoreMarketWindow(QMainWindow):
         layout.addWidget(result_footer)
 
         self._apply_styles(root)
-        self.setCentralWidget(root)
+        self.market_stack = QStackedWidget(self)
+        self.market_stack.setObjectName("poetoreMarketStack")
+        self.market_stack.addWidget(root)
+        self.trade_browser_panel = None
+        self.trade_browser_retry_button = None
+        self.setCentralWidget(self.market_stack)
+        self._connect_trade_session()
 
     def _build_search_bar(self, layout, leagues, selected_league):
         search_row = QHBoxLayout()
@@ -1247,16 +1255,64 @@ class PoetoreMarketWindow(QMainWindow):
                 self._trade_session = Poe2TradeSession(self)
             except Exception:
                 self.result_status_label.setText(
-                    "ログイン画面を起動できないため、公式サイトを開きました"
+                    "内蔵ブラウザを起動できないため、公式サイトを開きました"
                 )
                 QDesktopServices.openUrl(QUrl(web_url))
                 return
-        if not self._trade_session_connected:
-            self._trade_session.status_changed.connect(
-                self.result_status_label.setText
-            )
-            self._trade_session_connected = True
+        self._connect_trade_session()
         self._trade_session.request_hideout(listing_id, query_id, web_url)
+
+    def _connect_trade_session(self):
+        if self._trade_session is None or self._trade_session_connected:
+            return
+        self._trade_session.status_changed.connect(self.result_status_label.setText)
+        if hasattr(self._trade_session, "browser_requested"):
+            self._trade_session.browser_requested.connect(self._show_trade_browser)
+        if hasattr(self._trade_session, "action_succeeded"):
+            self._trade_session.action_succeeded.connect(self._hide_trade_browser)
+        self._trade_session_connected = True
+
+    def _show_trade_browser(self, _url=""):
+        """Show the official site inside Market, matching EE2's browser flow."""
+        if self._trade_session is None:
+            return
+        if self.trade_browser_panel is None:
+            panel = QWidget(self.market_stack)
+            panel.setObjectName("poetoreMarketTradeBrowserPanel")
+            panel.setStyleSheet(
+                f"background: {POETORE_THEME.background}; color: {POETORE_THEME.text};"
+            )
+            panel_layout = QVBoxLayout(panel)
+            panel_layout.setContentsMargins(12, 12, 12, 12)
+            panel_layout.setSpacing(8)
+
+            controls = QHBoxLayout()
+            message = QLabel(
+                "公式サイトへログイン後、移動を実行してください。", panel
+            )
+            controls.addWidget(message, 1)
+            self.trade_browser_retry_button = QPushButton(
+                "ログイン後に移動を実行", panel
+            )
+            self.trade_browser_retry_button.clicked.connect(
+                self._trade_session.retry_pending_action
+            )
+            controls.addWidget(self.trade_browser_retry_button)
+            back_button = QPushButton("検索結果に戻る", panel)
+            back_button.setObjectName("poetoreMarketTradeBrowserBack")
+            back_button.clicked.connect(self._hide_trade_browser)
+            controls.addWidget(back_button)
+            panel_layout.addLayout(controls)
+            panel_layout.addWidget(self._trade_session.browser_view, 1)
+
+            self.trade_browser_panel = panel
+            self.market_stack.addWidget(panel)
+        self.setWindowTitle("公式サイトへログイン")
+        self.market_stack.setCurrentWidget(self.trade_browser_panel)
+
+    def _hide_trade_browser(self):
+        self.setWindowTitle("条件を指定して検索")
+        self.market_stack.setCurrentWidget(self.market_root)
 
     def _copy_trade_whisper(self, whisper):
         """Copy the official Trade2 whisper without editing or auto-sending it."""
@@ -1269,7 +1325,8 @@ class PoetoreMarketWindow(QMainWindow):
         if self._active_search_cancel_event is not None:
             self._active_search_cancel_event.set()
         if self._trade_session is not None and hasattr(
-            self._trade_session, "hide_login"
+            self._trade_session, "hide_browser"
         ):
-            self._trade_session.hide_login()
+            self._trade_session.hide_browser()
+        self._hide_trade_browser()
         super().closeEvent(event)

@@ -15,9 +15,10 @@
 ## 実装方針
 
 - 対面トレードは`listing.whisper`を加工せずクリップボードへコピーし、ゲーム内への貼り付けと送信は利用者が手動で行う。
-- インスタントバイアウトは、PoENavi内の公式サイト用Qt WebEngineプロファイルへログインし、結果カードの`隠れ家に移動する`を手動クリックした時だけ実行する。
+- インスタントバイアウトは、Market画面内へ公式サイトを表示するEE2型の内蔵ブラウザでログインし、結果カードの`隠れ家に移動する`を手動クリックした時だけ実行する。
 - クリック1回につき対象出品のtokenを再取得し、移動POSTを1回だけ送る。自動発火、自動再試行、複数出品への連続発火は行わない。
 - 認証CookieはQt WebEngineの専用プロファイルへ保持し、PoENaviの設定値、ログ、検索結果モデルへコピーしない。
+- 公式サイト表示と移動操作は同じQt WebEngineプロファイルを使う。Qt内の同一ブラウザセッションで完結するため、EE2のElectron `net.request`で必要な`Partitioned`属性除去はPoENaviでは行わない。
 - ログイン切れ、token欠落、ゲーム未起動、売却済み、429は個別の状態として表示する。
 
 ## 未確認
@@ -33,3 +34,5 @@
 - <https://www.pathofexile.com/developer/docs/authorization#scopes>
 - <https://github.com/Shazambom/shazam-poe2-dashboard/blob/2108827e90311f4b82cfde7194ff8979b5d806fb/desktop/src/trade/engine.js>
 - <https://github.com/Shazambom/shazam-poe2-dashboard/blob/2108827e90311f4b82cfde7194ff8979b5d806fb/desktop/src/trade/proxy.js>
+- <https://github.com/Kvan7/Exiled-Exchange-2/blob/cca30662bf31eaf38bd711e2ec1a6b899a06c40e/main/src/proxy.ts>
+- <https://github.com/Kvan7/Exiled-Exchange-2/blob/cca30662bf31eaf38bd711e2ec1a6b899a06c40e/renderer/src/web/price-check/PriceCheckWindow.vue>
