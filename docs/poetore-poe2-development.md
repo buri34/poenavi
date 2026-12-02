@@ -12,6 +12,9 @@
 - 英語Trade2 APIと固定英語identityを内部検索の正本にする。
 - 日本語公式Tradeへ遷移する時だけ、確認済み日英identityでname／typeを変換する。
 - 推測した翻訳や未確認のカテゴリを正本データへ書き込まない。
+- 認証済み内部APIを使うゲーム内状態変更は追加しない。PoE2 Marketの直接隠れ家移動を
+  見送った経緯と再検討条件は
+  [`poetore-poe2-hideout-travel-decision.md`](poetore-poe2-hideout-travel-decision.md)を参照する。
 
 ## モジュール構成
 

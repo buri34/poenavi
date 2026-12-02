@@ -2,6 +2,11 @@
 
 確認日: 2026-12-02
 
+> **2026-12-02 方針変更:** 認証済みtokenと`POST /api/trade2/whisper`を使う直接移動は、
+> 公開版へ搭載しない。本文の直接移動部分は、見送り判断前に確認した技術経路の履歴であり、
+> 現行の採用方針ではない。理由、代替動作、再検討条件は
+> [`poetore-poe2-hideout-travel-decision.md`](poetore-poe2-hideout-travel-decision.md)を参照する。
+
 ## 確認済み
 
 - Trade2の対面トレード結果は`listing.whisper`に公式生成済みの取引文面を返す。
@@ -12,7 +17,7 @@
 - 公式Developer API Referenceに、Whisper送信または隠れ家移動の書き込みAPIは掲載されていない。
 - 公式Developer Docsは、API ReferenceまたはData Exportsにない内部Web APIをサポート対象外とし、そのエンドポイントのリバースエンジニアリングは利用規約7iに反すると明記している。
 
-## 実装方針
+## 見送り前に検討・実装した方針（履歴）
 
 - 対面トレードは`listing.whisper`を加工せずクリップボードへコピーし、ゲーム内への貼り付けと送信は利用者が手動で行う。
 - インスタントバイアウトは、Market画面内へ公式サイトを表示するEE2型の内蔵ブラウザでログインし、結果カードの`隠れ家に移動する`を手動クリックした時だけ実行する。
