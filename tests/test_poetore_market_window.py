@@ -376,8 +376,8 @@ def test_market_window_requests_authenticated_instant_hideout_action(qapp):
             self.status_changed = FakeSignal()
             self.calls = []
 
-        def request_hideout(self, listing_id, query_id, web_url):
-            self.calls.append((listing_id, query_id, web_url))
+        def request_hideout(self, listing_id, league, payload, web_url):
+            self.calls.append((listing_id, league, payload, web_url))
             self.status_changed.callback("隠れ家への移動をリクエストしました")
 
     trade_session = FakeTradeSession()
@@ -386,6 +386,8 @@ def test_market_window_requests_authenticated_instant_hideout_action(qapp):
         leagues=("Standard",), trade_session=trade_session,
     )
     try:
+        payload = window.current_search_payload()
+        window._last_search_request = ("Standard", payload)
         window._render_search_page({
             "query_id": "query-id",
             "total": 1,
@@ -407,7 +409,9 @@ def test_market_window_requests_authenticated_instant_hideout_action(qapp):
         assert "1回" in buttons["隠れ家に移動する"].toolTip()
         buttons["隠れ家に移動する"].click()
 
-        assert trade_session.calls == [("listing-id", "query-id", web_url)]
+        assert trade_session.calls == [
+            ("listing-id", "Standard", payload, web_url)
+        ]
         assert window.result_status_label.text() == "隠れ家への移動をリクエストしました"
     finally:
         window.close()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 import json
 
 from PySide6.QtCore import QObject, QTimer, QUrl, Signal
@@ -12,16 +13,39 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 TRADE_HOME_URL = "https://www.pathofexile.com/trade2"
 
 
-def build_hideout_action_script(listing_id: str, query_id: str) -> str:
-    """Build one same-origin token fetch followed by one user-triggered POST."""
+def build_hideout_action_script(listing_id: str, league: str, payload: dict) -> str:
+    """Build an authenticated search/fetch followed by one travel action POST."""
     listing_json = json.dumps(str(listing_id))
-    query_json = json.dumps(str(query_id))
+    league_json = json.dumps(str(league))
+    payload_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     return f"""
 window.__poenaviHideoutResult = null;
 (async () => {{
   const listingId = {listing_json};
-  const queryId = {query_json};
+  const league = {league_json};
+  const searchPayload = {payload_json};
   try {{
+    const searchUrl = '/api/trade2/search/' + encodeURIComponent(league);
+    const searchResponse = await fetch(searchUrl, {{
+      method: 'POST',
+      credentials: 'include',
+      headers: {{
+        'Accept': 'application/json',
+        'Content-Type': 'application/json'
+      }},
+      body: JSON.stringify(searchPayload)
+    }});
+    if (searchResponse.status === 401 || searchResponse.status === 403) {{
+      return {{status: 'login_required'}};
+    }}
+    if (searchResponse.status === 429) return {{status: 'rate_limited'}};
+    if (!searchResponse.ok) {{
+      return {{status: 'search_error', httpStatus: searchResponse.status}};
+    }}
+    const searchData = await searchResponse.json();
+    const queryId = searchData && searchData.id;
+    if (!queryId) return {{status: 'search_error'}};
+
     const fetchUrl = '/api/trade2/fetch/' + encodeURIComponent(listingId)
       + '?query=' + encodeURIComponent(queryId);
     const listingResponse = await fetch(fetchUrl, {{credentials: 'include'}});
@@ -88,7 +112,9 @@ def hideout_action_message(result) -> tuple[bool, str]:
     if status == "login_required":
         return False, "公式サイトへログインしてください"
     if status == "token_missing":
-        return False, "移動情報を取得できませんでした。出品の期限切れ・売却済みの可能性があります"
+        return False, "認証済み検索でも移動情報を取得できませんでした。出品状態を確認してください"
+    if status == "search_error":
+        return False, "認証済み検索を実行できませんでした。条件を再検索してからお試しください"
     if status == "rate_limited":
         return False, "リクエスト制限中です。しばらく待ってから再実行してください"
     if "must be in-game" in raw_message.casefold():
@@ -140,17 +166,21 @@ class Poe2TradeSession(QObject):
         """Return the official-site view so the owning Market window can embed it."""
         return self._view
 
-    def request_hideout(self, listing_id: str, query_id: str, web_url: str):
+    def request_hideout(
+        self, listing_id: str, league: str, payload: dict, web_url: str
+    ):
         """Execute exactly one action for one explicit result-card click."""
         listing_id = str(listing_id).strip()
-        query_id = str(query_id).strip()
-        if not listing_id or not query_id:
+        league = str(league).strip()
+        if not listing_id or not league or not isinstance(payload, dict):
             self.status_changed.emit("対象出品の情報が不足しています")
             return
         if self._running:
             self.status_changed.emit("前の移動リクエストを処理中です")
             return
-        self._pending_action = (listing_id, query_id, str(web_url))
+        self._pending_action = (
+            listing_id, league, deepcopy(payload), str(web_url)
+        )
         self.status_changed.emit("隠れ家への移動情報を確認しています…")
         if self._page_ready:
             self._execute_pending_action()
@@ -177,11 +207,11 @@ class Poe2TradeSession(QObject):
     def _execute_pending_action(self):
         if self._running or not self._pending_action:
             return
-        listing_id, query_id, _web_url = self._pending_action
+        listing_id, league, payload, _web_url = self._pending_action
         self._running = True
         self._poll_attempts = 0
         self._view.page().runJavaScript(
-            build_hideout_action_script(listing_id, query_id)
+            build_hideout_action_script(listing_id, league, payload)
         )
         QTimer.singleShot(100, self._poll_action_result)
 

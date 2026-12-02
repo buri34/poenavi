@@ -15,7 +15,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def test_trade_session_real_webengine_fetches_token_then_posts_once(qapp, qtbot):
+def test_trade_session_real_webengine_researches_then_posts_action_once(qapp, qtbot):
     session = Poe2TradeSession()
     view = session.browser_view
     html = """
@@ -23,7 +23,10 @@ def test_trade_session_real_webengine_fetches_token_then_posts_once(qapp, qtbot)
     window.__calls = [];
     window.fetch = async (url, options = {}) => {
       window.__calls.push({url, method: options.method || 'GET'});
-      if ((options.method || 'GET') === 'POST') {
+      if (url.startsWith('/api/trade2/search/')) {
+        return {status: 200, ok: true, json: async () => ({id: 'auth-query'})};
+      }
+      if (url === '/api/trade2/whisper') {
         return {status: 200, ok: true, json: async () => ({success: true})};
       }
       return {
@@ -39,15 +42,22 @@ def test_trade_session_real_webengine_fetches_token_then_posts_once(qapp, qtbot)
 
     statuses = []
     session.status_changed.connect(statuses.append)
+    payload = {
+        "query": {"status": {"option": "securable"}},
+        "sort": {"price": "asc"},
+    }
     with qtbot.waitSignal(session.action_succeeded, timeout=10_000):
-        session.request_hideout("listing-id", "query-id", "https://example.invalid")
+        session.request_hideout(
+            "listing-id", "Standard", payload, "https://example.invalid"
+        )
 
     result = []
     view.page().runJavaScript("JSON.stringify(window.__calls)", result.append)
     qtbot.waitUntil(lambda: bool(result), timeout=5_000)
     assert json.loads(result[0]) == [
+        {"url": "/api/trade2/search/Standard", "method": "POST"},
         {
-            "url": "/api/trade2/fetch/listing-id?query=query-id",
+            "url": "/api/trade2/fetch/listing-id?query=auth-query",
             "method": "GET",
         },
         {"url": "/api/trade2/whisper", "method": "POST"},

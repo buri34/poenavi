@@ -6,7 +6,7 @@
 
 - Trade2の対面トレード結果は`listing.whisper`に公式生成済みの取引文面を返す。
 - インスタントバイアウト結果は`listing.fee`を返すが、未ログイン取得では`listing.whisper`と`hideout_token`を返さない。
-- 認証済みfetch結果の`listing.hideout_token`を、同じブラウザセッションから`POST /api/trade2/whisper`へ送ると、ゲーム内の売り手の隠れ家へ移動できる。
+- 認証済みセッションで検索POSTを行い、そのquery IDによるfetch結果の`listing.hideout_token`を同じブラウザセッションから`POST /api/trade2/whisper`へ送ると、ゲーム内の売り手の隠れ家へ移動できる。
 - POSTには`POESESSID`とCloudflareセッション、`X-Requested-With: XMLHttpRequest`が必要。ゲームへ同じアカウントでログインしている必要がある。
 - 公式Trade2画面はログインを要求する。
 - 公式Developer API Referenceに、Whisper送信または隠れ家移動の書き込みAPIは掲載されていない。
@@ -16,7 +16,7 @@
 
 - 対面トレードは`listing.whisper`を加工せずクリップボードへコピーし、ゲーム内への貼り付けと送信は利用者が手動で行う。
 - インスタントバイアウトは、Market画面内へ公式サイトを表示するEE2型の内蔵ブラウザでログインし、結果カードの`隠れ家に移動する`を手動クリックした時だけ実行する。
-- クリック1回につき対象出品のtokenを再取得し、移動POSTを1回だけ送る。自動発火、自動再試行、複数出品への連続発火は行わない。
+- クリック1回につき同じ条件を認証済みセッションで再検索し、そのquery IDで対象出品のtokenを取得して、移動POSTを1回だけ送る。未ログイン検索のquery IDは認証済みfetchへ流用しない。自動発火、自動再試行、複数出品への連続発火は行わない。
 - 認証CookieはQt WebEngineの専用プロファイルへ保持し、PoENaviの設定値、ログ、検索結果モデルへコピーしない。
 - 公式サイト表示と移動操作は同じQt WebEngineプロファイルを使う。Qt内の同一ブラウザセッションで完結するため、EE2のElectron `net.request`で必要な`Partitioned`属性除去はPoENaviでは行わない。
 - ログイン切れ、token欠落、ゲーム未起動、売却済み、429は個別の状態として表示する。

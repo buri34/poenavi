@@ -1231,10 +1231,13 @@ class PoetoreMarketWindow(QMainWindow):
                     "ユーザーのクリック1回につき、対象出品への移動を1回リクエストします。"
                 )
                 listing_id = str(row.get("id", ""))
-                query_id = self._market_query_id
+                search_request = self._last_search_request
+                league = search_request[0] if search_request else ""
+                payload = search_request[1] if search_request else {}
                 action_button.clicked.connect(
-                    lambda _checked=False, lid=listing_id, qid=query_id, url=web_url:
-                    self._request_hideout(lid, qid, url)
+                    lambda _checked=False, lid=listing_id, lg=league,
+                    data=payload, url=web_url:
+                    self._request_hideout(lid, lg, data, url)
                 )
                 footer.addWidget(action_button)
             else:
@@ -1248,7 +1251,7 @@ class PoetoreMarketWindow(QMainWindow):
         layout.addLayout(footer)
         return card
 
-    def _request_hideout(self, listing_id, query_id, web_url):
+    def _request_hideout(self, listing_id, league, payload, web_url):
         if self._trade_session is None:
             try:
                 from src.poetore.poe2.trade_session import Poe2TradeSession
@@ -1260,7 +1263,7 @@ class PoetoreMarketWindow(QMainWindow):
                 QDesktopServices.openUrl(QUrl(web_url))
                 return
         self._connect_trade_session()
-        self._trade_session.request_hideout(listing_id, query_id, web_url)
+        self._trade_session.request_hideout(listing_id, league, payload, web_url)
 
     def _connect_trade_session(self):
         if self._trade_session is None or self._trade_session_connected:
