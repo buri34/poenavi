@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
 import json
+import re
+from copy import deepcopy
 
 from PySide6.QtCore import QObject, QTimer, QUrl, Signal
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
 from PySide6.QtWebEngineWidgets import QWebEngineView
-
 
 TRADE_HOME_URL = "https://www.pathofexile.com/trade2"
 
@@ -24,6 +24,10 @@ window.__poenaviHideoutResult = null;
   const listingId = {listing_json};
   const league = {league_json};
   const searchPayload = {payload_json};
+  const diagnostic = {{stage: 'search'}};
+  const finish = (status, extra = {{}}) => Object.assign(
+    {{status}}, diagnostic, extra
+  );
   try {{
     const searchUrl = '/api/trade2/search/poe2/' + encodeURIComponent(league);
     const searchResponse = await fetch(searchUrl, {{
@@ -37,17 +41,23 @@ window.__poenaviHideoutResult = null;
       }},
       body: JSON.stringify(searchPayload)
     }});
+    diagnostic.httpStatus = searchResponse.status;
     if (searchResponse.status === 401 || searchResponse.status === 403) {{
-      return {{status: 'login_required'}};
+      return finish('login_required');
     }}
-    if (searchResponse.status === 429) return {{status: 'rate_limited'}};
+    if (searchResponse.status === 429) return finish('rate_limited');
     if (!searchResponse.ok) {{
-      return {{status: 'search_error', httpStatus: searchResponse.status}};
+      return finish('search_error');
     }}
     const searchData = await searchResponse.json();
     const queryId = searchData && searchData.id;
-    if (!queryId) return {{status: 'search_error'}};
+    const searchResults = searchData && Array.isArray(searchData.result)
+      ? searchData.result : [];
+    diagnostic.searchResultCount = searchResults.length;
+    diagnostic.listingInSearch = searchResults.includes(listingId);
+    if (!queryId) return finish('search_error');
 
+    diagnostic.stage = 'fetch';
     const fetchUrl = '/api/trade2/fetch/' + encodeURIComponent(listingId)
       + '?query=' + encodeURIComponent(queryId) + '&realm=poe2';
     const listingResponse = await fetch(fetchUrl, {{
@@ -58,19 +68,29 @@ window.__poenaviHideoutResult = null;
         'X-Requested-With': 'XMLHttpRequest'
       }}
     }});
+    diagnostic.httpStatus = listingResponse.status;
     if (listingResponse.status === 401 || listingResponse.status === 403) {{
-      return {{status: 'login_required'}};
+      return finish('login_required');
     }}
-    if (listingResponse.status === 429) return {{status: 'rate_limited'}};
+    if (listingResponse.status === 429) return finish('rate_limited');
     if (!listingResponse.ok) {{
-      return {{status: 'fetch_error', httpStatus: listingResponse.status}};
+      return finish('fetch_error');
     }}
     const listingData = await listingResponse.json();
-    const row = listingData && listingData.result && listingData.result[0];
+    const fetchResults = listingData && Array.isArray(listingData.result)
+      ? listingData.result : [];
+    const row = fetchResults[0];
+    diagnostic.fetchResultCount = fetchResults.length;
+    diagnostic.listingFound = Boolean(row && row.listing);
+    diagnostic.tokenSource = row && row.listing && row.listing.hideout_token
+      ? 'hideout_token'
+      : row && row.listing && row.listing.whisper_token
+        ? 'whisper_token' : 'none';
     const token = row && row.listing
       && (row.listing.hideout_token || row.listing.whisper_token);
-    if (!token) return {{status: 'token_missing'}};
+    if (!token) return finish('token_missing');
 
+    diagnostic.stage = 'action';
     const actionResponse = await fetch('/api/trade2/whisper', {{
       method: 'POST',
       credentials: 'include',
@@ -81,26 +101,24 @@ window.__poenaviHideoutResult = null;
       }},
       body: JSON.stringify({{token}})
     }});
+    diagnostic.httpStatus = actionResponse.status;
     if (actionResponse.status === 401 || actionResponse.status === 403) {{
-      return {{status: 'login_required'}};
+      return finish('login_required');
     }}
-    if (actionResponse.status === 429) return {{status: 'rate_limited'}};
+    if (actionResponse.status === 429) return finish('rate_limited');
     let actionData = {{}};
     try {{ actionData = await actionResponse.json(); }} catch (_error) {{}}
     if (!actionResponse.ok) {{
-      return {{
-        status: 'action_error',
-        httpStatus: actionResponse.status,
+      return finish('action_error', {{
         message: actionData.message || actionData.error || ''
-      }};
+      }});
     }}
-    if (actionData.success) return {{status: 'success'}};
-    return {{
-      status: 'rejected',
+    if (actionData.success) return finish('success');
+    return finish('rejected', {{
       message: actionData.message || actionData.error || ''
-    }};
+    }});
   }} catch (error) {{
-    return {{status: 'network_error', message: String(error)}};
+    return finish('network_error', {{message: String(error)}});
   }}
 }})().then((result) => {{
   window.__poenaviHideoutResult = result;
@@ -111,6 +129,71 @@ window.__poenaviHideoutResult = null;
 }});
 true;
 """
+
+
+def format_trade_diagnostic(
+    result, *, has_poe_session: bool, current_host: str
+) -> str:
+    """Format a shareable diagnostic using only explicitly safe fields."""
+    result = result if isinstance(result, dict) else {}
+
+    def safe_code(name: str, default: str, allowed: set[str]) -> str:
+        value = str(result.get(name, default)).strip().casefold()
+        return value if value in allowed else default
+
+    def safe_count(name: str) -> str:
+        value = result.get(name)
+        return str(value) if isinstance(value, int) and not isinstance(value, bool) else "不明"
+
+    def yes_no(name: str) -> str:
+        value = result.get(name)
+        return "はい" if value is True else "いいえ" if value is False else "不明"
+
+    host_candidate = str(current_host or "").strip()
+    host = (
+        host_candidate
+        if len(host_candidate) <= 120
+        and re.fullmatch(r"[A-Za-z0-9.-]+", host_candidate)
+        else "不明"
+    )
+    http_status = result.get("httpStatus")
+    http_text = (
+        str(http_status)
+        if isinstance(http_status, int) and not isinstance(http_status, bool)
+        else "不明"
+    )
+    statuses = {
+        "not_started", "pending", "running", "load_error", "success",
+        "login_required", "token_missing", "search_error", "fetch_error",
+        "action_error", "rate_limited", "rejected", "network_error",
+    }
+    stages = {"idle", "waiting", "browser", "search", "fetch", "action", "unknown"}
+    token_sources = {"hideout_token", "whisper_token", "none", "unknown"}
+    token_source = safe_code("tokenSource", "unknown", token_sources)
+    token_labels = {
+        "hideout_token": "hideout_token",
+        "whisper_token": "whisper_token",
+        "none": "なし",
+        "unknown": "不明",
+    }
+    return "\n".join((
+        "PoENavi PoE2 移動診断",
+        f"状態: {safe_code('status', 'not_started', statuses)}",
+        f"処理段階: {safe_code('stage', 'unknown', stages)}",
+        f"HTTP: {http_text}",
+        f"現在ホスト: {host}",
+        f"POESESSID: {'検出あり' if has_poe_session else '検出なし'}",
+        f"認証検索件数: {safe_count('searchResultCount')}",
+        f"対象出品が検索結果内: {yes_no('listingInSearch')}",
+        f"fetch結果件数: {safe_count('fetchResultCount')}",
+        "出品データ: " + (
+            "あり" if result.get("listingFound") is True
+            else "なし" if result.get("listingFound") is False
+            else "不明"
+        ),
+        f"移動token種別: {token_labels.get(token_source, '不明')}",
+        "※ Cookie値・出品ID・移動token値は含まれていません",
+    ))
 
 
 def hideout_action_message(result) -> tuple[bool, str]:
@@ -175,6 +258,7 @@ class Poe2TradeSession(QObject):
         self._execute_after_load = False
         self._running = False
         self._poll_attempts = 0
+        self._last_diagnostic = {"status": "not_started", "stage": "idle"}
         self._view.loadStarted.connect(self._on_load_started)
         self._view.loadFinished.connect(self._on_load_finished)
         self._view.load(QUrl(TRADE_HOME_URL))
@@ -183,6 +267,14 @@ class Poe2TradeSession(QObject):
     def browser_view(self):
         """Return the official-site view so the owning Market window can embed it."""
         return self._view
+
+    def diagnostic_text(self) -> str:
+        """Return the latest shareable action diagnostic without credentials."""
+        return format_trade_diagnostic(
+            self._last_diagnostic,
+            has_poe_session=self._has_poe_session,
+            current_host=self._view.url().host(),
+        )
 
     def request_hideout(
         self, listing_id: str, league: str, payload: dict, web_url: str
@@ -199,6 +291,7 @@ class Poe2TradeSession(QObject):
         self._pending_action = (
             listing_id, league, deepcopy(payload), str(web_url)
         )
+        self._last_diagnostic = {"status": "pending", "stage": "waiting"}
         self.status_changed.emit("隠れ家への移動情報を確認しています…")
         if self._page_ready:
             if self._current_page_is_poe():
@@ -256,6 +349,7 @@ class Poe2TradeSession(QObject):
         if ok and self._pending_action and execute_after_load:
             self._execute_pending_action()
         elif not ok and self._pending_action:
+            self._last_diagnostic = {"status": "load_error", "stage": "browser"}
             self.status_changed.emit("公式サイトを読み込めませんでした")
             self.browser_requested.emit(self._view.url().toString())
 
@@ -265,6 +359,7 @@ class Poe2TradeSession(QObject):
         listing_id, league, payload, _web_url = self._pending_action
         self._running = True
         self._poll_attempts = 0
+        self._last_diagnostic = {"status": "running", "stage": "search"}
         self._view.page().runJavaScript(
             build_hideout_action_script(listing_id, league, payload)
         )
@@ -293,6 +388,8 @@ class Poe2TradeSession(QObject):
 
     def _handle_action_result(self, result):
         self._running = False
+        if isinstance(result, dict):
+            self._last_diagnostic = dict(result)
         if (
             isinstance(result, dict)
             and result.get("status") == "token_missing"

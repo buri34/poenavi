@@ -8,7 +8,6 @@ from PySide6.QtCore import QUrl
 
 from src.poetore.poe2.trade_session import Poe2TradeSession
 
-
 pytestmark = pytest.mark.skipif(
     os.environ.get("POENAVI_WEBENGINE_SMOKE") != "1",
     reason="set POENAVI_WEBENGINE_SMOKE=1 to run the real WebEngine smoke test",
@@ -36,7 +35,7 @@ def test_trade_session_real_webengine_researches_then_posts_action_once(qapp, qt
       return {
         status: 200,
         ok: true,
-        json: async () => ({result: [{listing: {whisper_token: 'token'}}]})
+        json: async () => ({result: [{listing: {whisper_token: 'secret-token-value'}}]})
       };
     };
     </script></body></html>
@@ -78,6 +77,10 @@ def test_trade_session_real_webengine_researches_then_posts_action_once(qapp, qt
         },
     ]
     assert statuses[-1] == "隠れ家への移動をリクエストしました"
+    assert "状態: success" in session.diagnostic_text()
+    assert "処理段階: action" in session.diagnostic_text()
+    assert "移動token種別: whisper_token" in session.diagnostic_text()
+    assert "secret-token-value" not in session.diagnostic_text()
     session.close()
     session.deleteLater()
     qtbot.wait(50)

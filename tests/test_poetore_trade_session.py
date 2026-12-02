@@ -5,6 +5,7 @@ from PySide6.QtNetwork import QNetworkCookie
 from src.poetore.poe2.trade_session import (
     Poe2TradeSession,
     build_hideout_action_script,
+    format_trade_diagnostic,
     hideout_action_message,
     parse_browser_action_result,
 )
@@ -36,6 +37,52 @@ def test_hideout_action_script_researches_with_authenticated_session_then_posts_
     assert json.dumps(payload, ensure_ascii=False, separators=(",", ":")) in script
     assert "searchData.id" in script
     assert "window.__poenaviHideoutResult = result" in script
+    assert "searchResultCount" in script
+    assert "listingInSearch" in script
+    assert "fetchResultCount" in script
+    assert "tokenSource" in script
+
+
+def test_trade_diagnostic_whitelists_safe_fields_and_redacts_secrets():
+    diagnostic = format_trade_diagnostic(
+        {
+            "status": "token_missing",
+            "stage": "fetch",
+            "httpStatus": 200,
+            "searchResultCount": 100,
+            "listingInSearch": False,
+            "fetchResultCount": 1,
+            "listingFound": True,
+            "tokenSource": "none",
+            "listingId": "secret-listing-id",
+            "token": "secret-hideout-token",
+            "message": "secret-server-message",
+        },
+        has_poe_session=True,
+        current_host="www.pathofexile.com",
+    )
+
+    assert "状態: token_missing" in diagnostic
+    assert "処理段階: fetch" in diagnostic
+    assert "HTTP: 200" in diagnostic
+    assert "POESESSID: 検出あり" in diagnostic
+    assert "認証検索件数: 100" in diagnostic
+    assert "対象出品が検索結果内: いいえ" in diagnostic
+    assert "fetch結果件数: 1" in diagnostic
+    assert "出品データ: あり" in diagnostic
+    assert "移動token種別: なし" in diagnostic
+    assert "secret-listing-id" not in diagnostic
+    assert "secret-hideout-token" not in diagnostic
+    assert "secret-server-message" not in diagnostic
+
+    malicious = format_trade_diagnostic(
+        {"status": "secretstatusvalue", "stage": "secretstagevalue"},
+        has_poe_session=False,
+        current_host="secret.example\nPOESESSID=secret",
+    )
+    assert "secretstatusvalue" not in malicious
+    assert "secretstagevalue" not in malicious
+    assert "POESESSID=secret" not in malicious
 
 
 def test_hideout_action_messages_cover_login_expiry_game_and_rate_limit():
@@ -96,6 +143,8 @@ def test_token_missing_without_poe_session_reopens_login(qapp, qtbot):
 
     assert statuses[-1] == "公式サイトへログインしてください"
     assert browser_requests
+    assert "状態: token_missing" in session.diagnostic_text()
+    assert "POESESSID: 検出なし" in session.diagnostic_text()
     session.close()
     session.deleteLater()
     qtbot.wait(50)

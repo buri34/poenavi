@@ -179,6 +179,12 @@ class PoetoreMarketWindow(QMainWindow):
         self.retry_button.hide()
         result_footer_layout.addWidget(self.retry_button)
 
+        self.trade_diagnostic_button = QPushButton("状況をコピー", result_footer)
+        self.trade_diagnostic_button.setObjectName("poetoreMarketTradeDiagnostic")
+        self.trade_diagnostic_button.clicked.connect(self._copy_trade_diagnostics)
+        self.trade_diagnostic_button.hide()
+        result_footer_layout.addWidget(self.trade_diagnostic_button)
+
         self.pagination_widget = QWidget(result_footer)
         self.pagination_widget.setObjectName("poetoreMarketPagination")
         pagination_layout = QHBoxLayout(self.pagination_widget)
@@ -206,6 +212,7 @@ class PoetoreMarketWindow(QMainWindow):
         self.trade_browser_panel = None
         self.trade_browser_reload_button = None
         self.trade_browser_retry_button = None
+        self.trade_browser_diagnostic_button = None
         self.setCentralWidget(self.market_stack)
         self._connect_trade_session()
 
@@ -1269,7 +1276,7 @@ class PoetoreMarketWindow(QMainWindow):
     def _connect_trade_session(self):
         if self._trade_session is None or self._trade_session_connected:
             return
-        self._trade_session.status_changed.connect(self.result_status_label.setText)
+        self._trade_session.status_changed.connect(self._set_trade_status)
         if hasattr(self._trade_session, "browser_requested"):
             self._trade_session.browser_requested.connect(self._show_trade_browser)
         if hasattr(self._trade_session, "action_succeeded"):
@@ -1303,6 +1310,16 @@ class PoetoreMarketWindow(QMainWindow):
                 self._trade_session.reload_browser
             )
             controls.addWidget(self.trade_browser_reload_button)
+            self.trade_browser_diagnostic_button = QPushButton(
+                "状況をコピー", panel
+            )
+            self.trade_browser_diagnostic_button.setObjectName(
+                "poetoreMarketTradeBrowserDiagnostic"
+            )
+            self.trade_browser_diagnostic_button.clicked.connect(
+                self._copy_trade_diagnostics
+            )
+            controls.addWidget(self.trade_browser_diagnostic_button)
             self.trade_browser_retry_button = QPushButton(
                 "ログイン後に移動を実行", panel
             )
@@ -1331,6 +1348,24 @@ class PoetoreMarketWindow(QMainWindow):
         QGuiApplication.clipboard().setText(str(whisper))
         self.result_status_label.setText(
             "取引メッセージをコピーしました。ゲーム内チャットへ貼り付けて送信してください"
+        )
+
+    def _set_trade_status(self, message):
+        self.result_status_label.setText(str(message))
+        if self._trade_session is not None and hasattr(
+            self._trade_session, "diagnostic_text"
+        ):
+            self.trade_diagnostic_button.show()
+
+    def _copy_trade_diagnostics(self):
+        if self._trade_session is None or not hasattr(
+            self._trade_session, "diagnostic_text"
+        ):
+            self.result_status_label.setText("共有できる診断情報がありません")
+            return
+        QGuiApplication.clipboard().setText(self._trade_session.diagnostic_text())
+        self.result_status_label.setText(
+            "診断情報をコピーしました。このまま貼り付けて共有できます"
         )
 
     def closeEvent(self, event):

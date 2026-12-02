@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
 from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QLabel, QPushButton, QWidget
 
 from src.poetore.poe2.market import (
@@ -380,6 +381,9 @@ def test_market_window_requests_authenticated_instant_hideout_action(qapp):
             self.calls.append((listing_id, league, payload, web_url))
             self.status_changed.callback("隠れ家への移動をリクエストしました")
 
+        def diagnostic_text(self):
+            return "PoENavi PoE2 移動診断\n状態: success"
+
     trade_session = FakeTradeSession()
     web_url = "https://www.pathofexile.com/trade2/search/poe2/Standard/query-id"
     window = PoetoreMarketWindow(
@@ -413,6 +417,7 @@ def test_market_window_requests_authenticated_instant_hideout_action(qapp):
             ("listing-id", "Standard", payload, web_url)
         ]
         assert window.result_status_label.text() == "隠れ家への移動をリクエストしました"
+        assert not window.trade_diagnostic_button.isHidden()
     finally:
         window.close()
 
@@ -428,6 +433,9 @@ def test_market_window_embeds_ee2_style_login_browser_and_returns_to_results(qap
             self.browser_view = QLabel("official trade browser")
             self.retry_calls = 0
             self.reload_calls = 0
+
+        def diagnostic_text(self):
+            return "PoENavi PoE2 移動診断\n状態: token_missing"
 
         def retry_pending_action(self):
             self.retry_calls += 1
@@ -453,6 +461,7 @@ def test_market_window_embeds_ee2_style_login_browser_and_returns_to_results(qap
         assert trade_session.browser_view.parent() is window.trade_browser_panel
         assert window.trade_browser_reload_button.text() == "ページ更新"
         assert window.trade_browser_retry_button.text() == "ログイン後に移動を実行"
+        assert window.trade_browser_diagnostic_button.text() == "状況をコピー"
 
         window.trade_browser_reload_button.click()
         assert trade_session.reload_calls == 1
@@ -460,6 +469,16 @@ def test_market_window_embeds_ee2_style_login_browser_and_returns_to_results(qap
 
         window.trade_browser_retry_button.click()
         assert trade_session.retry_calls == 1
+
+        clipboard = QGuiApplication.clipboard()
+        previous = clipboard.text()
+        try:
+            window.trade_browser_diagnostic_button.click()
+            assert clipboard.text() == (
+                "PoENavi PoE2 移動診断\n状態: token_missing"
+            )
+        finally:
+            clipboard.setText(previous)
 
         trade_session.action_succeeded.emit()
         assert window.market_stack.currentWidget() is window.market_root
