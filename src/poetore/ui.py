@@ -77,6 +77,10 @@ from .poe2.metadata import (
     related_item_group as poe2_related_item_group,
     resolve_identity as resolve_poe2_identity,
 )
+from .poe2.authenticated_search import (
+    AUTH_SETTING_KEY,
+    authenticated_search_enabled,
+)
 from .performance import SearchPerformanceTrace, start_search_trace
 
 
@@ -1170,6 +1174,7 @@ class PoetoreWindow(QWidget):
         self._obs_streaming_mode = False
         self._obs_collapsed = False
         self._obs_transitioning = False
+        self._auth_status_override: str | None = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -1976,6 +1981,15 @@ class PoetoreWindow(QWidget):
         status_row.setContentsMargins(0, 0, 0, 0)
         status_row.setSpacing(_ACTION_CLUSTER_HORIZONTAL_GAP)
         status_row.addWidget(self.price_status, stretch=1)
+        self.auth_search_button = QPushButton()
+        self.auth_search_button.setObjectName("filterActionButton")
+        self.auth_search_button.setProperty("compactAction", True)
+        self.auth_search_button.setProperty("mutedText", True)
+        self.auth_search_button.clicked.connect(
+            self._open_authenticated_search_settings
+        )
+        status_row.addWidget(self.auth_search_button)
+        self._refresh_authenticated_search_button()
         self.price_status_layout = status_row
         action_cluster = QVBoxLayout()
         action_cluster.setContentsMargins(0, 0, 0, 0)
@@ -2182,6 +2196,40 @@ class PoetoreWindow(QWidget):
         """Show status text; new call sites safely default to full-width guidance."""
         self.price_status.setText(text)
         self._set_price_status_layout(compact=compact)
+
+    def _refresh_authenticated_search_button(self):
+        if self.poe_version != POE2:
+            self.auth_search_button.hide()
+            return
+        self.auth_search_button.show()
+        enabled = authenticated_search_enabled(self._app_config)
+        state = self._auth_status_override or ("authenticated" if enabled else "anonymous")
+        labels = {
+            "anonymous": "匿名",
+            "authenticated": "認証済",
+            "login_required": "要ログイン",
+        }
+        self.auth_search_button.setText(labels.get(state, "認証設定"))
+        self.auth_search_button.setToolTip(
+            "認証済み価格検索の設定を開く\n"
+            + ("現在は認証済み検索を使用します" if enabled else "現在は匿名検索を使用します")
+        )
+
+    def _open_authenticated_search_settings(self):
+        from src.ui.poetore_authenticated_search_dialog import (
+            AuthenticatedSearchDialog,
+        )
+
+        poetore = self._app_config.setdefault("poetore", {})
+        current = poetore.get(AUTH_SETTING_KEY)
+        dialog = AuthenticatedSearchDialog(self, settings=current)
+        dialog.exec()
+        poetore[AUTH_SETTING_KEY] = dialog.settings()
+        self._auth_status_override = None
+        if self._save_app_config is not None:
+            self._save_app_config(self._app_config)
+        self._refresh_authenticated_search_button()
+        self._fit_compact_action_widths()
 
     def _clear_price_status(self):
         """An empty row cannot collide, so retain access to the memory toggle."""
@@ -2694,6 +2742,12 @@ class PoetoreWindow(QWidget):
         self.trade_url_button.setFixedWidth(
             button_metrics.horizontalAdvance(self.trade_url_button.text()) + 12
         )
+        auth_font = self.auth_search_button.font()
+        auth_font.setPixelSize(profile["mod_value_font"])
+        auth_metrics = QFontMetrics(auth_font)
+        self.auth_search_button.setFixedWidth(
+            auth_metrics.horizontalAdvance(self.auth_search_button.text()) + 16
+        )
 
     def _update_trade_currency_tooltip(self, *_args):
         """省略表示した通貨条件の正式な意味をホバーで示す。"""
@@ -2735,6 +2789,7 @@ class PoetoreWindow(QWidget):
             self._scaled_display_value(28), self._scaled_display_value(28)
         )
         self._fit_search_range_width()
+        self._refresh_authenticated_search_button()
         self._fit_compact_action_widths()
         self.mod_filter_tree.setColumnWidth(
             _MOD_COLUMN_CHECK, self._scaled_display_value(_MOD_CHECK_COLUMN_WIDTH)
@@ -5408,6 +5463,9 @@ class PoetoreWindow(QWidget):
         exact_base_type = self._searches_exact_base_type(item)
         chart_area_exact = self._searches_exact_chart_area(item)
         poe_version = self.poe_version
+        use_authenticated_search = (
+            poe_version == POE2 and authenticated_search_enabled(self._app_config)
+        )
         search_cancel_event = threading.Event()
         self._active_search_cancel_event = search_cancel_event
         trade_base_type = self._trade_base_type
@@ -5483,7 +5541,12 @@ class PoetoreWindow(QWidget):
                         )
                         return
                 if poe_version == POE2:
-                    from .poe2.trade import search_prices as search_poe2_prices
+                    if use_authenticated_search:
+                        from .poe2.trade import (
+                            search_prices_authenticated as search_poe2_prices,
+                        )
+                    else:
+                        from .poe2.trade import search_prices as search_poe2_prices
                     result = search_poe2_prices(
                         poe2_search_item, league,
                         status=trade_status,
@@ -6942,6 +7005,9 @@ class PoetoreWindow(QWidget):
             self._last_trade_url = result.web_url
             self.trade_url_button.setEnabled(bool(result.web_url))
             self._last_price_result = result
+            if result.authenticated:
+                self._auth_status_override = None
+                self._refresh_authenticated_search_button()
         show_additional = (
             not partial
             and self.poe_version == POE2
@@ -7335,6 +7401,9 @@ class PoetoreWindow(QWidget):
         self.price_button.setEnabled(True)
         self.price_list.clear()
         self._set_price_status(_user_facing_trade_error(message))
+        if "ログイン" in str(message) and authenticated_search_enabled(self._app_config):
+            self._auth_status_override = "login_required"
+            self._refresh_authenticated_search_button()
         if trace is not None:
             trace.mark("search_error_displayed")
 

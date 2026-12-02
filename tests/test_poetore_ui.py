@@ -3234,6 +3234,69 @@ def test_price_status_layout_keeps_trade_link_visible_and_defaults_to_guidance(q
         window.close()
 
 
+def test_poe2_authenticated_search_status_precedes_dynamic_trade_link(qapp):
+    window = PoetoreWindow(app_config={
+        "poe_version": "poe2",
+        "poetore": {"authenticated_price_search": {"enabled": False}},
+    })
+    try:
+        assert window.auth_search_button.text() == "匿名"
+        assert not window.auth_search_button.isHidden()
+        window._show_price_result(PriceResult(
+            "Standard", "q", 1, (PriceListing(4, "divine"),),
+        ))
+        assert window.price_status_layout.indexOf(window.auth_search_button) >= 0
+        assert (
+            window.price_status_layout.indexOf(window.auth_search_button)
+            < window.price_status_layout.indexOf(window.trade_url_button)
+        )
+
+        window._app_config["poetore"]["authenticated_price_search"]["enabled"] = True
+        window._refresh_authenticated_search_button()
+        assert window.auth_search_button.text() == "認証済"
+        window._auth_status_override = "login_required"
+        window._refresh_authenticated_search_button()
+        assert window.auth_search_button.text() == "要ログイン"
+        window._show_price_result(PriceResult(
+            "Standard", "q2", 0, (), authenticated=True,
+        ))
+        assert window.auth_search_button.text() == "認証済"
+    finally:
+        window.close()
+
+
+def test_poe1_search_screen_hides_authenticated_search_status(qapp):
+    window = PoetoreWindow(app_config={"poe_version": "poe1"})
+    try:
+        assert window.auth_search_button.isHidden()
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("size", ["small", "medium", "large"])
+def test_poe2_authenticated_status_row_does_not_overlap_at_supported_sizes(qapp, size):
+    window = PoetoreWindow(app_config={
+        "poe_version": "poe2",
+        "poetore": {
+            "result_font_size": size,
+            "authenticated_price_search": {"enabled": True},
+        },
+    })
+    try:
+        window._show_price_result(PriceResult(
+            "Standard", "q", 1, (PriceListing(4, "divine"),),
+        ))
+        window.show()
+        qapp.processEvents()
+        status = window.price_status.geometry()
+        auth = window.auth_search_button.geometry()
+        official = window.trade_url_button.geometry()
+        assert status.right() < auth.left()
+        assert auth.right() < official.left()
+    finally:
+        window.close()
+
+
 def test_partial_and_empty_price_results_use_full_width_guidance(qapp):
     window = PoetoreWindow()
     try:
@@ -7714,6 +7777,38 @@ def test_poe2_shared_search_controls_reach_trade_adapter(qapp):
         assert kwargs["gem_level_min"] == 20
         assert kwargs["quality_min"] == 20
         assert kwargs["gem_sockets_min"] == 2
+    finally:
+        window.close()
+
+
+def test_poe2_enabled_authenticated_search_uses_authenticated_adapter(qapp):
+    window = PoetoreWindow(app_config={
+        "poe_version": "poe2",
+        "poetore": {"authenticated_price_search": {"enabled": True}},
+    })
+    try:
+        text = (
+            Path(__file__).parent / "fixtures" / "poe2" / "phase45_gem_ja.txt"
+        ).read_text(encoding="utf-8")
+        window.input_edit.setPlainText(text)
+        result = PriceResult("Standard", "authenticated-query", 0, (), authenticated=True)
+        with (
+            patch(
+                "src.poetore.poe2.trade.search_prices_authenticated",
+                return_value=result,
+            ) as authenticated_search,
+            patch("src.poetore.poe2.trade.search_prices") as anonymous_search,
+        ):
+            window.search_current_item()
+            for _ in range(50):
+                qapp.processEvents()
+                if authenticated_search.called:
+                    break
+                QTest.qWait(10)
+
+        assert authenticated_search.called
+        anonymous_search.assert_not_called()
+        assert window.auth_search_button.text() == "認証済"
     finally:
         window.close()
 

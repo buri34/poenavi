@@ -48,41 +48,50 @@ def launch_webview2_login_poc():
 
 
 @dataclass(frozen=True)
-class WebView2ActionLaunch:
+class WebView2BrowserLaunch:
     process: object
     request_path: Path
     result_path: Path
 
 
-def action_work_dir() -> Path:
+def browser_work_dir() -> Path:
     base = Path(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir())
-    return base / "PoENavi" / "WebView2TradeActions"
+    return base / "PoENavi" / "WebView2TradeRequests"
 
 
-def launch_webview2_trade_action(
-    listing_id: str, league: str, payload: dict,
-) -> WebView2ActionLaunch:
-    """Start one user-requested action in the persistent WebView2 profile."""
+def launch_webview2_browser_request(
+    operation: str, **values,
+) -> WebView2BrowserLaunch:
+    """Run one allowlisted read-only/auth-management WebView2 request."""
     if sys.platform != "win32":
-        raise OSError("WebView2 trade action is available only on Windows")
+        raise OSError("WebView2 authenticated search is available only on Windows")
     script = poc_script_path()
     if not script.is_file():
         raise FileNotFoundError(script)
-    listing_id = str(listing_id).strip()
-    league = str(league).strip()
-    if not listing_id or not league or not isinstance(payload, dict):
-        raise ValueError("listing_id, league and payload are required")
+    operation = str(operation).strip().casefold()
+    if operation not in {"login", "check", "clear", "search", "fetch"}:
+        raise ValueError("unsupported WebView2 browser request")
+    request = {"operation": operation, "limit": int(values.pop("limit", 10)), **values}
+    if operation == "search" and (
+        not str(request.get("league", "")).strip()
+        or not isinstance(request.get("payload"), dict)
+    ):
+        raise ValueError("league and payload are required for search")
+    if operation == "fetch" and (
+        not str(request.get("queryId", "")).strip()
+        or not isinstance(request.get("resultIds"), list)
+    ):
+        raise ValueError("queryId and resultIds are required for fetch")
 
-    work_dir = action_work_dir()
+    work_dir = browser_work_dir()
     work_dir.mkdir(parents=True, exist_ok=True)
     action_id = uuid.uuid4().hex
     request_path = work_dir / f"{action_id}.request.json"
     result_path = work_dir / f"{action_id}.result.json"
-    request_path.write_text(json.dumps({
-        "listingId": listing_id,
-        "league": league,
-        "payload": payload,
-    }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    request_path.write_text(
+        json.dumps(request, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
 
     creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
@@ -96,7 +105,7 @@ def launch_webview2_trade_action(
                 str(script),
                 "-ResultPath",
                 str(result_path),
-                "-ActionRequestPath",
+                "-BrowserRequestPath",
                 str(request_path),
             ],
             cwd=project_root(),
@@ -106,4 +115,4 @@ def launch_webview2_trade_action(
     except OSError:
         request_path.unlink(missing_ok=True)
         raise
-    return WebView2ActionLaunch(process, request_path, result_path)
+    return WebView2BrowserLaunch(process, request_path, result_path)

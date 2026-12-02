@@ -14,7 +14,8 @@ from src.poetore.poe2.trade import (
     _stat_groups_from_filters, available_pc_leagues, build_web_trade_url,
     augment_socket_edit_counts, available_virtual_augments, default_pc_league,
     empty_augment_socket_count,
-    poe2_search_filters, poe2_trade_filters, search_prices, trade_stat_value,
+    poe2_search_filters, poe2_trade_filters, search_prices,
+    search_prices_authenticated, trade_stat_value,
     virtual_augment_choice_label, virtual_augment_filters,
 )
 from src.poetore.models import ItemModifier, ParsedItem
@@ -991,6 +992,85 @@ def test_poe2_price_search_fetches_ten_then_fetches_next_ten_on_demand(monkeypat
     assert expanded.listings[0].listed_times == 20
     assert expanded.next_result_ids == ()
     assert expanded.fetched_count == 20
+
+
+def test_authenticated_price_search_uses_read_only_browser_bridge():
+    item = parse_item_text(_unique_fixture()["text"])
+    calls = []
+
+    def fake_browser_request(operation, **values):
+        calls.append((operation, values))
+        return {
+            "status": "success",
+            "queryId": "authenticated-query",
+            "total": 12,
+            "resultIds": [f"listing-{index}" for index in range(12)],
+            "rows": [{
+                "listing": {
+                    "account": {"name": "seller"},
+                    "price": {"amount": 4, "currency": "divine"},
+                    "indexed": "2026-12-02T12:00:00Z",
+                    "instant": True,
+                },
+                "item": {"baseType": "Focus", "ilvl": 82},
+            }],
+            "rateLimit": "1:5:10",
+        }
+
+    result = search_prices_authenticated(
+        item, "Standard", browser_request=fake_browser_request,
+    )
+
+    assert calls[0][0] == "search"
+    assert calls[0][1]["league"] == "Standard"
+    assert calls[0][1]["limit"] == 10
+    assert calls[0][1]["payload"]["query"]["status"] == {"option": "online"}
+    assert result.authenticated is True
+    assert result.query_id == "authenticated-query"
+    assert result.total == 12
+    assert result.next_result_ids == ("listing-10", "listing-11")
+    assert result.listings[0].pricing_method == "instant"
+    assert result.listings[0].account == "seller"
+
+
+def test_authenticated_price_search_fetches_next_page_through_browser(monkeypatch):
+    initial = poe2_trade.PriceResult(
+        "Standard", "authenticated-query", 12,
+        (poe2_trade.PriceListing(4, "divine", "first"),),
+        next_result_ids=("listing-10", "listing-11"),
+        fetched_count=10,
+        authenticated=True,
+    )
+    calls = []
+
+    def fake_browser_request(operation, **values):
+        calls.append((operation, values))
+        return {
+            "status": "success",
+            "rows": [{
+                "listing": {
+                    "account": {"name": "second"},
+                    "price": {"amount": 5, "currency": "divine"},
+                },
+                "item": {"baseType": "Focus"},
+            }],
+        }
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.authenticated_search.run_browser_request",
+        fake_browser_request,
+    )
+
+    expanded = fetch_additional_prices(initial)
+
+    assert calls == [("fetch", {
+        "queryId": "authenticated-query",
+        "resultIds": ["listing-10", "listing-11"],
+    })]
+    assert expanded.authenticated is True
+    assert expanded.next_result_ids == ()
+    assert expanded.fetched_count == 11
+    assert {listing.account for listing in expanded.listings} == {"first", "second"}
 
 
 def test_poe2_price_search_cancelled_before_post_sends_no_request(monkeypatch):

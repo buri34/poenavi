@@ -26,7 +26,6 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QPushButton,
     QScrollArea,
-    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -58,10 +57,6 @@ from src.poetore.poe2.trade import (
     default_pc_league,
     fetch_market_result_page,
     search_market_page,
-)
-from src.poetore.poe2.webview2_login_poc import (
-    is_webview2_login_poc_available,
-    launch_webview2_login_poc,
 )
 from src.poetore.trade import TradeSearchCancelled
 from src.ui.app_theme import POETORE_THEME
@@ -116,7 +111,6 @@ class PoetoreMarketWindow(QMainWindow):
         self, parent=None, *, leagues=None, selected_league=None,
         search_executor=search_market_page,
         page_executor=fetch_market_result_page,
-        trade_session=None,
         icon_cache=None,
     ):
         super().__init__(parent, Qt.Window)
@@ -131,8 +125,6 @@ class PoetoreMarketWindow(QMainWindow):
         self._market_page_offset = 0
         self._market_web_url = ""
         self._last_search_request = None
-        self._trade_session = trade_session
-        self._trade_session_connected = False
         self._icon_cache = icon_cache
         self._owns_icon_cache = icon_cache is None
         self._result_render_generation = 0
@@ -228,12 +220,6 @@ class PoetoreMarketWindow(QMainWindow):
         self.retry_button.hide()
         result_footer_layout.addWidget(self.retry_button)
 
-        self.trade_diagnostic_button = QPushButton("状況をコピー", result_footer)
-        self.trade_diagnostic_button.setObjectName("poetoreMarketTradeDiagnostic")
-        self.trade_diagnostic_button.clicked.connect(self._copy_trade_diagnostics)
-        self.trade_diagnostic_button.hide()
-        result_footer_layout.addWidget(self.trade_diagnostic_button)
-
         self.pagination_widget = QWidget(result_footer)
         self.pagination_widget.setObjectName("poetoreMarketPagination")
         pagination_layout = QHBoxLayout(self.pagination_widget)
@@ -255,16 +241,7 @@ class PoetoreMarketWindow(QMainWindow):
         layout.addWidget(result_footer)
 
         self._apply_styles(root)
-        self.market_stack = QStackedWidget(self)
-        self.market_stack.setObjectName("poetoreMarketStack")
-        self.market_stack.addWidget(root)
-        self.trade_browser_panel = None
-        self.trade_browser_reload_button = None
-        self.trade_browser_retry_button = None
-        self.trade_browser_diagnostic_button = None
-        self.trade_browser_webview2_button = None
-        self.setCentralWidget(self.market_stack)
-        self._connect_trade_session()
+        self.setCentralWidget(root)
 
     def _build_search_bar(self, layout, leagues, selected_league):
         search_row = QHBoxLayout()
@@ -1487,133 +1464,21 @@ class PoetoreMarketWindow(QMainWindow):
             footer.addWidget(whisper_button)
         if web_url:
             instant_buyout = listing.get("fee") is not None
-            if instant_buyout:
-                action_button = QPushButton("隠れ家に移動する", card)
-                action_button.setObjectName("poetoreMarketTravelToHideout")
-                action_button.setToolTip(
-                    "ユーザーのクリック1回につき、対象出品への移動を1回リクエストします。"
-                )
-                listing_id = str(row.get("id", ""))
-                search_request = self._last_search_request
-                league = search_request[0] if search_request else ""
-                payload = search_request[1] if search_request else {}
-                action_button.clicked.connect(
-                    lambda _checked=False, lid=listing_id, lg=league,
-                    data=payload, url=web_url:
-                    self._request_hideout(lid, lg, data, url)
-                )
-                footer.addWidget(action_button)
-            else:
-                open_button = QPushButton("公式サイトで開く", card)
-                open_button.setObjectName("poetoreMarketOpenOfficialTrade")
-                open_button.clicked.connect(
-                    lambda _checked=False, url=web_url:
-                    QDesktopServices.openUrl(QUrl(url))
-                )
-                footer.addWidget(open_button)
+            open_button = QPushButton(
+                "公式サイトで取引" if instant_buyout else "公式サイトで開く",
+                card,
+            )
+            open_button.setObjectName("poetoreMarketOpenOfficialTrade")
+            open_button.setToolTip(
+                "公式トレードサイトを開き、取引操作は公式画面で行います。"
+            )
+            open_button.clicked.connect(
+                lambda _checked=False, url=web_url:
+                QDesktopServices.openUrl(QUrl(url))
+            )
+            footer.addWidget(open_button)
         layout.addLayout(footer)
         return card
-
-    def _request_hideout(self, listing_id, league, payload, web_url):
-        if self._trade_session is None:
-            try:
-                if is_webview2_login_poc_available():
-                    from src.poetore.poe2.webview2_trade_session import (
-                        WebView2TradeSession,
-                    )
-                    self._trade_session = WebView2TradeSession(self)
-                else:
-                    from src.poetore.poe2.trade_session import Poe2TradeSession
-                    self._trade_session = Poe2TradeSession(self)
-            except Exception:
-                self.result_status_label.setText(
-                    "内蔵ブラウザを起動できないため、公式サイトを開きました"
-                )
-                QDesktopServices.openUrl(QUrl(web_url))
-                return
-        self._connect_trade_session()
-        self._trade_session.request_hideout(listing_id, league, payload, web_url)
-
-    def _connect_trade_session(self):
-        if self._trade_session is None or self._trade_session_connected:
-            return
-        self._trade_session.status_changed.connect(self._set_trade_status)
-        if hasattr(self._trade_session, "browser_requested"):
-            self._trade_session.browser_requested.connect(self._show_trade_browser)
-        if hasattr(self._trade_session, "action_succeeded"):
-            self._trade_session.action_succeeded.connect(self._hide_trade_browser)
-        self._trade_session_connected = True
-
-    def _show_trade_browser(self, _url=""):
-        """Show the official site inside Market, matching EE2's browser flow."""
-        if self._trade_session is None:
-            return
-        if self.trade_browser_panel is None:
-            panel = QWidget(self.market_stack)
-            panel.setObjectName("poetoreMarketTradeBrowserPanel")
-            panel.setStyleSheet(
-                f"background: {POETORE_THEME.background}; color: {POETORE_THEME.text};"
-            )
-            panel_layout = QVBoxLayout(panel)
-            panel_layout.setContentsMargins(12, 12, 12, 12)
-            panel_layout.setSpacing(8)
-
-            controls = QHBoxLayout()
-            message = QLabel(
-                "公式サイトへログイン後、移動を実行してください。", panel
-            )
-            controls.addWidget(message, 1)
-            self.trade_browser_reload_button = QPushButton("ページ更新", panel)
-            self.trade_browser_reload_button.setObjectName(
-                "poetoreMarketTradeBrowserReload"
-            )
-            self.trade_browser_reload_button.clicked.connect(
-                self._trade_session.reload_browser
-            )
-            controls.addWidget(self.trade_browser_reload_button)
-            self.trade_browser_diagnostic_button = QPushButton(
-                "状況をコピー", panel
-            )
-            self.trade_browser_diagnostic_button.setObjectName(
-                "poetoreMarketTradeBrowserDiagnostic"
-            )
-            self.trade_browser_diagnostic_button.clicked.connect(
-                self._copy_trade_diagnostics
-            )
-            controls.addWidget(self.trade_browser_diagnostic_button)
-            if is_webview2_login_poc_available():
-                self.trade_browser_webview2_button = QPushButton(
-                    "WebView2ログインを試す", panel
-                )
-                self.trade_browser_webview2_button.setObjectName(
-                    "poetoreMarketTradeBrowserWebView2Poc"
-                )
-                self.trade_browser_webview2_button.clicked.connect(
-                    self._launch_webview2_login_poc
-                )
-                controls.addWidget(self.trade_browser_webview2_button)
-            self.trade_browser_retry_button = QPushButton(
-                "ログイン後に移動を実行", panel
-            )
-            self.trade_browser_retry_button.clicked.connect(
-                self._trade_session.retry_pending_action
-            )
-            controls.addWidget(self.trade_browser_retry_button)
-            back_button = QPushButton("検索結果に戻る", panel)
-            back_button.setObjectName("poetoreMarketTradeBrowserBack")
-            back_button.clicked.connect(self._hide_trade_browser)
-            controls.addWidget(back_button)
-            panel_layout.addLayout(controls)
-            panel_layout.addWidget(self._trade_session.browser_view, 1)
-
-            self.trade_browser_panel = panel
-            self.market_stack.addWidget(panel)
-        self.setWindowTitle("公式サイトへログイン")
-        self.market_stack.setCurrentWidget(self.trade_browser_panel)
-
-    def _hide_trade_browser(self):
-        self.setWindowTitle("条件を指定して検索")
-        self.market_stack.setCurrentWidget(self.market_root)
 
     def _copy_trade_whisper(self, whisper):
         """Copy the official Trade2 whisper without editing or auto-sending it."""
@@ -1622,42 +1487,7 @@ class PoetoreMarketWindow(QMainWindow):
             "取引メッセージをコピーしました。ゲーム内チャットへ貼り付けて送信してください"
         )
 
-    def _set_trade_status(self, message):
-        self.result_status_label.setText(str(message))
-        if self._trade_session is not None and hasattr(
-            self._trade_session, "diagnostic_text"
-        ):
-            self.trade_diagnostic_button.show()
-
-    def _copy_trade_diagnostics(self):
-        if self._trade_session is None or not hasattr(
-            self._trade_session, "diagnostic_text"
-        ):
-            self.result_status_label.setText("共有できる診断情報がありません")
-            return
-        QGuiApplication.clipboard().setText(self._trade_session.diagnostic_text())
-        self.result_status_label.setText(
-            "診断情報をコピーしました。このまま貼り付けて共有できます"
-        )
-
-    def _launch_webview2_login_poc(self):
-        try:
-            launch_webview2_login_poc()
-        except OSError as error:
-            self.result_status_label.setText(
-                f"WebView2ログイン検証を起動できませんでした: {error}"
-            )
-            return
-        self.result_status_label.setText(
-            "WebView2ログイン検証を起動しました。別ウィンドウで操作してください"
-        )
-
     def closeEvent(self, event):
         if self._active_search_cancel_event is not None:
             self._active_search_cancel_event.set()
-        if self._trade_session is not None and hasattr(
-            self._trade_session, "hide_browser"
-        ):
-            self._trade_session.hide_browser()
-        self._hide_trade_browser()
         super().closeEvent(event)

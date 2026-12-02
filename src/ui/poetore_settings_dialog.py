@@ -42,6 +42,10 @@ from src.poetore.notification_audio import (
     copy_custom_audio,
     custom_audio_path,
 )
+from src.poetore.poe2.authenticated_search import (
+    AUTH_SETTING_KEY,
+    normalized_authenticated_search_settings,
+)
 from src.poetore.trade import (
     available_pc_leagues,
     default_pc_league,
@@ -104,6 +108,11 @@ class PoetoreSettingsDialog(QDialog):
             configured_log_paths if isinstance(configured_log_paths, dict) else {}
         )
         self.update_check_callback = update_check_callback
+        poetore_config = self.current_config.get("poetore")
+        poetore_config = poetore_config if isinstance(poetore_config, dict) else {}
+        self._authenticated_search_settings = normalized_authenticated_search_settings(
+            poetore_config.get(AUTH_SETTING_KEY)
+        )
         self._league_refresh_started = False
         self._league_signals = _LeagueSignals(self)
         self._league_signals.ready.connect(self._show_trade_leagues)
@@ -372,7 +381,8 @@ class PoetoreSettingsDialog(QDialog):
         self._hideout_preview_player = None
         basic_layout.addWidget(hideout_group)
 
-        trade_group = QGroupBox("価格データ")
+        trade_group = QGroupBox("価格検索")
+        self.trade_group = trade_group
         trade_layout = QVBoxLayout(trade_group)
         trade_form = QFormLayout()
         self.league_combo = QComboBox()
@@ -419,7 +429,29 @@ class PoetoreSettingsDialog(QDialog):
         league_note.setProperty("uiRole", "muted")
         league_note.setWordWrap(True)
         trade_layout.addWidget(league_note)
+        self.auth_search_separator = QLabel("認証済み価格検索（PoE2）")
+        self.auth_search_separator.setProperty("uiRole", "sectionTitle")
+        trade_layout.addWidget(self.auth_search_separator)
+        auth_row = QHBoxLayout()
+        self.auth_search_status_label = QLabel()
+        self.auth_search_status_label.setWordWrap(True)
+        auth_row.addWidget(self.auth_search_status_label, 1)
+        self.auth_search_settings_button = QPushButton("設定")
+        self.auth_search_settings_button.clicked.connect(
+            self._open_authenticated_search_settings
+        )
+        auth_row.addWidget(self.auth_search_settings_button)
+        trade_layout.addLayout(auth_row)
+        self.auth_search_note = QLabel(
+            "初期状態は匿名検索です。有効化にはリスク説明への同意と、"
+            "公式サイトへのログインが必要です。"
+        )
+        self.auth_search_note.setProperty("uiRole", "muted")
+        self.auth_search_note.setWordWrap(True)
+        trade_layout.addWidget(self.auth_search_note)
+        self._refresh_authenticated_search_status()
         basic_layout.addWidget(trade_group)
+        self._refresh_version_specific_controls()
 
         display_group = QGroupBox("検索結果・マップチェック画面")
         display_form = QFormLayout(display_group)
@@ -704,6 +736,34 @@ class PoetoreSettingsDialog(QDialog):
         self.monastery_hotkey.setVisible(monastery_visible)
         self.map_check_label.setVisible(monastery_visible)
         self.map_check_hotkey.setVisible(monastery_visible)
+        if hasattr(self, "auth_search_separator"):
+            auth_visible = self.poe_version == POE2
+            for widget in (
+                self.auth_search_separator,
+                self.auth_search_status_label,
+                self.auth_search_settings_button,
+                self.auth_search_note,
+            ):
+                widget.setVisible(auth_visible)
+
+    def _refresh_authenticated_search_status(self):
+        enabled = bool(self._authenticated_search_settings.get("enabled", False))
+        self.auth_search_status_label.setText(
+            "有効（ログイン状態は検索時にも確認）"
+            if enabled else "無効（匿名検索）"
+        )
+
+    def _open_authenticated_search_settings(self):
+        from src.ui.poetore_authenticated_search_dialog import (
+            AuthenticatedSearchDialog,
+        )
+
+        dialog = AuthenticatedSearchDialog(
+            self, settings=self._authenticated_search_settings,
+        )
+        dialog.exec()
+        self._authenticated_search_settings = dialog.settings()
+        self._refresh_authenticated_search_status()
 
     def _refresh_app_mode_availability(self):
         supported = is_feature_supported(POETORE, self.poe_version)
@@ -758,6 +818,7 @@ class PoetoreSettingsDialog(QDialog):
         poetore = dict(self.current_config.get("poetore", {}))
         league_key = "league_poe2" if self.poe_version == POE2 else "league"
         poetore[league_key] = self._league_selection_value()
+        poetore[AUTH_SETTING_KEY] = dict(self._authenticated_search_settings)
         poetore["result_font_size"] = (
             self.result_font_size_combo.currentData() or "medium"
         )

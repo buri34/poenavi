@@ -1413,6 +1413,74 @@ def _property_number(item: dict, *names: str) -> int | None:
     return None
 
 
+def _price_search_payload(
+    item: ParsedItem,
+    *,
+    status: str = "online",
+    stat_filters: tuple | None = None,
+    quality_min: int | None = None,
+    item_level_min: int | None = None,
+    item_level_max: int | None = None,
+    gem_level_min: int | None = None,
+    gem_sockets_min: int | None = None,
+    exact_base_type: bool = True,
+    magic_exact: bool | None = None,
+    rarity_override: str | None = None,
+    trade_currency: str = "any",
+    listed_within: str = "any",
+    include_corrupted=None,
+    include_mirrored: bool | None = None,
+    include_sanctified=None,
+) -> dict:
+    payload = build_search_query(
+        item, status=status, quality_min=quality_min, stat_filters=stat_filters,
+        item_level_min=item_level_min, item_level_max=item_level_max,
+        gem_level_min=gem_level_min, gem_sockets_min=gem_sockets_min,
+        exact_base_type=exact_base_type, magic_exact=magic_exact,
+        rarity_override=rarity_override,
+        trade_currency=trade_currency,
+        listed_within=listed_within,
+    )
+    misc = payload["query"]["filters"].setdefault("misc_filters", {"filters": {}})["filters"]
+    if include_corrupted == "only":
+        misc["corrupted"] = {"option": "true"}
+    elif include_corrupted is False:
+        misc["corrupted"] = {"option": "false"}
+    if include_mirrored is False:
+        misc["mirrored"] = {"option": "false"}
+    if include_sanctified == "only":
+        misc["sanctified"] = {"option": "true"}
+    elif include_sanctified is False:
+        misc["sanctified"] = {"option": "false"}
+    if not misc:
+        payload["query"]["filters"].pop("misc_filters", None)
+    return payload
+
+
+def _price_listing_from_row(row: dict) -> PriceListing:
+    listing = row.get("listing") or {}
+    fetched_item = row.get("item") or {}
+    price = listing.get("price") or {}
+    has_price = price.get("amount") is not None and bool(price.get("currency"))
+    return PriceListing(
+        float(price["amount"]) if has_price else 0.0,
+        str(price["currency"]) if has_price else "",
+        str((listing.get("account") or {}).get("name", "")),
+        str(fetched_item.get("name", "")),
+        str(fetched_item.get("baseType", "")),
+        str(listing.get("indexed", "")),
+        int(fetched_item["ilvl"]) if fetched_item.get("ilvl") is not None else None,
+        _property_number(fetched_item, "Level", "レベル", "Gem Level", "ジェムレベル"),
+        _property_number(fetched_item, "Quality", "品質"),
+        int(fetched_item["stackSize"]) if fetched_item.get("stackSize") is not None else None,
+        pricing_method=(
+            "instant" if listing.get("instant") or listing.get("fee") is not None
+            else "face_to_face" if has_price or fetched_item.get("note") is not None
+            else "unpriced"
+        ),
+    )
+
+
 def search_prices(
     item: ParsedItem,
     league: str,
@@ -1436,28 +1504,15 @@ def search_prices(
     cancelled: Callable[[], bool] | None = None,
 ) -> PriceResult:
     """Search Trade2 and adapt its rows to the existing shared price UI model."""
-    payload = build_search_query(
-        item, status=status, quality_min=quality_min, stat_filters=stat_filters,
+    payload = _price_search_payload(
+        item, status=status, stat_filters=stat_filters, quality_min=quality_min,
         item_level_min=item_level_min, item_level_max=item_level_max,
         gem_level_min=gem_level_min, gem_sockets_min=gem_sockets_min,
         exact_base_type=exact_base_type, magic_exact=magic_exact,
-        rarity_override=rarity_override,
-        trade_currency=trade_currency,
-        listed_within=listed_within,
+        rarity_override=rarity_override, trade_currency=trade_currency,
+        listed_within=listed_within, include_corrupted=include_corrupted,
+        include_mirrored=include_mirrored, include_sanctified=include_sanctified,
     )
-    misc = payload["query"]["filters"].setdefault("misc_filters", {"filters": {}})["filters"]
-    if include_corrupted == "only":
-        misc["corrupted"] = {"option": "true"}
-    elif include_corrupted is False:
-        misc["corrupted"] = {"option": "false"}
-    if include_mirrored is False:
-        misc["mirrored"] = {"option": "false"}
-    if include_sanctified == "only":
-        misc["sanctified"] = {"option": "true"}
-    elif include_sanctified is False:
-        misc["sanctified"] = {"option": "false"}
-    if not misc:
-        payload["query"]["filters"].pop("misc_filters", None)
     if cancelled is not None and cancelled():
         raise TradeSearchCancelled
     search_url = _trade_search_url(league)
@@ -1488,28 +1543,7 @@ def search_prices(
             **fetch_options,
         )
         fetch_cached = fetch_cached or block_cached
-        for row in fetched.get("result", ()):
-            listing = row.get("listing") or {}
-            fetched_item = row.get("item") or {}
-            price = listing.get("price") or {}
-            has_price = price.get("amount") is not None and bool(price.get("currency"))
-            raw.append(PriceListing(
-                float(price["amount"]) if has_price else 0.0,
-                str(price["currency"]) if has_price else "",
-                str((listing.get("account") or {}).get("name", "")),
-                str(fetched_item.get("name", "")),
-                str(fetched_item.get("baseType", "")),
-                str(listing.get("indexed", "")),
-                int(fetched_item["ilvl"]) if fetched_item.get("ilvl") is not None else None,
-                _property_number(fetched_item, "Level", "レベル", "Gem Level", "ジェムレベル"),
-                _property_number(fetched_item, "Quality", "品質"),
-                int(fetched_item["stackSize"]) if fetched_item.get("stackSize") is not None else None,
-                pricing_method=(
-                    "instant" if listing.get("fee") is not None
-                    else "face_to_face" if has_price or fetched_item.get("note") is not None
-                    else "unpriced"
-                ),
-            ))
+        raw.extend(_price_listing_from_row(row) for row in fetched.get("result", ()))
         fetched_count += 10
     return PriceResult(
         league, query_id, len(ids), _group_price_listings(raw),
@@ -1521,11 +1555,67 @@ def search_prices(
     )
 
 
+def search_prices_authenticated(
+    item: ParsedItem,
+    league: str,
+    *,
+    browser_request=None,
+    cancelled: Callable[[], bool] | None = None,
+    **options,
+) -> PriceResult:
+    """Run the same read-only search/fetch through the WebView2 session."""
+    from .authenticated_search import (
+        require_successful_trade_result,
+        run_browser_request,
+    )
+
+    payload = _price_search_payload(item, **{
+        key: value for key, value in options.items()
+        if key not in {"partial_result_callback"}
+    })
+    request = browser_request or run_browser_request
+    response = require_successful_trade_result(request(
+        "search", league=league, payload=payload, limit=10,
+        cancelled=cancelled,
+    ))
+    query_id = str(response.get("queryId", ""))
+    ids = tuple(str(value) for value in response.get("resultIds", ()))
+    if not query_id:
+        raise TradeApiError("認証済み価格検索から検索IDを取得できませんでした。")
+    rows = tuple(response.get("rows", ()))
+    return PriceResult(
+        league, query_id, int(response.get("total", len(ids)) or 0),
+        _group_price_listings([_price_listing_from_row(row) for row in rows]),
+        str(response.get("rateLimit", "")),
+        build_web_trade_url(item, league, payload, query_id),
+        False, tuple(ids[10:20]), len(rows), True,
+    )
+
+
 def fetch_additional_prices(result: PriceResult) -> PriceResult:
     """Fetch candidates 11-20 for an existing PoE2 result and merge them."""
     ids = tuple(result.next_result_ids[:10])
     if not ids:
         return result
+    if result.authenticated:
+        from .authenticated_search import (
+            require_successful_trade_result,
+            run_browser_request,
+        )
+
+        response = require_successful_trade_result(run_browser_request(
+            "fetch", queryId=result.query_id, resultIds=list(ids),
+        ))
+        raw = [*result.listings]
+        raw.extend(
+            _price_listing_from_row(row) for row in response.get("rows", ())
+        )
+        return PriceResult(
+            result.league, result.query_id, result.total,
+            _group_price_listings(raw),
+            str(response.get("rateLimit", result.rate_limit)), result.web_url,
+            False, (), result.fetched_count + len(response.get("rows", ())), True,
+        )
     fetched, _, cached = _cached_request_json(
         _trade_fetch_url(",".join(ids), result.query_id)
     )

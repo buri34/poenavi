@@ -95,6 +95,27 @@ def test_poe2_enables_poetore_startup_choices():
     dialog.close()
 
 
+def test_price_search_settings_show_authenticated_option_only_for_poe2():
+    QApplication.instance() or QApplication([])
+    dialog = PoetoreSettingsDialog(current_config={
+        "poe_version": POE2,
+        "poetore": {"authenticated_price_search": {"enabled": True}},
+    })
+    try:
+        assert dialog.trade_group.title() == "価格検索"
+        assert dialog.auth_search_separator.isVisibleTo(dialog)
+        assert dialog.auth_search_status_label.text().startswith("有効")
+        assert dialog.get_settings()["poetore"]["authenticated_price_search"] == {
+            "enabled": True,
+        }
+
+        dialog.poe_version_radios[POE1].setChecked(True)
+        assert not dialog.auth_search_separator.isVisibleTo(dialog)
+        assert not dialog.auth_search_settings_button.isVisibleTo(dialog)
+    finally:
+        dialog.close()
+
+
 def test_hideout_notification_controls_load_and_save_seconds_and_volume():
     QApplication.instance() or QApplication([])
     dialog = PoetoreSettingsDialog(current_config={

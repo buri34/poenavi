@@ -1,8 +1,8 @@
 from concurrent.futures import Future
 from datetime import datetime, timezone
 
-from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtGui import QColor, QGuiApplication, QPixmap
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtWidgets import QLabel, QPushButton, QWidget
 
 from src.poetore.exchange_icon_cache import IconResult
@@ -496,31 +496,14 @@ def test_market_window_copies_official_face_to_face_whisper(qapp):
         window.close()
 
 
-def test_market_window_requests_authenticated_instant_hideout_action(qapp):
-    class FakeSignal:
-        def __init__(self):
-            self.callback = None
-
-        def connect(self, callback):
-            self.callback = callback
-
-    class FakeTradeSession:
-        def __init__(self):
-            self.status_changed = FakeSignal()
-            self.calls = []
-
-        def request_hideout(self, listing_id, league, payload, web_url):
-            self.calls.append((listing_id, league, payload, web_url))
-            self.status_changed.callback("隠れ家への移動をリクエストしました")
-
-        def diagnostic_text(self):
-            return "PoENavi PoE2 移動診断\n状態: success"
-
-    trade_session = FakeTradeSession()
-    web_url = "https://www.pathofexile.com/trade2/search/poe2/Standard/query-id"
-    window = PoetoreMarketWindow(
-        leagues=("Standard",), trade_session=trade_session,
+def test_market_window_delegates_instant_buyout_to_official_site(qapp, monkeypatch):
+    opened = []
+    monkeypatch.setattr(
+        "src.ui.poetore_market_window.QDesktopServices.openUrl",
+        lambda url: opened.append(url.toString()),
     )
+    web_url = "https://www.pathofexile.com/trade2/search/poe2/Standard/query-id"
+    window = PoetoreMarketWindow(leagues=("Standard",))
     try:
         payload = window.current_search_payload()
         window._last_search_request = ("Standard", payload)
@@ -540,140 +523,11 @@ def test_market_window_requests_authenticated_instant_hideout_action(qapp):
         card = window.result_cards_widget.findChild(QWidget, "poetoreMarketResultCard")
         buttons = {button.text(): button for button in card.findChildren(QPushButton)}
 
-        assert "隠れ家に移動する" in buttons
+        assert "公式サイトで取引" in buttons
         assert "Whisperをコピー" not in buttons
-        assert "1回" in buttons["隠れ家に移動する"].toolTip()
-        buttons["隠れ家に移動する"].click()
-
-        assert trade_session.calls == [
-            ("listing-id", "Standard", payload, web_url)
-        ]
-        assert window.result_status_label.text() == "隠れ家への移動をリクエストしました"
-        assert not window.trade_diagnostic_button.isHidden()
-    finally:
-        window.close()
-
-
-def test_market_window_uses_webview2_session_on_windows(qapp, monkeypatch):
-    class FakeSignal:
-        def connect(self, _callback):
-            pass
-
-    class FakeWebView2Session:
-        instance = None
-
-        def __init__(self, _parent):
-            self.status_changed = FakeSignal()
-            self.action_succeeded = FakeSignal()
-            self.calls = []
-            FakeWebView2Session.instance = self
-
-        def request_hideout(self, listing_id, league, payload, web_url):
-            self.calls.append((listing_id, league, payload, web_url))
-
-    monkeypatch.setattr(
-        "src.ui.poetore_market_window.is_webview2_login_poc_available",
-        lambda: True,
-    )
-    monkeypatch.setattr(
-        "src.poetore.poe2.webview2_trade_session.WebView2TradeSession",
-        FakeWebView2Session,
-    )
-    window = PoetoreMarketWindow(leagues=("Standard",))
-    try:
-        window._request_hideout(
-            "listing-id", "Standard", {"query": {}}, "https://example.invalid",
-        )
-
-        assert window._trade_session is FakeWebView2Session.instance
-        assert FakeWebView2Session.instance.calls == [
-            (
-                "listing-id", "Standard", {"query": {}},
-                "https://example.invalid",
-            )
-        ]
-    finally:
-        window.close()
-
-
-def test_market_window_embeds_ee2_style_login_browser_and_returns_to_results(
-    qapp, monkeypatch
-):
-    class FakeTradeSession(QObject):
-        status_changed = Signal(str)
-        browser_requested = Signal(str)
-        action_succeeded = Signal()
-
-        def __init__(self):
-            super().__init__()
-            self.browser_view = QLabel("official trade browser")
-            self.retry_calls = 0
-            self.reload_calls = 0
-
-        def diagnostic_text(self):
-            return "PoENavi PoE2 移動診断\n状態: token_missing"
-
-        def retry_pending_action(self):
-            self.retry_calls += 1
-
-        def reload_browser(self):
-            self.reload_calls += 1
-
-        def hide_browser(self):
-            pass
-
-    webview2_calls = []
-    monkeypatch.setattr(
-        "src.ui.poetore_market_window.is_webview2_login_poc_available",
-        lambda: True,
-    )
-    monkeypatch.setattr(
-        "src.ui.poetore_market_window.launch_webview2_login_poc",
-        lambda: webview2_calls.append(True),
-    )
-    trade_session = FakeTradeSession()
-    window = PoetoreMarketWindow(
-        leagues=("Standard",), trade_session=trade_session,
-    )
-    try:
-        assert window.market_stack.currentWidget() is window.market_root
-
-        trade_session.browser_requested.emit(
-            "https://www.pathofexile.com/trade2/search/poe2/Standard/query-id"
-        )
-
-        assert window.market_stack.currentWidget() is window.trade_browser_panel
-        assert trade_session.browser_view.parent() is window.trade_browser_panel
-        assert window.trade_browser_reload_button.text() == "ページ更新"
-        assert window.trade_browser_retry_button.text() == "ログイン後に移動を実行"
-        assert window.trade_browser_diagnostic_button.text() == "状況をコピー"
-        assert window.trade_browser_webview2_button.text() == (
-            "WebView2ログインを試す"
-        )
-
-        window.trade_browser_reload_button.click()
-        assert trade_session.reload_calls == 1
-        assert trade_session.retry_calls == 0
-
-        window.trade_browser_retry_button.click()
-        assert trade_session.retry_calls == 1
-
-        window.trade_browser_webview2_button.click()
-        assert webview2_calls == [True]
-        assert "別ウィンドウ" in window.result_status_label.text()
-
-        clipboard = QGuiApplication.clipboard()
-        previous = clipboard.text()
-        try:
-            window.trade_browser_diagnostic_button.click()
-            assert clipboard.text() == (
-                "PoENavi PoE2 移動診断\n状態: token_missing"
-            )
-        finally:
-            clipboard.setText(previous)
-
-        trade_session.action_succeeded.emit()
-        assert window.market_stack.currentWidget() is window.market_root
+        assert "公式画面" in buttons["公式サイトで取引"].toolTip()
+        buttons["公式サイトで取引"].click()
+        assert opened == [web_url]
     finally:
         window.close()
 

@@ -1,0 +1,225 @@
+"""Opt-in and session-management UI for PoE2 authenticated price search."""
+
+from __future__ import annotations
+
+import json
+
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QDialog,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+)
+
+from src.poetore.poe2.authenticated_search import (
+    normalized_authenticated_search_settings,
+)
+from src.poetore.poe2.webview2_login_poc import (
+    is_webview2_login_poc_available,
+    launch_webview2_browser_request,
+)
+from src.ui.dialog_theme import POETORE_DIALOG_THEME, apply_dialog_theme
+
+CONSENT_TEXT = """この機能を有効にすると、内蔵ブラウザで公式トレードサイトへログインし、ログイン後に発行されるセッション情報をPC内に保存します。パスワードそのものは、ぽえとれには保存されません。
+
+セッション情報が有効な間は、第三者に取得されると、パスワードを入力せずに公式サイト上のアカウントへアクセスされる可能性があります。そのため、パスワードに準じる重要な情報として扱う必要があります。
+
+セッション情報は、あなたのPCにある内蔵ブラウザ専用の保存領域にのみ保存されます。ぽえとれはその値を読み取ったり設定ファイルやログへ書き出したりせず、認証済み価格検索では公式PoEサイトとの通信にのみ使用します。ログイン操作中は、選択したログイン方法に応じて認証サービスとの通信が発生します。
+
+ただし、PoENaviやその配布経路が侵害され、悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、アカウントへ不正にアクセスされる可能性があります。
+
+また、認証しても価格検索がGGGの公式公開APIになるわけではありません。過剰なアクセスやエラーが続いた場合、公式サイトへのアクセスが一時的に制限される可能性があります。"""
+
+
+class AuthenticatedSearchConsentDialog(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("認証済み価格検索について")
+        self.setMinimumWidth(620)
+        apply_dialog_theme(self, POETORE_DIALOG_THEME)
+        layout = QVBoxLayout(self)
+        title = QLabel("認証済み価格検索について")
+        title.setProperty("uiRole", "title")
+        layout.addWidget(title)
+        body = QLabel(CONSENT_TEXT)
+        body.setWordWrap(True)
+        body.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        layout.addWidget(body)
+        self.understood_checkbox = QCheckBox(
+            "上記のリスクを理解し、認証済み価格検索を有効にします"
+        )
+        layout.addWidget(self.understood_checkbox)
+        footer = QHBoxLayout()
+        footer.addStretch()
+        cancel = QPushButton("キャンセル")
+        cancel.clicked.connect(self.reject)
+        self.enable_button = QPushButton("ログインして有効にする")
+        self.enable_button.setProperty("buttonRole", "primary")
+        self.enable_button.setEnabled(False)
+        self.enable_button.clicked.connect(self.accept)
+        self.understood_checkbox.toggled.connect(self.enable_button.setEnabled)
+        footer.addWidget(cancel)
+        footer.addWidget(self.enable_button)
+        layout.addLayout(footer)
+
+
+class AuthenticatedSearchDialog(QDialog):
+    def __init__(self, parent=None, *, settings=None, launcher=None):
+        super().__init__(parent)
+        self._settings = normalized_authenticated_search_settings(settings)
+        self._launcher = launcher or launch_webview2_browser_request
+        self._launch = None
+        self._pending_enable = False
+        self.setWindowTitle("認証済み価格検索")
+        self.setMinimumWidth(500)
+        apply_dialog_theme(self, POETORE_DIALOG_THEME)
+        layout = QVBoxLayout(self)
+        title = QLabel("認証済み価格検索（PoE2）")
+        title.setProperty("uiRole", "title")
+        layout.addWidget(title)
+        self.status_label = QLabel()
+        self.status_label.setWordWrap(True)
+        layout.addWidget(self.status_label)
+        self.message_label = QLabel("")
+        self.message_label.setProperty("uiRole", "muted")
+        self.message_label.setWordWrap(True)
+        layout.addWidget(self.message_label)
+        actions = QHBoxLayout()
+        self.enable_button = QPushButton()
+        self.enable_button.clicked.connect(self._enable_or_login)
+        self.check_button = QPushButton("ログイン状態を確認")
+        self.check_button.clicked.connect(lambda: self._start("check"))
+        self.clear_button = QPushButton("認証データを削除して無効にする")
+        self.clear_button.clicked.connect(self._confirm_clear)
+        actions.addWidget(self.enable_button)
+        actions.addWidget(self.check_button)
+        actions.addWidget(self.clear_button)
+        layout.addLayout(actions)
+        footer = QHBoxLayout()
+        footer.addStretch()
+        close = QPushButton("閉じる")
+        close.clicked.connect(self.accept)
+        footer.addWidget(close)
+        layout.addLayout(footer)
+        self._timer = QTimer(self)
+        self._timer.setInterval(200)
+        self._timer.timeout.connect(self._poll)
+        self._refresh()
+
+    def closeEvent(self, event):
+        launch = self._launch
+        self._launch = None
+        self._timer.stop()
+        if launch is not None:
+            try:
+                if launch.process.poll() is None:
+                    launch.process.terminate()
+            except OSError:
+                pass
+            for path in (launch.request_path, launch.result_path):
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+        super().closeEvent(event)
+
+    def settings(self) -> dict:
+        return dict(self._settings)
+
+    def _refresh(self):
+        enabled = bool(self._settings["enabled"])
+        self.status_label.setText(
+            "状態：有効（ログイン状態は検索時にも確認します）"
+            if enabled else "状態：無効（匿名検索を使用します）"
+        )
+        self.enable_button.setText("ログインし直す" if enabled else "有効にする")
+        self.check_button.setVisible(enabled)
+        self.clear_button.setVisible(enabled)
+        available = is_webview2_login_poc_available() or self._launcher is not launch_webview2_browser_request
+        for button in (self.enable_button, self.check_button, self.clear_button):
+            button.setEnabled(available and self._launch is None)
+        if not available:
+            self.message_label.setText("認証済み価格検索はWindows版で利用できます。")
+
+    def _enable_or_login(self):
+        if not self._settings["enabled"]:
+            consent = AuthenticatedSearchConsentDialog(self)
+            if not consent.exec():
+                return
+            self._pending_enable = True
+        self._start("login")
+
+    def _confirm_clear(self):
+        answer = QMessageBox.question(
+            self,
+            "認証データを削除",
+            "内蔵ブラウザのログイン情報を削除し、認証済み価格検索を無効にしますか？",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if answer == QMessageBox.Yes:
+            self._start("clear")
+
+    def _start(self, operation: str):
+        if self._launch is not None:
+            return
+        try:
+            self._launch = self._launcher(operation)
+        except (OSError, ValueError) as error:
+            self.message_label.setText(f"内蔵ブラウザを起動できませんでした: {error}")
+            self._pending_enable = False
+            return
+        self.message_label.setText(
+            "公式サイトへのログイン画面を開きました。"
+            if operation == "login" else "内蔵ブラウザで処理しています…"
+        )
+        self._refresh()
+        self._timer.start()
+
+    def _poll(self):
+        if self._launch is None:
+            self._timer.stop()
+            return
+        if self._launch.result_path.is_file():
+            try:
+                result = json.loads(
+                    self._launch.result_path.read_text(encoding="utf-8-sig")
+                )
+            except (OSError, json.JSONDecodeError):
+                return
+            if isinstance(result, dict) and result.get("status"):
+                self._finish(result)
+                return
+        if self._launch.process.poll() is not None:
+            self._finish({"status": "network_error"})
+
+    def _finish(self, result: dict):
+        launch = self._launch
+        self._launch = None
+        self._timer.stop()
+        status = str(result.get("status", ""))
+        if status == "logged_in":
+            if self._pending_enable:
+                self._settings["enabled"] = True
+            self.message_label.setText("公式サイトへのログインを確認しました。")
+        elif status == "not_logged_in":
+            self.message_label.setText("公式サイトへログインしていません。")
+        elif status == "cleared":
+            self._settings["enabled"] = False
+            self.message_label.setText("認証データを削除し、匿名検索へ戻しました。")
+        elif status == "closed_before_request":
+            self.message_label.setText("ログインが完了する前に画面が閉じられました。")
+        else:
+            self.message_label.setText("内蔵ブラウザの処理に失敗しました。")
+        self._pending_enable = False
+        if launch is not None:
+            for path in (launch.request_path, launch.result_path):
+                try:
+                    path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+        self._refresh()

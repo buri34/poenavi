@@ -1,6 +1,6 @@
 ﻿param(
     [string]$ResultPath = "",
-    [string]$ActionRequestPath = ""
+    [string]$BrowserRequestPath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -12,10 +12,10 @@ if (-not $ResultPath) {
     $ResultPath = Join-Path $desktop "poenavi-webview2-login-result.json"
 }
 $ResultPath = [IO.Path]::GetFullPath($ResultPath)
-if ($ActionRequestPath) {
-    $ActionRequestPath = [IO.Path]::GetFullPath($ActionRequestPath)
-    if (-not (Test-Path -LiteralPath $ActionRequestPath -PathType Leaf)) {
-        throw "Action request file not found: $ActionRequestPath"
+if ($BrowserRequestPath) {
+    $BrowserRequestPath = [IO.Path]::GetFullPath($BrowserRequestPath)
+    if (-not (Test-Path -LiteralPath $BrowserRequestPath -PathType Leaf)) {
+        throw "Browser request file not found: $BrowserRequestPath"
     }
 }
 $logPath = Join-Path $desktop "poenavi-webview2-login-poc.log"
@@ -59,7 +59,7 @@ if (-not (Test-Path -LiteralPath $projectFile -PathType Leaf)) {
 if ($missing.Count -gt 0) {
     Write-RunLog "不足: $($missing -join ', ')"
     Write-RunLog "tools\PoENaviWebView2LoginPoc\setup_webview2_login_poc.bat を先に実行してください。"
-    if (-not $ActionRequestPath) { Read-Host "Enterキーで閉じます" }
+    if (-not $BrowserRequestPath) { Read-Host "Enterキーで閉じます" }
     exit 2
 }
 
@@ -99,8 +99,8 @@ try {
         Remove-Item -LiteralPath $ResultPath -Force
     }
     $helperArguments = @("--result", "`"$ResultPath`"")
-    if ($ActionRequestPath) {
-        $helperArguments += @("--action-request", "`"$ActionRequestPath`"")
+    if ($BrowserRequestPath) {
+        $helperArguments += @("--browser-request", "`"$BrowserRequestPath`"")
     }
     $helperProcess = Start-Process `
         -FilePath $helper `
@@ -110,8 +110,8 @@ try {
     if ($helperProcess.ExitCode -ne 0) {
         throw "WebView2 PoC exited with code $($helperProcess.ExitCode)"
     }
-    if ($ActionRequestPath -and (Test-Path -LiteralPath $ResultPath -PathType Leaf)) {
-        Write-RunLog "WebView2 trade action result was created."
+    if ($BrowserRequestPath -and (Test-Path -LiteralPath $ResultPath -PathType Leaf)) {
+        Write-RunLog "WebView2 browser request result was created."
     } elseif (Test-Path -LiteralPath $ResultPath -PathType Leaf) {
         Write-RunLog "WebView2 PoC result:"
         Get-Content -LiteralPath $ResultPath -Raw | Tee-Object -FilePath $logPath -Append
@@ -122,7 +122,7 @@ try {
 }
 catch {
     Write-RunLog "ERROR: $($_.Exception.Message)"
-    if (-not $ActionRequestPath) { Read-Host "Enterキーで閉じます" }
+    if (-not $BrowserRequestPath) { Read-Host "Enterキーで閉じます" }
     exit 1
 }
 finally {
@@ -144,4 +144,4 @@ finally {
     }
 }
 
-if (-not $ActionRequestPath) { Read-Host "Enterキーで閉じます" }
+if (-not $BrowserRequestPath) { Read-Host "Enterキーで閉じます" }
