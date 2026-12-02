@@ -427,9 +427,13 @@ def test_market_window_embeds_ee2_style_login_browser_and_returns_to_results(qap
             super().__init__()
             self.browser_view = QLabel("official trade browser")
             self.retry_calls = 0
+            self.reload_calls = 0
 
         def retry_pending_action(self):
             self.retry_calls += 1
+
+        def reload_browser(self):
+            self.reload_calls += 1
 
         def hide_browser(self):
             pass
@@ -447,7 +451,12 @@ def test_market_window_embeds_ee2_style_login_browser_and_returns_to_results(qap
 
         assert window.market_stack.currentWidget() is window.trade_browser_panel
         assert trade_session.browser_view.parent() is window.trade_browser_panel
+        assert window.trade_browser_reload_button.text() == "ページ更新"
         assert window.trade_browser_retry_button.text() == "ログイン後に移動を実行"
+
+        window.trade_browser_reload_button.click()
+        assert trade_session.reload_calls == 1
+        assert trade_session.retry_calls == 0
 
         window.trade_browser_retry_button.click()
         assert trade_session.retry_calls == 1

@@ -56,3 +56,24 @@ def test_browser_action_result_decodes_qt_json_string():
     }
     assert parse_browser_action_result("") is None
     assert parse_browser_action_result("null") is None
+
+
+def test_trade_session_manual_reload_does_not_auto_execute_pending_action(
+    qapp, qtbot, monkeypatch
+):
+    session = Poe2TradeSession()
+    session._pending_action = ("listing", "Standard", {}, "https://example.invalid")
+    session._execute_after_load = True
+    calls = []
+    reloads = []
+    monkeypatch.setattr(session, "_execute_pending_action", lambda: calls.append(True))
+    monkeypatch.setattr(session.browser_view, "reload", lambda: reloads.append(True))
+
+    session.reload_browser()
+    session._on_load_finished(True)
+
+    assert reloads == [True]
+    assert calls == []
+    session.close()
+    session.deleteLater()
+    qtbot.wait(50)

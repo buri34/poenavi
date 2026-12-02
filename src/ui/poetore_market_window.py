@@ -204,6 +204,7 @@ class PoetoreMarketWindow(QMainWindow):
         self.market_stack.setObjectName("poetoreMarketStack")
         self.market_stack.addWidget(root)
         self.trade_browser_panel = None
+        self.trade_browser_reload_button = None
         self.trade_browser_retry_button = None
         self.setCentralWidget(self.market_stack)
         self._connect_trade_session()
@@ -1294,6 +1295,14 @@ class PoetoreMarketWindow(QMainWindow):
                 "公式サイトへログイン後、移動を実行してください。", panel
             )
             controls.addWidget(message, 1)
+            self.trade_browser_reload_button = QPushButton("ページ更新", panel)
+            self.trade_browser_reload_button.setObjectName(
+                "poetoreMarketTradeBrowserReload"
+            )
+            self.trade_browser_reload_button.clicked.connect(
+                self._trade_session.reload_browser
+            )
+            controls.addWidget(self.trade_browser_reload_button)
             self.trade_browser_retry_button = QPushButton(
                 "ログイン後に移動を実行", panel
             )

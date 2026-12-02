@@ -156,8 +156,10 @@ class Poe2TradeSession(QObject):
         page.newWindowRequested.connect(lambda request: request.openIn(page))
         self._pending_action = None
         self._page_ready = False
+        self._execute_after_load = False
         self._running = False
         self._poll_attempts = 0
+        self._view.loadStarted.connect(self._on_load_started)
         self._view.loadFinished.connect(self._on_load_finished)
         self._view.load(QUrl(TRADE_HOME_URL))
 
@@ -184,6 +186,14 @@ class Poe2TradeSession(QObject):
         self.status_changed.emit("隠れ家への移動情報を確認しています…")
         if self._page_ready:
             self._execute_pending_action()
+        else:
+            self._execute_after_load = True
+
+    def reload_browser(self):
+        """Reload only the current login page without consuming the action."""
+        self._execute_after_load = False
+        self._page_ready = False
+        self._view.reload()
 
     def retry_pending_action(self):
         if not self._pending_action:
@@ -192,13 +202,19 @@ class Poe2TradeSession(QObject):
         current_host = self._view.url().host().casefold()
         if not current_host.endswith("pathofexile.com"):
             self._page_ready = False
+            self._execute_after_load = True
             self._view.load(QUrl(TRADE_HOME_URL))
             return
         self._execute_pending_action()
 
+    def _on_load_started(self):
+        self._page_ready = False
+
     def _on_load_finished(self, ok: bool):
         self._page_ready = bool(ok)
-        if ok and self._pending_action:
+        execute_after_load = self._execute_after_load
+        self._execute_after_load = False
+        if ok and self._pending_action and execute_after_load:
             self._execute_pending_action()
         elif not ok and self._pending_action:
             self.status_changed.emit("公式サイトを読み込めませんでした")
@@ -249,6 +265,7 @@ class Poe2TradeSession(QObject):
 
     def close(self):
         self._pending_action = None
+        self._execute_after_load = False
         self._running = False
         self._view.stop()
         self._view.page().deleteLater()
