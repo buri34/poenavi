@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
     Write-Host "winget が見つかりません。以下を公式サイトから導入してください。"
