@@ -101,7 +101,7 @@ internal sealed class LoginForm : Form
     private bool _finalResultSaved;
     private bool _navigationRecoveryPending;
     private bool _cookieCheckInProgress;
-    private bool _visibleRecoveryNavigationAttempted;
+    private bool _finalHiddenRecoveryNavigationAttempted;
     private int _navigationRecoveryAttempts;
     private int _cookieRecoveryAttempts;
     private string _browserFailureKind = "unknown";
@@ -227,7 +227,7 @@ internal sealed class LoginForm : Form
                     if (_actionRequest is null)
                         SaveResult("navigation_error", eventArgs.WebErrorStatus.ToString());
                     else if (!await RecoverNavigationAsync())
-                        await RevealForBrowserRecoveryAsync(
+                        await RecoverHiddenOrRevealBrowserAsync(
                             "navigation", eventArgs.WebErrorStatus.ToString()
                         );
                     return;
@@ -347,7 +347,7 @@ internal sealed class LoginForm : Form
                 return;
             }
             else
-                await RevealForBrowserRecoveryAsync(
+                await RecoverHiddenOrRevealBrowserAsync(
                     "cookie_check", exception.GetType().Name
                 );
         }
@@ -371,7 +371,7 @@ internal sealed class LoginForm : Form
         Close();
     }
 
-    private async Task RevealForBrowserRecoveryAsync(
+    private async Task RecoverHiddenOrRevealBrowserAsync(
         string failureKind, string errorType
     )
     {
@@ -380,15 +380,18 @@ internal sealed class LoginForm : Form
         _browserFailureKind = failureKind;
         _browserErrorType = errorType;
         _lastStatus = "browser_recovery";
+        if (!_finalHiddenRecoveryNavigationAttempted)
+        {
+            _finalHiddenRecoveryNavigationAttempted = true;
+            _status.Text = "ページ読込を非表示で最終再試行しています…";
+            await Task.Delay(300);
+            if (!_finalResultSaved && !IsDisposed)
+                NavigateTradeHome();
+            return;
+        }
         RevealForLogin();
         _status.ForeColor = Color.DarkRed;
         _status.Text = $"ページを読み込めませんでした ({errorType})。画面が更新されない場合は「ページ更新」を押してください。";
-        if (_visibleRecoveryNavigationAttempted)
-            return;
-        _visibleRecoveryNavigationAttempted = true;
-        await Task.Delay(300);
-        if (!_finalResultSaved && !IsDisposed)
-            NavigateTradeHome();
     }
 
     private void RevealForLogin()

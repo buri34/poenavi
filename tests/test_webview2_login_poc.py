@@ -40,7 +40,7 @@ def test_webview2_poc_never_reads_or_serializes_cookie_values():
     assert "Opacity = 0" in source
 
 
-def test_webview2_action_retries_then_reveals_browser_for_manual_recovery():
+def test_webview2_action_keeps_final_recovery_hidden_before_revealing_browser():
     source = (
         webview2_login_poc.project_root()
         / "tools"
@@ -52,8 +52,19 @@ def test_webview2_action_retries_then_reveals_browser_for_manual_recovery():
     assert "RecoverNavigationAsync()" in source
     assert "_cookieRecoveryAttempts < MaxBrowserRecoveryAttempts" in source
     assert '"navigation", eventArgs.WebErrorStatus.ToString()' in source
-    assert "RevealForBrowserRecoveryAsync(" in source
-    assert "_visibleRecoveryNavigationAttempted" in source
+    assert "RecoverHiddenOrRevealBrowserAsync(" in source
+    recovery_method = source.split(
+        "private async Task RecoverHiddenOrRevealBrowserAsync", 1
+    )[1].split("private void RevealForLogin", 1)[0]
+    assert "_finalHiddenRecoveryNavigationAttempted" in recovery_method
+    assert recovery_method.index("NavigateTradeHome();") < recovery_method.index(
+        "RevealForLogin();"
+    )
+    assert "return;" in recovery_method[
+        recovery_method.index("NavigateTradeHome();") : recovery_method.index(
+            "RevealForLogin();"
+        )
+    ]
     assert "画面が更新されない場合は「ページ更新」を押してください" in source
     assert 'FinishBrowserError("cookie_check"' not in source
     assert "browserFailureKind" in source
