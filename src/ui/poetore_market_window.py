@@ -5,7 +5,12 @@ import threading
 from datetime import datetime, timezone
 
 from PySide6.QtCore import QObject, Qt, QUrl, Signal
-from PySide6.QtGui import QDesktopServices, QDoubleValidator, QIntValidator
+from PySide6.QtGui import (
+    QDesktopServices,
+    QDoubleValidator,
+    QGuiApplication,
+    QIntValidator,
+)
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -1194,14 +1199,43 @@ class PoetoreMarketWindow(QMainWindow):
             indexed_label.setToolTip(f"掲載日時: {indexed}")
             footer.addWidget(indexed_label)
         footer.addStretch()
+        whisper = str(listing.get("whisper", "")).strip()
+        if whisper:
+            whisper_button = QPushButton("Whisperをコピー", card)
+            whisper_button.setObjectName("poetoreMarketCopyWhisper")
+            whisper_button.setToolTip(
+                "公式Trade2が生成した取引メッセージをコピーします。"
+                "ゲーム内チャットへの貼り付けと送信は手動で行ってください。"
+            )
+            whisper_button.clicked.connect(
+                lambda _checked=False, text=whisper: self._copy_trade_whisper(text)
+            )
+            footer.addWidget(whisper_button)
         if web_url:
-            open_button = QPushButton("公式サイトで開く", card)
+            instant_buyout = listing.get("fee") is not None
+            open_button = QPushButton(
+                "公式サイトで移動操作" if instant_buyout else "公式サイトで開く",
+                card,
+            )
+            open_button.setObjectName("poetoreMarketOpenOfficialTrade")
+            if instant_buyout:
+                open_button.setToolTip(
+                    "公式サイトへ移動します。ログイン後、対象出品の"
+                    "「隠れ家に移動する」を押してください。"
+                )
             open_button.clicked.connect(
                 lambda _checked=False, url=web_url: QDesktopServices.openUrl(QUrl(url))
             )
             footer.addWidget(open_button)
         layout.addLayout(footer)
         return card
+
+    def _copy_trade_whisper(self, whisper):
+        """Copy the official Trade2 whisper without editing or auto-sending it."""
+        QGuiApplication.clipboard().setText(str(whisper))
+        self.result_status_label.setText(
+            "取引メッセージをコピーしました。ゲーム内チャットへ貼り付けて送信してください"
+        )
 
     def closeEvent(self, event):
         if self._active_search_cancel_event is not None:

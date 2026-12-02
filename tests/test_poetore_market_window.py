@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QWidget
+from PySide6.QtWidgets import QLabel, QPushButton, QWidget
 
 from src.poetore.poe2.market import (
     EQUIPMENT_FILTER_OPTIONS,
@@ -325,6 +325,77 @@ def test_market_window_renders_search_result_cards(qapp):
         assert "Seller" in text
         assert "掲載:" in text
         assert "2026-12-01T10:00:00Z" not in text
+    finally:
+        window.close()
+
+
+def test_market_window_copies_official_face_to_face_whisper(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",))
+    clipboard = qapp.clipboard()
+    previous = clipboard.text()
+    whisper = "@Seller Hi, I would like to buy your item"
+    try:
+        window._render_search_page({
+            "query_id": "query-id",
+            "total": 1,
+            "rows": ({
+                "id": "listing-id",
+                "listing": {
+                    "whisper": whisper,
+                    "price": {"amount": 1, "currency": "divine"},
+                },
+                "item": {"name": "対面トレード品"},
+            },),
+            "web_url": "https://www.pathofexile.com/trade2/search/poe2/Standard/query-id",
+        })
+        card = window.result_cards_widget.findChild(QWidget, "poetoreMarketResultCard")
+        buttons = {button.text(): button for button in card.findChildren(QPushButton)}
+
+        assert "Whisperをコピー" in buttons
+        buttons["Whisperをコピー"].click()
+
+        assert clipboard.text() == whisper
+        assert window.result_status_label.text() == (
+            "取引メッセージをコピーしました。ゲーム内チャットへ貼り付けて送信してください"
+        )
+    finally:
+        clipboard.setText(previous)
+        window.close()
+
+
+def test_market_window_opens_official_site_for_instant_hideout_action(
+    qapp, monkeypatch,
+):
+    opened = []
+    monkeypatch.setattr(
+        "src.ui.poetore_market_window.QDesktopServices.openUrl",
+        lambda url: opened.append(url.toString()),
+    )
+    web_url = "https://www.pathofexile.com/trade2/search/poe2/Standard/query-id"
+    window = PoetoreMarketWindow(leagues=("Standard",))
+    try:
+        window._render_search_page({
+            "query_id": "query-id",
+            "total": 1,
+            "rows": ({
+                "id": "listing-id",
+                "listing": {
+                    "fee": 1234,
+                    "price": {"amount": 1, "currency": "divine"},
+                },
+                "item": {"name": "インスタントバイアウト品"},
+            },),
+            "web_url": web_url,
+        })
+        card = window.result_cards_widget.findChild(QWidget, "poetoreMarketResultCard")
+        buttons = {button.text(): button for button in card.findChildren(QPushButton)}
+
+        assert "公式サイトで移動操作" in buttons
+        assert "Whisperをコピー" not in buttons
+        assert "ログイン後" in buttons["公式サイトで移動操作"].toolTip()
+        buttons["公式サイトで移動操作"].click()
+
+        assert opened == [web_url]
     finally:
         window.close()
 
