@@ -1973,6 +1973,7 @@ class SettingsDialog(QDialog):
             "search_string_test": "F4",
             "poetore_capture": "alt+d",
             "poetore_auto_hide": "ctrl+d",
+            "poetore_close": "alt+w",
             "map_check": "alt+f",
             "gem_shop_search": "F2",
             "cheat_sheets_toggle": "shift+space",
@@ -2194,6 +2195,14 @@ class SettingsDialog(QDialog):
         )
         poetore_auto_hide_layout.addWidget(self.poetore_auto_hide_btn)
         group_layout.addLayout(poetore_auto_hide_layout)
+
+        poetore_close_layout = QHBoxLayout()
+        poetore_close_layout.addWidget(QLabel("ぽえとれを閉じる:"))
+        self.poetore_close_btn = HotkeyButton(
+            self.hotkeys.get("poetore_close", "alt+w")
+        )
+        poetore_close_layout.addWidget(self.poetore_close_btn)
+        group_layout.addLayout(poetore_close_layout)
 
         self.map_check_row = QWidget()
         map_check_layout = QHBoxLayout(self.map_check_row)
@@ -3471,6 +3480,7 @@ class SettingsDialog(QDialog):
             "search_string_test": self.search_string_test_btn.key_text,
             "poetore_capture": self.poetore_capture_btn.key_text,
             "poetore_auto_hide": self.poetore_auto_hide_btn.key_text,
+            "poetore_close": self.poetore_close_btn.key_text,
             "map_check": self.map_check_btn.key_text,
             "gem_shop_search": self.gem_shop_search_btn.key_text,
             "cheat_sheets_toggle": self.cheat_sheets_toggle_btn.key_text,
@@ -3494,6 +3504,7 @@ class SettingsDialog(QDialog):
                 "search_string_test": "検索文字列の貼り付け",
                 "poetore_capture": "ぽえとれ検索（操作モード）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
+                "poetore_close": "ぽえとれを閉じる",
                 "map_check": "Map Modチェック",
                 "gem_shop_search": "ジェムショップ検索",
                 "cheat_sheets_toggle": "Cheat sheets表示",
@@ -3583,6 +3594,7 @@ class SettingsDialog(QDialog):
                 "search_string_test": self.search_string_test_btn.key_text,
                 "poetore_capture": self.poetore_capture_btn.key_text,
                 "poetore_auto_hide": self.poetore_auto_hide_btn.key_text,
+                "poetore_close": self.poetore_close_btn.key_text,
                 "map_check": self.map_check_btn.key_text,
                 "gem_shop_search": self.gem_shop_search_btn.key_text,
                 "cheat_sheets_toggle": self.cheat_sheets_toggle_btn.key_text,

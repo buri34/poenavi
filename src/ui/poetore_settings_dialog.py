@@ -203,6 +203,7 @@ class PoetoreSettingsDialog(QDialog):
         self.auto_hide_hotkey = AutoHideHotkeyWidget(
             hotkeys.get("poetore_auto_hide", "ctrl+d"), theme=self.theme
         )
+        self.close_hotkey = HotkeyButton(hotkeys.get("poetore_close", "alt+w"))
         self.map_check_hotkey = HotkeyButton(hotkeys.get("map_check", "alt+f"))
         self._heist_curio_hotkey = str(
             hotkeys.get("heist_curio_ocr", "alt+e")
@@ -218,7 +219,7 @@ class PoetoreSettingsDialog(QDialog):
         )
         for button in (
             self.exit_hotkey, self.monastery_hotkey,
-            self.map_check_hotkey, self.cheat_hotkey,
+            self.close_hotkey, self.map_check_hotkey, self.cheat_hotkey,
         ):
             # ぽえとれ画面の親スタイルを使い、操作だけぽえなびと共通化する。
             button.setStyleSheet("")
@@ -229,6 +230,7 @@ class PoetoreSettingsDialog(QDialog):
         hotkey_form.addRow(self.monastery_label, self.monastery_hotkey)
         hotkey_form.addRow("ぽえとれ検索（操作モード）:", self.capture_hotkey)
         hotkey_form.addRow("ぽえとれ検索（AUTO-HIDE）:", self.auto_hide_hotkey)
+        hotkey_form.addRow("ぽえとれを閉じる:", self.close_hotkey)
         self.map_check_label = QLabel("Map Modチェック:")
         hotkey_form.addRow(self.map_check_label, self.map_check_hotkey)
         hotkey_form.addRow("Cheat sheets表示:", self.cheat_hotkey)
@@ -746,6 +748,7 @@ class PoetoreSettingsDialog(QDialog):
                 "monastery": self.monastery_hotkey.key_text,
                 "poetore_capture": self.capture_hotkey.key_text,
                 "poetore_auto_hide": self.auto_hide_hotkey.key_text,
+                "poetore_close": self.close_hotkey.key_text,
                 "expedition_reward_ocr": self._expedition_hotkey,
                 "desecration_tier_ocr": self._desecration_hotkey,
                 "map_check": self.map_check_hotkey.key_text,
@@ -985,6 +988,7 @@ class PoetoreSettingsDialog(QDialog):
             "monastery": self.monastery_hotkey.key_text,
             "poetore_capture": self.capture_hotkey.key_text,
             "poetore_auto_hide": self.auto_hide_hotkey.key_text,
+            "poetore_close": self.close_hotkey.key_text,
             "expedition_reward_ocr": self._expedition_hotkey,
             "desecration_tier_ocr": self._desecration_hotkey,
             "heist_curio_ocr": self._heist_curio_hotkey,
@@ -1006,6 +1010,7 @@ class PoetoreSettingsDialog(QDialog):
                 "monastery": "修道院へ移動",
                 "poetore_capture": "ぽえとれ検索（操作モード）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
+                "poetore_close": "ぽえとれを閉じる",
                 "expedition_reward_ocr": "エクスペディション報酬読取",
                 "desecration_tier_ocr": "アビス冒涜Modティア読取",
                 "heist_curio_ocr": "ハイスト報酬読取",

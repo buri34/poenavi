@@ -1444,6 +1444,9 @@ class PoetoreModeWindow(QMainWindow):
             for name, default in PoetoreModeWindow.MODE_ACTION_DEFAULTS.items()
             if is_feature_hotkey_supported(name, self.poe_version)
         }
+        active_hotkeys["poetore_close"] = configured_hotkeys.get(
+            "poetore_close", "alt+w"
+        )
         active_hotkeys[action] = hotkey
         active_hotkeys.update(custom_command_hotkeys(self.config.get("custom_commands", [])))
         duplicate = next(
@@ -1456,6 +1459,7 @@ class PoetoreModeWindow(QMainWindow):
                 "exit": "キャラクター選択へ戻る", "monastery": "修道院へ移動",
                 "poetore_capture": "ぽえとれ検索（操作モード）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
+                "poetore_close": "ぽえとれを閉じる",
                 "expedition_reward_ocr": "エクスペ報酬チェック",
                 "desecration_tier_ocr": "アビス冒涜Modティアチェック",
                 "map_check": "Map Modチェック", "cheat_sheets_toggle": "Cheat sheets表示",
@@ -1539,6 +1543,9 @@ class PoetoreModeWindow(QMainWindow):
             for name, default in self.MODE_ACTION_DEFAULTS.items()
             if is_feature_hotkey_supported(name, self.poe_version)
         }
+        active_hotkeys["poetore_close"] = configured_hotkeys.get(
+            "poetore_close", "alt+w"
+        )
         active_hotkeys["heist_curio_ocr"] = hotkey
         active_hotkeys.update(
             custom_command_hotkeys(self.config.get("custom_commands", []))
@@ -1558,6 +1565,7 @@ class PoetoreModeWindow(QMainWindow):
                 "monastery": "修道院へ移動",
                 "poetore_capture": "ぽえとれ検索（操作モード）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
+                "poetore_close": "ぽえとれを閉じる",
                 "heist_curio_ocr": "ハイスト報酬OCR",
                 "map_check": "Map Modチェック",
                 "cheat_sheets_toggle": "Cheat sheets表示",

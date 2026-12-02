@@ -28,6 +28,7 @@ from src.ui.styles import Styles
 from src.utils.window_focus import (
     focus_window, get_foreground_window, is_path_of_exile_window,
 )
+from src.utils.global_hotkeys import canonical_hotkey_name
 from src.utils.poe_version_data import POE1, POE2
 
 from .parser import ItemParseError, parse_item_text
@@ -83,6 +84,17 @@ _MAX_UNIQUE_ICON_REQUESTS = 6
 DIVINE_RATE_TIMEOUT_MS = 45_000
 DIVINE_RATE_RETRY_SECONDS = 4 * 60
 TIER_MINIMUM_RANGE = "tier_minimum"
+
+
+def _key_event_matches_hotkey(event, configured_hotkey: str) -> bool:
+    """Compare one Qt key event with a saved portable hotkey string."""
+    configured = canonical_hotkey_name(configured_hotkey)
+    if not configured or configured == "none":
+        return False
+    sequence = QKeySequence(event.key() | event.modifiers().value).toString(
+        QKeySequence.PortableText
+    )
+    return canonical_hotkey_name(sequence) == configured
 
 
 def _compact_dust_amount(value: int) -> str:
@@ -3307,8 +3319,10 @@ class PoetoreWindow(QWidget):
             return True
         if event.type() == QEvent.KeyPress and self.isVisible():
             is_escape = event.key() == Qt.Key_Escape
-            is_alt_w = event.key() == Qt.Key_W and event.modifiers() == Qt.AltModifier
-            if is_escape or is_alt_w:
+            close_hotkey = self._app_config.get("hotkeys", {}).get(
+                "poetore_close", "alt+w"
+            )
+            if is_escape or _key_event_matches_hotkey(event, close_hotkey):
                 event.accept()
                 self._close_and_return_to_poe()
                 return True

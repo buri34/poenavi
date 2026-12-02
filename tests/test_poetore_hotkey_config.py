@@ -20,6 +20,12 @@ def test_ctrl_d_is_default_poetore_auto_hide_hotkey():
     assert config["hotkeys"]["poetore_auto_hide"] == "ctrl+d"
 
 
+def test_alt_w_is_default_poetore_close_hotkey():
+    with open("default_config.json", encoding="utf-8") as file:
+        config = json.load(file)
+    assert config["hotkeys"]["poetore_close"] == "alt+w"
+
+
 def test_alt_f_is_default_map_check_hotkey():
     with open("default_config.json", encoding="utf-8") as file:
         config = json.load(file)
@@ -369,6 +375,7 @@ def test_settings_dialog_can_change_poetore_capture_hotkey(monkeypatch):
         assert dialog.poetore_capture_btn.no_modifier_button is not None
         assert dialog.poetore_capture_btn.key_button.key_text == "P"
         assert dialog.poetore_auto_hide_btn.key_text == "ctrl+d"
+        assert dialog.poetore_close_btn.key_text == "alt+w"
         assert dialog.poetore_auto_hide_btn.ctrl_button.isChecked()
         assert dialog.poetore_auto_hide_btn.no_modifier_button is None
         assert dialog.poetore_auto_hide_btn.key_button.key_text == "d"
@@ -394,11 +401,13 @@ def test_settings_dialog_can_change_poetore_capture_hotkey(monkeypatch):
         dialog.poetore_capture_btn.set_key("Q")
         dialog.poetore_auto_hide_btn.set_modifier("alt")
         dialog.poetore_auto_hide_btn.set_key("Q")
+        dialog.poetore_close_btn.key_text = "Ctrl+W"
         dialog.cheat_sheets_toggle_btn.key_text = "Ctrl+Space"
         dialog.exit_btn.key_text = "Ctrl+F5"
         dialog.stash_tab_scroll_enabled_cb.setChecked(False)
         assert dialog.get_settings()["hotkeys"]["poetore_capture"] == "alt+Q"
         assert dialog.get_settings()["hotkeys"]["poetore_auto_hide"] == "alt+Q"
+        assert dialog.get_settings()["hotkeys"]["poetore_close"] == "Ctrl+W"
         assert dialog.get_settings()["hotkeys"]["cheat_sheets_toggle"] == "Ctrl+Space"
         assert dialog.get_settings()["hotkeys"]["exit"] == "Ctrl+F5"
         assert dialog.get_settings()["stash_tab_scroll_enabled"] is False

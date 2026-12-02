@@ -1368,6 +1368,42 @@ def test_poetore_close_shortcuts_apply_to_child_widgets(qapp, key, modifiers):
         window.close()
 
 
+def test_poetore_configured_close_shortcut_applies_to_child_widgets(qapp):
+    window = PoetoreWindow(app_config={
+        "hotkeys": {"poetore_close": "Ctrl+Shift+Q"},
+    })
+    try:
+        window.show()
+        window.input_edit.setFocus()
+        QTest.keyClick(
+            window.input_edit,
+            Qt.Key_Q,
+            Qt.ControlModifier | Qt.ShiftModifier,
+        )
+        qapp.processEvents()
+        assert not window.isVisible()
+    finally:
+        window.close()
+
+
+def test_poetore_disabled_close_shortcut_keeps_escape_available(qapp):
+    window = PoetoreWindow(app_config={
+        "hotkeys": {"poetore_close": "none"},
+    })
+    try:
+        window.show()
+        window.input_edit.setFocus()
+        QTest.keyClick(window.input_edit, Qt.Key_W, Qt.AltModifier)
+        qapp.processEvents()
+        assert window.isVisible()
+
+        QTest.keyClick(window.input_edit, Qt.Key_Escape)
+        qapp.processEvents()
+        assert not window.isVisible()
+    finally:
+        window.close()
+
+
 def test_poetore_close_shortcut_returns_focus_to_captured_poe(qapp):
     window = PoetoreWindow()
     try:
