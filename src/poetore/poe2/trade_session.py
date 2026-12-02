@@ -176,6 +176,21 @@ def format_trade_diagnostic(
         "none": "なし",
         "unknown": "不明",
     }
+    browser_failure_kinds = {
+        "navigation": "ページ読込",
+        "cookie_check": "ログイン状態確認",
+        "initialization": "WebView2初期化",
+    }
+    failure_kind = safe_code(
+        "browserFailureKind", "unknown", set(browser_failure_kinds) | {"unknown"}
+    )
+    error_candidate = str(result.get("browserErrorType", "")).strip()
+    browser_error = (
+        error_candidate
+        if len(error_candidate) <= 80
+        and re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]*", error_candidate)
+        else "不明"
+    )
     return "\n".join((
         "PoENavi PoE2 移動診断",
         f"状態: {safe_code('status', 'not_started', statuses)}",
@@ -192,6 +207,8 @@ def format_trade_diagnostic(
             else "不明"
         ),
         f"移動token種別: {token_labels.get(token_source, '不明')}",
+        f"ブラウザ失敗箇所: {browser_failure_kinds.get(failure_kind, '不明')}",
+        f"ブラウザエラー種別: {browser_error}",
         "※ Cookie値・出品ID・移動token値は含まれていません",
     ))
 
@@ -219,6 +236,8 @@ def hideout_action_message(result) -> tuple[bool, str]:
         return False, "対象出品を再取得できませんでした"
     if status == "action_error":
         return False, raw_message or "隠れ家への移動リクエストに失敗しました"
+    if status == "network_error" and result.get("stage") == "browser":
+        return False, "WebView2の読込に失敗しました。もう一度お試しください。続く場合は「状況をコピー」で共有してください"
     return False, "通信に失敗しました。接続を確認して再実行してください"
 
 

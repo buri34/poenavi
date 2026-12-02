@@ -40,6 +40,23 @@ def test_webview2_poc_never_reads_or_serializes_cookie_values():
     assert "Opacity = 0" in source
 
 
+def test_webview2_action_retries_transient_browser_failures_and_diagnoses_exhaustion():
+    source = (
+        webview2_login_poc.project_root()
+        / "tools"
+        / "PoENaviWebView2LoginPoc"
+        / "Program.cs"
+    ).read_text(encoding="utf-8")
+
+    assert "MaxBrowserRecoveryAttempts = 2" in source
+    assert "RecoverNavigationAsync()" in source
+    assert "_cookieRecoveryAttempts < MaxBrowserRecoveryAttempts" in source
+    assert '"navigation", eventArgs.WebErrorStatus.ToString()' in source
+    assert 'FinishBrowserError("cookie_check"' in source
+    assert "browserFailureKind" in source
+    assert "browserErrorType" in source
+
+
 def test_webview2_poc_runner_builds_local_copy_and_hash_checks_source():
     runner = (
         webview2_login_poc.project_root()

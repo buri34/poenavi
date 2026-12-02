@@ -64,6 +64,7 @@ internal sealed record ActionRequest(
 internal sealed class LoginForm : Form
 {
     private const string TradeHome = "https://www.pathofexile.com/trade2";
+    private const int MaxBrowserRecoveryAttempts = 2;
 
     private readonly string _resultPath;
     private readonly ActionRequest? _actionRequest;
@@ -98,6 +99,10 @@ internal sealed class LoginForm : Form
     private bool _hasPoeSession;
     private bool _actionStarted;
     private bool _finalResultSaved;
+    private bool _navigationRecoveryPending;
+    private bool _cookieCheckInProgress;
+    private int _navigationRecoveryAttempts;
+    private int _cookieRecoveryAttempts;
 
     internal LoginForm(string resultPath, ActionRequest? actionRequest = null)
     {
@@ -207,15 +212,11 @@ internal sealed class LoginForm : Form
                     _status.Text = $"ページ読込失敗: {eventArgs.WebErrorStatus}";
                     if (_actionRequest is null)
                         SaveResult("navigation_error", eventArgs.WebErrorStatus.ToString());
-                    else
+                    else if (!await RecoverNavigationAsync())
                     {
-                        SaveActionResult(JsonSerializer.SerializeToElement(new
-                        {
-                            status = "network_error",
-                            stage = "browser",
-                            message = eventArgs.WebErrorStatus.ToString(),
-                        }));
-                        Close();
+                        FinishBrowserError(
+                            "navigation", eventArgs.WebErrorStatus.ToString()
+                        );
                     }
                     return;
                 }
@@ -244,15 +245,29 @@ internal sealed class LoginForm : Form
                 SaveResult("initialization_error", exception.GetType().Name);
             else
             {
-                SaveActionResult(JsonSerializer.SerializeToElement(new
-                {
-                    status = "network_error",
-                    stage = "browser",
-                    message = exception.GetType().Name,
-                }));
-                Close();
+                FinishBrowserError("initialization", exception.GetType().Name);
             }
         }
+    }
+
+    private async Task<bool> RecoverNavigationAsync()
+    {
+        if (_actionRequest is null)
+            return false;
+        if (_navigationRecoveryPending)
+            return true;
+        if (_navigationRecoveryAttempts >= MaxBrowserRecoveryAttempts)
+            return false;
+
+        _navigationRecoveryPending = true;
+        _navigationRecoveryAttempts++;
+        _status.Text = $"ページ読込を再試行しています… ({_navigationRecoveryAttempts}/{MaxBrowserRecoveryAttempts})";
+        await Task.Delay(500 * _navigationRecoveryAttempts);
+        _navigationRecoveryPending = false;
+        if (_finalResultSaved || IsDisposed)
+            return true;
+        NavigateTradeHome();
+        return true;
     }
 
     private void NavigateTradeHome()
@@ -271,9 +286,10 @@ internal sealed class LoginForm : Form
 
     private async Task CheckLoginAsync(bool automatic = false)
     {
-        if (_webView.CoreWebView2 is null)
+        if (_webView.CoreWebView2 is null || _cookieCheckInProgress)
             return;
 
+        _cookieCheckInProgress = true;
         try
         {
             var cookies = await _webView.CoreWebView2.CookieManager.GetCookiesAsync(
@@ -309,17 +325,36 @@ internal sealed class LoginForm : Form
             _status.Text = $"ログイン状態を確認できませんでした: {exception.GetType().Name}";
             if (_actionRequest is null)
                 SaveResult("cookie_check_error", exception.GetType().Name);
-            else
+            else if (_cookieRecoveryAttempts < MaxBrowserRecoveryAttempts)
             {
-                SaveActionResult(JsonSerializer.SerializeToElement(new
-                {
-                    status = "network_error",
-                    stage = "browser",
-                    message = exception.GetType().Name,
-                }));
-                Close();
+                _cookieRecoveryAttempts++;
+                _status.Text = $"ログイン状態の確認を再試行しています… ({_cookieRecoveryAttempts}/{MaxBrowserRecoveryAttempts})";
+                await Task.Delay(500 * _cookieRecoveryAttempts);
+                _cookieCheckInProgress = false;
+                await CheckLoginAsync(automatic: true);
+                return;
             }
+            else
+                FinishBrowserError("cookie_check", exception.GetType().Name);
         }
+        finally
+        {
+            _cookieCheckInProgress = false;
+        }
+    }
+
+    private void FinishBrowserError(string failureKind, string errorType)
+    {
+        if (_finalResultSaved)
+            return;
+        SaveActionResult(JsonSerializer.SerializeToElement(new
+        {
+            status = "network_error",
+            stage = "browser",
+            browserFailureKind = failureKind,
+            browserErrorType = errorType,
+        }));
+        Close();
     }
 
     private void RevealForLogin()
@@ -519,7 +554,7 @@ true;
         {
             "status", "stage", "httpStatus", "searchResultCount",
             "listingInSearch", "fetchResultCount", "listingFound",
-            "tokenSource", "message",
+            "tokenSource", "message", "browserFailureKind", "browserErrorType",
         })
         {
             if (result.TryGetProperty(name, out var value))

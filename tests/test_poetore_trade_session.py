@@ -57,6 +57,8 @@ def test_trade_diagnostic_whitelists_safe_fields_and_redacts_secrets():
             "listingId": "secret-listing-id",
             "token": "secret-hideout-token",
             "message": "secret-server-message",
+            "browserFailureKind": "navigation",
+            "browserErrorType": "ConnectionAborted",
         },
         has_poe_session=True,
         current_host="www.pathofexile.com",
@@ -71,6 +73,8 @@ def test_trade_diagnostic_whitelists_safe_fields_and_redacts_secrets():
     assert "fetch結果件数: 1" in diagnostic
     assert "出品データ: あり" in diagnostic
     assert "移動token種別: なし" in diagnostic
+    assert "ブラウザ失敗箇所: ページ読込" in diagnostic
+    assert "ブラウザエラー種別: ConnectionAborted" in diagnostic
     assert "secret-listing-id" not in diagnostic
     assert "secret-hideout-token" not in diagnostic
     assert "secret-server-message" not in diagnostic
@@ -83,6 +87,14 @@ def test_trade_diagnostic_whitelists_safe_fields_and_redacts_secrets():
     assert "secretstatusvalue" not in malicious
     assert "secretstagevalue" not in malicious
     assert "POESESSID=secret" not in malicious
+
+    malicious_error = format_trade_diagnostic(
+        {"browserErrorType": "secret\nPOESESSID=secret"},
+        has_poe_session=False,
+        current_host="www.pathofexile.com",
+    )
+    assert "POESESSID=secret" not in malicious_error
+    assert "ブラウザエラー種別: 不明" in malicious_error
 
 
 def test_hideout_action_messages_cover_login_expiry_game_and_rate_limit():
@@ -99,6 +111,9 @@ def test_hideout_action_messages_cover_login_expiry_game_and_rate_limit():
     })[1]
     assert "しばらく" in hideout_action_message({"status": "rate_limited"})[1]
     assert "認証済み検索" in hideout_action_message({"status": "search_error"})[1]
+    assert "WebView2" in hideout_action_message({
+        "status": "network_error", "stage": "browser",
+    })[1]
 
 
 def test_browser_action_result_decodes_qt_json_string():
