@@ -57,6 +57,10 @@ from src.poetore.poe2.trade import (
     fetch_market_result_page,
     search_market_page,
 )
+from src.poetore.poe2.webview2_login_poc import (
+    is_webview2_login_poc_available,
+    launch_webview2_login_poc,
+)
 from src.poetore.trade import TradeSearchCancelled
 from src.ui.app_theme import POETORE_THEME
 
@@ -213,6 +217,7 @@ class PoetoreMarketWindow(QMainWindow):
         self.trade_browser_reload_button = None
         self.trade_browser_retry_button = None
         self.trade_browser_diagnostic_button = None
+        self.trade_browser_webview2_button = None
         self.setCentralWidget(self.market_stack)
         self._connect_trade_session()
 
@@ -1320,6 +1325,17 @@ class PoetoreMarketWindow(QMainWindow):
                 self._copy_trade_diagnostics
             )
             controls.addWidget(self.trade_browser_diagnostic_button)
+            if is_webview2_login_poc_available():
+                self.trade_browser_webview2_button = QPushButton(
+                    "WebView2ログインを試す", panel
+                )
+                self.trade_browser_webview2_button.setObjectName(
+                    "poetoreMarketTradeBrowserWebView2Poc"
+                )
+                self.trade_browser_webview2_button.clicked.connect(
+                    self._launch_webview2_login_poc
+                )
+                controls.addWidget(self.trade_browser_webview2_button)
             self.trade_browser_retry_button = QPushButton(
                 "ログイン後に移動を実行", panel
             )
@@ -1366,6 +1382,18 @@ class PoetoreMarketWindow(QMainWindow):
         QGuiApplication.clipboard().setText(self._trade_session.diagnostic_text())
         self.result_status_label.setText(
             "診断情報をコピーしました。このまま貼り付けて共有できます"
+        )
+
+    def _launch_webview2_login_poc(self):
+        try:
+            launch_webview2_login_poc()
+        except OSError as error:
+            self.result_status_label.setText(
+                f"WebView2ログイン検証を起動できませんでした: {error}"
+            )
+            return
+        self.result_status_label.setText(
+            "WebView2ログイン検証を起動しました。別ウィンドウで操作してください"
         )
 
     def closeEvent(self, event):

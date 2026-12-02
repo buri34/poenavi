@@ -422,7 +422,9 @@ def test_market_window_requests_authenticated_instant_hideout_action(qapp):
         window.close()
 
 
-def test_market_window_embeds_ee2_style_login_browser_and_returns_to_results(qapp):
+def test_market_window_embeds_ee2_style_login_browser_and_returns_to_results(
+    qapp, monkeypatch
+):
     class FakeTradeSession(QObject):
         status_changed = Signal(str)
         browser_requested = Signal(str)
@@ -446,6 +448,15 @@ def test_market_window_embeds_ee2_style_login_browser_and_returns_to_results(qap
         def hide_browser(self):
             pass
 
+    webview2_calls = []
+    monkeypatch.setattr(
+        "src.ui.poetore_market_window.is_webview2_login_poc_available",
+        lambda: True,
+    )
+    monkeypatch.setattr(
+        "src.ui.poetore_market_window.launch_webview2_login_poc",
+        lambda: webview2_calls.append(True),
+    )
     trade_session = FakeTradeSession()
     window = PoetoreMarketWindow(
         leagues=("Standard",), trade_session=trade_session,
@@ -462,6 +473,9 @@ def test_market_window_embeds_ee2_style_login_browser_and_returns_to_results(qap
         assert window.trade_browser_reload_button.text() == "ページ更新"
         assert window.trade_browser_retry_button.text() == "ログイン後に移動を実行"
         assert window.trade_browser_diagnostic_button.text() == "状況をコピー"
+        assert window.trade_browser_webview2_button.text() == (
+            "WebView2ログインを試す"
+        )
 
         window.trade_browser_reload_button.click()
         assert trade_session.reload_calls == 1
@@ -469,6 +483,10 @@ def test_market_window_embeds_ee2_style_login_browser_and_returns_to_results(qap
 
         window.trade_browser_retry_button.click()
         assert trade_session.retry_calls == 1
+
+        window.trade_browser_webview2_button.click()
+        assert webview2_calls == [True]
+        assert "別ウィンドウ" in window.result_status_label.text()
 
         clipboard = QGuiApplication.clipboard()
         previous = clipboard.text()

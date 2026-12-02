@@ -1,0 +1,105 @@
+param(
+    [string]$ResultPath = ""
+)
+
+$ErrorActionPreference = "Stop"
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$projectSource = Join-Path $repoRoot "tools\PoENaviWebView2LoginPoc"
+$projectFile = Join-Path $projectSource "PoENaviWebView2LoginPoc.csproj"
+$desktop = [Environment]::GetFolderPath("Desktop")
+if (-not $ResultPath) {
+    $ResultPath = Join-Path $desktop "poenavi-webview2-login-result.json"
+}
+$logPath = Join-Path $desktop "poenavi-webview2-login-poc.log"
+
+function Write-RunLog([string]$Message) {
+    $line = "[$(Get-Date -Format o)] $Message"
+    Add-Content -LiteralPath $logPath -Value $line -Encoding UTF8
+    Write-Host $Message
+}
+
+Set-Content -LiteralPath $logPath -Value "PoENavi WebView2 Login PoC" -Encoding UTF8
+$missing = @()
+$dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
+if (-not $dotnet) {
+    $missing += ".NET 8 SDK"
+} else {
+    $dotnetPath = $dotnet.Source
+    $sdks = & $dotnetPath --list-sdks
+    if (-not ($sdks -match "^8\.")) { $missing += ".NET 8 SDK" }
+}
+
+$runtimeGuid = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+$runtimeKeys = @(
+    "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$runtimeGuid",
+    "HKCU:\Software\Microsoft\EdgeUpdate\Clients\$runtimeGuid"
+)
+$runtimeVersion = ""
+foreach ($key in $runtimeKeys) {
+    if (Test-Path -LiteralPath $key) {
+        $candidate = (Get-ItemProperty -LiteralPath $key -Name pv -ErrorAction SilentlyContinue).pv
+        if ($candidate -and $candidate -ne "0.0.0.0") {
+            $runtimeVersion = $candidate
+            break
+        }
+    }
+}
+if (-not $runtimeVersion) { $missing += "Microsoft Edge WebView2 Runtime" }
+if (-not (Test-Path -LiteralPath $projectFile -PathType Leaf)) {
+    $missing += "WebView2 PoC source"
+}
+if ($missing.Count -gt 0) {
+    Write-RunLog "不足: $($missing -join ', ')"
+    Write-RunLog "tools\PoENaviWebView2LoginPoc\setup_webview2_login_poc.bat を先に実行してください。"
+    Read-Host "Enterキーで閉じます"
+    exit 2
+}
+
+Write-RunLog ".NET SDK: $((& $dotnetPath --version).Trim())"
+Write-RunLog "WebView2 Runtime: $runtimeVersion"
+$localRoot = Join-Path $env:TEMP ("PoENavi-WebView2LoginPoc-" + [Guid]::NewGuid().ToString("N"))
+$localProject = Join-Path $localRoot "source"
+$output = Join-Path $localRoot "publish"
+New-Item -ItemType Directory -Path $localProject -Force | Out-Null
+
+try {
+    Copy-Item -LiteralPath (Join-Path $projectSource "Program.cs") -Destination $localProject
+    Copy-Item -LiteralPath $projectFile -Destination $localProject
+    $sourceFiles = @("Program.cs", "PoENaviWebView2LoginPoc.csproj")
+    foreach ($file in $sourceFiles) {
+        $sourceHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $projectSource $file)).Hash
+        $localHash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $localProject $file)).Hash
+        if ($sourceHash -ne $localHash) { throw "Source copy hash mismatch: $file" }
+        Write-RunLog "SOURCE_SHA256 $sourceHash $file"
+    }
+
+    & $dotnetPath publish (Join-Path $localProject "PoENaviWebView2LoginPoc.csproj") `
+        --configuration Release `
+        --runtime win-x64 `
+        --self-contained false `
+        --output $output 2>&1 | Tee-Object -FilePath $logPath -Append
+    if ($LASTEXITCODE -ne 0) { throw "WebView2 PoC build failed" }
+
+    $helper = Join-Path $output "PoENaviWebView2LoginPoc.exe"
+    if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) {
+        throw "WebView2 PoC executable was not built"
+    }
+    $helperHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $helper).Hash
+    Write-RunLog "HELPER_SHA256 $helperHash PoENaviWebView2LoginPoc.exe"
+    Write-RunLog "Result: $ResultPath"
+    & $helper --result $ResultPath
+    if ($LASTEXITCODE -ne 0) { throw "WebView2 PoC exited with code $LASTEXITCODE" }
+    Write-RunLog "WebView2 PoC finished. Result: $ResultPath"
+}
+catch {
+    Write-RunLog "ERROR: $($_.Exception.Message)"
+    Read-Host "Enterキーで閉じます"
+    exit 1
+}
+finally {
+    if (Test-Path -LiteralPath $localRoot) {
+        Remove-Item -LiteralPath $localRoot -Recurse -Force
+    }
+}
+
+Read-Host "Enterキーで閉じます"
