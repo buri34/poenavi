@@ -1267,8 +1267,14 @@ class PoetoreMarketWindow(QMainWindow):
     def _request_hideout(self, listing_id, league, payload, web_url):
         if self._trade_session is None:
             try:
-                from src.poetore.poe2.trade_session import Poe2TradeSession
-                self._trade_session = Poe2TradeSession(self)
+                if is_webview2_login_poc_available():
+                    from src.poetore.poe2.webview2_trade_session import (
+                        WebView2TradeSession,
+                    )
+                    self._trade_session = WebView2TradeSession(self)
+                else:
+                    from src.poetore.poe2.trade_session import Poe2TradeSession
+                    self._trade_session = Poe2TradeSession(self)
             except Exception:
                 self.result_status_label.setText(
                     "内蔵ブラウザを起動できないため、公式サイトを開きました"

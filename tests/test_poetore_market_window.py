@@ -422,6 +422,48 @@ def test_market_window_requests_authenticated_instant_hideout_action(qapp):
         window.close()
 
 
+def test_market_window_uses_webview2_session_on_windows(qapp, monkeypatch):
+    class FakeSignal:
+        def connect(self, _callback):
+            pass
+
+    class FakeWebView2Session:
+        instance = None
+
+        def __init__(self, _parent):
+            self.status_changed = FakeSignal()
+            self.action_succeeded = FakeSignal()
+            self.calls = []
+            FakeWebView2Session.instance = self
+
+        def request_hideout(self, listing_id, league, payload, web_url):
+            self.calls.append((listing_id, league, payload, web_url))
+
+    monkeypatch.setattr(
+        "src.ui.poetore_market_window.is_webview2_login_poc_available",
+        lambda: True,
+    )
+    monkeypatch.setattr(
+        "src.poetore.poe2.webview2_trade_session.WebView2TradeSession",
+        FakeWebView2Session,
+    )
+    window = PoetoreMarketWindow(leagues=("Standard",))
+    try:
+        window._request_hideout(
+            "listing-id", "Standard", {"query": {}}, "https://example.invalid",
+        )
+
+        assert window._trade_session is FakeWebView2Session.instance
+        assert FakeWebView2Session.instance.calls == [
+            (
+                "listing-id", "Standard", {"query": {}},
+                "https://example.invalid",
+            )
+        ]
+    finally:
+        window.close()
+
+
 def test_market_window_embeds_ee2_style_login_browser_and_returns_to_results(
     qapp, monkeypatch
 ):

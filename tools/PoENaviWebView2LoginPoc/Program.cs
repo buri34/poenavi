@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -11,21 +12,52 @@ internal static class Program
     private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
-        Application.Run(new LoginForm(ResultPathFrom(args)));
+        var options = OptionsFrom(args);
+        Application.Run(new LoginForm(options.ResultPath, options.ActionRequest));
     }
 
-    private static string ResultPathFrom(string[] args)
+    private static AppOptions OptionsFrom(string[] args)
     {
+        string? resultPath = null;
+        string? actionRequestPath = null;
         for (var index = 0; index + 1 < args.Length; index++)
         {
             if (args[index] == "--result")
-                return Path.GetFullPath(args[index + 1]);
+                resultPath = Path.GetFullPath(args[index + 1]);
+            else if (args[index] == "--action-request")
+                actionRequestPath = Path.GetFullPath(args[index + 1]);
         }
 
-        return Path.Combine(
+        resultPath ??= Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
             "poenavi-webview2-login-result.json"
         );
+        ActionRequest? actionRequest = null;
+        if (!string.IsNullOrWhiteSpace(actionRequestPath))
+        {
+            var json = File.ReadAllText(actionRequestPath, Encoding.UTF8);
+            actionRequest = JsonSerializer.Deserialize<ActionRequest>(json)
+                ?? throw new InvalidDataException("Action request is empty");
+            actionRequest.Validate();
+        }
+        return new AppOptions(resultPath, actionRequest);
+    }
+}
+
+internal sealed record AppOptions(string ResultPath, ActionRequest? ActionRequest);
+
+internal sealed record ActionRequest(
+    [property: JsonPropertyName("listingId")] string ListingId,
+    [property: JsonPropertyName("league")] string League,
+    [property: JsonPropertyName("payload")] JsonElement Payload
+)
+{
+    internal void Validate()
+    {
+        if (string.IsNullOrWhiteSpace(ListingId) || string.IsNullOrWhiteSpace(League))
+            throw new InvalidDataException("Action request identity is missing");
+        if (Payload.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("Action request payload must be an object");
     }
 }
 
@@ -34,6 +66,7 @@ internal sealed class LoginForm : Form
     private const string TradeHome = "https://www.pathofexile.com/trade2";
 
     private readonly string _resultPath;
+    private readonly ActionRequest? _actionRequest;
     private readonly WebView2 _webView = new() { Dock = DockStyle.Fill };
     private readonly Label _address = new()
     {
@@ -63,14 +96,24 @@ internal sealed class LoginForm : Form
     private string _runtimeVersion = "不明";
     private string _lastStatus = "starting";
     private bool _hasPoeSession;
+    private bool _actionStarted;
+    private bool _finalResultSaved;
 
-    internal LoginForm(string resultPath)
+    internal LoginForm(string resultPath, ActionRequest? actionRequest = null)
     {
         _resultPath = resultPath;
-        Text = "PoENavi WebView2 ログイン検証";
+        _actionRequest = actionRequest;
+        Text = actionRequest is null
+            ? "PoENavi WebView2 ログイン検証"
+            : "PoENavi 隠れ家へ移動";
         MinimumSize = new Size(960, 680);
         Size = new Size(1180, 820);
         StartPosition = FormStartPosition.CenterScreen;
+        if (actionRequest is not null)
+        {
+            Opacity = 0;
+            ShowInTaskbar = false;
+        }
 
         var root = new TableLayoutPanel
         {
@@ -123,8 +166,9 @@ internal sealed class LoginForm : Form
         Shown += async (_, _) => await InitializeWebViewAsync();
         FormClosing += (_, _) =>
         {
-            if (_lastStatus == "starting")
-                SaveResult("closed_before_check");
+            if (_finalResultSaved)
+                return;
+            SaveResult(_actionRequest is null ? "closed_before_check" : "closed_before_action");
         };
     }
 
@@ -161,7 +205,18 @@ internal sealed class LoginForm : Form
                 if (!eventArgs.IsSuccess)
                 {
                     _status.Text = $"ページ読込失敗: {eventArgs.WebErrorStatus}";
-                    SaveResult("navigation_error", eventArgs.WebErrorStatus.ToString());
+                    if (_actionRequest is null)
+                        SaveResult("navigation_error", eventArgs.WebErrorStatus.ToString());
+                    else
+                    {
+                        SaveActionResult(JsonSerializer.SerializeToElement(new
+                        {
+                            status = "network_error",
+                            stage = "browser",
+                            message = eventArgs.WebErrorStatus.ToString(),
+                        }));
+                        Close();
+                    }
                     return;
                 }
 
@@ -169,8 +224,10 @@ internal sealed class LoginForm : Form
                     await CheckLoginAsync(automatic: true);
                 else
                 {
+                    RevealForLogin();
                     _status.Text = "外部ログイン画面です。ログイン操作を続けてください。";
-                    SaveResult("external_login");
+                    if (_actionRequest is null)
+                        SaveResult("external_login");
                 }
             };
             core.NewWindowRequested += (_, eventArgs) =>
@@ -183,7 +240,18 @@ internal sealed class LoginForm : Form
         catch (Exception exception)
         {
             _status.Text = $"WebView2を起動できませんでした: {exception.GetType().Name}";
-            SaveResult("initialization_error", exception.GetType().Name);
+            if (_actionRequest is null)
+                SaveResult("initialization_error", exception.GetType().Name);
+            else
+            {
+                SaveActionResult(JsonSerializer.SerializeToElement(new
+                {
+                    status = "network_error",
+                    stage = "browser",
+                    message = exception.GetType().Name,
+                }));
+                Close();
+            }
         }
     }
 
@@ -216,24 +284,253 @@ internal sealed class LoginForm : Form
             );
             if (_hasPoeSession)
             {
-                _status.Text = "PoEログインを確認できました。状況をコピーして共有できます。";
+                _status.Text = _actionRequest is null
+                    ? "PoEログインを確認できました。状況をコピーして共有できます。"
+                    : "ログインを確認しました。隠れ家への移動情報を取得しています…";
                 _status.ForeColor = Color.DarkGreen;
-                SaveResult("logged_in");
+                if (_actionRequest is null)
+                    SaveResult("logged_in");
+                else if (!_actionStarted)
+                    await ExecuteHideoutActionAsync();
             }
             else
             {
+                RevealForLogin();
                 _status.ForeColor = SystemColors.ControlText;
                 _status.Text = automatic
                     ? "PoE公式サイトでログインしてください。"
                     : "POESESSIDを確認できませんでした。ログイン完了後に再確認してください。";
-                SaveResult("not_logged_in");
+                if (_actionRequest is null)
+                    SaveResult("not_logged_in");
             }
         }
         catch (Exception exception)
         {
             _status.Text = $"ログイン状態を確認できませんでした: {exception.GetType().Name}";
-            SaveResult("cookie_check_error", exception.GetType().Name);
+            if (_actionRequest is null)
+                SaveResult("cookie_check_error", exception.GetType().Name);
+            else
+            {
+                SaveActionResult(JsonSerializer.SerializeToElement(new
+                {
+                    status = "network_error",
+                    stage = "browser",
+                    message = exception.GetType().Name,
+                }));
+                Close();
+            }
         }
+    }
+
+    private void RevealForLogin()
+    {
+        if (_actionRequest is null)
+            return;
+        Opacity = 1;
+        ShowInTaskbar = true;
+        WindowState = FormWindowState.Normal;
+        Activate();
+    }
+
+    private async Task ExecuteHideoutActionAsync()
+    {
+        if (_actionRequest is null || _actionStarted || _webView.CoreWebView2 is null)
+            return;
+        _actionStarted = true;
+        _lastStatus = "running";
+        try
+        {
+            await _webView.CoreWebView2.ExecuteScriptAsync(BuildHideoutActionScript());
+            for (var attempt = 0; attempt < 300; attempt++)
+            {
+                await Task.Delay(100);
+                var encoded = await _webView.CoreWebView2.ExecuteScriptAsync(
+                    "JSON.stringify(window.__poenaviHideoutResult || null)"
+                );
+                var resultJson = JsonSerializer.Deserialize<string>(encoded);
+                if (string.IsNullOrWhiteSpace(resultJson) || resultJson == "null")
+                    continue;
+                using var document = JsonDocument.Parse(resultJson);
+                var result = document.RootElement;
+                var status = result.TryGetProperty("status", out var statusElement)
+                    ? statusElement.GetString() ?? "network_error"
+                    : "network_error";
+                if (status == "login_required")
+                {
+                    _actionStarted = false;
+                    _hasPoeSession = false;
+                    RevealForLogin();
+                    _status.ForeColor = SystemColors.ControlText;
+                    _status.Text = "ログインの有効期限が切れています。再ログインしてください。";
+                    await ClearPoeSessionAsync();
+                    NavigateTradeHome();
+                    return;
+                }
+                SaveActionResult(result);
+                Close();
+                return;
+            }
+            SaveActionResult(JsonSerializer.SerializeToElement(new
+            {
+                status = "network_error",
+                stage = "action",
+            }));
+            Close();
+        }
+        catch (Exception exception)
+        {
+            SaveActionResult(JsonSerializer.SerializeToElement(new
+            {
+                status = "network_error",
+                stage = "action",
+                message = exception.GetType().Name,
+            }));
+            Close();
+        }
+    }
+
+    private async Task ClearPoeSessionAsync()
+    {
+        if (_webView.CoreWebView2 is null)
+            return;
+        var cookies = await _webView.CoreWebView2.CookieManager.GetCookiesAsync(
+            "https://www.pathofexile.com/"
+        );
+        foreach (var cookie in cookies.Where(cookie =>
+            cookie.Name.Equals("POESESSID", StringComparison.Ordinal)))
+        {
+            _webView.CoreWebView2.CookieManager.DeleteCookie(cookie);
+        }
+    }
+
+    private string BuildHideoutActionScript()
+    {
+        if (_actionRequest is null)
+            throw new InvalidOperationException("Action request is unavailable");
+        const string template = """
+window.__poenaviHideoutResult = null;
+(async () => {
+  const listingId = __LISTING_ID__;
+  const league = __LEAGUE__;
+  const searchPayload = __PAYLOAD__;
+  const diagnostic = {stage: 'search'};
+  const finish = (status, extra = {}) => Object.assign({status}, diagnostic, extra);
+  try {
+    const searchResponse = await fetch(
+      '/api/trade2/search/poe2/' + encodeURIComponent(league),
+      {
+        method: 'POST', credentials: 'include',
+        referrer: 'https://www.pathofexile.com/trade2',
+        headers: {
+          'Accept': 'application/json', 'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify(searchPayload)
+      }
+    );
+    diagnostic.httpStatus = searchResponse.status;
+    if (searchResponse.status === 401 || searchResponse.status === 403)
+      return finish('login_required');
+    if (searchResponse.status === 429) return finish('rate_limited');
+    if (!searchResponse.ok) return finish('search_error');
+    const searchData = await searchResponse.json();
+    const queryId = searchData && searchData.id;
+    const searchResults = searchData && Array.isArray(searchData.result)
+      ? searchData.result : [];
+    diagnostic.searchResultCount = searchResults.length;
+    diagnostic.listingInSearch = searchResults.includes(listingId);
+    if (!queryId) return finish('search_error');
+
+    diagnostic.stage = 'fetch';
+    const listingResponse = await fetch(
+      '/api/trade2/fetch/' + encodeURIComponent(listingId)
+        + '?query=' + encodeURIComponent(queryId) + '&realm=poe2',
+      {
+        credentials: 'include', referrer: 'https://www.pathofexile.com/trade2',
+        headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}
+      }
+    );
+    diagnostic.httpStatus = listingResponse.status;
+    if (listingResponse.status === 401 || listingResponse.status === 403)
+      return finish('login_required');
+    if (listingResponse.status === 429) return finish('rate_limited');
+    if (!listingResponse.ok) return finish('fetch_error');
+    const listingData = await listingResponse.json();
+    const fetchResults = listingData && Array.isArray(listingData.result)
+      ? listingData.result : [];
+    const row = fetchResults[0];
+    diagnostic.fetchResultCount = fetchResults.length;
+    diagnostic.listingFound = Boolean(row && row.listing);
+    diagnostic.tokenSource = row && row.listing && row.listing.hideout_token
+      ? 'hideout_token'
+      : row && row.listing && row.listing.whisper_token
+        ? 'whisper_token' : 'none';
+    const token = row && row.listing
+      && (row.listing.hideout_token || row.listing.whisper_token);
+    if (!token) return finish('token_missing');
+
+    diagnostic.stage = 'action';
+    const actionResponse = await fetch('/api/trade2/whisper', {
+      method: 'POST', credentials: 'include',
+      referrer: 'https://www.pathofexile.com/trade2',
+      headers: {
+        'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: JSON.stringify({token})
+    });
+    diagnostic.httpStatus = actionResponse.status;
+    if (actionResponse.status === 401 || actionResponse.status === 403)
+      return finish('login_required');
+    if (actionResponse.status === 429) return finish('rate_limited');
+    let actionData = {};
+    try { actionData = await actionResponse.json(); } catch (_error) {}
+    if (!actionResponse.ok)
+      return finish('action_error', {message: actionData.message || actionData.error || ''});
+    if (actionData.success) return finish('success');
+    return finish('rejected', {message: actionData.message || actionData.error || ''});
+  } catch (error) {
+    return finish('network_error', {message: String(error)});
+  }
+})().then((result) => { window.__poenaviHideoutResult = result; })
+  .catch((error) => {
+    window.__poenaviHideoutResult = {status: 'network_error', message: String(error)};
+  });
+true;
+""";
+        return template
+            .Replace("__LISTING_ID__", JsonSerializer.Serialize(_actionRequest.ListingId))
+            .Replace("__LEAGUE__", JsonSerializer.Serialize(_actionRequest.League))
+            .Replace("__PAYLOAD__", _actionRequest.Payload.GetRawText());
+    }
+
+    private void SaveActionResult(JsonElement result)
+    {
+        var output = new Dictionary<string, object?>
+        {
+            ["schema"] = 1,
+            ["kind"] = "hideout_action",
+            ["hasPoeSession"] = _hasPoeSession,
+            ["currentHost"] = _currentHost,
+            ["webView2Runtime"] = _runtimeVersion,
+            ["containsCookieValues"] = false,
+            ["checkedAtUtc"] = DateTimeOffset.UtcNow,
+        };
+        foreach (var name in new[]
+        {
+            "status", "stage", "httpStatus", "searchResultCount",
+            "listingInSearch", "fetchResultCount", "listingFound",
+            "tokenSource", "message",
+        })
+        {
+            if (result.TryGetProperty(name, out var value))
+                output[name] = value.Clone();
+        }
+        var status = result.TryGetProperty("status", out var statusElement)
+            ? statusElement.GetString() ?? "network_error"
+            : "network_error";
+        _lastStatus = status;
+        _finalResultSaved = true;
+        WriteResultJson(output);
     }
 
     private void CopyDiagnostic()
@@ -254,22 +551,29 @@ internal sealed class LoginForm : Form
     private void SaveResult(string status, string? errorType = null)
     {
         _lastStatus = status;
+        WriteResultJson(new
+        {
+            schema = 1,
+            status,
+            currentHost = _currentHost,
+            hasPoeSession = _hasPoeSession,
+            webView2Runtime = _runtimeVersion,
+            errorType,
+            checkedAtUtc = DateTimeOffset.UtcNow,
+            containsCookieValues = false,
+        });
+    }
+
+    private void WriteResultJson(object value)
+    {
         try
         {
             var parent = Path.GetDirectoryName(_resultPath);
             if (!string.IsNullOrWhiteSpace(parent))
                 Directory.CreateDirectory(parent);
-            var json = JsonSerializer.Serialize(new
-            {
-                schema = 1,
-                status,
-                currentHost = _currentHost,
-                hasPoeSession = _hasPoeSession,
-                webView2Runtime = _runtimeVersion,
-                errorType,
-                checkedAtUtc = DateTimeOffset.UtcNow,
-                containsCookieValues = false,
-            }, new JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(
+                value, new JsonSerializerOptions { WriteIndented = true }
+            );
             File.WriteAllText(_resultPath, json, new UTF8Encoding(false));
         }
         catch

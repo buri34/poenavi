@@ -1,8 +1,10 @@
 # PoENavi WebView2 login proof of concept
 
 This Windows-only helper verifies whether Path of Exile's Epic Games login can
-complete inside Microsoft Edge WebView2. It does not perform a hideout travel
-request yet.
+complete inside Microsoft Edge WebView2. PoENavi can also pass one explicit
+result-card action to the same persistent profile; the helper then performs an
+authenticated search, fetches that listing's travel token, and submits one
+hideout travel request.
 
 ## Run from a Windows mirror
 
@@ -18,6 +20,12 @@ The helper stores its persistent browser profile under
 `%LOCALAPPDATA%\PoENavi\WebView2TradeProfile`. The result JSON and build log are
 written to the Windows desktop. Cookie values are never written to either file
 or copied to the clipboard.
+
+When launched by PoENavi for a hideout action, the helper stays hidden while a
+valid session exists. If login has expired, it reveals the same WebView2 login
+window and resumes the pending action after login. The request/result handoff
+files contain listing/search data and safe diagnostics, but no cookie or travel
+token values.
 
 ## Fixed inputs
 

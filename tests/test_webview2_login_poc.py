@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 
 import pytest
 
@@ -32,6 +33,11 @@ def test_webview2_poc_never_reads_or_serializes_cookie_values():
     assert "containsCookieValues = false" in source
     assert '"※ Cookie値は含まれていません"' in source
     assert '"WebView2TradeProfile"' in source
+    assert '"--action-request"' in source
+    assert "'/api/trade2/search/poe2/'" in source
+    assert "'/api/trade2/fetch/'" in source
+    assert "fetch('/api/trade2/whisper'" in source
+    assert "Opacity = 0" in source
 
 
 def test_webview2_poc_runner_builds_local_copy_and_hash_checks_source():
@@ -61,6 +67,7 @@ def test_webview2_poc_runner_waits_for_gui_and_reports_result():
     assert "-PassThru" in runner
     assert "& $helper --result" not in runner
     assert "Get-Content -LiteralPath $ResultPath -Raw" in runner
+    assert "ActionRequestPath" in runner
 
 
 def test_webview2_poc_launcher_rejects_non_windows(monkeypatch):
@@ -92,3 +99,37 @@ def test_webview2_poc_launcher_uses_powershell_on_windows(monkeypatch, tmp_path)
     ]
     assert command[-1] == str(script)
     assert calls[0][1]["cwd"] == Path(tmp_path)
+
+
+def test_webview2_trade_action_writes_request_and_launches_hidden(
+    monkeypatch, tmp_path,
+):
+    script = tmp_path / "run.ps1"
+    script.write_text("Write-Host ok", encoding="utf-8")
+    calls = []
+    process = object()
+    monkeypatch.setattr(webview2_login_poc.sys, "platform", "win32")
+    monkeypatch.setattr(webview2_login_poc, "poc_script_path", lambda: script)
+    monkeypatch.setattr(webview2_login_poc, "project_root", lambda: Path(tmp_path))
+    monkeypatch.setattr(webview2_login_poc, "action_work_dir", lambda: tmp_path)
+    monkeypatch.setattr(
+        webview2_login_poc.subprocess,
+        "Popen",
+        lambda *args, **kwargs: calls.append((args, kwargs)) or process,
+    )
+
+    launch = webview2_login_poc.launch_webview2_trade_action(
+        "listing-id", "Standard", {"query": {"status": {"option": "securable"}}},
+    )
+
+    request = json.loads(launch.request_path.read_text(encoding="utf-8"))
+    assert request == {
+        "listingId": "listing-id",
+        "league": "Standard",
+        "payload": {"query": {"status": {"option": "securable"}}},
+    }
+    command = calls[0][0][0]
+    assert "-ActionRequestPath" in command
+    assert str(launch.request_path) in command
+    assert str(launch.result_path) in command
+    assert launch.process is process
