@@ -84,6 +84,8 @@ $appArgs = @(
     "--hidden-import", "PySide6.QtWidgets",
     "--hidden-import", "PySide6.QtCore",
     "--hidden-import", "PySide6.QtGui",
+    "--hidden-import", "PySide6.QtWebEngineCore",
+    "--hidden-import", "PySide6.QtWebEngineWidgets",
     "--hidden-import", "pynput",
     "--hidden-import", "pynput.keyboard",
     "--hidden-import", "pynput.keyboard._win32",

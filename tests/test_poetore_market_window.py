@@ -363,16 +363,28 @@ def test_market_window_copies_official_face_to_face_whisper(qapp):
         window.close()
 
 
-def test_market_window_opens_official_site_for_instant_hideout_action(
-    qapp, monkeypatch,
-):
-    opened = []
-    monkeypatch.setattr(
-        "src.ui.poetore_market_window.QDesktopServices.openUrl",
-        lambda url: opened.append(url.toString()),
-    )
+def test_market_window_requests_authenticated_instant_hideout_action(qapp):
+    class FakeSignal:
+        def __init__(self):
+            self.callback = None
+
+        def connect(self, callback):
+            self.callback = callback
+
+    class FakeTradeSession:
+        def __init__(self):
+            self.status_changed = FakeSignal()
+            self.calls = []
+
+        def request_hideout(self, listing_id, query_id, web_url):
+            self.calls.append((listing_id, query_id, web_url))
+            self.status_changed.callback("隠れ家への移動をリクエストしました")
+
+    trade_session = FakeTradeSession()
     web_url = "https://www.pathofexile.com/trade2/search/poe2/Standard/query-id"
-    window = PoetoreMarketWindow(leagues=("Standard",))
+    window = PoetoreMarketWindow(
+        leagues=("Standard",), trade_session=trade_session,
+    )
     try:
         window._render_search_page({
             "query_id": "query-id",
@@ -390,12 +402,13 @@ def test_market_window_opens_official_site_for_instant_hideout_action(
         card = window.result_cards_widget.findChild(QWidget, "poetoreMarketResultCard")
         buttons = {button.text(): button for button in card.findChildren(QPushButton)}
 
-        assert "公式サイトで移動操作" in buttons
+        assert "隠れ家に移動する" in buttons
         assert "Whisperをコピー" not in buttons
-        assert "ログイン後" in buttons["公式サイトで移動操作"].toolTip()
-        buttons["公式サイトで移動操作"].click()
+        assert "1回" in buttons["隠れ家に移動する"].toolTip()
+        buttons["隠れ家に移動する"].click()
 
-        assert opened == [web_url]
+        assert trade_session.calls == [("listing-id", "query-id", web_url)]
+        assert window.result_status_label.text() == "隠れ家への移動をリクエストしました"
     finally:
         window.close()
 

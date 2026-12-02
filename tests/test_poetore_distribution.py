@@ -113,6 +113,8 @@ def test_release_build_includes_legal_notices_but_not_development_fixtures():
     assert '"--version-file", "build\\version\\PoENavi-version.txt"' in script
     assert '"--version-file", "build\\version\\PoENaviUpdater-version.txt"' in script
     assert '"--hidden-import", "keyboard"' not in script
+    assert '"--hidden-import", "PySide6.QtWebEngineCore"' in script
+    assert '"--hidden-import", "PySide6.QtWebEngineWidgets"' in script
 
 
 def test_recent_poetore_releases_use_poetore_scoped_tests():

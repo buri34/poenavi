@@ -74,6 +74,7 @@ class PoetoreMarketWindow(QMainWindow):
         self, parent=None, *, leagues=None, selected_league=None,
         search_executor=search_market_page,
         page_executor=fetch_market_result_page,
+        trade_session=None,
     ):
         super().__init__(parent, Qt.Window)
         self._search_executor = search_executor
@@ -87,6 +88,8 @@ class PoetoreMarketWindow(QMainWindow):
         self._market_page_offset = 0
         self._market_web_url = ""
         self._last_search_request = None
+        self._trade_session = trade_session
+        self._trade_session_connected = False
         self._market_signals = _MarketSignals(self)
         self._market_signals.succeeded.connect(self._show_search_success)
         self._market_signals.failed.connect(self._show_search_error)
@@ -1213,22 +1216,47 @@ class PoetoreMarketWindow(QMainWindow):
             footer.addWidget(whisper_button)
         if web_url:
             instant_buyout = listing.get("fee") is not None
-            open_button = QPushButton(
-                "公式サイトで移動操作" if instant_buyout else "公式サイトで開く",
-                card,
-            )
-            open_button.setObjectName("poetoreMarketOpenOfficialTrade")
             if instant_buyout:
-                open_button.setToolTip(
-                    "公式サイトへ移動します。ログイン後、対象出品の"
-                    "「隠れ家に移動する」を押してください。"
+                action_button = QPushButton("隠れ家に移動する", card)
+                action_button.setObjectName("poetoreMarketTravelToHideout")
+                action_button.setToolTip(
+                    "ユーザーのクリック1回につき、対象出品への移動を1回リクエストします。"
                 )
-            open_button.clicked.connect(
-                lambda _checked=False, url=web_url: QDesktopServices.openUrl(QUrl(url))
-            )
-            footer.addWidget(open_button)
+                listing_id = str(row.get("id", ""))
+                query_id = self._market_query_id
+                action_button.clicked.connect(
+                    lambda _checked=False, lid=listing_id, qid=query_id, url=web_url:
+                    self._request_hideout(lid, qid, url)
+                )
+                footer.addWidget(action_button)
+            else:
+                open_button = QPushButton("公式サイトで開く", card)
+                open_button.setObjectName("poetoreMarketOpenOfficialTrade")
+                open_button.clicked.connect(
+                    lambda _checked=False, url=web_url:
+                    QDesktopServices.openUrl(QUrl(url))
+                )
+                footer.addWidget(open_button)
         layout.addLayout(footer)
         return card
+
+    def _request_hideout(self, listing_id, query_id, web_url):
+        if self._trade_session is None:
+            try:
+                from src.poetore.poe2.trade_session import Poe2TradeSession
+                self._trade_session = Poe2TradeSession(self)
+            except Exception:
+                self.result_status_label.setText(
+                    "ログイン画面を起動できないため、公式サイトを開きました"
+                )
+                QDesktopServices.openUrl(QUrl(web_url))
+                return
+        if not self._trade_session_connected:
+            self._trade_session.status_changed.connect(
+                self.result_status_label.setText
+            )
+            self._trade_session_connected = True
+        self._trade_session.request_hideout(listing_id, query_id, web_url)
 
     def _copy_trade_whisper(self, whisper):
         """Copy the official Trade2 whisper without editing or auto-sending it."""
@@ -1240,4 +1268,8 @@ class PoetoreMarketWindow(QMainWindow):
     def closeEvent(self, event):
         if self._active_search_cancel_event is not None:
             self._active_search_cancel_event.set()
+        if self._trade_session is not None and hasattr(
+            self._trade_session, "hide_login"
+        ):
+            self._trade_session.hide_login()
         super().closeEvent(event)

@@ -116,6 +116,8 @@ PoENaviはゲームとは独立して動作し、処理内容をこのリポジ�
 
 設定、メモ、タイマー記録、価格キャッシュ、OCR用画像処理はPC内で扱います。`Client.txt`の内容、個人メモ、キャプチャ画像を外部へ送信することはありません。
 
+PoE2のインスタントバイアウトで「隠れ家に移動する」を使う場合、PoENavi内の公式サイト画面へログインします。ログインCookieはQt WebEngineの専用ローカルプロファイルに保持され、PoENaviの設定やログへコピーされません。結果カードを手動クリックした時だけ、対象出品の移動リクエストを1回送信します。
+
 ### 行わないこと
 
 - ゲームメモリの読み取り・書き換え
@@ -123,7 +125,7 @@ PoENaviはゲームとは独立して動作し、処理内容をこのリポジ�
 - ゲームクライアントやゲームファイルの改変
 - ネットワークパケットの傍受・改ざん
 - 自律的な戦闘・移動・アイテム操作
-- PoEアカウントの認証情報やセッション情報の収集
+- PoEアカウントの認証情報やセッション情報を開発者のサーバーへ送信すること
 
 ### OCRを使用する画面読取機能
 
@@ -153,6 +155,7 @@ PoENaviのOCR機能は、この方針を考慮して「ユーザーによる手�
 
 - GitHub Releases：アップデート確認・取得
 - Path of Exile公式Trade API：アイテム名、MOD、数値などの検索条件を送信
+- Path of Exile公式サイト：インスタントバイアウト用ログインと、手動クリック時の隠れ家移動リクエスト
 - poe.ninja：通貨・アイテムの参考価格取得
 - Path of Exile公式CDNなど：アイテム画像取得
 
@@ -193,6 +196,8 @@ These OCR features do not read game memory or files, inject code, or interact wi
 
 Captured images and recognized text are not sent to an external server. Expedition reference prices are obtained from poe.ninja, while Abyss Desecration modifier Tiers are determined using data bundled with PoENavi.
 
+For the PoE2 instant-buyout "Travel to Hideout" action, PoENavi displays the official Path of Exile website in an embedded browser. Login cookies remain in a dedicated local Qt WebEngine profile and are not copied into PoENavi settings or logs. One travel request is submitted only when the user explicitly clicks the corresponding result-card button.
+
 PoENavi's OCR features are designed with the Path of Exile Developer Policy in mind: they are manually initiated, read-only, processed locally, and displayed in a separate application window. This statement does not mean that PoENavi has been individually reviewed, endorsed, or approved by Grinding Gear Games. Please refer to the current official policies:
 
 - [Path of Exile Developer Policy](https://www.pathofexile.com/developer/docs/index#policy)
@@ -202,6 +207,7 @@ PoENavi's OCR features are designed with the Path of Exile Developer Policy in m
 
 - GitHub Releases: checking for and downloading updates
 - Official Path of Exile Trade API: submitting item names, modifiers, values, and other search conditions
+- Official Path of Exile website: instant-buyout login and one hideout-travel request after an explicit user click
 - poe.ninja: obtaining reference prices for currencies and items
 - Official Path of Exile CDN and related services: downloading item images
 
