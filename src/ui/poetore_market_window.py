@@ -1865,8 +1865,8 @@ class PoetoreMarketWindow(QMainWindow):
         panel.setMinimumSize(MARKET_ITEM_IMAGE_WIDTH, 58)
         panel.setMaximumWidth(MARKET_ITEM_IMAGE_WIDTH)
         panel.setStyleSheet(
-            "QFrame#poetoreMarketPriceDisplay { background: #151A1C; "
-            "border: 1px solid #3B4844; border-radius: 4px; }"
+            "QFrame#poetoreMarketPriceDisplay { "
+            "background: transparent; border: none; }"
         )
         layout = QHBoxLayout(panel)
         layout.setContentsMargins(10, 6, 10, 6)

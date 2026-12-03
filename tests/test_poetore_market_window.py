@@ -813,6 +813,9 @@ def test_market_window_renders_official_style_item_image_and_semantic_colors(
         assert "#EC7676" in tiers[1].styleSheet().upper()
         assert "#7AAFF1" in tiers[2].styleSheet().upper()
         assert price_panel is not None
+        price_panel_style = price_panel.styleSheet().lower()
+        assert "background: transparent" in price_panel_style
+        assert "border: none" in price_panel_style
         assert price_amount.text() == "20"
         assert "font-size: 20px" in price_amount.styleSheet()
         assert price_icon.pixmap() is not None
