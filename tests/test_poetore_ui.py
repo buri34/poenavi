@@ -884,19 +884,23 @@ def test_new_capture_invalidates_older_search_before_parse_finishes(qapp):
 
 
 @pytest.mark.parametrize(
-    ("poe_version", "rarity", "category", "deferred"),
+    ("poe_version", "rarity", "category", "authenticated", "deferred"),
     [
-        ("poe2", "rare", "boots", True),
-        ("poe2", "レア", "amulet", True),
-        ("poe2", "unique", "belt", False),
-        ("poe2", "currency", "currency", False),
-        ("poe1", "rare", "boots", False),
+        ("poe2", "rare", "boots", False, True),
+        ("poe2", "レア", "amulet", False, True),
+        ("poe2", "rare", "boots", True, False),
+        ("poe2", "unique", "belt", False, False),
+        ("poe2", "currency", "currency", False, False),
+        ("poe1", "rare", "boots", False, False),
     ],
 )
-def test_only_poe2_rare_equipment_defers_hotkey_initial_search(
-    qapp, poe_version, rarity, category, deferred,
+def test_only_anonymous_poe2_rare_equipment_defers_hotkey_initial_search(
+    qapp, poe_version, rarity, category, authenticated, deferred,
 ):
-    window = PoetoreWindow(app_config={"poe_version": poe_version})
+    window = PoetoreWindow(app_config={
+        "poe_version": poe_version,
+        "poetore": {"authenticated_price_search": {"enabled": authenticated}},
+    })
     copied = "test item"
     item = ParsedItem(
         "Boots", rarity, "Test Item", "Test Base", category, raw_text=copied,
@@ -938,6 +942,56 @@ def test_only_poe2_rare_equipment_defers_hotkey_initial_search(
             else:
                 assert parse.call_args.kwargs["start_initial_trade_search"] is True
                 search.assert_not_called()
+    finally:
+        window.close()
+
+
+def test_authenticated_poe2_rare_capture_starts_one_trade_before_filter_ui_finishes(qapp):
+    copied = "アイテムクラス: ブーツ\nレアリティ: レア\n試験の靴\nメッシュブーツ\n"
+    item = ParsedItem(
+        "Boots", "Rare", "Test Boots", "Mesh Boots", "boots",
+        raw_text=copied,
+    )
+    window = PoetoreWindow(app_config={
+        "poe_version": "poe2",
+        "poetore": {"authenticated_price_search": {"enabled": True}},
+    })
+    window._placement_context = PlacementContext(
+        QRect(0, 0, 1920, 1080), QPoint(100, 100),
+    )
+    trade_started = threading.Event()
+    populate_finished = threading.Event()
+
+    def search_prices(*_args, **_kwargs):
+        trade_started.set()
+        assert not populate_finished.is_set()
+        return PriceResult("Mirage", "query", 0, ())
+
+    original_populate = window._populate_stat_filters
+
+    def populate(filters):
+        assert trade_started.wait(1.0)
+        original_populate(filters)
+        populate_finished.set()
+
+    try:
+        with patch(
+            "src.poetore.ui.read_item_clipboard", return_value=copied,
+        ), patch.object(
+            window, "_parse_item_text", return_value=item,
+        ), patch.object(
+            window, "_populate_stat_filters", side_effect=populate,
+        ) as populate_mock, patch(
+            "src.poetore.poe2.trade.search_prices_authenticated",
+            side_effect=search_prices,
+        ) as authenticated_search, patch.object(window, "show_at_context"):
+            window._capture_item_copy()
+
+        assert trade_started.is_set()
+        assert populate_finished.is_set()
+        qapp.processEvents()
+        assert authenticated_search.call_count == 1
+        assert populate_mock.call_count == 1
     finally:
         window.close()
 

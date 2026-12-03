@@ -5054,9 +5054,10 @@ class PoetoreWindow(QWidget):
         self.search_current_item()
 
     def _should_defer_initial_trade_search(self, item) -> bool:
-        """Match EE2's guarded first search for PoE2 rare equipment."""
+        """Guard anonymous PoE2 rare searches while auth mode runs immediately."""
         return (
             self.poe_version == POE2
+            and not authenticated_search_enabled(self._app_config)
             and item.rarity.casefold() in {"rare", "レア"}
             and is_equipment_category(item.category)
         )
