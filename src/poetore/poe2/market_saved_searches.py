@@ -70,6 +70,7 @@ def criteria_from_dict(payload: dict) -> MarketSearchCriteria:
     nested = {
         "equipment_filters": MarketRangeFilter,
         "requirement_filters": MarketRangeFilter,
+        "endgame_range_filters": MarketRangeFilter,
         "misc_range_filters": MarketRangeFilter,
         "misc_option_filters": MarketOptionFilter,
         "stat_filters": MarketStatFilter,

@@ -39,6 +39,7 @@ from PySide6.QtWidgets import (
 from src.poetore.exchange_icon_cache import ExchangeIconCache
 from src.poetore.poe2.market import (
     CATEGORY_OPTIONS,
+    ENDGAME_RANGE_FILTER_OPTIONS,
     EQUIPMENT_FILTER_OPTIONS,
     INDEXED_OPTIONS,
     MISC_OPTION_FILTER_OPTIONS,
@@ -49,6 +50,7 @@ from src.poetore.poe2.market import (
     SALE_TYPE_OPTIONS,
     SORT_OPTIONS,
     STATUS_OPTIONS,
+    ULTIMATUM_HINT_OPTIONS,
     YES_NO_OPTIONS,
     MarketOptionFilter,
     MarketRangeFilter,
@@ -225,11 +227,12 @@ class PoetoreMarketWindow(QMainWindow):
         filters_layout.setContentsMargins(0, 0, 0, 0)
         filters_layout.setSpacing(10)
         filters_layout.addWidget(self._build_type_filters())
-        filters_layout.addWidget(self._build_stat_filters())
         filters_layout.addWidget(self._build_equipment_filters())
         filters_layout.addWidget(self._build_requirement_filters())
+        filters_layout.addWidget(self._build_endgame_filters())
         filters_layout.addWidget(self._build_misc_filters())
         filters_layout.addWidget(self._build_trade_filters())
+        filters_layout.addWidget(self._build_stat_filters())
         filters_layout.addStretch()
         self.filters_scroll.setWidget(self.filters_panel)
         layout.addWidget(self.filters_scroll, 1)
@@ -603,7 +606,7 @@ class PoetoreMarketWindow(QMainWindow):
         self.item_type_edit = QLineEdit(self)
         self.item_type_edit.setObjectName("poetoreMarketItemType")
         self.item_type_edit.setPlaceholderText("アイテムを検索…")
-        search_row.addWidget(self.item_type_edit, 3)
+        search_row.addWidget(self.item_type_edit, 2)
 
         self.league_combo = QComboBox(self)
         self.league_combo.setObjectName("poetoreMarketLeague")
@@ -614,6 +617,10 @@ class PoetoreMarketWindow(QMainWindow):
         )
         for league_id in league_ids:
             self.league_combo.addItem(league_id, league_id)
+        self.league_combo.setSizeAdjustPolicy(
+            QComboBox.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.league_combo.setMinimumContentsLength(10)
         preferred = str(selected_league or "").strip()
         if preferred and self.league_combo.findData(preferred) < 0:
             self.league_combo.insertItem(0, preferred, preferred)
@@ -623,14 +630,18 @@ class PoetoreMarketWindow(QMainWindow):
             )
         preferred_index = self.league_combo.findData(preferred)
         self.league_combo.setCurrentIndex(max(0, preferred_index))
-        search_row.addWidget(self.league_combo, 2)
+        search_row.addWidget(self.league_combo, 1)
 
         self.status_combo = QComboBox(self)
         self.status_combo.setObjectName("poetoreMarketStatus")
         for label, value in STATUS_OPTIONS:
             self.status_combo.addItem(label, value)
+        self.status_combo.setSizeAdjustPolicy(
+            QComboBox.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.status_combo.setMinimumContentsLength(10)
         self.status_combo.setCurrentIndex(self.status_combo.findData("securable"))
-        search_row.addWidget(self.status_combo, 2)
+        search_row.addWidget(self.status_combo, 1)
         layout.addLayout(search_row)
 
         action_row = QHBoxLayout()
@@ -666,27 +677,36 @@ class PoetoreMarketWindow(QMainWindow):
         grid = QGridLayout(group)
         grid.setHorizontalSpacing(8)
         grid.setVerticalSpacing(8)
+        grid.setColumnStretch(0, 1)
+        grid.setColumnStretch(1, 1)
 
-        grid.addWidget(QLabel("アイテムカテゴリー", group), 0, 0)
-        self.category_combo = QComboBox(group)
+        category_control, self.category_combo = self._option_control(
+            group, "アイテムカテゴリー", CATEGORY_OPTIONS,
+        )
         self.category_combo.setObjectName("poetoreMarketCategory")
-        for label, value in CATEGORY_OPTIONS:
-            self.category_combo.addItem(label, value)
-        grid.addWidget(self.category_combo, 0, 1, 1, 3)
+        grid.addWidget(category_control, 0, 0, 1, 2)
 
-        grid.addWidget(QLabel("アイテムレアリティ", group), 1, 0)
-        self.rarity_combo = QComboBox(group)
+        rarity_control, self.rarity_combo = self._option_control(
+            group, "アイテムレアリティ", RARITY_OPTIONS,
+        )
         self.rarity_combo.setObjectName("poetoreMarketRarity")
-        for label, value in RARITY_OPTIONS:
-            self.rarity_combo.addItem(label, value)
-        grid.addWidget(self.rarity_combo, 1, 1, 1, 3)
+        grid.addWidget(rarity_control, 1, 0, 1, 2)
 
-        self.item_level_min_edit, self.item_level_max_edit = self._add_range_row(
-            grid, 2, "アイテムレベル", integer=True,
+        level_control, self.item_level_min_edit, self.item_level_max_edit = (
+            self._range_control(group, "アイテムレベル", "")
         )
-        self.quality_min_edit, self.quality_max_edit = self._add_range_row(
-            grid, 3, "アイテム品質", integer=True,
+        quality_control, self.quality_min_edit, self.quality_max_edit = (
+            self._range_control(group, "アイテム品質", "")
         )
+        for edit in (
+            self.item_level_min_edit,
+            self.item_level_max_edit,
+            self.quality_min_edit,
+            self.quality_max_edit,
+        ):
+            edit.setValidator(QIntValidator(0, 999999, edit))
+        grid.addWidget(level_control, 2, 0)
+        grid.addWidget(quality_control, 2, 1)
         return group
 
     def _build_equipment_filters(self):
@@ -742,6 +762,39 @@ class PoetoreMarketWindow(QMainWindow):
                 control, minimum, maximum = self._range_control(group, label, tip)
                 grid.addWidget(control, row, column)
                 self.requirement_range_edits[filter_id] = (minimum, maximum)
+        return group
+
+    def _build_endgame_filters(self):
+        group = QGroupBox("エンドゲームフィルター", self)
+        group.setObjectName("poetoreMarketEndgameFilters")
+        grid = self._two_column_filter_grid(group)
+        options = {
+            filter_id: (label, tip)
+            for filter_id, label, tip in ENDGAME_RANGE_FILTER_OPTIONS
+        }
+        rows = (
+            ("map_tier", "map_packsize"),
+            ("map_magic_monsters", "map_iir"),
+            ("map_rare_monsters", "map_revives"),
+            ("map_bonus", "map_gold"),
+            ("map_experience", "ultimatum_hint"),
+        )
+        self.endgame_range_edits = {}
+        for row, filter_ids in enumerate(rows):
+            for column, filter_id in enumerate(filter_ids):
+                if filter_id == "ultimatum_hint":
+                    control, self.ultimatum_hint_combo = self._option_control(
+                        group,
+                        "アルティメイタムの試練のヒント",
+                        ULTIMATUM_HINT_OPTIONS,
+                    )
+                else:
+                    label, tip = options[filter_id]
+                    control, minimum, maximum = self._range_control(
+                        group, label, tip,
+                    )
+                    self.endgame_range_edits[filter_id] = (minimum, maximum)
+                grid.addWidget(control, row, column)
         return group
 
     def _build_stat_filters(self):
@@ -948,11 +1001,10 @@ class PoetoreMarketWindow(QMainWindow):
         account_layout.setContentsMargins(0, 0, 0, 0)
         account_layout.setSpacing(6)
         account_label = QLabel("販売者アカウント", account_control)
-        account_label.setMinimumWidth(174)
-        account_layout.addWidget(account_label)
+        account_layout.addWidget(account_label, 5)
         self.seller_account_edit = QLineEdit(account_control)
         self.seller_account_edit.setPlaceholderText("アカウント名を入力…")
-        account_layout.addWidget(self.seller_account_edit, 1)
+        account_layout.addWidget(self.seller_account_edit, 2)
         layout.addWidget(account_control)
 
         collapse_control, self.collapse_listings_combo = self._option_control(
@@ -980,7 +1032,6 @@ class PoetoreMarketWindow(QMainWindow):
         price_grid.setContentsMargins(0, 0, 0, 0)
         price_grid.setHorizontalSpacing(6)
         price_label = QLabel("バイアウト価格", price_control)
-        price_label.setMinimumWidth(174)
         price_grid.addWidget(price_label, 0, 0)
         self.buyout_currency_combo = QComboBox(price_control)
         for label, value in PRICE_CURRENCY_OPTIONS:
@@ -999,7 +1050,8 @@ class PoetoreMarketWindow(QMainWindow):
         price_grid.addWidget(self.buyout_price_min_edit, 0, 2)
         price_grid.addWidget(QLabel("—", price_control), 0, 3)
         price_grid.addWidget(self.buyout_price_max_edit, 0, 4)
-        price_grid.setColumnStretch(1, 2)
+        price_grid.setColumnStretch(0, 6)
+        price_grid.setColumnStretch(1, 6)
         price_grid.setColumnStretch(2, 1)
         price_grid.setColumnStretch(4, 1)
         layout.addWidget(price_control)
@@ -1020,12 +1072,11 @@ class PoetoreMarketWindow(QMainWindow):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
         label_widget = QLabel(label, control)
-        label_widget.setMinimumWidth(174)
-        layout.addWidget(label_widget)
+        layout.addWidget(label_widget, 5)
         combo = QComboBox(control)
         for option_label, value in options:
             combo.addItem(option_label, value)
-        layout.addWidget(combo, 1)
+        layout.addWidget(combo, 2)
         return control, combo
 
     def _range_control(self, parent, label, tip):
@@ -1036,7 +1087,6 @@ class PoetoreMarketWindow(QMainWindow):
         grid.setHorizontalSpacing(6)
 
         label_widget = QLabel(label, control)
-        label_widget.setMinimumWidth(174)
         if tip:
             label_widget.setToolTip(tip)
         grid.addWidget(label_widget, 0, 0)
@@ -1053,29 +1103,10 @@ class PoetoreMarketWindow(QMainWindow):
         grid.addWidget(minimum, 0, 1)
         grid.addWidget(QLabel("—", control), 0, 2)
         grid.addWidget(maximum, 0, 3)
+        grid.setColumnStretch(0, 5)
         grid.setColumnStretch(1, 1)
         grid.setColumnStretch(3, 1)
         return control, minimum, maximum
-
-    def _add_range_row(self, grid, row, label, *, integer):
-        grid.addWidget(QLabel(label, grid.parentWidget()), row, 0)
-        minimum = QLineEdit(grid.parentWidget())
-        maximum = QLineEdit(grid.parentWidget())
-        minimum.setPlaceholderText("最小")
-        maximum.setPlaceholderText("最大")
-        validator = QIntValidator(0, 999999, minimum) if integer else QDoubleValidator(
-            0, 999999, 2, minimum,
-        )
-        minimum.setValidator(validator)
-        maximum.setValidator(
-            QIntValidator(0, 999999, maximum) if integer else QDoubleValidator(
-                0, 999999, 2, maximum,
-            )
-        )
-        grid.addWidget(minimum, row, 1)
-        grid.addWidget(QLabel("—", grid.parentWidget()), row, 2)
-        grid.addWidget(maximum, row, 3)
-        return minimum, maximum
 
     def _apply_styles(self, root):
         root.setStyleSheet(root.styleSheet() + f"""
@@ -1240,6 +1271,7 @@ class PoetoreMarketWindow(QMainWindow):
         for selected, controls in (
             (criteria.equipment_filters, self.equipment_range_edits),
             (criteria.requirement_filters, self.requirement_range_edits),
+            (criteria.endgame_range_filters, self.endgame_range_edits),
             (criteria.misc_range_filters, self.misc_range_edits),
         ):
             for row in selected:
@@ -1252,6 +1284,7 @@ class PoetoreMarketWindow(QMainWindow):
             combo = self.misc_option_combos.get(row.filter_id)
             if combo is not None:
                 self._set_combo_data(combo, row.option)
+        self._set_combo_data(self.ultimatum_hint_combo, criteria.ultimatum_hint)
 
         self.seller_account_edit.setText(criteria.seller_account)
         self._set_combo_data(
@@ -1334,6 +1367,16 @@ class PoetoreMarketWindow(QMainWindow):
                 for filter_id, (minimum, maximum)
                 in self.requirement_range_edits.items()
             ),
+            endgame_range_filters=tuple(
+                MarketRangeFilter(
+                    filter_id,
+                    self._number(minimum),
+                    self._number(maximum),
+                )
+                for filter_id, (minimum, maximum)
+                in self.endgame_range_edits.items()
+            ),
+            ultimatum_hint=self.ultimatum_hint_combo.currentData(),
             misc_range_filters=tuple(
                 MarketRangeFilter(
                     filter_id,
@@ -1397,6 +1440,10 @@ class PoetoreMarketWindow(QMainWindow):
         for minimum, maximum in self.requirement_range_edits.values():
             minimum.clear()
             maximum.clear()
+        for minimum, maximum in self.endgame_range_edits.values():
+            minimum.clear()
+            maximum.clear()
+        self.ultimatum_hint_combo.setCurrentIndex(0)
         for minimum, maximum in self.misc_range_edits.values():
             minimum.clear()
             maximum.clear()

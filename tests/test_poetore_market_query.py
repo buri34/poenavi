@@ -1,5 +1,6 @@
 from src.poetore.poe2.market import (
     CATEGORY_OPTIONS,
+    ENDGAME_RANGE_FILTER_OPTIONS,
     EQUIPMENT_FILTER_OPTIONS,
     MISC_OPTION_FILTER_OPTIONS,
     MISC_RANGE_FILTER_OPTIONS,
@@ -175,6 +176,27 @@ def test_remaining_basic_filters_reach_their_official_groups():
         "fee": {"min": 100, "max": 200},
         "price": {"min": 2.5, "max": 8, "option": "divine"},
     }
+
+
+def test_endgame_filters_reach_their_official_group():
+    ranges = tuple(
+        MarketRangeFilter(filter_id, index, index + 1)
+        for index, (filter_id, _label, _tip) in enumerate(
+            ENDGAME_RANGE_FILTER_OPTIONS, start=1,
+        )
+    )
+    payload = build_market_search_payload(MarketSearchCriteria(
+        endgame_range_filters=ranges,
+        ultimatum_hint="Victorious",
+    ))
+
+    sent = payload["query"]["filters"]["map_filters"]["filters"]
+    assert tuple(sent) == (
+        *(row[0] for row in ENDGAME_RANGE_FILTER_OPTIONS),
+        "ultimatum_hint",
+    )
+    assert sent["map_tier"] == {"min": 1, "max": 2}
+    assert sent["ultimatum_hint"] == {"option": "Victorious"}
 
 
 def test_blank_remaining_basic_filters_are_omitted():

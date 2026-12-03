@@ -3,11 +3,12 @@ from datetime import datetime, timezone
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPixmap
-from PySide6.QtWidgets import QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import QGroupBox, QLabel, QPushButton, QWidget
 
 from src.poetore.exchange_icon_cache import IconResult
 from src.poetore.poe2.market import (
     EQUIPMENT_FILTER_OPTIONS,
+    ENDGAME_RANGE_FILTER_OPTIONS,
     MISC_OPTION_FILTER_OPTIONS,
     MISC_RANGE_FILTER_OPTIONS,
     REQUIREMENT_FILTER_OPTIONS,
@@ -43,6 +44,53 @@ def test_market_window_dropdown_popup_uses_readable_dark_theme(qapp):
         assert "color: #E6ECEA;" in popup_rule
         assert "background: #202629;" in popup_rule
         assert "selection-color: white;" in popup_rule
+    finally:
+        window.close()
+
+
+def test_market_window_uses_official_filter_section_order(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",))
+    try:
+        titles = [
+            widget.title()
+            for widget in window.filters_panel.findChildren(
+                QGroupBox, options=Qt.FindDirectChildrenOnly,
+            )
+        ]
+
+        assert titles == [
+            "種類フィルター",
+            "装備フィルター",
+            "装備要求",
+            "エンドゲームフィルター",
+            "その他",
+            "トレードフィルター",
+            "スタットフィルター",
+        ]
+    finally:
+        window.close()
+
+
+def test_market_window_pairs_type_ranges_like_official_trade(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",))
+    try:
+        window.show()
+        qapp.processEvents()
+
+        assert window.item_level_min_edit.geometry().y() == (
+            window.quality_min_edit.geometry().y()
+        )
+        assert window.item_level_max_edit.width() == window.quality_min_edit.width()
+        assert window.item_type_edit.width() > window.league_combo.width() * 1.8
+        assert abs(window.league_combo.width() - window.status_combo.width()) <= 2
+        assert window.category_combo.width() < window.category_combo.parent().width() * 0.4
+        level_label = window.item_level_min_edit.parent().findChild(QLabel)
+        assert level_label.width() > window.item_level_min_edit.width() * 3
+
+        window.resize(window.minimumSize())
+        qapp.processEvents()
+        assert window.item_type_edit.width() > window.league_combo.width() * 1.8
+        assert abs(window.league_combo.width() - window.status_combo.width()) <= 2
     finally:
         window.close()
 
@@ -149,6 +197,8 @@ def test_market_window_applies_every_saved_condition_without_changing_league(qap
         quality_max=30,
         equipment_filters=(MarketRangeFilter("pdps", 900, 1200),),
         requirement_filters=(MarketRangeFilter("lvl", 70, None),),
+        endgame_range_filters=(MarketRangeFilter("map_tier", 10, 15),),
+        ultimatum_hint="Cowardly",
         misc_range_filters=(MarketRangeFilter("area_level", None, 82),),
         misc_option_filters=(MarketOptionFilter("corrupted", "false"),),
         seller_account="Seller#1234",
@@ -181,6 +231,10 @@ def test_market_window_applies_every_saved_condition_without_changing_league(qap
         assert next(row for row in restored.requirement_filters if row.filter_id == "lvl") == (
             MarketRangeFilter("lvl", 70, None)
         )
+        assert next(row for row in restored.endgame_range_filters if row.filter_id == "map_tier") == (
+            MarketRangeFilter("map_tier", 10, 15)
+        )
+        assert restored.ultimatum_hint == "Cowardly"
         assert next(row for row in restored.misc_range_filters if row.filter_id == "area_level") == (
             MarketRangeFilter("area_level", None, 82)
         )
@@ -372,8 +426,15 @@ def test_market_window_renders_and_sends_remaining_basic_filters(qapp):
         assert tuple(window.misc_option_combos) == tuple(
             row[0] for row in MISC_OPTION_FILTER_OPTIONS
         )
+        assert tuple(window.endgame_range_edits) == tuple(
+            row[0] for row in ENDGAME_RANGE_FILTER_OPTIONS
+        )
 
         window.requirement_range_edits["lvl"][0].setText("70")
+        window.endgame_range_edits["map_tier"][0].setText("12")
+        window.ultimatum_hint_combo.setCurrentIndex(
+            window.ultimatum_hint_combo.findData("Deadly")
+        )
         window.misc_range_edits["gem_level"][1].setText("20")
         identified = window.misc_option_combos["identified"]
         identified.setCurrentIndex(identified.findData("false"))
@@ -393,6 +454,10 @@ def test_market_window_renders_and_sends_remaining_basic_filters(qapp):
 
         filters = window.current_search_payload()["query"]["filters"]
         assert filters["req_filters"]["filters"] == {"lvl": {"min": 70}}
+        assert filters["map_filters"]["filters"] == {
+            "map_tier": {"min": 12},
+            "ultimatum_hint": {"option": "Deadly"},
+        }
         assert filters["misc_filters"]["filters"] == {
             "gem_level": {"max": 20},
             "identified": {"option": "false"},
@@ -413,6 +478,8 @@ def test_market_window_clear_resets_remaining_basic_filters(qapp):
     window = PoetoreMarketWindow(leagues=("Standard",))
     try:
         window.requirement_range_edits["lvl"][0].setText("70")
+        window.endgame_range_edits["map_tier"][0].setText("10")
+        window.ultimatum_hint_combo.setCurrentIndex(1)
         window.misc_range_edits["gem_level"][0].setText("15")
         window.misc_option_combos["identified"].setCurrentIndex(1)
         window.seller_account_edit.setText("Seller")
@@ -426,6 +493,8 @@ def test_market_window_clear_resets_remaining_basic_filters(qapp):
         window.clear_button.click()
 
         assert window.requirement_range_edits["lvl"][0].text() == ""
+        assert window.endgame_range_edits["map_tier"][0].text() == ""
+        assert window.ultimatum_hint_combo.currentData() is None
         assert window.misc_range_edits["gem_level"][0].text() == ""
         assert window.misc_option_combos["identified"].currentData() is None
         assert window.seller_account_edit.text() == ""

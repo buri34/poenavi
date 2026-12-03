@@ -25,6 +25,8 @@ def full_criteria():
         quality_max=30,
         equipment_filters=(MarketRangeFilter("pdps", 900, 1200),),
         requirement_filters=(MarketRangeFilter("lvl", 70, None),),
+        endgame_range_filters=(MarketRangeFilter("map_tier", 10, 15),),
+        ultimatum_hint="Victorious",
         misc_range_filters=(MarketRangeFilter("area_level", None, 82),),
         misc_option_filters=(MarketOptionFilter("corrupted", "false"),),
         seller_account="Seller#1234",

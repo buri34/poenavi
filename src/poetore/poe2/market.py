@@ -126,6 +126,25 @@ REQUIREMENT_FILTER_OPTIONS = (
     ("int", "知性", ""),
 )
 
+ENDGAME_RANGE_FILTER_OPTIONS = (
+    ("map_tier", "ウェイストーンティア", ""),
+    ("map_packsize", "ウェイストーンパックサイズ", ""),
+    ("map_magic_monsters", "モンスターエフェクティブ", ""),
+    ("map_iir", "ウェイストーンIIR", "アイテムレアリティ増加（IIR）"),
+    ("map_rare_monsters", "モンスターレアリティ", ""),
+    ("map_revives", "ウェイストーン復活回数", ""),
+    ("map_bonus", "ウェイストーンドロップ率", ""),
+    ("map_gold", "ウェイストーンゴールド", ""),
+    ("map_experience", "ウェイストーン経験値", ""),
+)
+
+ULTIMATUM_HINT_OPTIONS = (
+    ("指定なし", None),
+    ("勝利の", "Victorious"),
+    ("臆病者の", "Cowardly"),
+    ("致命的な", "Deadly"),
+)
+
 MISC_RANGE_FILTER_OPTIONS = (
     ("gem_level", "ジェムレベル", ""),
     ("gem_sockets", "ジェムソケット", ""),
@@ -246,6 +265,8 @@ class MarketSearchCriteria:
     quality_max: Number | None = None
     equipment_filters: tuple[MarketRangeFilter, ...] = ()
     requirement_filters: tuple[MarketRangeFilter, ...] = ()
+    endgame_range_filters: tuple[MarketRangeFilter, ...] = ()
+    ultimatum_hint: str | None = None
     misc_range_filters: tuple[MarketRangeFilter, ...] = ()
     misc_option_filters: tuple[MarketOptionFilter, ...] = ()
     seller_account: str = ""
@@ -367,6 +388,26 @@ def build_market_search_payload(criteria: MarketSearchCriteria) -> dict:
             requirement_filters[selected.filter_id] = values
     if requirement_filters:
         query["filters"]["req_filters"] = {"filters": requirement_filters}
+
+    known_endgame_ids = {row[0] for row in ENDGAME_RANGE_FILTER_OPTIONS}
+    endgame_filters = {}
+    for selected in criteria.endgame_range_filters:
+        if selected.filter_id not in known_endgame_ids:
+            raise ValueError(
+                f"PoE2エンドゲームフィルターID未対応: {selected.filter_id}"
+            )
+        values = _range_filter(selected.minimum, selected.maximum)
+        if values:
+            endgame_filters[selected.filter_id] = values
+    known_hints = {value for _label, value in ULTIMATUM_HINT_OPTIONS}
+    if criteria.ultimatum_hint not in known_hints:
+        raise ValueError(
+            f"PoE2アルティメイタムヒント未対応: {criteria.ultimatum_hint}"
+        )
+    if criteria.ultimatum_hint is not None:
+        endgame_filters["ultimatum_hint"] = {"option": criteria.ultimatum_hint}
+    if endgame_filters:
+        query["filters"]["map_filters"] = {"filters": endgame_filters}
 
     known_misc_range_ids = {row[0] for row in MISC_RANGE_FILTER_OPTIONS}
     known_misc_option_ids = {row[0] for row in MISC_OPTION_FILTER_OPTIONS}
