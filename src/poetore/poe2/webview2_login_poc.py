@@ -22,33 +22,38 @@ def project_root() -> Path:
     return Path(__file__).resolve().parents[3]
 
 
-def poc_script_path() -> Path:
-    return project_root() / "scripts" / "run_webview2_login_poc.ps1"
+def webview2_helper_path() -> Path:
+    configured = os.environ.get("POENAVI_WEBVIEW2_HELPER")
+    candidates = []
+    if configured:
+        candidates.append(Path(configured))
+    bundle_root = Path(getattr(sys, "_MEIPASS", project_root()))
+    candidates.extend((
+        bundle_root / "tools" / "PoENaviWebView2LoginPoc"
+        / "PoENaviWebView2LoginPoc.exe",
+        project_root() / "build" / "webview2-trade-helper"
+        / "PoENaviWebView2LoginPoc.exe",
+    ))
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return candidates[0] if candidates else Path("PoENaviWebView2LoginPoc.exe")
 
 
 def is_webview2_login_poc_available() -> bool:
-    return sys.platform == "win32" and poc_script_path().is_file()
+    return sys.platform == "win32" and webview2_helper_path().is_file()
 
 
 def launch_webview2_login_poc():
-    """Open the source-built PoC in a new PowerShell console on Windows."""
+    """Open the prebuilt WebView2 helper on Windows."""
     if sys.platform != "win32":
         raise OSError("WebView2 login PoC is available only on Windows")
-    script = poc_script_path()
-    if not script.is_file():
-        raise FileNotFoundError(script)
-    creation_flags = getattr(subprocess, "CREATE_NEW_CONSOLE", 0)
+    helper = webview2_helper_path()
+    if not helper.is_file():
+        raise FileNotFoundError(helper)
     return subprocess.Popen(
-        [
-            "powershell.exe",
-            "-NoProfile",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-File",
-            str(script),
-        ],
-        cwd=project_root(),
-        creationflags=creation_flags,
+        [str(helper)],
+        cwd=helper.parent,
         close_fds=True,
     )
 
@@ -105,10 +110,10 @@ def launch_webview2_browser_request(
     """Run one allowlisted read-only/auth-management WebView2 request."""
     if sys.platform != "win32":
         raise OSError("WebView2 authenticated search is available only on Windows")
-    script = poc_script_path()
-    if not script.is_file():
-        raise FileNotFoundError(script)
     request = _validated_browser_request(operation, values)
+    helper = webview2_helper_path()
+    if not helper.is_file():
+        raise FileNotFoundError(helper)
     close_webview2_resident()
 
     work_dir = browser_work_dir()
@@ -125,18 +130,13 @@ def launch_webview2_browser_request(
     try:
         process = subprocess.Popen(
             [
-                "powershell.exe",
-                "-NoProfile",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-File",
-                str(script),
-                "-ResultPath",
+                str(helper),
+                "--result",
                 str(result_path),
-                "-BrowserRequestPath",
+                "--browser-request",
                 str(request_path),
             ],
-            cwd=project_root(),
+            cwd=helper.parent,
             creationflags=creation_flags,
             close_fds=True,
         )
@@ -206,16 +206,13 @@ class WebView2ResidentClient:
         self.close()
         if sys.platform != "win32":
             raise OSError("WebView2 authenticated search is available only on Windows")
-        script = poc_script_path()
-        if not script.is_file():
-            raise FileNotFoundError(script)
+        helper = webview2_helper_path()
+        if not helper.is_file():
+            raise FileNotFoundError(helper)
         creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         process = self._process_factory(
-            [
-                "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
-                "-File", str(script), "-Server",
-            ],
-            cwd=project_root(),
+            [str(helper), "--server"],
+            cwd=helper.parent,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

@@ -4,6 +4,9 @@ PoENavi「ぽえとれ」は無料の非公式コミュニティツールであ�
 提携・承認関係はありません。Path of Exile、ゲーム内名称、アイテムおよび関連ゲーム
 データの権利はGrinding Gear Gamesに帰属します。
 
+認証済み価格検索ヘルパーにはMicrosoft WebView2 SDK 1.0.4370.26を使用しています。
+完全なLICENSEおよびNOTICEは`THIRD_PARTY_LICENSES`へ同梱します。
+
 ## Awakened PoE Trade
 
 ぽえとれの設計・UI・検索ロジックの検討、およびModの共通参照・検索メタデータ生成時に、

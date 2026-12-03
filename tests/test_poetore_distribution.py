@@ -77,6 +77,8 @@ def test_release_build_includes_legal_notices_but_not_development_fixtures():
         assert required_ui_asset in script
     assert "dotnet publish tools\\ExpeditionWindowsOcr\\ExpeditionWindowsOcr.csproj" in script
     assert '"--add-data", "build\\expedition-windows-ocr;tools\\ExpeditionWindowsOcr"' in script
+    assert "build_webview2_trade_helper.ps1" in script
+    assert '"--add-data", "build\\webview2-trade-helper;tools\\PoENaviWebView2LoginPoc"' in script
     assert '"--add-data", "build\\ndlocr-dist\\PoENaviNdlOcr;tools\\NDLOcrLite"' not in script
     assert "PoENavi-HighAccuracyOCR" not in script
     assert "requirements-ndlocr.txt" not in script
@@ -87,6 +89,7 @@ def test_release_build_includes_legal_notices_but_not_development_fixtures():
     assert "updater-compatible archive exceeds 512 MiB" in script
     assert "high-accuracy OCR runtime leaked into PoENavi.zip" in script
     assert "ExpeditionWindowsOcr.exe" in script
+    assert "PoENaviWebView2LoginPoc.exe" in script
     assert "PoENaviNdlOcr\\.exe" in script
     assert "PoENaviNdlOcr.exe" in ocr_script
     assert '"scripts\\ndlocr_lite_entry.py"' in ocr_script
@@ -102,9 +105,17 @@ def test_release_build_includes_legal_notices_but_not_development_fixtures():
     assert "expedition_ocr_items.json" in script
     assert "desecration_tiers.json" in script
     assert ".NET 8 runtime" in (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
-    assert "dotnet-runtime-LICENSE.txt" in (
+    assert "Microsoft WebView2 SDK 1.0.4370.26" in (
+        ROOT / "THIRD_PARTY_NOTICES.md"
+    ).read_text(encoding="utf-8")
+    license_collector = (
         ROOT / "scripts" / "collect_third_party_licenses.py"
     ).read_text(encoding="utf-8")
+    assert "dotnet-runtime-LICENSE.txt" in (
+        license_collector
+    )
+    assert "webview2-LICENSE.txt" in license_collector
+    assert "webview2-NOTICE.txt" in license_collector
     assert '"--add-data", "tests;' not in script
     assert '"--add-data", "build;' not in script
     assert "poetore-sources\\.lock\\.json" in script

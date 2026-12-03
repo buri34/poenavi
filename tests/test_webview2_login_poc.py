@@ -124,19 +124,65 @@ def test_login_operation_waits_for_explicit_confirmation_before_closing():
     assert "ログイン状態を確認」を押してください" in source
 
 
-def test_webview2_poc_runner_builds_local_copy_and_hash_checks_source():
-    runner = (
+def test_webview2_trade_helper_is_prebuilt_once_and_reused_by_source_hash():
+    builder = (
         webview2_login_poc.project_root()
         / "scripts"
-        / "run_webview2_login_poc.ps1"
+        / "build_webview2_trade_helper.ps1"
     ).read_text(encoding="utf-8")
 
-    assert "$env:TEMP" in runner
-    assert "Copy-Item" in runner
-    assert "Get-FileHash -Algorithm SHA256" in runner
-    assert "$dotnetPath publish" in runner
-    assert "--self-contained false" in runner
-    assert "poenavi-webview2-login-result.json" in runner
+    assert "Get-FileHash -Algorithm SHA256" in builder
+    assert "build_webview2_trade_helper.ps1" in builder
+    assert 'Join-Path $output "source.sha256"' in builder
+    assert "dotnetPath publish" in builder
+    assert "--self-contained true" in builder
+    assert "-p:PublishSingleFile=true" in builder
+    assert "-p:IncludeNativeLibrariesForSelfExtract=true" in builder
+    assert "-p:DebugType=None" in builder
+    assert "-p:DebugSymbols=false" in builder
+    assert "WebView2 trade helper is up to date" in builder
+
+
+def test_authenticated_runtime_never_builds_or_launches_through_powershell():
+    bridge = (
+        webview2_login_poc.project_root()
+        / "src"
+        / "poetore"
+        / "poe2"
+        / "webview2_login_poc.py"
+    ).read_text(encoding="utf-8")
+
+    assert "dotnet" not in bridge.casefold()
+    assert "powershell.exe" not in bridge.casefold()
+    assert 'str(helper), "--server"' in bridge
+    assert '"--browser-request"' in bridge
+
+
+def test_dev_run_prebuilds_helper_before_python_and_reuses_explicit_path():
+    batch = (
+        webview2_login_poc.project_root() / "run_dev.bat"
+    ).read_text(encoding="utf-8")
+
+    build = "build_webview2_trade_helper.ps1"
+    launch = '"%POENAVI_DEV_PYTHON%" -B main.py'
+    assert build in batch
+    assert batch.index(build) < batch.index(launch)
+    assert "POENAVI_WEBVIEW2_HELPER" in batch
+
+
+def test_packaged_webview2_helper_path_uses_pyinstaller_bundle(
+    monkeypatch, tmp_path,
+):
+    helper = (
+        tmp_path / "tools" / "PoENaviWebView2LoginPoc"
+        / "PoENaviWebView2LoginPoc.exe"
+    )
+    helper.parent.mkdir(parents=True)
+    helper.write_bytes(b"helper")
+    monkeypatch.delenv("POENAVI_WEBVIEW2_HELPER", raising=False)
+    monkeypatch.setattr(webview2_login_poc.sys, "_MEIPASS", str(tmp_path), raising=False)
+
+    assert webview2_login_poc.webview2_helper_path() == helper
 
 
 def test_webview2_poc_runner_finds_dotnet_outside_inherited_path_and_reports_failures():
@@ -305,13 +351,12 @@ def test_webview2_poc_launcher_rejects_non_windows(monkeypatch):
         webview2_login_poc.launch_webview2_login_poc()
 
 
-def test_webview2_poc_launcher_uses_powershell_on_windows(monkeypatch, tmp_path):
-    script = tmp_path / "run.ps1"
-    script.write_text("Write-Host ok", encoding="utf-8")
+def test_webview2_poc_launcher_uses_prebuilt_helper_on_windows(monkeypatch, tmp_path):
+    helper = tmp_path / "PoENaviWebView2LoginPoc.exe"
+    helper.write_bytes(b"helper")
     calls = []
     monkeypatch.setattr(webview2_login_poc.sys, "platform", "win32")
-    monkeypatch.setattr(webview2_login_poc, "poc_script_path", lambda: script)
-    monkeypatch.setattr(webview2_login_poc, "project_root", lambda: Path(tmp_path))
+    monkeypatch.setattr(webview2_login_poc, "webview2_helper_path", lambda: helper)
     monkeypatch.setattr(
         webview2_login_poc.subprocess,
         "Popen",
@@ -321,23 +366,19 @@ def test_webview2_poc_launcher_uses_powershell_on_windows(monkeypatch, tmp_path)
     webview2_login_poc.launch_webview2_login_poc()
 
     command = calls[0][0][0]
-    assert command[:4] == [
-        "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
-    ]
-    assert command[-1] == str(script)
-    assert calls[0][1]["cwd"] == Path(tmp_path)
+    assert command == [str(helper)]
+    assert calls[0][1]["cwd"] == helper.parent
 
 
 def test_webview2_browser_request_writes_allowlisted_search_and_launches_hidden(
     monkeypatch, tmp_path,
 ):
-    script = tmp_path / "run.ps1"
-    script.write_text("Write-Host ok", encoding="utf-8")
+    helper = tmp_path / "PoENaviWebView2LoginPoc.exe"
+    helper.write_bytes(b"helper")
     calls = []
     process = object()
     monkeypatch.setattr(webview2_login_poc.sys, "platform", "win32")
-    monkeypatch.setattr(webview2_login_poc, "poc_script_path", lambda: script)
-    monkeypatch.setattr(webview2_login_poc, "project_root", lambda: Path(tmp_path))
+    monkeypatch.setattr(webview2_login_poc, "webview2_helper_path", lambda: helper)
     monkeypatch.setattr(webview2_login_poc, "browser_work_dir", lambda: tmp_path)
     monkeypatch.setattr(
         webview2_login_poc.subprocess,
@@ -358,7 +399,9 @@ def test_webview2_browser_request_writes_allowlisted_search_and_launches_hidden(
         "payload": {"query": {"status": {"option": "securable"}}},
     }
     command = calls[0][0][0]
-    assert "-BrowserRequestPath" in command
+    assert command[0] == str(helper)
+    assert "--browser-request" in command
+    assert "powershell.exe" not in command
     assert str(launch.request_path) in command
     assert str(launch.result_path) in command
     assert launch.process is process

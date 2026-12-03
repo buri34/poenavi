@@ -35,9 +35,11 @@ state.
 - WebView2 SDK: `Microsoft.Web.WebView2 1.0.4370.26`
 - Browser runtime: installed Evergreen WebView2 Runtime
 
-The runner copies the two source files to a unique local temporary directory,
-verifies their SHA-256 hashes, builds there, runs the helper, and removes only
-that temporary directory after exit.
+`run_dev.bat` publishes the helper before PoENavi starts and reuses it while the
+source SHA-256 values are unchanged. Release builds publish a self-contained
+single-file Windows helper and bundle it with PoENavi. Authenticated requests
+launch that prebuilt executable directly; they do not invoke PowerShell or
+`dotnet publish`.
 
 ## Upstream references
 
