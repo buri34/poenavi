@@ -3408,6 +3408,67 @@ def test_authenticated_mod_detail_compacts_requirements_and_aligns_tiers(qapp):
         window.close()
 
 
+def test_authenticated_mod_detail_handles_consecutive_unique_items_without_tiers(
+    qapp,
+):
+    rare_detail = ListingItemDetail(
+        name="賢の足跡",
+        base_type="謎のレギンス",
+        frame_type=2,
+        mods=(ListingItemMod("冷気耐性 +33%", "explicit", "S3"),),
+    )
+    staff_detail = ListingItemDetail(
+        name="二面性",
+        base_type="ルーンマスターの護りのクォータースタッフ",
+        frame_type=3,
+        mods=(
+            ListingItemMod("最大ルーンワード +50", "implicit"),
+            ListingItemMod("物理ダメージが289%増加する", "explicit"),
+            ListingItemMod("アタックスピードが21%増加する", "explicit"),
+            ListingItemMod("物理ダメージが20%増加する", "rune"),
+        ),
+    )
+    belt_detail = ListingItemDetail(
+        name="テスト用ユニークベルト",
+        base_type="ヘビーベルト",
+        frame_type=3,
+        mods=(ListingItemMod("最大ライフ +40", "explicit"),),
+    )
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    try:
+        window.show()
+        for detail in (rare_detail, staff_detail, belt_detail):
+            listing = PriceListing(4, "divine", item_detail=detail)
+            window._show_price_result(PriceResult(
+                detail.name, "authenticated", 1, (listing,), authenticated=True,
+            ))
+            qapp.processEvents()
+            button = window.price_list.findChild(
+                QPushButton, "listingItemDetailButton",
+            )
+            window._show_listing_item_detail(listing, button)
+            qapp.processEvents()
+
+        card = window.findChild(QWidget, "listingItemDetailCard")
+        assert card is not None and card.isVisibleTo(window)
+        current_rows = [
+            card._layout.itemAt(index).widget()
+            for index in range(card._layout.count())
+            if card._layout.itemAt(index).widget() is not None
+            and card._layout.itemAt(index).widget().objectName()
+            == "listingItemDetailModRow"
+        ]
+        assert [
+            row.findChild(QLabel, "listingItemDetailModTier").text()
+            for row in current_rows
+        ] == [""]
+        card_text = "\n".join(label.text() for label in card.findChildren(QLabel))
+        assert "テスト用ユニークベルト" in card_text
+        assert "最大ライフ +40" in card_text
+    finally:
+        window.close()
+
+
 def test_authenticated_mod_detail_loads_cached_item_image(qapp, tmp_path):
     class FakeIconCache:
         def __init__(self):

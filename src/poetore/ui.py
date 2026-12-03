@@ -509,10 +509,10 @@ class _ListingItemDetailCard(QFrame):
         metrics = QFontMetrics(self.font())
         tier_width = max(
             54,
-            *(
+            max((
                 metrics.horizontalAdvance(f"[{mod.tier}]") + 8
                 for mod in mods if mod.tier
-            ),
+            ), default=0),
         )
         for mod in mods:
             row = QWidget(self._content)
