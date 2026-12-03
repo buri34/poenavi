@@ -1,4 +1,5 @@
 from unittest.mock import Mock, patch
+from concurrent.futures import Future
 from dataclasses import replace
 from datetime import datetime, timezone
 import csv
@@ -23,6 +24,7 @@ from src.poetore.ui import (
 )
 from src.utils.poe_version_data import POE1, POE2
 from src.poetore.trade import ListingItemDetail, ListingItemMod, PriceListing, PriceResult
+from src.poetore.exchange_icon_cache import IconResult
 
 
 def test_obs_streaming_mode_keeps_one_window_and_collapses_instead_of_closing(qapp):
@@ -3402,6 +3404,134 @@ def test_authenticated_mod_detail_compacts_requirements_and_aligns_tiers(qapp):
         assert mod_text.mapTo(card, mod_text.rect().topRight()).x() < (
             tier.mapTo(card, tier.rect().topLeft()).x()
         )
+    finally:
+        window.close()
+
+
+def test_authenticated_mod_detail_loads_cached_item_image(qapp, tmp_path):
+    class FakeIconCache:
+        def __init__(self):
+            self.requests = []
+            self.future = Future()
+
+        def request(self, kind, url):
+            self.requests.append((kind, url))
+            return self.future
+
+    icon_url = "https://web.poecdn.com/item.png"
+    cache = FakeIconCache()
+    detail = ListingItemDetail(
+        name="賢の足跡",
+        base_type="謎のレギンス",
+        frame_type=2,
+        icon_url=icon_url,
+        requirements=("レベル: 80", "筋力: 59", "知性: 59"),
+        mods=(ListingItemMod("冷気耐性 +33%", "explicit", "S3"),),
+    )
+    window = PoetoreWindow(
+        app_config={"poe_version": POE2},
+        listing_detail_icon_cache=cache,
+    )
+    try:
+        window.show()
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "authenticated", 1,
+            (PriceListing(4, "divine", item_detail=detail),),
+            authenticated=True,
+        ))
+        qapp.processEvents()
+        button = window.price_list.findChild(
+            QPushButton, "listingItemDetailButton",
+        )
+        QApplication.sendEvent(button, QEvent(QEvent.Enter))
+        qapp.processEvents()
+
+        image = window.findChild(QLabel, "listingItemDetailImage")
+        assert image is not None and image.isVisibleTo(window)
+        assert image.property("iconUrl") == icon_url
+        assert cache.requests == [("remote", icon_url)]
+
+        icon_path = tmp_path / "item.img"
+        pixmap = QPixmap(40, 80)
+        pixmap.fill(Qt.GlobalColor.red)
+        assert pixmap.save(str(icon_path), "PNG")
+        cache.future.set_result(IconResult(icon_path, "network", "png"))
+        qapp.processEvents()
+
+        assert image.text() == ""
+        assert image.pixmap() is not None and not image.pixmap().isNull()
+        assert image.pixmap().height() > image.pixmap().width()
+    finally:
+        window.close()
+
+
+def test_authenticated_mod_detail_hides_missing_image_and_discards_stale_load(
+    qapp, tmp_path,
+):
+    class FakeIconCache:
+        def __init__(self):
+            self.futures = {}
+
+        def request(self, _kind, url):
+            future = Future()
+            self.futures[url] = future
+            return future
+
+    cache = FakeIconCache()
+    old_url = "https://web.poecdn.com/old.png"
+    new_url = "https://web.poecdn.com/new.png"
+    old_listing = PriceListing(
+        4, "divine",
+        item_detail=ListingItemDetail(name="旧", icon_url=old_url),
+    )
+    new_listing = PriceListing(
+        4, "divine",
+        item_detail=ListingItemDetail(name="新", icon_url=new_url),
+    )
+    no_image_listing = PriceListing(
+        4, "divine",
+        item_detail=ListingItemDetail(name="画像なし"),
+    )
+    window = PoetoreWindow(
+        app_config={"poe_version": POE2},
+        listing_detail_icon_cache=cache,
+    )
+    try:
+        window.show()
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "authenticated", 1, (old_listing,),
+            authenticated=True,
+        ))
+        qapp.processEvents()
+        button = window.price_list.findChild(
+            QPushButton, "listingItemDetailButton",
+        )
+        window._show_listing_item_detail(old_listing, button)
+        window._show_listing_item_detail(new_listing, button)
+        qapp.processEvents()
+
+        image = window.findChild(QLabel, "listingItemDetailImage")
+        assert image.property("iconUrl") == new_url
+        old_path = tmp_path / "old.img"
+        old_pixmap = QPixmap(20, 40)
+        old_pixmap.fill(Qt.GlobalColor.red)
+        assert old_pixmap.save(str(old_path), "PNG")
+        cache.futures[old_url].set_result(
+            IconResult(old_path, "network", "png"),
+        )
+        qapp.processEvents()
+        assert image.pixmap() is None or image.pixmap().isNull()
+
+        cache.futures[new_url].set_result(IconResult(
+            tmp_path / "missing.svg", "placeholder", "svg",
+        ))
+        qapp.processEvents()
+        assert not image.isVisible()
+
+        window._show_listing_item_detail(no_image_listing, button)
+        qapp.processEvents()
+        assert not image.isVisible()
+        assert set(cache.futures) == {old_url, new_url}
     finally:
         window.close()
 

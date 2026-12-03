@@ -83,6 +83,7 @@ from .poe2.authenticated_search import (
     authenticated_search_enabled,
 )
 from .performance import SearchPerformanceTrace, start_search_trace
+from .exchange_icon_cache import ExchangeIconCache
 
 
 _MAX_UNIQUE_ICON_REQUESTS = 6
@@ -132,6 +133,7 @@ class _TradeSignals(QObject):
     augment_values_ready = Signal(object, int)
     global_mouse_pressed = Signal(int, int)
     global_mouse_moved = Signal(int, int)
+    listing_detail_icon_ready = Signal(int, str, object)
 
 
 _INFLUENCE_CHIPS = {
@@ -275,6 +277,7 @@ class _ListingItemDetailCard(QFrame):
         self._body_font_size = max(10, profile["font"] - 2)
         self._title_font_size = self._body_font_size + 1
         self.preferred_width = min(620, max(500, profile["width"] - 24))
+        self._image_box_width = max(92, min(120, profile["width"] // 6))
         self.setObjectName("listingItemDetailCard")
         self.setStyleSheet(
             "QFrame#listingItemDetailCard { background: #090B0C; "
@@ -304,7 +307,25 @@ class _ListingItemDetailCard(QFrame):
         self._layout.setContentsMargins(5, 4, 5, 4)
         self._layout.setSpacing(5)
         self._scroll.setWidget(self._content)
-        outer.addWidget(self._scroll)
+        body = QWidget(self)
+        body.setObjectName("listingItemDetailBody")
+        body_layout = QHBoxLayout(body)
+        body_layout.setContentsMargins(0, 0, 0, 0)
+        body_layout.setSpacing(8)
+        self._image = QLabel(body)
+        self._image.setObjectName("listingItemDetailImage")
+        self._image.setFixedSize(
+            self._image_box_width,
+            round(self._image_box_width * 1.55),
+        )
+        self._image.setAlignment(Qt.AlignCenter)
+        self._image.setStyleSheet(
+            f"color: #98A39F; font-size: {max(9, self._body_font_size - 1)}px;"
+        )
+        self._image.hide()
+        body_layout.addWidget(self._image, 0, Qt.AlignVCenter)
+        body_layout.addWidget(self._scroll, 1)
+        outer.addWidget(body)
         self.hide()
 
     def enterEvent(self, event):
@@ -316,6 +337,7 @@ class _ListingItemDetailCard(QFrame):
         super().leaveEvent(event)
 
     def set_detail(self, detail: ListingItemDetail, listed_times: int = 1):
+        self.set_image_pending("")
         while self._layout.count():
             child = self._layout.takeAt(0)
             widget = child.widget()
@@ -364,6 +386,42 @@ class _ListingItemDetailCard(QFrame):
             )
             self._layout.addWidget(note)
         self._layout.addStretch(1)
+
+    def set_image_pending(self, icon_url: str):
+        icon_url = str(icon_url or "").strip()
+        self._image.clear()
+        self._image.setProperty("iconUrl", icon_url)
+        if not icon_url:
+            self._image.hide()
+            return
+        self._image.setText("画像読込中…")
+        self._image.show()
+
+    def apply_image(self, icon_url: str, result):
+        if self._image.property("iconUrl") != icon_url:
+            return
+        if result is None or getattr(result, "is_placeholder", False):
+            self.set_image_pending("")
+            return
+        try:
+            image_data = result.path.read_bytes()
+        except (AttributeError, OSError):
+            self.set_image_pending("")
+            return
+        pixmap = QPixmap()
+        if not pixmap.loadFromData(image_data):
+            self.set_image_pending("")
+            return
+        scaled = pixmap.scaled(
+            self._image.width() - 8,
+            self._image.height() - 8,
+            Qt.KeepAspectRatio,
+            Qt.SmoothTransformation,
+        )
+        self._image.clear()
+        self._image.setProperty("iconUrl", icon_url)
+        self._image.setPixmap(scaled)
+        self._image.show()
 
     def _add_heading(self, heading: str):
         heading_label = QLabel(heading)
@@ -1310,7 +1368,10 @@ class _PoetoreTitleBar(QWidget):
 class PoetoreWindow(QWidget):
     """貼り付け解析だけを行う、Trade API未接続のローカル試作画面。"""
 
-    def __init__(self, parent=None, app_config=None, save_config=None):
+    def __init__(
+        self, parent=None, app_config=None, save_config=None,
+        listing_detail_icon_cache=None,
+    ):
         super().__init__(parent)
         self._app_config = app_config if isinstance(app_config, dict) else {}
         self.poe_version = str(self._app_config.get("poe_version", POE1))
@@ -1328,11 +1389,14 @@ class PoetoreWindow(QWidget):
         self._unique_icon_requests: dict[QNetworkReply, tuple[QPushButton, str]] = {}
         self._unique_icon_queue: deque[tuple[QPushButton, str]] = deque()
         self._unique_icon_cache: dict[str, QIcon] = {}
+        self._listing_detail_icon_cache = listing_detail_icon_cache
+        self._owns_listing_detail_icon_cache = listing_detail_icon_cache is None
         self._listing_detail_card: _ListingItemDetailCard | None = None
         self._listing_detail_trigger_hovered = False
         self._listing_detail_card_hovered = False
         self._listing_detail_hide_token = 0
         self._listing_detail_active_key: int | None = None
+        self._listing_detail_image_token = 0
         self.setWindowFlags(Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
         # PoENavi本体には入力透過（クリックスルー）機能があるため、
         # ぽえとれ側では常にマウス入力を受け取れる状態を明示する。
@@ -2312,6 +2376,9 @@ class PoetoreWindow(QWidget):
         self._trade_signals.augment_values_ready.connect(self._show_augment_values)
         self._trade_signals.global_mouse_pressed.connect(self._handle_global_mouse_press)
         self._trade_signals.global_mouse_moved.connect(self._handle_global_mouse_move)
+        self._trade_signals.listing_detail_icon_ready.connect(
+            self._apply_listing_detail_icon
+        )
         self._trade_base_type = None
         self._trade_item_name = None
         self._parsed_item = None
@@ -4820,6 +4887,10 @@ class PoetoreWindow(QWidget):
         self._auto_hide_interactive = False
         self._stop_outside_click_listener()
         self._cancel_unique_icon_requests()
+        cache = self._listing_detail_icon_cache
+        if cache is not None and self._owns_listing_detail_icon_cache:
+            cache.close(wait=False)
+            self._listing_detail_icon_cache = None
         if self._focus_signal_connected:
             QApplication.instance().focusChanged.disconnect(self._close_when_focus_leaves_panel)
             self._focus_signal_connected = False
@@ -7432,6 +7503,11 @@ class PoetoreWindow(QWidget):
             card.hover_changed.connect(self._listing_detail_card_hover_changed)
             self._listing_detail_card = card
         card.set_detail(detail, listing.listed_times)
+        self._listing_detail_active_key = id(listing)
+        self._listing_detail_image_token += 1
+        image_token = self._listing_detail_image_token
+        icon_url = str(detail.icon_url or "").strip()
+        card.set_image_pending(icon_url)
         card.setMaximumHeight(max(220, self._panel.height() - 24))
         card.adjustSize()
         available_width = max(500, self._panel.width() - 16)
@@ -7455,10 +7531,41 @@ class PoetoreWindow(QWidget):
         card.move(max(8, x), y)
         card.show()
         card.raise_()
-        self._listing_detail_active_key = id(listing)
+        if icon_url:
+            self._request_listing_detail_icon(image_token, icon_url)
+
+    def _ensure_listing_detail_icon_cache(self):
+        if self._listing_detail_icon_cache is None:
+            self._listing_detail_icon_cache = ExchangeIconCache()
+        return self._listing_detail_icon_cache
+
+    def _request_listing_detail_icon(self, image_token: int, icon_url: str):
+        future = self._ensure_listing_detail_icon_cache().request(
+            "remote", icon_url,
+        )
+
+        def finished(completed):
+            try:
+                result = completed.result()
+            except Exception:  # noqa: BLE001 - a missing image hides its slot.
+                result = None
+            self._trade_signals.listing_detail_icon_ready.emit(
+                image_token, icon_url, result,
+            )
+
+        future.add_done_callback(finished)
+
+    def _apply_listing_detail_icon(self, image_token, icon_url, result):
+        if image_token != self._listing_detail_image_token:
+            return
+        card = self._listing_detail_card
+        if card is None or self._listing_detail_active_key is None:
+            return
+        card.apply_image(icon_url, result)
 
     def _hide_listing_item_detail(self):
         self._listing_detail_hide_token += 1
+        self._listing_detail_image_token += 1
         self._listing_detail_trigger_hovered = False
         self._listing_detail_card_hovered = False
         card = self._listing_detail_card
