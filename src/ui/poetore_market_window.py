@@ -6,10 +6,14 @@ from datetime import datetime, timezone
 
 from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import (
+    QColor,
     QDesktopServices,
     QDoubleValidator,
     QGuiApplication,
+    QIcon,
     QIntValidator,
+    QPainter,
+    QPen,
     QPixmap,
 )
 from PySide6.QtWidgets import (
@@ -18,6 +22,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
     QGroupBox,
+    QHeaderView,
     QHBoxLayout,
     QInputDialog,
     QLabel,
@@ -181,7 +186,7 @@ class PoetoreMarketWindow(QMainWindow):
         layout.setSpacing(10)
         self.market_splitter.addWidget(self.saved_search_sidebar)
         self.market_splitter.addWidget(content)
-        self.market_splitter.setSizes((240, 1140))
+        self.market_splitter.setSizes((300, 1080))
         self.market_splitter.setStretchFactor(0, 0)
         self.market_splitter.setStretchFactor(1, 1)
         self.market_splitter.setCollapsible(0, False)
@@ -294,28 +299,82 @@ class PoetoreMarketWindow(QMainWindow):
     def _build_saved_search_sidebar(self, parent):
         sidebar = QWidget(parent)
         sidebar.setObjectName("poetoreMarketSavedSearchSidebar")
-        sidebar.setMinimumWidth(220)
-        sidebar.setMaximumWidth(360)
+        sidebar.setMinimumWidth(270)
+        sidebar.setMaximumWidth(380)
         layout = QVBoxLayout(sidebar)
-        layout.setContentsMargins(12, 16, 12, 16)
-        layout.setSpacing(8)
+        layout.setContentsMargins(14, 18, 14, 14)
+        layout.setSpacing(12)
+
+        self.sidebar_title_label = QLabel("保存した検索", sidebar)
+        self.sidebar_title_label.setObjectName("poetoreMarketSidebarTitle")
+        layout.addWidget(self.sidebar_title_label)
+        self.sidebar_subtitle_label = QLabel(
+            "よく使う条件へすぐアクセス", sidebar,
+        )
+        self.sidebar_subtitle_label.setObjectName("poetoreMarketSidebarSubtitle")
+        layout.addWidget(self.sidebar_subtitle_label)
+
+        self.saved_search_filter_edit = QLineEdit(sidebar)
+        self.saved_search_filter_edit.setObjectName("poetoreMarketSavedSearchFilter")
+        self.saved_search_filter_edit.setPlaceholderText("保存済み検索を絞り込み…")
+        self.saved_search_filter_edit.setClearButtonEnabled(True)
+        self.saved_search_filter_edit.textChanged.connect(
+            self._filter_saved_search_sidebar,
+        )
+        layout.addWidget(self.saved_search_filter_edit)
+
+        favorite_card = QWidget(sidebar)
+        favorite_card.setObjectName("poetoreMarketSavedSearchCard")
+        favorite_card_layout = QVBoxLayout(favorite_card)
+        favorite_card_layout.setContentsMargins(10, 10, 10, 10)
+        favorite_card_layout.setSpacing(7)
+        favorite_header = QHBoxLayout()
+        favorite_header.setContentsMargins(0, 0, 0, 0)
+        favorite_label = QLabel("★  お気に入り", favorite_card)
+        favorite_label.setObjectName("poetoreMarketFavoriteHeading")
+        favorite_header.addWidget(favorite_label)
+        favorite_header.addStretch()
+        self.favorite_count_badge = QLabel("0", favorite_card)
+        self.favorite_count_badge.setObjectName("poetoreMarketSidebarCountBadge")
+        self.favorite_count_badge.setAlignment(Qt.AlignCenter)
+        favorite_header.addWidget(self.favorite_count_badge)
+        favorite_card_layout.addLayout(favorite_header)
+        self.favorite_list = QListWidget(favorite_card)
+        self.favorite_list.setObjectName("poetoreMarketFavoriteList")
+        self.favorite_list.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.favorite_list.customContextMenuRequested.connect(
+            self._show_favorite_context_menu,
+        )
+        self.favorite_list.itemClicked.connect(self._on_favorite_item_clicked)
+        favorite_card_layout.addWidget(self.favorite_list)
+        layout.addWidget(favorite_card, 2)
+
+        folder_card = QWidget(sidebar)
+        folder_card.setObjectName("poetoreMarketSavedSearchCard")
+        folder_card_layout = QVBoxLayout(folder_card)
+        folder_card_layout.setContentsMargins(10, 10, 10, 10)
+        folder_card_layout.setSpacing(7)
 
         folder_header = QHBoxLayout()
         folder_header.setContentsMargins(0, 0, 0, 0)
-        folder_label = QLabel("フォルダ", sidebar)
+        folder_label = QLabel("▸  フォルダ", folder_card)
         folder_label.setObjectName("poetoreMarketFolderHeading")
         folder_header.addWidget(folder_label)
         folder_header.addStretch()
-        self.new_folder_button = QPushButton("＋ 新しいフォルダ", sidebar)
-        self.new_folder_button.setObjectName("poetoreMarketNewFolder")
-        self.new_folder_button.clicked.connect(self.create_saved_search_folder)
-        folder_header.addWidget(self.new_folder_button)
-        layout.addLayout(folder_header)
+        self.folder_count_badge = QLabel("0", folder_card)
+        self.folder_count_badge.setObjectName("poetoreMarketSidebarCountBadge")
+        self.folder_count_badge.setAlignment(Qt.AlignCenter)
+        folder_header.addWidget(self.folder_count_badge)
+        folder_card_layout.addLayout(folder_header)
 
-        self.saved_search_tree = QTreeWidget(sidebar)
+        self.saved_search_tree = QTreeWidget(folder_card)
         self.saved_search_tree.setObjectName("poetoreMarketSavedSearchTree")
         self.saved_search_tree.setHeaderHidden(True)
-        self.saved_search_tree.setIndentation(16)
+        self.saved_search_tree.setColumnCount(2)
+        self.saved_search_tree.header().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.saved_search_tree.header().setSectionResizeMode(1, QHeaderView.Fixed)
+        self.saved_search_tree.setColumnWidth(1, 30)
+        self.saved_search_tree.setIndentation(18)
         self.saved_search_tree.setContextMenuPolicy(Qt.CustomContextMenu)
         self.saved_search_tree.customContextMenuRequested.connect(
             self._show_saved_search_context_menu,
@@ -323,19 +382,14 @@ class PoetoreMarketWindow(QMainWindow):
         self.saved_search_tree.itemClicked.connect(
             self._on_saved_search_tree_item_clicked,
         )
-        layout.addWidget(self.saved_search_tree, 3)
+        folder_card_layout.addWidget(self.saved_search_tree)
+        layout.addWidget(folder_card, 3)
 
-        favorite_label = QLabel("お気に入り", sidebar)
-        favorite_label.setObjectName("poetoreMarketFavoriteHeading")
-        layout.addWidget(favorite_label)
-        self.favorite_list = QListWidget(sidebar)
-        self.favorite_list.setObjectName("poetoreMarketFavoriteList")
-        self.favorite_list.setContextMenuPolicy(Qt.CustomContextMenu)
-        self.favorite_list.customContextMenuRequested.connect(
-            self._show_favorite_context_menu,
-        )
-        self.favorite_list.itemClicked.connect(self._on_favorite_item_clicked)
-        layout.addWidget(self.favorite_list, 2)
+        self.new_folder_button = QPushButton("＋ 新しいフォルダ", sidebar)
+        self.new_folder_button.setObjectName("poetoreMarketNewFolder")
+        self.new_folder_button.setToolTip("保存済み検索を整理するフォルダを追加")
+        self.new_folder_button.clicked.connect(self.create_saved_search_folder)
+        layout.addWidget(self.new_folder_button)
         return sidebar
 
     def _refresh_saved_search_sidebar(self):
@@ -345,43 +399,117 @@ class PoetoreMarketWindow(QMainWindow):
             if (item := self.saved_search_tree.topLevelItem(index)).isExpanded()
         }
         self.saved_search_tree.clear()
+        folder_icon = self._sidebar_icon("folder", POETORE_THEME.accent)
+        unfiled_icon = self._sidebar_icon("folder", POETORE_THEME.muted_text)
         for folder in self._saved_search_repository.folders:
             folder_item = QTreeWidgetItem([folder.name])
+            folder_item.setIcon(0, folder_icon)
+            folder_item.setToolTip(0, folder.name)
             folder_item.setData(0, Qt.UserRole, "folder")
             folder_item.setData(0, Qt.UserRole + 1, folder.id)
             self.saved_search_tree.addTopLevelItem(folder_item)
-            for saved in self._saved_search_repository.searches_in_folder(folder.id):
+            saved_rows = self._saved_search_repository.searches_in_folder(folder.id)
+            folder_item.setText(1, str(len(saved_rows)))
+            folder_item.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
+            for saved in saved_rows:
                 folder_item.addChild(self._saved_search_item(saved))
             folder_item.setExpanded(folder.id in expanded or not expanded)
 
         unfiled = QTreeWidgetItem(["未分類"])
+        unfiled.setIcon(0, unfiled_icon)
+        unfiled.setToolTip(0, "フォルダに入っていない保存済み検索")
         unfiled.setData(0, Qt.UserRole, "unfiled")
         unfiled.setData(0, Qt.UserRole + 1, None)
         self.saved_search_tree.addTopLevelItem(unfiled)
-        for saved in self._saved_search_repository.searches_in_folder(None):
+        unfiled_rows = self._saved_search_repository.searches_in_folder(None)
+        unfiled.setText(1, str(len(unfiled_rows)))
+        unfiled.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
+        for saved in unfiled_rows:
             unfiled.addChild(self._saved_search_item(saved))
         unfiled.setExpanded(True)
 
         self.favorite_list.clear()
         favorites = self._saved_search_repository.favorite_searches
+        self.folder_count_badge.setText(str(len(self._saved_search_repository.folders)))
+        self.favorite_count_badge.setText(str(len(favorites)))
         if not favorites:
-            empty = QListWidgetItem("空")
+            empty = QListWidgetItem("お気に入りはまだありません")
             empty.setFlags(Qt.NoItemFlags)
             self.favorite_list.addItem(empty)
         else:
+            search_icon = self._sidebar_icon("search", "#FFD166")
             for saved in favorites:
                 item = QListWidgetItem(f"★ {saved.name}")
+                item.setIcon(search_icon)
+                item.setToolTip(saved.name)
                 item.setData(Qt.UserRole, saved.id)
                 self.favorite_list.addItem(item)
+        self._sync_active_saved_search_selection()
+        self._filter_saved_search_sidebar(self.saved_search_filter_edit.text())
         self._update_favorite_button()
 
-    @staticmethod
-    def _saved_search_item(saved):
+    def _saved_search_item(self, saved):
         marker = "★" if saved.favorite else "☆"
         item = QTreeWidgetItem([f"{marker} {saved.name}"])
+        item.setIcon(0, self._sidebar_icon(
+            "search", "#FFD166" if saved.favorite else POETORE_THEME.muted_text,
+        ))
+        item.setToolTip(0, saved.name)
         item.setData(0, Qt.UserRole, "search")
         item.setData(0, Qt.UserRole + 1, saved.id)
         return item
+
+    @staticmethod
+    def _sidebar_icon(kind, color):
+        pixmap = QPixmap(16, 16)
+        pixmap.fill(Qt.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.Antialiasing)
+        tone = QColor(color)
+        painter.setPen(QPen(tone, 1.4))
+        if kind == "folder":
+            painter.setBrush(QColor(tone.red(), tone.green(), tone.blue(), 42))
+            painter.drawRoundedRect(1.5, 4.5, 13, 9.5, 2, 2)
+            painter.drawRoundedRect(2.5, 2, 6.5, 4.5, 1.5, 1.5)
+        else:
+            painter.setBrush(QColor(tone.red(), tone.green(), tone.blue(), 28))
+            painter.drawRoundedRect(3, 1.5, 10, 13, 1.7, 1.7)
+            painter.drawLine(5.5, 6, 10.5, 6)
+            painter.drawLine(5.5, 9, 10.5, 9)
+            painter.drawLine(5.5, 12, 8.5, 12)
+        painter.end()
+        return QIcon(pixmap)
+
+    def _filter_saved_search_sidebar(self, value):
+        query = str(value or "").strip().casefold()
+        for index in range(self.saved_search_tree.topLevelItemCount()):
+            folder_item = self.saved_search_tree.topLevelItem(index)
+            folder_match = query in folder_item.text(0).casefold()
+            child_match = False
+            for child_index in range(folder_item.childCount()):
+                child = folder_item.child(child_index)
+                matches = not query or folder_match or query in child.text(0).casefold()
+                child.setHidden(not matches)
+                child_match = child_match or matches
+            folder_item.setHidden(bool(query) and not folder_match and not child_match)
+            if query and child_match:
+                folder_item.setExpanded(True)
+        for index in range(self.favorite_list.count()):
+            item = self.favorite_list.item(index)
+            item.setHidden(bool(query) and query not in item.text().casefold())
+
+    def _sync_active_saved_search_selection(self):
+        self.saved_search_tree.clearSelection()
+        active_id = self._active_saved_search_id
+        if not active_id:
+            return
+        for index in range(self.saved_search_tree.topLevelItemCount()):
+            folder_item = self.saved_search_tree.topLevelItem(index)
+            for child_index in range(folder_item.childCount()):
+                child = folder_item.child(child_index)
+                if child.data(0, Qt.UserRole + 1) == active_id:
+                    self.saved_search_tree.setCurrentItem(child)
+                    return
 
     def _on_saved_search_tree_item_clicked(self, item, _column):
         if item.data(0, Qt.UserRole) == "search":
@@ -1120,8 +1248,33 @@ class PoetoreMarketWindow(QMainWindow):
                 border: none;
             }}
             QWidget#poetoreMarketSavedSearchSidebar {{
-                background: #151A1C;
+                background: #121719;
                 border-right: 1px solid #34403D;
+            }}
+            QLabel#poetoreMarketSidebarTitle {{
+                color: {POETORE_THEME.text};
+                font-size: 18px;
+                font-weight: bold;
+            }}
+            QLabel#poetoreMarketSidebarSubtitle {{
+                color: {POETORE_THEME.muted_text};
+                font-size: 11px;
+            }}
+            QLineEdit#poetoreMarketSavedSearchFilter {{
+                background: #1A2022;
+                border: 1px solid #34403D;
+                border-radius: 7px;
+                min-height: 34px;
+                padding: 0 10px;
+            }}
+            QLineEdit#poetoreMarketSavedSearchFilter:focus {{
+                border: 1px solid {POETORE_THEME.accent};
+                background: #1D2526;
+            }}
+            QWidget#poetoreMarketSavedSearchCard {{
+                background: #181E20;
+                border: 1px solid #2D3936;
+                border-radius: 8px;
             }}
             QLabel#poetoreMarketFolderHeading,
             QLabel#poetoreMarketFavoriteHeading {{
@@ -1129,33 +1282,63 @@ class PoetoreMarketWindow(QMainWindow):
                 font-weight: bold;
                 font-size: 13px;
             }}
+            QLabel#poetoreMarketFavoriteHeading {{
+                color: #FFD166;
+            }}
+            QLabel#poetoreMarketSidebarCountBadge {{
+                color: #B9C5C1;
+                background: #252D2F;
+                border: 1px solid #3A4643;
+                border-radius: 9px;
+                min-width: 18px;
+                min-height: 18px;
+                font-size: 10px;
+                font-weight: bold;
+            }}
             QPushButton#poetoreMarketNewFolder {{
-                background: transparent;
-                border: none;
+                background: #1A2423;
+                border: 1px solid #3D5A52;
+                border-radius: 7px;
                 color: {POETORE_THEME.text};
-                padding: 0 4px;
+                min-height: 34px;
+                padding: 0 10px;
+                font-weight: bold;
             }}
             QPushButton#poetoreMarketNewFolder:hover {{
                 color: {POETORE_THEME.accent};
-                text-decoration: underline;
+                background: #20312E;
+                border-color: {POETORE_THEME.accent};
             }}
             QTreeWidget#poetoreMarketSavedSearchTree,
             QListWidget#poetoreMarketFavoriteList {{
                 background: transparent;
                 color: {POETORE_THEME.text};
-                border: 1px solid #2A3331;
-                border-radius: 4px;
+                border: none;
                 outline: none;
+            }}
+            QTreeWidget#poetoreMarketSavedSearchTree {{
+                show-decoration-selected: 1;
             }}
             QTreeWidget#poetoreMarketSavedSearchTree::item,
             QListWidget#poetoreMarketFavoriteList::item {{
-                min-height: 28px;
-                padding: 2px 5px;
+                min-height: 30px;
+                padding: 2px 6px;
+            }}
+            QListWidget#poetoreMarketFavoriteList::item {{
+                border-radius: 5px;
+            }}
+            QTreeWidget#poetoreMarketSavedSearchTree::item:hover,
+            QListWidget#poetoreMarketFavoriteList::item:hover {{
+                background: #222B2D;
+                color: white;
             }}
             QTreeWidget#poetoreMarketSavedSearchTree::item:selected,
             QListWidget#poetoreMarketFavoriteList::item:selected {{
-                background: rgba(37, 122, 100, 125);
+                background: #174A43;
                 color: white;
+            }}
+            QListWidget#poetoreMarketFavoriteList::item:selected {{
+                border-left: 3px solid #65FFCA;
             }}
             QPushButton#poetoreMarketFavorite {{
                 color: #FFD166;
@@ -1323,6 +1506,7 @@ class PoetoreMarketWindow(QMainWindow):
             return False
         self.apply_search_criteria(saved.criteria)
         self._active_saved_search_id = saved.id
+        self._sync_active_saved_search_selection()
         self._update_favorite_button()
         self._emit_search_request()
         return True

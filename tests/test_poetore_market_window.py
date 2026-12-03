@@ -340,6 +340,58 @@ def test_saved_search_sidebar_manages_folders_unfiled_and_star_favorites(
         window.close()
 
 
+def test_saved_search_sidebar_rich_navigation_filters_counts_and_selects(
+    qapp, tmp_path,
+):
+    repository = MarketSavedSearchRepository(tmp_path / "saved.json")
+    weapons = repository.create_folder("武器")
+    armour = repository.create_folder("防具")
+    favorite = repository.add_search(
+        "高DPS両手斧", MarketSearchCriteria(),
+        folder_id=weapons.id, favorite=True,
+    )
+    repository.add_search(
+        "高回避レア靴", MarketSearchCriteria(), folder_id=armour.id,
+    )
+    window = PoetoreMarketWindow(
+        leagues=("Current League",), search_executor=None,
+        saved_search_repository=repository,
+    )
+    try:
+        window.show()
+        qapp.processEvents()
+
+        assert window.sidebar_title_label.text() == "保存した検索"
+        assert window.sidebar_subtitle_label.text() == "よく使う条件へすぐアクセス"
+        assert window.saved_search_filter_edit.placeholderText() == (
+            "保存済み検索を絞り込み…"
+        )
+        assert window.folder_count_badge.text() == "2"
+        assert window.favorite_count_badge.text() == "1"
+        assert not window.saved_search_tree.topLevelItem(0).icon(0).isNull()
+        assert not window.saved_search_tree.topLevelItem(0).child(0).icon(0).isNull()
+
+        window.saved_search_filter_edit.setText("靴")
+        qapp.processEvents()
+        assert window.saved_search_tree.topLevelItem(0).isHidden()
+        assert not window.saved_search_tree.topLevelItem(1).isHidden()
+        assert window.favorite_list.item(0).isHidden()
+
+        window.saved_search_filter_edit.clear()
+        window.activate_saved_search(favorite.id)
+        qapp.processEvents()
+        selected = window.saved_search_tree.selectedItems()
+        assert len(selected) == 1
+        assert selected[0].data(0, Qt.UserRole + 1) == favorite.id
+
+        stylesheet = window.market_root.styleSheet()
+        assert "QWidget#poetoreMarketSavedSearchCard" in stylesheet
+        assert "QTreeWidget#poetoreMarketSavedSearchTree::item:hover" in stylesheet
+        assert "border-left: 3px solid #65FFCA" in stylesheet
+    finally:
+        window.close()
+
+
 def test_saved_search_buttons_create_folder_and_update_active_search(qapp, tmp_path):
     repository = MarketSavedSearchRepository(tmp_path / "saved.json")
     window = PoetoreMarketWindow(
