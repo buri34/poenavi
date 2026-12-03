@@ -290,6 +290,14 @@ internal sealed class LoginForm : Form
                     : "ログインを確認できませんでした。ログイン完了後に再確認してください。";
                 return;
             }
+            if (_request.Operation == "login" && automatic)
+            {
+                RevealForLogin();
+                _status.Text =
+                    "ログイン済みです。ログインし直す場合は公式サイトで操作し、"
+                    + "完了後に「ログイン状態を確認」を押してください。";
+                return;
+            }
             if (_request.Operation is "login" or "check")
             {
                 SaveResult(new { status = "logged_in" });

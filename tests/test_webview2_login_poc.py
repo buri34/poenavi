@@ -66,6 +66,21 @@ def test_webview2_request_is_read_only_and_reveals_browser_for_login():
     assert "初期化できませんでした" in source
 
 
+def test_login_operation_waits_for_explicit_confirmation_before_closing():
+    source = (
+        webview2_login_poc.project_root()
+        / "tools"
+        / "PoENaviWebView2LoginPoc"
+        / "Program.cs"
+    ).read_text(encoding="utf-8")
+
+    keep_open = 'if (_request.Operation == "login" && automatic)'
+    completion = 'if (_request.Operation is "login" or "check")'
+    assert keep_open in source
+    assert source.index(keep_open) < source.index(completion)
+    assert "ログイン状態を確認」を押してください" in source
+
+
 def test_webview2_poc_runner_builds_local_copy_and_hash_checks_source():
     runner = (
         webview2_login_poc.project_root()
