@@ -1094,19 +1094,44 @@ def test_authenticated_price_search_retains_localized_item_details_only():
                     "frameType": 2,
                     "icon": "https://web.poecdn.com/item.png",
                     "properties": [{
-                        "name": "[Quality]品質", "values": [["+6%", 1]],
+                        "name": "[Quality|品質]", "values": [["+6%", 1]],
                     }, {
-                        "name": "[Armour]アーマー", "values": [["280", 1]],
+                        "name": "[Armour|アーマー]", "values": [["280", 1]],
+                    }, {
+                        "name": "[EnergyShield|エナジーシールド]",
+                        "values": [["110", 1]],
                     }],
                     "requirements": [{
-                        "name": "[Strength]筋力", "values": [["65", 0]],
+                        "name": "[Strength|筋力]", "values": [["65", 0]],
+                    }, {
+                        "name": "[Intelligence|知性]", "values": [["59", 0]],
                     }],
                     "sockets": [{"sColour": "R", "group": 0}],
                     "explicitMods": [{
+                        "description": "[Armour|アーマー] +77",
+                        "mods": [{"tier": "P1", "name": "強固な"}],
+                    }, {
+                        "description": "最大[EnergyShield|エナジーシールド] +25",
+                        "mods": [{"tier": "P1", "name": "輝く"}],
+                    }, {
                         "description": (
-                            "[Resistances]冷気耐性 +29%"
+                            "[Armour|アーマー]および"
+                            "[EnergyShield|エナジーシールド]が85%増加する"
                         ),
+                        "mods": [{"tier": "P4", "name": "防護の"}],
+                    }, {
+                        "description": (
+                            "見つかる[ItemRarity|アイテムのレアリティ]が16%増加する"
+                        ),
+                        "mods": [{"tier": "S1", "name": "収集の"}],
+                    }, {
+                        "description": "[Resistances|耐性] +32%",
                         "mods": [{"tier": "S1", "name": "快速の"}],
+                    }, {
+                        "description": (
+                            "受ける[Freeze|凍結]の持続時間が60%減少する"
+                        ),
+                        "mods": [{"tier": "S1", "name": "解凍の"}],
                     }],
                     "corrupted": True,
                 },
@@ -1122,12 +1147,24 @@ def test_authenticated_price_search_retains_localized_item_details_only():
     assert detail is not None
     assert detail.name == "忠義者のレギンス"
     assert detail.icon_url == "https://web.poecdn.com/item.png"
-    assert detail.properties == ("品質: +6%", "アーマー: 280")
-    assert detail.requirements == ("筋力: 65",)
+    assert detail.properties == (
+        "品質: +6%", "アーマー: 280", "エナジーシールド: 110",
+    )
+    assert detail.requirements == ("筋力: 65", "知性: 59")
     assert detail.sockets == (("R", 0),)
     assert [(mod.text, mod.kind, mod.tier) for mod in detail.mods] == [
-        ("冷気耐性 +29%", "explicit", "S1"),
+        ("アーマー +77", "explicit", "P1"),
+        ("最大エナジーシールド +25", "explicit", "P1"),
+        ("アーマーおよびエナジーシールドが85%増加する", "explicit", "P4"),
+        ("見つかるアイテムのレアリティが16%増加する", "explicit", "S1"),
+        ("耐性 +32%", "explicit", "S1"),
+        ("受ける凍結の持続時間が60%減少する", "explicit", "S1"),
     ]
+    assert not any(
+        "[" in text or "|" in text
+        for text in (*detail.properties, *detail.requirements,
+                     *(mod.text for mod in detail.mods))
+    )
     assert detail.states == ("コラプト",)
 
 

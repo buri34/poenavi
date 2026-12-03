@@ -615,7 +615,12 @@ def _listing_mod_text(value: object) -> str:
 def _listing_localized_text(value: object) -> str:
     """Drop Trade's English category hints from an otherwise Japanese label."""
     text = str(value or "").strip()
-    return re.sub(r"^(?:\[[A-Za-z][A-Za-z ]*[A-Za-z]\])+", "", text).strip()
+    text = re.sub(
+        r"\[[^\[\]|]+\|([^\[\]]+)\]", lambda match: match.group(1), text,
+    )
+    return re.sub(
+        r"\[[A-Za-z][A-Za-z0-9 _/&'-]*\]", "", text,
+    ).strip()
 
 
 def _listing_mod_tier(value: object, fallback: str = "") -> str:
