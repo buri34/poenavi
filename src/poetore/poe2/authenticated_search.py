@@ -6,6 +6,7 @@ import json
 import time
 from collections.abc import Callable
 
+from src.poetore.performance import record_trade_api_event
 from src.poetore.trade import TradeApiError, TradeSearchCancelled
 
 from .webview2_login_poc import run_resident_browser_request
@@ -84,6 +85,26 @@ def require_successful_trade_result(result: dict) -> dict:
     status = str(result.get("status", ""))
     if status == "success":
         return result
+    safe_status = status if status in {
+        "login_required", "closed_before_request", "rate_limited",
+        "search_error", "fetch_error", "network_error", "launcher_error",
+    } else "unknown"
+    stage = str(result.get("stage", ""))
+    safe_stage = stage if stage in {
+        "browser", "cookie", "search", "fetch", "request", "protocol",
+    } else "unknown"
+    error_type = str(result.get("errorType", ""))
+    safe_error_type = (
+        error_type if len(error_type) <= 80
+        and error_type.replace(".", "").replace("_", "").isalnum()
+        else "unknown"
+    )
+    record_trade_api_event(
+        "authenticated_browser_failure",
+        status=safe_status,
+        stage=safe_stage,
+        error_type=safe_error_type,
+    )
     messages = {
         "login_required": "公式サイトへログインしてください。",
         "closed_before_request": "ログインまたは認証検索が完了する前に画面が閉じられました。",

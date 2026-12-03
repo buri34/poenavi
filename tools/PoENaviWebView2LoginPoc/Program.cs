@@ -47,6 +47,14 @@ internal static class Program
 
 internal sealed record AppOptions(string? ResultPath, BrowserRequest? Request, bool Server);
 
+internal sealed class TradeTransportException : Exception
+{
+    internal string Stage { get; }
+
+    internal TradeTransportException(string stage, Exception innerException)
+        : base("Trade transport failed", innerException) => Stage = stage;
+}
+
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record BrowserRequest(
     [property: JsonPropertyName("operation")] string Operation,
@@ -79,6 +87,8 @@ internal sealed record BrowserRequest(
 
 internal sealed class LoginForm : Form
 {
+    private const int WS_EX_TOOLWINDOW = 0x00000080;
+    private const int WS_EX_NOACTIVATE = 0x08000000;
     private const string TradeHome = "https://www.pathofexile.com/trade2";
     private const string OfficialOrigin = "https://www.pathofexile.com";
     private const string UserAgent = "PoENavi/poetore-poe2-development (github.com/buri34/poenavi)";
@@ -105,6 +115,19 @@ internal sealed class LoginForm : Form
     private bool _initializingBrowser;
     private bool _allowClose;
     private string? _initializationErrorType;
+
+    protected override bool ShowWithoutActivation => _serverMode;
+
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var parameters = base.CreateParams;
+            if (_serverMode)
+                parameters.ExStyle |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+            return parameters;
+        }
+    }
 
     internal LoginForm(string? resultPath, BrowserRequest? request, bool serverMode)
     {
@@ -437,6 +460,16 @@ internal sealed class LoginForm : Form
             }
             await ExecuteReadOnlyRequestAsync();
         }
+        catch (TradeTransportException exception)
+        {
+            SaveResult(new
+            {
+                status = "network_error", stage = exception.Stage,
+                errorType = exception.InnerException?.GetType().Name
+                    ?? exception.GetType().Name,
+            });
+            CloseOrHideAfterResult();
+        }
         catch (Exception exception)
         {
             SaveResult(new
@@ -491,11 +524,15 @@ internal sealed class LoginForm : Form
             OfficialOrigin + "/api/trade2/search/poe2/"
             + Uri.EscapeDataString(request.League!)
         );
-        using var message = CreateTradeRequest(HttpMethod.Post, uri);
-        message.Content = new StringContent(
-            request.Payload!.Value.GetRawText(), Encoding.UTF8, "application/json"
-        );
-        using var response = await _httpClient.SendAsync(message, HttpCompletionOption.ResponseHeadersRead);
+        var payload = request.Payload!.Value.GetRawText();
+        using var response = await SendTradeRequestAsync("search", () =>
+        {
+            var message = CreateTradeRequest(HttpMethod.Post, uri);
+            message.Content = new StringContent(
+                payload, Encoding.UTF8, "application/json"
+            );
+            return message;
+        });
         var early = ErrorResult(response, "search_error");
         if (early is not null) return early;
         using var document = await ReadJsonAsync(response);
@@ -533,8 +570,9 @@ internal sealed class LoginForm : Form
             + string.Join(",", ids.Select(Uri.EscapeDataString))
             + "?query=" + Uri.EscapeDataString(queryId) + "&realm=poe2"
         );
-        using var message = CreateTradeRequest(HttpMethod.Get, uri);
-        using var response = await _httpClient.SendAsync(message, HttpCompletionOption.ResponseHeadersRead);
+        using var response = await SendTradeRequestAsync(
+            "fetch", () => CreateTradeRequest(HttpMethod.Get, uri)
+        );
         var early = ErrorResult(response, "fetch_error");
         if (early is not null) return early;
         using var document = await ReadJsonAsync(response);
@@ -559,6 +597,30 @@ internal sealed class LoginForm : Form
         message.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
         message.Headers.Add("Cookie", "POESESSID=" + _sessionCookieValue);
         return message;
+    }
+
+    private async Task<HttpResponseMessage> SendTradeRequestAsync(
+        string stage, Func<HttpRequestMessage> createRequest
+    )
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            using var message = createRequest();
+            try
+            {
+                return await _httpClient.SendAsync(
+                    message, HttpCompletionOption.ResponseHeadersRead
+                );
+            }
+            catch (HttpRequestException) when (attempt == 0)
+            {
+                await Task.Delay(100);
+            }
+            catch (HttpRequestException exception)
+            {
+                throw new TradeTransportException(stage, exception);
+            }
+        }
     }
 
     private static Dictionary<string, object?>? ErrorResult(

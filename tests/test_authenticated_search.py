@@ -76,6 +76,29 @@ def test_authenticated_errors_are_actionable():
         })
 
 
+def test_authenticated_native_failure_records_sanitized_diagnostics(monkeypatch):
+    events = []
+    monkeypatch.setattr(
+        authenticated_search,
+        "record_trade_api_event",
+        lambda event, **details: events.append((event, details)),
+    )
+
+    with pytest.raises(TradeApiError, match="通信に失敗"):
+        authenticated_search.require_successful_trade_result({
+            "status": "network_error",
+            "stage": "fetch",
+            "errorType": "HttpRequestException",
+            "containsCookieValues": False,
+        })
+
+    assert events == [("authenticated_browser_failure", {
+        "status": "network_error",
+        "stage": "fetch",
+        "error_type": "HttpRequestException",
+    })]
+
+
 def test_resident_helper_startup_error_becomes_trade_error(monkeypatch):
     def fail(*_args, **_kwargs):
         raise RuntimeError("helper startup failed")

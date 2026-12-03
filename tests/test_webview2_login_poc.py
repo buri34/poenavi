@@ -54,6 +54,19 @@ def test_webview2_poc_keeps_cookie_value_inside_native_helper_memory():
     assert "Opacity = 0" in source
 
 
+def test_resident_helper_never_activates_its_hidden_window():
+    source = (
+        webview2_login_poc.project_root()
+        / "tools"
+        / "PoENaviWebView2LoginPoc"
+        / "Program.cs"
+    ).read_text(encoding="utf-8")
+
+    assert "protected override bool ShowWithoutActivation => _serverMode;" in source
+    assert "WS_EX_NOACTIVATE" in source
+    assert "WS_EX_TOOLWINDOW" in source
+
+
 def test_native_http_request_is_read_only_strict_and_reveals_browser_for_login():
     source = (
         webview2_login_poc.project_root()
@@ -74,6 +87,9 @@ def test_native_http_request_is_read_only_strict_and_reveals_browser_for_login()
     assert "WebView2の初期化を再試行しています" in source
     assert "await InitializeWebViewAsync()" in source
     assert "初期化できませんでした" in source
+    assert "SendTradeRequestAsync" in source
+    assert "catch (HttpRequestException) when (attempt == 0)" in source
+    assert "catch (TaskCanceledException)" not in source
 
 
 def test_login_operation_waits_for_explicit_confirmation_before_closing():
