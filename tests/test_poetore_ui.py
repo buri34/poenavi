@@ -11,7 +11,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QFontMetrics, QKeyEvent, QMouseEvent, QPalette, QPixmap, QWheelEvent
 from PySide6.QtNetwork import QNetworkReply
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QAbstractItemView, QCheckBox, QComboBox, QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton, QTreeWidgetItem, QWidget
+from PySide6.QtWidgets import QApplication, QAbstractItemView, QCheckBox, QComboBox, QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QTreeWidgetItem, QWidget
 import pytest
 
 from src.poetore.ui import (
@@ -3346,6 +3346,113 @@ def test_authenticated_mod_detail_opens_on_hover_and_closes_after_leaving(qapp):
         QApplication.sendEvent(card, QEvent(QEvent.Leave))
         QTest.qWait(180)
         assert not card.isVisible()
+    finally:
+        window.close()
+
+
+def test_authenticated_mod_detail_click_pins_switches_scrolls_and_closes(qapp):
+    long_detail = ListingItemDetail(
+        name="長いModの靴",
+        base_type="レギンス",
+        frame_type=2,
+        mods=tuple(
+            ListingItemMod(f"テストMod {index} +{index}", "explicit", f"P{index}")
+            for index in range(1, 31)
+        ),
+    )
+    second_detail = ListingItemDetail(
+        name="切替先のベルト",
+        base_type="ヘビーベルト",
+        frame_type=3,
+        mods=(ListingItemMod("最大ライフ +40", "explicit"),),
+    )
+    listings = (
+        PriceListing(4, "divine", item_detail=long_detail),
+        PriceListing(5, "divine", item_detail=second_detail),
+    )
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+
+    def current_title(card):
+        return next(
+            card._layout.itemAt(index).widget().text()
+            for index in range(card._layout.count())
+            if isinstance(card._layout.itemAt(index).widget(), QLabel)
+            and card._layout.itemAt(index).widget().objectName()
+            == "listingItemDetailTitle"
+        )
+
+    try:
+        window.show()
+        window._show_price_result(PriceResult(
+            "固定テスト", "authenticated", 2, listings, authenticated=True,
+        ))
+        qapp.processEvents()
+        buttons = window.price_list.findChildren(
+            QPushButton, "listingItemDetailButton",
+        )
+
+        QApplication.sendEvent(buttons[0], QEvent(QEvent.Enter))
+        QTest.mouseClick(buttons[0], Qt.LeftButton)
+        QApplication.sendEvent(buttons[0], QEvent(QEvent.Leave))
+        QTest.qWait(180)
+
+        card = window.findChild(QWidget, "listingItemDetailCard")
+        assert card is not None and card.isVisibleTo(window)
+        assert buttons[0].isChecked()
+        assert "#257a64" in buttons[0].styleSheet().lower()
+        assert current_title(card).startswith("長いModの靴")
+        status = card.findChild(QLabel, "listingItemDetailPinnedStatus")
+        close_button = card.findChild(
+            QPushButton, "listingItemDetailCloseButton"
+        )
+        title = card.findChild(QLabel, "listingItemDetailTitle")
+        assert status.isVisibleTo(card)
+        assert close_button.isVisibleTo(card)
+        assert status.mapTo(card, status.rect().bottomLeft()).y() < (
+            title.mapTo(card, title.rect().topLeft()).y()
+        )
+        scroll = card.findChild(QScrollArea, "listingItemDetailScroll")
+        bar = scroll.verticalScrollBar()
+        assert bar.maximum() > 0
+        wheel = QWheelEvent(
+            QPointF(1, 1), QPointF(1, 1), QPoint(0, 0), QPoint(0, -120),
+            Qt.NoButton, Qt.NoModifier, Qt.ScrollUpdate, False,
+        )
+        QApplication.sendEvent(scroll.viewport(), wheel)
+        qapp.processEvents()
+        assert bar.value() > 0
+        assert card.isVisibleTo(window)
+
+        QApplication.sendEvent(buttons[1], QEvent(QEvent.Enter))
+        qapp.processEvents()
+        assert current_title(card).startswith("長いModの靴")
+        QTest.mouseClick(buttons[1], Qt.LeftButton)
+        qapp.processEvents()
+        assert not buttons[0].isChecked()
+        assert buttons[1].isChecked()
+        assert current_title(card).startswith("切替先のベルト")
+
+        QTest.mouseClick(buttons[1], Qt.LeftButton)
+        qapp.processEvents()
+        assert not card.isVisible()
+        assert not buttons[1].isChecked()
+
+        QApplication.sendEvent(buttons[0], QEvent(QEvent.Enter))
+        QTest.mouseClick(buttons[0], Qt.LeftButton)
+        QTest.mouseClick(close_button, Qt.LeftButton)
+        qapp.processEvents()
+        assert not card.isVisible()
+        assert not buttons[0].isChecked()
+        assert window.isVisible()
+
+        QApplication.sendEvent(buttons[0], QEvent(QEvent.Enter))
+        QTest.mouseClick(buttons[0], Qt.LeftButton)
+        assert window._listing_detail_pinned_key == id(listings[0])
+        assert card.isVisibleTo(window)
+        escape = QKeyEvent(QEvent.KeyPress, Qt.Key_Escape, Qt.NoModifier)
+        assert window.eventFilter(window, escape)
+        assert not card.isVisible()
+        assert window.isVisible()
     finally:
         window.close()
 

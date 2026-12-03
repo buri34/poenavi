@@ -286,9 +286,10 @@ class _ListingDetailHoverButton(QPushButton):
 
 
 class _ListingItemDetailCard(QFrame):
-    """Authenticated listing detail rendered inside the result window HWND."""
+    """Interactive authenticated-listing detail owned by the result window."""
 
     hover_changed = Signal(bool)
+    close_requested = Signal()
 
     _RARITY_COLORS = {
         0: "#C8C8C8", 1: "#8888FF", 2: "#FFFF77", 3: "#AF6025",
@@ -328,6 +329,35 @@ class _ListingItemDetailCard(QFrame):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(8, 8, 8, 8)
         outer.setSpacing(0)
+        controls = QWidget(self)
+        controls.setObjectName("listingItemDetailControls")
+        controls.setFixedHeight(22)
+        controls.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        controls_layout = QHBoxLayout(controls)
+        controls_layout.setContentsMargins(0, 0, 0, 2)
+        controls_layout.setSpacing(4)
+        self._pin_status = QLabel("固定中", controls)
+        self._pin_status.setObjectName("listingItemDetailPinnedStatus")
+        self._pin_status.setStyleSheet(
+            f"color: #6EE7C8; font-size: {max(9, self._body_font_size - 1)}px;"
+        )
+        self._pin_status.hide()
+        controls_layout.addWidget(self._pin_status)
+        controls_layout.addStretch(1)
+        close_button = QPushButton("×", controls)
+        close_button.setObjectName("listingItemDetailCloseButton")
+        close_button.setAccessibleName("Mod詳細を閉じる")
+        close_button.setToolTip("Mod詳細を閉じる")
+        close_button.setFocusPolicy(Qt.NoFocus)
+        close_button.setFixedSize(22, 20)
+        close_button.setStyleSheet(
+            "QPushButton { color: #C8C8C8; background: #151A1C; "
+            "border: 1px solid #465054; border-radius: 2px; padding: 0; }"
+            "QPushButton:hover { color: #FFFFFF; border-color: #6EE7C8; }"
+        )
+        close_button.clicked.connect(self.close_requested.emit)
+        controls_layout.addWidget(close_button)
+        outer.addWidget(controls)
         self._scroll = QScrollArea(self)
         self._scroll.setObjectName("listingItemDetailScroll")
         self._scroll.setFrameShape(QFrame.NoFrame)
@@ -366,6 +396,10 @@ class _ListingItemDetailCard(QFrame):
         body_layout.addWidget(self._scroll, 1)
         outer.addWidget(body)
         self.hide()
+
+    def set_pinned(self, pinned: bool):
+        self._pin_status.setVisible(bool(pinned))
+        self.layout().activate()
 
     def enterEvent(self, event):
         self.hover_changed.emit(True)
@@ -1433,6 +1467,9 @@ class PoetoreWindow(QWidget):
         self._listing_detail_card: _ListingItemDetailCard | None = None
         self._listing_detail_trigger_hovered = False
         self._listing_detail_card_hovered = False
+        self._listing_detail_pinned_key: int | None = None
+        self._listing_detail_pinned_button: QPushButton | None = None
+        self._listing_detail_focus_close_guard = False
         self._listing_detail_hide_token = 0
         self._listing_detail_active_key: int | None = None
         self._listing_detail_image_token = 0
@@ -3721,6 +3758,15 @@ class PoetoreWindow(QWidget):
             return True
         if event.type() == QEvent.KeyPress and self.isVisible():
             is_escape = event.key() == Qt.Key_Escape
+            if (
+                is_escape
+                and self._listing_detail_pinned_key is not None
+                and self._listing_detail_card is not None
+                and self._listing_detail_card.isVisible()
+            ):
+                event.accept()
+                self._hide_listing_item_detail()
+                return True
             close_hotkey = self._app_config.get("hotkeys", {}).get(
                 "poetore_close", "alt+w"
             )
@@ -3772,6 +3818,8 @@ class PoetoreWindow(QWidget):
     def _close_when_focus_leaves_panel(self, old, new):
         if getattr(self, "_obs_transitioning", False):
             return
+        if self._listing_detail_interaction_is_protected():
+            return
         old_belongs = self._widget_belongs_to_panel(old)
         new_belongs = self._widget_belongs_to_panel(new)
         if new is None and self._widget_is_panel_popup(old):
@@ -3787,6 +3835,8 @@ class PoetoreWindow(QWidget):
     def _close_if_focus_is_still_outside(self):
         app = QApplication.instance()
         if getattr(self, "_obs_transitioning", False):
+            return
+        if self._listing_detail_interaction_is_protected():
             return
         if not self.isVisible():
             return
@@ -3808,6 +3858,17 @@ class PoetoreWindow(QWidget):
             visited.add(id(current))
             current = current.parentWidget()
         return False
+
+    def _listing_detail_interaction_is_protected(self) -> bool:
+        card = self._listing_detail_card
+        return bool(
+            self._listing_detail_focus_close_guard
+            or (
+                self._listing_detail_pinned_key is not None
+                and card is not None
+                and card.isVisible()
+            )
+        )
 
     def _widget_is_panel_popup(self, widget) -> bool:
         return bool(
@@ -5520,6 +5581,13 @@ class PoetoreWindow(QWidget):
 
     def _auto_hide_area_contains(self, point: QPoint) -> bool:
         if self.frameGeometry().contains(point):
+            return True
+        card = self._listing_detail_card
+        if (
+            card is not None
+            and card.isVisible()
+            and card.frameGeometry().contains(point)
+        ):
             return True
         popup = QApplication.instance().activePopupWidget()
         return bool(
@@ -7479,7 +7547,13 @@ class PoetoreWindow(QWidget):
                 detail_button.setObjectName("listingItemDetailButton")
                 detail_button.setAccessibleName("Mod詳細")
                 detail_button.setToolTip(
-                    "マウスを重ねて、この出品の実アイテム情報を表示"
+                    "マウスを重ねて表示。クリックすると固定できます"
+                )
+                detail_button.setCheckable(True)
+                detail_button.setStyleSheet(
+                    "QPushButton#listingItemDetailButton:checked {"
+                    " color: #FFFFFF; background: #257A64;"
+                    " border: 1px solid #65FFCA; }"
                 )
                 detail_button_hint = detail_button.sizeHint()
                 detail_button.setFixedSize(
@@ -7500,6 +7574,10 @@ class PoetoreWindow(QWidget):
                             hovered, row_listing, button,
                         )
                     )
+                    detail_button.clicked.connect(
+                        lambda _checked, row_listing=listing, button=detail_button:
+                        self._listing_detail_trigger_clicked(row_listing, button)
+                    )
                 self.price_list.setItemWidget(row, detail_column, detail_button)
         self._adjust_window_height_to_mod_rows()
 
@@ -7507,18 +7585,41 @@ class PoetoreWindow(QWidget):
         self._listing_detail_trigger_hovered = bool(hovered)
         if hovered:
             self._listing_detail_hide_token += 1
-            self._show_listing_item_detail(listing, button)
-        else:
+            if self._listing_detail_pinned_key is None:
+                self._show_listing_item_detail(listing, button)
+        elif self._listing_detail_pinned_key is None:
             self._schedule_listing_item_detail_hide()
+
+    def _listing_detail_trigger_clicked(self, listing, button):
+        listing_key = id(listing)
+        if self._listing_detail_pinned_key == listing_key:
+            self._hide_listing_item_detail()
+            return
+        self._clear_listing_detail_pin()
+        self._listing_detail_pinned_key = listing_key
+        self._listing_detail_pinned_button = button
+        button.setChecked(True)
+        self._listing_detail_hide_token += 1
+        card = self._listing_detail_card
+        if (
+            self._listing_detail_active_key == listing_key
+            and card is not None
+            and card.isVisible()
+        ):
+            card.set_pinned(True)
+            return
+        self._show_listing_item_detail(listing, button)
 
     def _listing_detail_card_hover_changed(self, hovered):
         self._listing_detail_card_hovered = bool(hovered)
         if hovered:
             self._listing_detail_hide_token += 1
-        else:
+        elif self._listing_detail_pinned_key is None:
             self._schedule_listing_item_detail_hide()
 
     def _schedule_listing_item_detail_hide(self):
+        if self._listing_detail_pinned_key is not None:
+            return
         self._listing_detail_hide_token += 1
         token = self._listing_detail_hide_token
         QTimer.singleShot(
@@ -7527,6 +7628,8 @@ class PoetoreWindow(QWidget):
 
     def _hide_listing_item_detail_if_unhovered(self, token):
         if token != self._listing_detail_hide_token:
+            return
+        if self._listing_detail_pinned_key is not None:
             return
         if self._listing_detail_trigger_hovered or self._listing_detail_card_hovered:
             return
@@ -7540,8 +7643,10 @@ class PoetoreWindow(QWidget):
         if card is None:
             card = _ListingItemDetailCard(self._panel)
             card.hover_changed.connect(self._listing_detail_card_hover_changed)
+            card.close_requested.connect(self._hide_listing_item_detail)
             self._listing_detail_card = card
         card.set_detail(detail, listing.listed_times)
+        card.set_pinned(self._listing_detail_pinned_key == id(listing))
         self._listing_detail_active_key = id(listing)
         self._listing_detail_image_token += 1
         image_token = self._listing_detail_image_token
@@ -7610,9 +7715,33 @@ class PoetoreWindow(QWidget):
         self._listing_detail_trigger_hovered = False
         self._listing_detail_card_hovered = False
         card = self._listing_detail_card
+        if (
+            self._listing_detail_pinned_key is not None
+            and card is not None
+            and card.isVisible()
+        ):
+            self._listing_detail_focus_close_guard = True
+            QTimer.singleShot(
+                100, self._clear_listing_detail_focus_close_guard
+            )
+        self._clear_listing_detail_pin()
         if card is not None:
+            card.set_pinned(False)
             card.hide()
         self._listing_detail_active_key = None
+
+    def _clear_listing_detail_focus_close_guard(self):
+        self._listing_detail_focus_close_guard = False
+
+    def _clear_listing_detail_pin(self):
+        button = self._listing_detail_pinned_button
+        if button is not None:
+            try:
+                button.setChecked(False)
+            except RuntimeError:
+                pass
+        self._listing_detail_pinned_key = None
+        self._listing_detail_pinned_button = None
 
     def _hide_augment_values(self, *, reflow: bool = True):
         if not hasattr(self, "virtual_augment_cost_label"):
