@@ -3502,7 +3502,11 @@ def test_authenticated_mod_detail_compacts_requirements_and_aligns_tiers(qapp):
         assert mod_text.text() == "アーマーおよびエナジーシールドが106%増加する"
         assert not mod_text.wordWrap()
         assert tier.text() == "[P3 + P2]"
+        assert "#EC7676" in tier.styleSheet().upper()
         assert tier.alignment() & Qt.AlignRight
+        suffix_tier = card.findChildren(QLabel, "listingItemDetailModTier")[1]
+        assert suffix_tier.text() == "[S3]"
+        assert "#7AAFF1" in suffix_tier.styleSheet().upper()
         assert abs(
             mod_text.mapTo(card, mod_text.rect().center()).x()
             - card.rect().center().x()

@@ -75,11 +75,12 @@ from src.poetore.poe2.trade import (
     search_market_page,
 )
 from src.poetore.trade import TradeSearchCancelled
-from src.ui.app_theme import POETORE_THEME
+from src.ui.app_theme import POETORE_THEME, poe_trade_tier_color
 from src.ui.dialog_theme import (
     POETORE_DIALOG_THEME,
     apply_dialog_theme,
     apply_menu_theme,
+    theme_asset_path,
 )
 
 TRADE_ITEM_COLORS = {
@@ -115,6 +116,12 @@ TRADE_MOD_COLORS = {
 TRADE_CORRUPTED_COLOR = "#D20000"
 MARKET_ITEM_IMAGE_WIDTH = 170
 MARKET_ITEM_IMAGE_HEIGHT = 210
+MARKET_PRICE_ICON_SIZE = 32
+MARKET_PRICE_CURRENCY_ICONS = {
+    "divine": ("DivineOrb2.png", "神のオーブ"),
+    "exalted": ("ExaltedOrb2.png", "高貴なオーブ"),
+    "chaos": ("ChaosOrb2.png", "カオスオーブ"),
+}
 
 
 class _MarketSignals(QObject):
@@ -1851,16 +1858,74 @@ class PoetoreMarketWindow(QMainWindow):
 
         threading.Thread(target=run, daemon=True).start()
 
-    @staticmethod
-    def _price_text(listing):
+    @classmethod
+    def _build_price_display(cls, listing, parent):
+        panel = QFrame(parent)
+        panel.setObjectName("poetoreMarketPriceDisplay")
+        panel.setMinimumSize(MARKET_ITEM_IMAGE_WIDTH, 58)
+        panel.setMaximumWidth(MARKET_ITEM_IMAGE_WIDTH)
+        panel.setStyleSheet(
+            "QFrame#poetoreMarketPriceDisplay { background: #151A1C; "
+            "border: 1px solid #3B4844; border-radius: 4px; }"
+        )
+        layout = QHBoxLayout(panel)
+        layout.setContentsMargins(10, 6, 10, 6)
+        layout.setSpacing(6)
+        layout.addStretch(1)
+
         price = listing.get("price") or {}
         amount = price.get("amount")
-        currency = str(price.get("currency", "")).strip()
+        currency = str(price.get("currency", "")).strip().casefold()
+        icon_data = MARKET_PRICE_CURRENCY_ICONS.get(currency)
+        icon_path = theme_asset_path(icon_data[0]) if icon_data else None
+        pixmap = (
+            QPixmap(str(icon_path))
+            if icon_path is not None and icon_path.is_file()
+            else QPixmap()
+        )
         if amount is None or not currency:
-            return "価格指定なし"
-        numeric = float(amount)
-        formatted = str(int(numeric)) if numeric.is_integer() else f"{numeric:g}"
-        return f"{formatted} {currency}"
+            amount_text = "価格指定なし"
+        else:
+            numeric = float(amount)
+            amount_text = (
+                str(int(numeric)) if numeric.is_integer() else f"{numeric:g}"
+            )
+        amount_label = QLabel(amount_text, panel)
+        amount_label.setObjectName("poetoreMarketPriceAmount")
+        amount_label.setStyleSheet(
+            f"color: {POETORE_THEME.text}; font-size: 20px; font-weight: 700;"
+        )
+        layout.addWidget(amount_label)
+
+        if not pixmap.isNull():
+            multiplier = QLabel("×", panel)
+            multiplier.setObjectName("poetoreMarketPriceMultiplier")
+            multiplier.setStyleSheet(
+                f"color: {POETORE_THEME.muted_text}; font-size: 14px;"
+            )
+            layout.addWidget(multiplier)
+            icon = QLabel(panel)
+            icon.setObjectName("poetoreMarketPriceCurrencyIcon")
+            icon.setFixedSize(MARKET_PRICE_ICON_SIZE, MARKET_PRICE_ICON_SIZE)
+            icon.setAlignment(Qt.AlignCenter)
+            icon.setPixmap(pixmap.scaled(
+                MARKET_PRICE_ICON_SIZE,
+                MARKET_PRICE_ICON_SIZE,
+                Qt.KeepAspectRatio,
+                Qt.SmoothTransformation,
+            ))
+            icon.setToolTip(icon_data[1])
+            icon.setAccessibleName(f"{amount_text} {icon_data[1]}")
+            layout.addWidget(icon)
+        elif amount is not None and currency:
+            currency_label = QLabel(currency, panel)
+            currency_label.setObjectName("poetoreMarketPriceCurrencyText")
+            currency_label.setStyleSheet(
+                f"color: {POETORE_THEME.text}; font-size: 14px;"
+            )
+            layout.addWidget(currency_label)
+        layout.addStretch(1)
+        return panel
 
     @staticmethod
     def _display_trade_text(value):
@@ -1960,7 +2025,10 @@ class PoetoreMarketWindow(QMainWindow):
         if tiers:
             tier_label = QLabel(tiers, layout.parentWidget())
             tier_label.setObjectName("poetoreMarketModTier")
-            tier_label.setStyleSheet(f"color: {color}; font-weight: bold;")
+            tier_color = poe_trade_tier_color(tiers, color)
+            tier_label.setStyleSheet(
+                f"color: {tier_color}; font-weight: bold;"
+            )
             tier_label.setAlignment(Qt.AlignRight | Qt.AlignTop)
             if names:
                 tier_label.setToolTip(names)
@@ -2087,10 +2155,9 @@ class PoetoreMarketWindow(QMainWindow):
 
         image_label = QLabel("画像を読み込み中…", card)
         image_label.setObjectName("poetoreMarketItemImage")
-        image_label.setMinimumSize(
+        image_label.setFixedSize(
             MARKET_ITEM_IMAGE_WIDTH, MARKET_ITEM_IMAGE_HEIGHT,
         )
-        image_label.setMaximumWidth(MARKET_ITEM_IMAGE_WIDTH)
         image_label.setAlignment(Qt.AlignCenter)
         image_label.setStyleSheet(
             f"color: {POETORE_THEME.muted_text}; background: #101315;"
@@ -2099,7 +2166,19 @@ class PoetoreMarketWindow(QMainWindow):
         image_label.setToolTip(
             f"アイテム画像（{item.get('w', '?')}×{item.get('h', '?')}マス）"
         )
-        body.addWidget(image_label, 0, Qt.AlignTop)
+        media_widget = QWidget(card)
+        media_widget.setObjectName("poetoreMarketResultMedia")
+        media_layout = QVBoxLayout(media_widget)
+        media_layout.setContentsMargins(0, 0, 0, 0)
+        media_layout.setSpacing(8)
+        media_layout.addWidget(image_label, 0, Qt.AlignTop)
+        media_layout.addWidget(
+            self._build_price_display(listing, media_widget),
+            0,
+            Qt.AlignTop,
+        )
+        media_layout.addStretch(1)
+        body.addWidget(media_widget, 0, Qt.AlignTop)
 
         detail_widget = QWidget(card)
         detail_widget.setObjectName("poetoreMarketItemDetails")
@@ -2218,9 +2297,6 @@ class PoetoreMarketWindow(QMainWindow):
         self._request_market_icon(image_label, item.get("icon"))
 
         footer = QHBoxLayout()
-        price_label = QLabel(self._price_text(listing), card)
-        price_label.setStyleSheet("font-weight: bold;")
-        footer.addWidget(price_label)
         fee = listing.get("fee")
         if fee is not None:
             footer.addWidget(QLabel(f"ゴールド手数料: {int(fee):,}", card))

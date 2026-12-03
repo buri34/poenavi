@@ -697,13 +697,40 @@ def test_market_window_renders_search_result_cards(qapp):
         assert "スタック: 20 / 40" in text
         assert "物理ダメージが36%増加する" in text
         assert "P3" in text
-        assert "10 divine" in text
+        assert card.findChild(QLabel, "poetoreMarketPriceAmount").text() == "10"
+        assert (
+            card.findChild(QLabel, "poetoreMarketPriceCurrencyIcon").toolTip()
+            == "神のオーブ"
+        )
         assert "ゴールド手数料: 94,539" in text
         assert "Seller" in text
         assert "掲載:" in text
         assert "2026-12-01T10:00:00Z" not in text
     finally:
         window.close()
+
+
+def test_market_price_display_uses_familiar_icons_for_common_currencies(qapp):
+    parent = QWidget()
+    expected_tooltips = {
+        "divine": "神のオーブ",
+        "exalted": "高貴なオーブ",
+        "chaos": "カオスオーブ",
+    }
+
+    try:
+        for currency, tooltip in expected_tooltips.items():
+            panel = PoetoreMarketWindow._build_price_display(
+                {"price": {"amount": 20, "currency": currency}},
+                parent,
+            )
+            icon = panel.findChild(QLabel, "poetoreMarketPriceCurrencyIcon")
+            assert icon is not None
+            assert icon.pixmap() is not None
+            assert not icon.pixmap().isNull()
+            assert icon.toolTip() == tooltip
+    finally:
+        parent.close()
 
 
 def test_market_window_renders_official_style_item_image_and_semantic_colors(
@@ -747,6 +774,9 @@ def test_market_window_renders_official_style_item_image_and_semantic_colors(
                 "explicitMods": [{
                     "description": "物理ダメージが207%増加する",
                     "mods": [{"tier": "P2"}, {"tier": "P4"}],
+                }, {
+                    "description": "アタックスピードが14%増加する",
+                    "mods": [{"tier": "S5"}],
                 }],
             },
         },),
@@ -756,12 +786,16 @@ def test_market_window_renders_official_style_item_image_and_semantic_colors(
     try:
         window._render_search_page(page)
 
+        card = window.findChild(QWidget, "poetoreMarketResultCard")
         image = window.findChild(QLabel, "poetoreMarketItemImage")
         title = window.findChild(QLabel, "poetoreMarketItemName")
         implicit = window.findChild(QLabel, "poetoreMarketModImplicit")
         explicit = window.findChild(QLabel, "poetoreMarketModExplicit")
         corrupted = window.findChild(QLabel, "poetoreMarketCorrupted")
         tiers = window.findChildren(QLabel, "poetoreMarketModTier")
+        price_panel = window.findChild(QWidget, "poetoreMarketPriceDisplay")
+        price_amount = window.findChild(QLabel, "poetoreMarketPriceAmount")
+        price_icon = window.findChild(QLabel, "poetoreMarketPriceCurrencyIcon")
         assert image is not None
         assert image.property("iconUrl") == "https://web.poecdn.com/example.png"
         assert icon_cache.requests == [
@@ -774,7 +808,21 @@ def test_market_window_renders_official_style_item_image_and_semantic_colors(
         assert explicit.text() == "物理ダメージが207%増加する"
         assert corrupted.text() == "コラプト状態"
         assert "#D20000" in corrupted.styleSheet().upper()
-        assert [label.text() for label in tiers] == ["P2", "P2 + P4"]
+        assert [label.text() for label in tiers] == ["P2", "P2 + P4", "S5"]
+        assert "#EC7676" in tiers[0].styleSheet().upper()
+        assert "#EC7676" in tiers[1].styleSheet().upper()
+        assert "#7AAFF1" in tiers[2].styleSheet().upper()
+        assert price_panel is not None
+        assert price_amount.text() == "20"
+        assert "font-size: 20px" in price_amount.styleSheet()
+        assert price_icon.pixmap() is not None
+        assert not price_icon.pixmap().isNull()
+        assert price_icon.toolTip() == "神のオーブ"
+        window.show()
+        qapp.processEvents()
+        assert price_panel.mapTo(card, price_panel.rect().topLeft()).y() > (
+            image.mapTo(card, image.rect().bottomLeft()).y()
+        )
 
         icon_path = tmp_path / "item.img"
         pixmap = QPixmap(20, 40)

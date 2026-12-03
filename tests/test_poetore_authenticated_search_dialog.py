@@ -239,10 +239,18 @@ def test_auth_dialog_explains_authenticated_search_benefit_below_title(qapp):
     assert "価格検索をよく使う方におすすめ" in dialog.benefit_label.text()
     assert "匿名検索よりAPIの利用制限に達しにくくなり" in dialog.benefit_label.text()
     assert "利用制限が完全になくなるわけではありません" in dialog.benefit_label.text()
+    rare_auto_search = (
+        "さらに、認証済み検索では、レア装備もコピー後に「検索」ボタンを"
+        "押すことなく、そのまま価格検索できます。"
+    )
+    assert rare_auto_search in dialog.benefit_label.text()
     assert (
-        "さらに、認証済み検索では、検索結果の「Mod詳細」から、"
+        "また、検索結果の「Mod詳細」から、"
         "出品アイテムの画像・要求値・Mod・Tierを確認できます。"
         in dialog.benefit_label.text()
+    )
+    assert dialog.benefit_label.text().index(rare_auto_search) < (
+        dialog.benefit_label.text().index("Mod詳細")
     )
     assert "日本語で確認できます" not in dialog.benefit_label.text()
     assert dialog.layout().itemAt(1).widget() is dialog.benefit_label

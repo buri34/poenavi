@@ -35,6 +35,9 @@ def test_market_search_page_posts_then_fetches_first_ten(monkeypatch):
     assert calls[1][0].endswith(
         "/fetch/item-0,item-1,item-2,item-3,item-4,item-5,item-6,item-7,item-8,item-9?query=query-id&realm=poe2"
     )
+    assert calls[1][0].startswith(
+        "https://jp.pathofexile.com/api/trade2/fetch/"
+    )
 
 
 def test_fetch_market_result_page_fetches_requested_ten(monkeypatch):
@@ -62,6 +65,9 @@ def test_fetch_market_result_page_fetches_requested_ten(monkeypatch):
     }
     assert calls[0][0].endswith(
         "/fetch/item-10,item-11,item-12,item-13,item-14,item-15,item-16,item-17,item-18,item-19?query=query-id&realm=poe2"
+    )
+    assert calls[0][0].startswith(
+        "https://jp.pathofexile.com/api/trade2/fetch/"
     )
 
 

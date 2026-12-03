@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.ui.styles import Styles
+from src.ui.app_theme import poe_trade_tier_color
 from src.utils.window_focus import (
     focus_window, get_foreground_window, is_path_of_exile_window,
 )
@@ -574,8 +575,9 @@ class _ListingItemDetailCard(QFrame):
             tier.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
             tier.setFixedWidth(tier_width)
             tier.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            tier_color = poe_trade_tier_color(mod.tier, color)
             tier.setStyleSheet(
-                f"color: {color}; font-size: {self._body_font_size}px;"
+                f"color: {tier_color}; font-size: {self._body_font_size}px;"
             )
             layout.addWidget(tier)
             self._layout.addWidget(row)

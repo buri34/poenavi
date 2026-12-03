@@ -22,6 +22,7 @@ from .parser import TRADE_CATEGORY_BY_CATEGORY
 
 
 API_ROOT = "https://www.pathofexile.com/api/trade2"
+JP_API_ROOT = "https://jp.pathofexile.com/api/trade2"
 USER_AGENT = "PoENavi/poetore-poe2-development (github.com/buri34/poenavi)"
 LEAGUES_URL = f"{API_ROOT}/data/leagues?realm=poe2"
 ALTERNATE_LEAGUES_URL = f"{API_ROOT}/data/leagues"
@@ -42,9 +43,12 @@ def _trade_search_url(league: str) -> str:
     return f"{API_ROOT}/search/poe2/{quote(str(league), safe='')}"
 
 
-def _trade_fetch_url(listing_ids: str, query_id: str) -> str:
+def _trade_fetch_url(
+    listing_ids: str, query_id: str, *, localized: bool = False,
+) -> str:
+    api_root = JP_API_ROOT if localized else API_ROOT
     return (
-        f"{API_ROOT}/fetch/{listing_ids}?query={quote(str(query_id), safe='')}"
+        f"{api_root}/fetch/{listing_ids}?query={quote(str(query_id), safe='')}"
         "&realm=poe2"
     )
 
@@ -1341,7 +1345,7 @@ def fetch_market_result_page(
     if page_ids:
         fetch_options = {"cancelled": cancelled} if cancelled is not None else {}
         fetched, _, fetch_cached = _cached_request_json(
-            _trade_fetch_url(",".join(page_ids), query_id),
+            _trade_fetch_url(",".join(page_ids), query_id, localized=True),
             **fetch_options,
         )
         if cancelled is not None and cancelled():
