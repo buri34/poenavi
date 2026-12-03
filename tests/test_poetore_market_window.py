@@ -3,7 +3,13 @@ from datetime import datetime, timezone
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPixmap
-from PySide6.QtWidgets import QGroupBox, QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import (
+    QDialogButtonBox,
+    QGroupBox,
+    QLabel,
+    QPushButton,
+    QWidget,
+)
 
 from src.poetore.exchange_icon_cache import IconResult
 from src.poetore.poe2.market import (
@@ -44,6 +50,30 @@ def test_market_window_dropdown_popup_uses_readable_dark_theme(qapp):
         assert "color: #E6ECEA;" in popup_rule
         assert "background: #202629;" in popup_rule
         assert "selection-color: white;" in popup_rule
+    finally:
+        window.close()
+
+
+def test_saved_search_dialog_and_context_menu_use_poetore_theme(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",))
+    try:
+        dialog = window._build_saved_search_text_dialog(
+            "検索条件を保存", "保存名:", "新しい検索",
+        )
+        menu = window._new_saved_search_context_menu()
+        dialog.show()
+        qapp.processEvents()
+
+        assert dialog.property("dialogTheme") == "poetore"
+        assert "background-color: #111416" in dialog.styleSheet()
+        assert "border-color: #65FFCA" in dialog.styleSheet()
+        button_box = dialog.findChild(QDialogButtonBox)
+        assert button_box.button(QDialogButtonBox.Ok).property("buttonRole") == "primary"
+
+        assert menu.property("menuTheme") == "poetore"
+        assert "background-color: #1A1F21" in menu.styleSheet()
+        assert "background-color: #17332B" in menu.styleSheet()
+        assert "color: #65FFCA" in menu.styleSheet()
     finally:
         window.close()
 

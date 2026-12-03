@@ -484,3 +484,39 @@ def apply_dialog_theme(dialog, theme: DialogTheme) -> None:
     dialog.setProperty("dialogTheme", theme.name)
     dialog.setProperty("dialogAccent", theme.accent)
     dialog.setStyleSheet(build_dialog_stylesheet(theme))
+
+
+def build_menu_stylesheet(theme: DialogTheme) -> str:
+    """Return a popup-menu stylesheet using the same dialog theme tokens."""
+    return f"""
+QMenu {{
+    padding: 6px;
+    color: {theme.text};
+    background-color: {theme.control};
+    border: 1px solid {theme.border_strong};
+    border-radius: {theme.radius}px;
+    font-family: "{theme.font_family}";
+    font-size: {theme.body_size}px;
+}}
+QMenu::item {{
+    min-height: {theme.form_control_height}px;
+    padding: 0 28px 0 10px;
+    border-radius: {theme.compact_radius}px;
+}}
+QMenu::item:selected {{
+    color: {theme.accent};
+    background-color: {theme.accent_soft};
+}}
+QMenu::item:disabled {{ color: {theme.disabled}; }}
+QMenu::separator {{
+    height: 1px;
+    margin: 5px 8px;
+    background-color: {theme.border};
+}}
+""".strip()
+
+
+def apply_menu_theme(menu, theme: DialogTheme) -> None:
+    """Apply dialog-theme colors to a popup menu and its submenus."""
+    menu.setProperty("menuTheme", theme.name)
+    menu.setStyleSheet(build_menu_stylesheet(theme))

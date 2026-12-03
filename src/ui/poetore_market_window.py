@@ -4,7 +4,7 @@ import re
 import threading
 from datetime import datetime, timezone
 
-from PySide6.QtCore import QObject, Qt, QUrl, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import (
     QColor,
     QDesktopServices,
@@ -19,6 +19,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
+    QDialogButtonBox,
     QFrame,
     QGridLayout,
     QGroupBox,
@@ -75,6 +76,11 @@ from src.poetore.poe2.trade import (
 )
 from src.poetore.trade import TradeSearchCancelled
 from src.ui.app_theme import POETORE_THEME
+from src.ui.dialog_theme import (
+    POETORE_DIALOG_THEME,
+    apply_dialog_theme,
+    apply_menu_theme,
+)
 
 TRADE_ITEM_COLORS = {
     "normal": "#C8C8C8",
@@ -557,8 +563,8 @@ class PoetoreMarketWindow(QMainWindow):
             self._refresh_saved_search_sidebar()
             self.result_status_label.setText(f"検索条件「{saved.name}」を更新しました")
             return
-        name, accepted = QInputDialog.getText(
-            self, "検索条件を保存", "保存名:", text="新しい検索",
+        name, accepted = self._prompt_saved_search_text(
+            "検索条件を保存", "保存名:", "新しい検索",
         )
         if accepted and name.strip():
             self.save_current_search(name)
@@ -567,8 +573,8 @@ class PoetoreMarketWindow(QMainWindow):
         if self._active_saved_search_id:
             self.toggle_saved_search_favorite(self._active_saved_search_id)
             return
-        name, accepted = QInputDialog.getText(
-            self, "お気に入りに保存", "保存名:", text="新しい検索",
+        name, accepted = self._prompt_saved_search_text(
+            "お気に入りに保存", "保存名:", "新しい検索",
         )
         if accepted and name.strip():
             self.save_current_search(name, favorite=True)
@@ -644,8 +650,8 @@ class PoetoreMarketWindow(QMainWindow):
         folder = self._saved_search_repository.get_folder(folder_id)
         if folder is None:
             return
-        name, accepted = QInputDialog.getText(
-            self, "フォルダ名を編集", "フォルダ名:", text=folder.name,
+        name, accepted = self._prompt_saved_search_text(
+            "フォルダ名を編集", "フォルダ名:", folder.name,
         )
         if accepted and name.strip():
             self.rename_saved_search_folder(folder_id, name)
@@ -654,8 +660,8 @@ class PoetoreMarketWindow(QMainWindow):
         saved = self._saved_search_repository.get_search(search_id)
         if saved is None:
             return
-        name, accepted = QInputDialog.getText(
-            self, "保存検索名を編集", "保存名:", text=saved.name,
+        name, accepted = self._prompt_saved_search_text(
+            "保存検索名を編集", "保存名:", saved.name,
         )
         if accepted and name.strip():
             self.rename_saved_search(search_id, name)
@@ -692,13 +698,44 @@ class PoetoreMarketWindow(QMainWindow):
             lambda: self.delete_saved_search(search_id),
         )
 
+    def _build_saved_search_text_dialog(self, title, label, text):
+        dialog = QInputDialog(self)
+        dialog.setWindowTitle(title)
+        dialog.setLabelText(label)
+        dialog.setTextValue(text)
+        apply_dialog_theme(dialog, POETORE_DIALOG_THEME)
+
+        def style_primary_button():
+            button_box = dialog.findChild(QDialogButtonBox)
+            if button_box is None:
+                return
+            ok_button = button_box.button(QDialogButtonBox.Ok)
+            if ok_button is not None:
+                ok_button.setProperty("buttonRole", "primary")
+                ok_button.style().unpolish(ok_button)
+                ok_button.style().polish(ok_button)
+
+        # QInputDialog creates its standard buttons lazily when first shown.
+        QTimer.singleShot(0, style_primary_button)
+        return dialog
+
+    def _prompt_saved_search_text(self, title, label, text):
+        dialog = self._build_saved_search_text_dialog(title, label, text)
+        accepted = dialog.exec() == QInputDialog.Accepted
+        return dialog.textValue(), accepted
+
+    def _new_saved_search_context_menu(self):
+        menu = QMenu(self)
+        apply_menu_theme(menu, POETORE_DIALOG_THEME)
+        return menu
+
     def _show_saved_search_context_menu(self, position):
         item = self.saved_search_tree.itemAt(position)
         if item is None:
             return
         kind = item.data(0, Qt.UserRole)
         item_id = item.data(0, Qt.UserRole + 1)
-        menu = QMenu(self)
+        menu = self._new_saved_search_context_menu()
         if kind == "folder":
             menu.addAction("編集").triggered.connect(
                 lambda: self._prompt_rename_folder(item_id),
@@ -723,7 +760,7 @@ class PoetoreMarketWindow(QMainWindow):
         item = self.favorite_list.itemAt(position)
         if item is None or not item.data(Qt.UserRole):
             return
-        menu = QMenu(self)
+        menu = self._new_saved_search_context_menu()
         self._add_search_actions(menu, item.data(Qt.UserRole), include_order=False)
         menu.exec(self.favorite_list.viewport().mapToGlobal(position))
 
