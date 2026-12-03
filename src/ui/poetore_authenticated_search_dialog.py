@@ -21,6 +21,7 @@ from src.poetore.poe2.authenticated_search import (
 from src.poetore.poe2.webview2_login_poc import (
     is_webview2_login_poc_available,
     launch_webview2_browser_request,
+    start_webview2_resident_prewarm,
 )
 from src.ui.dialog_theme import POETORE_DIALOG_THEME, apply_dialog_theme
 
@@ -83,10 +84,13 @@ class AuthenticatedSearchConsentDialog(QDialog):
 
 
 class AuthenticatedSearchDialog(QDialog):
-    def __init__(self, parent=None, *, settings=None, launcher=None):
+    def __init__(self, parent=None, *, settings=None, launcher=None, prewarm=None):
         super().__init__(parent)
         self._settings = normalized_authenticated_search_settings(settings)
         self._launcher = launcher or launch_webview2_browser_request
+        self._prewarm = (
+            prewarm if prewarm is not None else start_webview2_resident_prewarm
+        )
         self._launch = None
         self._pending_enable = False
         self._login_state = "unchecked"
@@ -298,3 +302,5 @@ class AuthenticatedSearchDialog(QDialog):
                 except OSError:
                     pass
         self._refresh()
+        if status == "logged_in" and self._settings["enabled"]:
+            self._prewarm()

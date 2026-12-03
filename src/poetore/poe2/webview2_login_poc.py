@@ -337,13 +337,13 @@ class WebView2ResidentClient:
         except Exception:  # noqa: BLE001 - final best-effort cleanup
             try:
                 process.kill()
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001, S110 - final best-effort cleanup
                 pass
 
 
 _resident_client = WebView2ResidentClient()
 _resident_prewarm_lock = threading.Lock()
-_resident_prewarm_started = False
+_resident_prewarm_in_progress = False
 
 
 def run_resident_browser_request(operation: str, **values) -> dict:
@@ -355,26 +355,36 @@ def close_webview2_resident() -> None:
 
 
 def start_webview2_resident_prewarm() -> bool:
-    """Start the opted-in Windows helper in the background once per app run."""
-    global _resident_prewarm_started
+    """Start the opted-in Windows helper unless it is ready or already starting."""
+    global _resident_prewarm_in_progress
     if not is_webview2_login_poc_available():
         return False
     with _resident_prewarm_lock:
-        if _resident_prewarm_started:
+        if _resident_client.is_ready or _resident_prewarm_in_progress:
             return False
-        _resident_prewarm_started = True
+        _resident_prewarm_in_progress = True
 
     def prewarm() -> None:
+        global _resident_prewarm_in_progress
         try:
             _resident_client.request("check", timeout_seconds=180)
         except Exception:  # noqa: BLE001 - foreground request reports actionable errors
             close_webview2_resident()
+        finally:
+            with _resident_prewarm_lock:
+                _resident_prewarm_in_progress = False
 
-    threading.Thread(
+    thread = threading.Thread(
         target=prewarm,
         name="webview2-trade-prewarm",
         daemon=True,
-    ).start()
+    )
+    try:
+        thread.start()
+    except RuntimeError:
+        with _resident_prewarm_lock:
+            _resident_prewarm_in_progress = False
+        return False
     return True
 
 

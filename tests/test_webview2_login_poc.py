@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 
 import pytest
 
@@ -301,8 +300,23 @@ def test_resident_client_cancellation_stops_process_and_clears_reference():
     assert client._process is None
 
 
-def test_authenticated_resident_prewarm_starts_once(monkeypatch):
-    requests = []
+def test_authenticated_resident_prewarm_reuses_ready_helper_and_restarts_after_close(
+    monkeypatch,
+):
+    class _Client:
+        def __init__(self):
+            self.is_ready = False
+            self.requests = []
+
+        def request(self, operation, **values):
+            self.requests.append((operation, values))
+            self.is_ready = True
+            return {"status": "logged_in"}
+
+        def close(self):
+            self.is_ready = False
+
+    client = _Client()
 
     class _ImmediateThread:
         def __init__(self, *, target, **_kwargs):
@@ -312,19 +326,46 @@ def test_authenticated_resident_prewarm_starts_once(monkeypatch):
             self.target()
 
     monkeypatch.setattr(webview2_login_poc, "is_webview2_login_poc_available", lambda: True)
-    monkeypatch.setattr(webview2_login_poc, "_resident_prewarm_started", False)
+    monkeypatch.setattr(webview2_login_poc, "_resident_prewarm_in_progress", False)
+    monkeypatch.setattr(webview2_login_poc, "_resident_client", client)
     monkeypatch.setattr(webview2_login_poc.threading, "Thread", _ImmediateThread)
-    monkeypatch.setattr(
-        webview2_login_poc._resident_client,
-        "request",
-        lambda operation, **values: requests.append((operation, values)) or {
-            "status": "logged_in",
-        },
-    )
 
     assert webview2_login_poc.start_webview2_resident_prewarm()
     assert not webview2_login_poc.start_webview2_resident_prewarm()
-    assert requests == [("check", {"timeout_seconds": 180})]
+    client.close()
+    assert webview2_login_poc.start_webview2_resident_prewarm()
+    assert client.requests == [
+        ("check", {"timeout_seconds": 180}),
+        ("check", {"timeout_seconds": 180}),
+    ]
+
+
+def test_authenticated_resident_prewarm_does_not_start_twice_concurrently(
+    monkeypatch,
+):
+    threads = []
+
+    class _Client:
+        is_ready = False
+
+        def request(self, *_args, **_kwargs):
+            raise AssertionError("deferred prewarm must not run during this test")
+
+    class _DeferredThread:
+        def __init__(self, *, target, **_kwargs):
+            self.target = target
+
+        def start(self):
+            threads.append(self)
+
+    monkeypatch.setattr(webview2_login_poc, "is_webview2_login_poc_available", lambda: True)
+    monkeypatch.setattr(webview2_login_poc, "_resident_prewarm_in_progress", False)
+    monkeypatch.setattr(webview2_login_poc, "_resident_client", _Client())
+    monkeypatch.setattr(webview2_login_poc.threading, "Thread", _DeferredThread)
+
+    assert webview2_login_poc.start_webview2_resident_prewarm()
+    assert not webview2_login_poc.start_webview2_resident_prewarm()
+    assert len(threads) == 1
 
 
 @pytest.mark.parametrize("operation", ["login", "check", "clear"])

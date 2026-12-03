@@ -68,6 +68,7 @@ def test_consent_requires_explicit_checkbox(qapp):
 
 def test_auth_dialog_enables_only_after_login_result(qapp, tmp_path):
     launches = []
+    prewarm_calls = []
 
     def launcher(operation):
         request = tmp_path / f"{operation}.request.json"
@@ -79,6 +80,7 @@ def test_auth_dialog_enables_only_after_login_result(qapp, tmp_path):
 
     dialog = AuthenticatedSearchDialog(
         settings={"enabled": False}, launcher=launcher,
+        prewarm=lambda: prewarm_calls.append("started"),
     )
     dialog._pending_enable = True
     dialog._start("login")
@@ -92,9 +94,26 @@ def test_auth_dialog_enables_only_after_login_result(qapp, tmp_path):
     assert dialog.status_label.text() == "機能：有効（認証済み価格検索を使用します）"
     assert dialog.login_status_label.text() == "ログイン状態：確認済み"
     assert dialog.login_status_label.property("state") == "success"
+    assert prewarm_calls == ["started"]
+
+
+def test_auth_dialog_rewarms_after_successful_relogin(qapp):
+    prewarm_calls = []
+    dialog = AuthenticatedSearchDialog(
+        settings={"enabled": True},
+        launcher=lambda _operation: None,
+        prewarm=lambda: prewarm_calls.append("started"),
+    )
+
+    dialog._finish({"status": "logged_in"})
+
+    assert dialog.settings()["enabled"]
+    assert prewarm_calls == ["started"]
 
 
 def test_auth_dialog_clear_disables_setting(qapp, tmp_path):
+    prewarm_calls = []
+
     def launcher(operation):
         request = tmp_path / f"{operation}.request.json"
         result = tmp_path / f"{operation}.result.json"
@@ -104,15 +123,19 @@ def test_auth_dialog_clear_disables_setting(qapp, tmp_path):
 
     dialog = AuthenticatedSearchDialog(
         settings={"enabled": True}, launcher=launcher,
+        prewarm=lambda: prewarm_calls.append("started"),
     )
     dialog._start("clear")
     dialog._poll()
     assert not dialog.settings()["enabled"]
+    assert not prewarm_calls
 
 
 def test_auth_dialog_distinguishes_unchecked_and_signed_out_states(qapp):
+    prewarm_calls = []
     dialog = AuthenticatedSearchDialog(
         settings={"enabled": True}, launcher=lambda _operation: None,
+        prewarm=lambda: prewarm_calls.append("started"),
     )
 
     assert dialog.status_label.text() == "機能：有効（認証済み価格検索を使用します）"
@@ -123,6 +146,7 @@ def test_auth_dialog_distinguishes_unchecked_and_signed_out_states(qapp):
 
     assert dialog.login_status_label.text() == "ログイン状態：未ログイン"
     assert dialog.login_status_label.property("state") == "warning"
+    assert not prewarm_calls
 
 
 def test_auth_dialog_is_wide_enough_for_session_management_actions(qapp):
