@@ -34,6 +34,19 @@ def test_market_window_is_resizable_non_modal_shell(qapp):
         window.close()
 
 
+def test_market_window_dropdown_popup_uses_readable_dark_theme(qapp):
+    window = PoetoreMarketWindow(leagues=("Standard",))
+    try:
+        stylesheet = window.market_root.styleSheet()
+        popup_rule = stylesheet.split("QComboBox QAbstractItemView", 1)[1]
+
+        assert "color: #E6ECEA;" in popup_rule
+        assert "background: #202629;" in popup_rule
+        assert "selection-color: white;" in popup_rule
+    finally:
+        window.close()
+
+
 def test_market_window_builds_confirmed_search_payload(qapp):
     window = PoetoreMarketWindow(leagues=("Runes of Aldur", "Standard"))
     try:

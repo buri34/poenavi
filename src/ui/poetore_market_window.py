@@ -1160,6 +1160,22 @@ class PoetoreMarketWindow(QMainWindow):
                 min-height: 30px;
                 padding: 0 8px;
             }}
+            QComboBox QAbstractItemView {{
+                background: #202629;
+                color: {POETORE_THEME.text};
+                border: 1px solid #46524F;
+                outline: none;
+                selection-background-color: #174A43;
+                selection-color: white;
+            }}
+            QComboBox QAbstractItemView::item {{
+                color: {POETORE_THEME.text};
+                min-height: 28px;
+                padding: 2px 8px;
+            }}
+            QComboBox QAbstractItemView::item:disabled {{
+                color: {POETORE_THEME.muted_text};
+            }}
             QPushButton {{
                 background: #263230;
                 color: {POETORE_THEME.text};
