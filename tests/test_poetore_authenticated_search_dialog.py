@@ -1,7 +1,10 @@
 import json
 from types import SimpleNamespace
 
+from PySide6.QtCore import Qt
+
 from src.ui.poetore_authenticated_search_dialog import (
+    CONSENT_HTML,
     CONSENT_TEXT,
     AuthenticatedSearchConsentDialog,
     AuthenticatedSearchDialog,
@@ -25,7 +28,28 @@ def test_consent_requires_explicit_checkbox(qapp):
     dialog.understood_checkbox.setChecked(True)
     assert dialog.enable_button.isEnabled()
     assert "パスワードそのもの" in CONSENT_TEXT
-    assert "公式公開APIになるわけではありません" in CONSENT_TEXT
+    assert "公式公開APIになるわけではありません" not in CONSENT_TEXT
+    assert dialog.body_label.textFormat() == Qt.RichText
+    assert (
+        "<strong>ログイン後に発行されるセッション情報をPC内に保存します。"
+        "</strong>" in CONSENT_HTML
+    )
+    assert (
+        "<strong>パスワードそのものは、ぽえとれには保存されません。"
+        "</strong>" in CONSENT_HTML
+    )
+    assert (
+        "<strong>ぽえとれはその値を読み取ったり設定ファイルやログへ"
+        "書き出したりせず、認証済み価格検索では公式PoEサイトとの通信にのみ"
+        "使用します。</strong>" in CONSENT_HTML
+    )
+    assert (
+        "<strong>ただし、PoENaviやその配布経路が侵害され、"
+        "悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、"
+        "アカウントへ不正にアクセスされる可能性があります。</strong>"
+        in CONSENT_HTML
+    )
+    assert "公式公開APIになるわけではありません" not in CONSENT_HTML
 
 
 def test_auth_dialog_enables_only_after_login_result(qapp, tmp_path):

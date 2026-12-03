@@ -126,6 +126,24 @@ def build_dialog_stylesheet(theme: DialogTheme) -> str:
     font-size: {theme.section_size}px;
     font-weight: 600;
 }}
+{root} QLabel[uiRole="subsection"] {{
+    color: {theme.text};
+    font-size: {theme.body_size}px;
+    font-weight: 700;
+}}
+{root} QFrame[uiRole="sectionDivider"] {{
+    background-color: {theme.border};
+    border: none;
+    min-height: 1px;
+    max-height: 1px;
+}}
+{root} QFrame[uiRole="sectionAccent"] {{
+    background-color: {theme.accent};
+    border: none;
+    border-radius: 1px;
+    min-width: 3px;
+    max-width: 3px;
+}}
 {root} QLabel[uiRole="muted"] {{
     color: {theme.muted_text};
     font-size: {theme.caption_size}px;

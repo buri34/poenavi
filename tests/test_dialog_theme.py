@@ -49,7 +49,10 @@ def test_dialog_stylesheet_contains_every_shared_component_state():
     assert root in qss
     assert 'QLabel[uiRole="title"]' in qss
     assert 'QLabel[uiRole="section"]' in qss
+    assert 'QLabel[uiRole="subsection"]' in qss
     assert 'QLabel[uiRole="muted"]' in qss
+    assert 'QFrame[uiRole="sectionDivider"]' in qss
+    assert 'QFrame[uiRole="sectionAccent"]' in qss
     assert 'QPushButton[buttonRole="primary"]' in qss
     assert "QPushButton:checked" in qss
     assert 'QPushButton[buttonRole="danger"]:hover' in qss

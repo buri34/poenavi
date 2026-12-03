@@ -103,13 +103,20 @@ def test_price_search_settings_show_authenticated_option_only_for_poe2():
     })
     try:
         assert dialog.trade_group.title() == "価格検索"
+        assert dialog.auth_search_header.isVisibleTo(dialog)
         assert dialog.auth_search_separator.isVisibleTo(dialog)
+        assert dialog.auth_search_top_divider.property("uiRole") == "sectionDivider"
+        assert dialog.auth_search_accent.property("uiRole") == "sectionAccent"
+        assert dialog.auth_search_separator.property("uiRole") == "subsection"
+        assert dialog.auth_search_top_divider.height() == 1
+        assert dialog.auth_search_accent.width() == 3
         assert dialog.auth_search_status_label.text().startswith("有効")
         assert dialog.get_settings()["poetore"]["authenticated_price_search"] == {
             "enabled": True,
         }
 
         dialog.poe_version_radios[POE1].setChecked(True)
+        assert not dialog.auth_search_header.isVisibleTo(dialog)
         assert not dialog.auth_search_separator.isVisibleTo(dialog)
         assert not dialog.auth_search_settings_button.isVisibleTo(dialog)
     finally:

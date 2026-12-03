@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -429,9 +430,27 @@ class PoetoreSettingsDialog(QDialog):
         league_note.setProperty("uiRole", "muted")
         league_note.setWordWrap(True)
         trade_layout.addWidget(league_note)
+        self.auth_search_header = QWidget()
+        self.auth_search_header.setObjectName("authenticatedSearchHeader")
+        auth_header_layout = QVBoxLayout(self.auth_search_header)
+        auth_header_layout.setContentsMargins(0, 8, 0, 0)
+        auth_header_layout.setSpacing(8)
+        self.auth_search_top_divider = QFrame()
+        self.auth_search_top_divider.setProperty("uiRole", "sectionDivider")
+        self.auth_search_top_divider.setFixedHeight(1)
+        auth_header_layout.addWidget(self.auth_search_top_divider)
+        auth_heading_row = QHBoxLayout()
+        auth_heading_row.setContentsMargins(0, 0, 0, 0)
+        auth_heading_row.setSpacing(8)
+        self.auth_search_accent = QFrame()
+        self.auth_search_accent.setProperty("uiRole", "sectionAccent")
+        self.auth_search_accent.setFixedSize(3, 18)
+        auth_heading_row.addWidget(self.auth_search_accent)
         self.auth_search_separator = QLabel("認証済み価格検索（PoE2）")
-        self.auth_search_separator.setProperty("uiRole", "sectionTitle")
-        trade_layout.addWidget(self.auth_search_separator)
+        self.auth_search_separator.setProperty("uiRole", "subsection")
+        auth_heading_row.addWidget(self.auth_search_separator, 1)
+        auth_header_layout.addLayout(auth_heading_row)
+        trade_layout.addWidget(self.auth_search_header)
         auth_row = QHBoxLayout()
         self.auth_search_status_label = QLabel()
         self.auth_search_status_label.setWordWrap(True)
@@ -739,7 +758,7 @@ class PoetoreSettingsDialog(QDialog):
         if hasattr(self, "auth_search_separator"):
             auth_visible = self.poe_version == POE2
             for widget in (
-                self.auth_search_separator,
+                self.auth_search_header,
                 self.auth_search_status_label,
                 self.auth_search_settings_button,
                 self.auth_search_note,

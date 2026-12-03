@@ -30,9 +30,14 @@ CONSENT_TEXT = """この機能を有効にすると、内蔵ブラウザで公�
 
 セッション情報は、あなたのPCにある内蔵ブラウザ専用の保存領域にのみ保存されます。ぽえとれはその値を読み取ったり設定ファイルやログへ書き出したりせず、認証済み価格検索では公式PoEサイトとの通信にのみ使用します。ログイン操作中は、選択したログイン方法に応じて認証サービスとの通信が発生します。
 
-ただし、PoENaviやその配布経路が侵害され、悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、アカウントへ不正にアクセスされる可能性があります。
+ただし、PoENaviやその配布経路が侵害され、悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、アカウントへ不正にアクセスされる可能性があります。"""
 
-また、認証しても価格検索がGGGの公式公開APIになるわけではありません。過剰なアクセスやエラーが続いた場合、公式サイトへのアクセスが一時的に制限される可能性があります。"""
+CONSENT_HTML = """
+<p style="margin: 0 0 12px 0;">この機能を有効にすると、内蔵ブラウザで公式トレードサイトへログインし、<strong>ログイン後に発行されるセッション情報をPC内に保存します。</strong><strong>パスワードそのものは、ぽえとれには保存されません。</strong></p>
+<p style="margin: 0 0 12px 0;">セッション情報が有効な間は、第三者に取得されると、パスワードを入力せずに公式サイト上のアカウントへアクセスされる可能性があります。そのため、パスワードに準じる重要な情報として扱う必要があります。</p>
+<p style="margin: 0 0 12px 0;">セッション情報は、あなたのPCにある内蔵ブラウザ専用の保存領域にのみ保存されます。<strong>ぽえとれはその値を読み取ったり設定ファイルやログへ書き出したりせず、認証済み価格検索では公式PoEサイトとの通信にのみ使用します。</strong>ログイン操作中は、選択したログイン方法に応じて認証サービスとの通信が発生します。</p>
+<p style="margin: 0;"><strong>ただし、PoENaviやその配布経路が侵害され、悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、アカウントへ不正にアクセスされる可能性があります。</strong></p>
+""".strip()
 
 
 class AuthenticatedSearchConsentDialog(QDialog):
@@ -45,10 +50,11 @@ class AuthenticatedSearchConsentDialog(QDialog):
         title = QLabel("認証済み価格検索について")
         title.setProperty("uiRole", "title")
         layout.addWidget(title)
-        body = QLabel(CONSENT_TEXT)
-        body.setWordWrap(True)
-        body.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        layout.addWidget(body)
+        self.body_label = QLabel(CONSENT_HTML)
+        self.body_label.setTextFormat(Qt.RichText)
+        self.body_label.setWordWrap(True)
+        self.body_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        layout.addWidget(self.body_label)
         self.understood_checkbox = QCheckBox(
             "上記のリスクを理解し、認証済み価格検索を有効にします"
         )
