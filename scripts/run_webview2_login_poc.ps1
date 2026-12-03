@@ -159,8 +159,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "WebView2 PoC build failed" }
 
     $helper = Join-Path $output "PoENaviWebView2LoginPoc.exe"
+    $helperDll = Join-Path $output "PoENaviWebView2LoginPoc.dll"
     if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) {
         throw "WebView2 PoC executable was not built"
+    }
+    if (-not (Test-Path -LiteralPath $helperDll -PathType Leaf)) {
+        throw "WebView2 PoC assembly was not built"
     }
     $helperHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $helper).Hash
     Write-RunLog "HELPER_SHA256 $helperHash PoENaviWebView2LoginPoc.exe"
@@ -172,7 +176,8 @@ try {
         $runStage = "helper_server"
         [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)
         [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
-        & $helper --server
+        $OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+        & $dotnetPath $helperDll --server
         $helperExitCode = $LASTEXITCODE
     } else {
         $helperArguments = @("--result", "`"$ResultPath`"")

@@ -136,7 +136,9 @@ def test_webview2_poc_runner_waits_for_gui_and_reports_result():
     assert "Get-Content -LiteralPath $ResultPath -Raw" in runner
     assert "BrowserRequestPath" in runner
     assert "[switch]$Server" in runner
-    assert "& $helper --server" in runner
+    assert '$helperDll = Join-Path $output "PoENaviWebView2LoginPoc.dll"' in runner
+    assert "& $dotnetPath $helperDll --server" in runner
+    assert "& $helper --server" not in runner
     assert "-and -not $Server" in runner
 
 
