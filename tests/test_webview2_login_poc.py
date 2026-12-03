@@ -123,6 +123,21 @@ def test_login_operation_waits_for_explicit_confirmation_before_closing():
     assert "ログイン状態を確認」を押してください" in source
 
 
+def test_login_window_emphasizes_guidance_without_redundant_home_button():
+    source = (
+        webview2_login_poc.project_root()
+        / "tools"
+        / "PoENaviWebView2LoginPoc"
+        / "Program.cs"
+    ).read_text(encoding="utf-8")
+
+    assert 'var loginGuide = new Label' in source
+    assert 'ForeColor = Color.RoyalBlue' in source
+    assert 'Font = new Font(SystemFonts.MessageBoxFont!.FontFamily, 11F, FontStyle.Bold)' in source
+    assert 'Text = "PoE公式へログイン後、「ログイン状態を確認」を押してください。"' in source
+    assert 'Text = "PoE公式へ戻る"' not in source
+
+
 def test_webview2_trade_helper_is_prebuilt_once_and_reused_by_source_hash():
     builder = (
         webview2_login_poc.project_root()

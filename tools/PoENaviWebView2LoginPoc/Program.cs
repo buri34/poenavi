@@ -161,13 +161,15 @@ internal sealed class LoginForm : Form
             FlowDirection = FlowDirection.LeftToRight,
             Padding = new Padding(8, 6, 8, 4), WrapContents = false,
         };
-        controls.Controls.Add(new Label
+        var loginGuide = new Label
         {
             AutoSize = true, Margin = new Padding(0, 7, 12, 0),
+            ForeColor = Color.RoyalBlue,
+            Font = new Font(SystemFonts.MessageBoxFont!.FontFamily, 11F, FontStyle.Bold),
             Text = "PoE公式へログイン後、「ログイン状態を確認」を押してください。",
-        });
+        };
+        controls.Controls.Add(loginGuide);
         var reloadButton = new Button { AutoSize = true, Text = "ページ更新" };
-        var homeButton = new Button { AutoSize = true, Text = "PoE公式へ戻る" };
         var closeButton = new Button { AutoSize = true, Text = "閉じる" };
         reloadButton.Click += async (_, _) =>
         {
@@ -176,11 +178,9 @@ internal sealed class LoginForm : Form
             else
                 _webView.Reload();
         };
-        homeButton.Click += (_, _) => NavigateTradeHome();
         closeButton.Click += (_, _) => CloseFromUser();
         _checkButton.Click += async (_, _) => await CheckLoginAsync();
         controls.Controls.Add(reloadButton);
-        controls.Controls.Add(homeButton);
         controls.Controls.Add(_checkButton);
         controls.Controls.Add(closeButton);
         _address.Padding = new Padding(8, 0, 8, 0);
