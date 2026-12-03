@@ -35,7 +35,7 @@ COOKIE_THEFT_RISK_EXAMPLES = (
 COOKIE_ONLY_UNCONFIRMED_ACTIONS = (
     "ゲームクライアントへのログイン",
     "スタッシュ内アイテムの移動・削除・他人へのトレード",
-    "Steam・メール・パスワードそのものの取得",
+    "メール・パスワードそのものの取得",
     "クレジットカード情報の取得",
 )
 
@@ -56,10 +56,10 @@ CONSENT_TEXT = f"""この機能を有効にすると、内蔵ブラウザで公�
 
 ただし、PoENaviやその配布経路が侵害され、悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、アカウントへ不正にアクセスされる可能性があります。
 
-Cookieが盗まれた場合に想定される被害の例
+もし万が一セッション情報が盗まれた場合に想定される被害の例
 {_consent_bullets(COOKIE_THEFT_RISK_EXAMPLES)}
 
-一方、Cookieだけで直ちにできるとは確認できないこと
+一方、セッション情報だけで直ちにできるとは確認できないことの例
 {_consent_bullets(COOKIE_ONLY_UNCONFIRMED_ACTIONS)}"""
 
 CONSENT_HIGHLIGHT_STYLE = (
@@ -70,9 +70,9 @@ CONSENT_HTML = f"""
 <p style="margin: 0 0 12px 0;">セッション情報が有効な間は、第三者に取得されると、パスワードを入力せずに公式サイト上のアカウントへアクセスされる可能性があります。そのため、パスワードに準じる重要な情報として扱う必要があります。</p>
 <p style="margin: 0 0 12px 0;">セッション情報は、あなたのPCにある内蔵ブラウザ専用の保存領域に保存されます。<span style="{CONSENT_HIGHLIGHT_STYLE}"><strong>認証済み価格検索中は、C#通信ヘルパーがその値をメモリ内で使用しますが、Python側へ渡したり、設定ファイルやログへ書き出したりしません。送信先は公式PoEサイトの価格検索に限定されます。</strong></span>ログイン操作中は、選択したログイン方法に応じて認証サービスとの通信が発生します。</p>
 <p style="margin: 0 0 12px 0;"><span style="{CONSENT_HIGHLIGHT_STYLE}"><strong>ただし、PoENaviやその配布経路が侵害され、悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、アカウントへ不正にアクセスされる可能性があります。</strong></span></p>
-<p style="margin: 0 0 2px 0;"><strong>Cookieが盗まれた場合に想定される被害の例</strong></p>
+<p style="margin: 0 0 2px 0;"><strong>もし万が一セッション情報が盗まれた場合に想定される被害の例</strong></p>
 <ul style="margin: 0 0 10px 20px; padding: 0;">{_consent_list_html(COOKIE_THEFT_RISK_EXAMPLES)}</ul>
-<p style="margin: 0 0 2px 0;"><strong>一方、Cookieだけで直ちにできるとは確認できないこと</strong></p>
+<p style="margin: 0 0 2px 0;"><strong>一方、セッション情報だけで直ちにできるとは確認できないことの例</strong></p>
 <ul style="margin: 0 0 0 20px; padding: 0;">{_consent_list_html(COOKIE_ONLY_UNCONFIRMED_ACTIONS)}</ul>
 """.strip()
 

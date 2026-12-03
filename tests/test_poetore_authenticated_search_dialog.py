@@ -68,14 +68,23 @@ def test_consent_requires_explicit_checkbox(qapp):
     expected_unconfirmed_actions = (
         "ゲームクライアントへのログイン",
         "スタッシュ内アイテムの移動・削除・他人へのトレード",
-        "Steam・メール・パスワードそのものの取得",
+        "メール・パスワードそのものの取得",
         "クレジットカード情報の取得",
     )
-    assert "Cookieが盗まれた場合に想定される被害の例" in CONSENT_TEXT
-    assert "Cookieだけで直ちにできるとは確認できないこと" in CONSENT_TEXT
+    expected_risk_heading = (
+        "もし万が一セッション情報が盗まれた場合に想定される被害の例"
+    )
+    expected_unconfirmed_heading = (
+        "一方、セッション情報だけで直ちにできるとは確認できないことの例"
+    )
+    for heading in (expected_risk_heading, expected_unconfirmed_heading):
+        assert heading in CONSENT_TEXT
+        assert f"<strong>{heading}</strong>" in CONSENT_HTML
     for item in (*expected_risks, *expected_unconfirmed_actions):
         assert item in CONSENT_TEXT
         assert f"<li>{item}</li>" in CONSENT_HTML
+    assert "Steam・" not in CONSENT_TEXT
+    assert "Steam・" not in CONSENT_HTML
     assert CONSENT_HTML.count("<ul") == 2
     assert "公式公開APIになるわけではありません" not in CONSENT_HTML
     assert CONSENT_HTML.count(
