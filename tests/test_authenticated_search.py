@@ -18,6 +18,13 @@ class _Process:
         self.terminated = True
 
 
+@pytest.fixture(autouse=True)
+def clear_authenticated_rate_limit():
+    authenticated_search._clear_rate_limit_for_tests()
+    yield
+    authenticated_search._clear_rate_limit_for_tests()
+
+
 def test_authenticated_search_setting_is_opt_in_only():
     assert not authenticated_search.authenticated_search_enabled({})
     assert not authenticated_search.authenticated_search_enabled({
@@ -69,11 +76,78 @@ def test_browser_request_cancellation_terminates_helper(tmp_path):
     assert process.terminated
 
 
-def test_authenticated_errors_are_actionable():
-    with pytest.raises(TradeApiError, match="利用制限"):
+def test_authenticated_rate_limit_shows_retry_after_seconds(monkeypatch):
+    monkeypatch.setattr(authenticated_search.time, "monotonic", lambda: 100.0)
+
+    with pytest.raises(TradeApiError) as exc_info:
+        authenticated_search.require_successful_trade_result({
+            "status": "rate_limited",
+            "retryAfter": "580",
+        })
+
+    assert str(exc_info.value) == (
+        "認証済み価格検索が利用制限に達しました。"
+        "580秒後に再実行してください。"
+    )
+
+
+def test_authenticated_rate_limit_without_retry_after_keeps_generic_message():
+    with pytest.raises(TradeApiError) as exc_info:
         authenticated_search.require_successful_trade_result({
             "status": "rate_limited",
         })
+
+    assert str(exc_info.value) == (
+        "認証済み価格検索が利用制限に達しました。"
+        "しばらく待ってから再実行してください。"
+    )
+    assert authenticated_search._remaining_rate_limit_seconds() == 0
+
+
+def test_authenticated_rate_limit_blocks_trade_requests_until_deadline(monkeypatch):
+    now = [100.0]
+    calls = []
+    monkeypatch.setattr(authenticated_search.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(
+        authenticated_search,
+        "run_resident_browser_request",
+        lambda operation, **_values: calls.append(operation) or {"status": "success"},
+    )
+    with pytest.raises(TradeApiError):
+        authenticated_search.require_successful_trade_result({
+            "status": "rate_limited",
+            "retryAfter": "3",
+        })
+
+    with pytest.raises(TradeApiError, match="3秒後"):
+        authenticated_search.run_browser_request("search")
+    now[0] = 101.2
+    with pytest.raises(TradeApiError, match="2秒後"):
+        authenticated_search.run_browser_request("fetch")
+    assert calls == []
+
+    now[0] = 103.0
+    assert authenticated_search.run_browser_request("search") == {"status": "success"}
+    assert calls == ["search"]
+
+
+def test_authenticated_rate_limit_does_not_block_session_management(monkeypatch):
+    now = [100.0]
+    calls = []
+    monkeypatch.setattr(authenticated_search.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(
+        authenticated_search,
+        "run_resident_browser_request",
+        lambda operation, **_values: calls.append(operation) or {"status": "logged_in"},
+    )
+    with pytest.raises(TradeApiError):
+        authenticated_search.require_successful_trade_result({
+            "status": "rate_limited",
+            "retryAfter": "60",
+        })
+
+    assert authenticated_search.run_browser_request("check") == {"status": "logged_in"}
+    assert calls == ["check"]
 
 
 def test_authenticated_native_failure_records_sanitized_diagnostics(monkeypatch):

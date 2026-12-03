@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import math
+import threading
 import time
 from collections.abc import Callable
 
@@ -12,6 +14,56 @@ from src.poetore.trade import TradeApiError, TradeSearchCancelled
 from .webview2_login_poc import run_resident_browser_request
 
 AUTH_SETTING_KEY = "authenticated_price_search"
+_RATE_LIMITED_OPERATIONS = frozenset({"search", "fetch"})
+_rate_limit_lock = threading.Lock()
+_rate_limit_until = 0.0
+
+
+def _retry_after_seconds(value) -> int:
+    try:
+        seconds = float(str(value).strip())
+    except (TypeError, ValueError):
+        return 0
+    if not math.isfinite(seconds) or seconds <= 0:
+        return 0
+    return max(1, math.ceil(seconds))
+
+
+def _remember_rate_limit(result: dict) -> int:
+    global _rate_limit_until
+    seconds = _retry_after_seconds(result.get("retryAfter", ""))
+    if seconds:
+        with _rate_limit_lock:
+            _rate_limit_until = max(_rate_limit_until, time.monotonic() + seconds)
+    return _remaining_rate_limit_seconds()
+
+
+def _remaining_rate_limit_seconds() -> int:
+    global _rate_limit_until
+    with _rate_limit_lock:
+        remaining = _rate_limit_until - time.monotonic()
+        if remaining <= 0:
+            _rate_limit_until = 0.0
+            return 0
+        return max(1, math.ceil(remaining))
+
+
+def _clear_rate_limit_for_tests() -> None:
+    global _rate_limit_until
+    with _rate_limit_lock:
+        _rate_limit_until = 0.0
+
+
+def _rate_limit_message(remaining_seconds: int) -> str:
+    if remaining_seconds:
+        return (
+            "認証済み価格検索が利用制限に達しました。"
+            f"{remaining_seconds}秒後に再実行してください。"
+        )
+    return (
+        "認証済み価格検索が利用制限に達しました。"
+        "しばらく待ってから再実行してください。"
+    )
 
 
 def authenticated_search_enabled(config: dict | None) -> bool:
@@ -43,6 +95,14 @@ def run_browser_request(
     **values,
 ) -> dict:
     """Run one request while keeping session-cookie values inside C#."""
+    if operation in _RATE_LIMITED_OPERATIONS:
+        remaining_seconds = _remaining_rate_limit_seconds()
+        if remaining_seconds:
+            record_trade_api_event(
+                "authenticated_rate_limit_blocked",
+                retry_after_seconds=remaining_seconds,
+            )
+            raise TradeApiError(_rate_limit_message(remaining_seconds))
     if launcher is None:
         try:
             return run_resident_browser_request(
@@ -105,10 +165,11 @@ def require_successful_trade_result(result: dict) -> dict:
         stage=safe_stage,
         error_type=safe_error_type,
     )
+    if status == "rate_limited":
+        raise TradeApiError(_rate_limit_message(_remember_rate_limit(result)))
     messages = {
         "login_required": "公式サイトへログインしてください。",
         "closed_before_request": "ログインまたは認証検索が完了する前に画面が閉じられました。",
-        "rate_limited": "認証済み価格検索が利用制限に達しました。しばらく待ってから再実行してください。",
         "search_error": "認証済み価格検索を実行できませんでした。",
         "fetch_error": "認証済み価格検索の出品情報を取得できませんでした。",
         "network_error": "認証用ブラウザで通信に失敗しました。",
