@@ -138,6 +138,24 @@ def test_auth_dialog_is_wide_enough_for_session_management_actions(qapp):
     dialog.close()
 
 
+def test_auth_dialog_explains_authenticated_search_benefit_below_title(qapp):
+    dialog = AuthenticatedSearchDialog(
+        settings={"enabled": False}, launcher=lambda _operation: None,
+    )
+    dialog.show()
+    qapp.processEvents()
+
+    assert dialog.benefit_label.textFormat() == Qt.RichText
+    assert "価格検索をよく使う方におすすめ" in dialog.benefit_label.text()
+    assert "匿名検索よりAPIの利用制限に達しにくくなり" in dialog.benefit_label.text()
+    assert "利用制限が完全になくなるわけではありません" in dialog.benefit_label.text()
+    assert dialog.layout().itemAt(1).widget() is dialog.benefit_label
+    assert dialog.layout().itemAt(2).widget() is dialog.status_label
+    assert dialog.benefit_label.geometry().bottom() < dialog.status_label.geometry().top()
+
+    dialog.close()
+
+
 def test_auth_dialog_close_terminates_pending_helper_and_cleans_files(qapp, tmp_path):
     request = tmp_path / "login.request.json"
     result = tmp_path / "login.result.json"

@@ -42,6 +42,12 @@ CONSENT_HTML = f"""
 <p style="margin: 0;"><span style="{CONSENT_HIGHLIGHT_STYLE}"><strong>ただし、PoENaviやその配布経路が侵害され、悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、アカウントへ不正にアクセスされる可能性があります。</strong></span></p>
 """.strip()
 
+BENEFIT_HTML = f"""
+<p style="margin: 0 0 4px 0; color: {POETORE_DIALOG_THEME.accent};"><strong>価格検索をよく使う方におすすめ</strong></p>
+<p style="margin: 0 0 4px 0;">公式サイトにログインして検索することで、匿名検索よりAPIの利用制限に達しにくくなり、続けて価格を確認しやすくなります。</p>
+<p style="margin: 0; color: {POETORE_DIALOG_THEME.muted_text};">※利用制限が完全になくなるわけではありません。</p>
+""".strip()
+
 
 class AuthenticatedSearchConsentDialog(QDialog):
     def __init__(self, parent=None):
@@ -91,6 +97,11 @@ class AuthenticatedSearchDialog(QDialog):
         title = QLabel("認証済み価格検索（PoE2）")
         title.setProperty("uiRole", "title")
         layout.addWidget(title)
+        self.benefit_label = QLabel(BENEFIT_HTML)
+        self.benefit_label.setTextFormat(Qt.RichText)
+        self.benefit_label.setWordWrap(True)
+        self.benefit_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        layout.addWidget(self.benefit_label)
         self.status_label = QLabel()
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
