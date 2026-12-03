@@ -22,6 +22,7 @@ from src.poetore.ui import (
     show_poetore_window, _price_currency_icon_filename,
 )
 from src.utils.poe_version_data import POE1, POE2
+from src.poetore.trade import ListingItemDetail, ListingItemMod, PriceListing, PriceResult
 
 
 def test_obs_streaming_mode_keeps_one_window_and_collapses_instead_of_closing(qapp):
@@ -3253,6 +3254,96 @@ def test_price_result_is_rendered_in_japanese(qapp):
     ))
     assert window.price_status.text() == "Mirage: 候補42件 / 取得2件 / キャッシュ"
     window.close()
+
+
+def test_mod_detail_eye_is_available_only_for_authenticated_results(qapp):
+    detail = ListingItemDetail(
+        name="忠義者のレギンス",
+        base_type="レギンス",
+        frame_type=2,
+        properties=("アーマー: 280",),
+        mods=(ListingItemMod("移動スピードが35%増加する", "explicit", "S1"),),
+        states=("コラプト",),
+    )
+    listing = PriceListing(4, "divine", item_detail=detail)
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    try:
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "anonymous", 1, (listing,), authenticated=False,
+        ))
+        anonymous_headers = [
+            window.price_list.headerItem().text(index)
+            for index in range(window.price_list.columnCount())
+        ]
+        assert "Mod詳細" not in anonymous_headers
+        assert window.price_list.findChild(
+            QPushButton, "listingItemDetailButton",
+        ) is None
+
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "authenticated", 1, (listing,), authenticated=True,
+        ))
+        authenticated_headers = [
+            window.price_list.headerItem().text(index)
+            for index in range(window.price_list.columnCount())
+        ]
+        assert authenticated_headers[-1] == "Mod詳細"
+        eye = window.price_list.findChild(
+            QPushButton, "listingItemDetailButton",
+        )
+        assert eye is not None
+        assert eye.text() == "👁"
+        assert eye.accessibleName() == "Mod詳細"
+        assert "マウス" in eye.toolTip()
+    finally:
+        window.close()
+
+
+def test_authenticated_mod_detail_opens_on_hover_and_closes_after_leaving(qapp):
+    detail = ListingItemDetail(
+        name="忠義者のレギンス",
+        base_type="レギンス",
+        frame_type=2,
+        icon_url="",
+        properties=("アーマー: 280",),
+        requirements=("レベル: 65",),
+        sockets=(("R", 0),),
+        mods=(ListingItemMod("移動スピードが35%増加する", "explicit", "S1"),),
+        states=("コラプト",),
+    )
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    try:
+        window.show()
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "authenticated", 1,
+            (PriceListing(4, "divine", item_detail=detail),),
+            authenticated=True,
+        ))
+        qapp.processEvents()
+        eye = window.price_list.findChild(
+            QPushButton, "listingItemDetailButton",
+        )
+        QApplication.sendEvent(eye, QEvent(QEvent.Enter))
+        qapp.processEvents()
+
+        card = window.findChild(QWidget, "listingItemDetailCard")
+        assert card is not None and card.isVisibleTo(window)
+        title = card.findChild(QLabel, "listingItemDetailTitle")
+        assert title.text() == "忠義者のレギンス\nレギンス"
+        card_text = "\n".join(label.text() for label in card.findChildren(QLabel))
+        assert "アーマー: 280" in card_text
+        assert "移動スピードが35%増加する  [S1]" in card_text
+
+        QApplication.sendEvent(eye, QEvent(QEvent.Leave))
+        QApplication.sendEvent(card, QEvent(QEvent.Enter))
+        QTest.qWait(180)
+        assert card.isVisibleTo(window)
+
+        QApplication.sendEvent(card, QEvent(QEvent.Leave))
+        QTest.qWait(180)
+        assert not card.isVisible()
+    finally:
+        window.close()
 
 
 def test_price_status_layout_keeps_trade_link_visible_and_defaults_to_guidance(qapp):

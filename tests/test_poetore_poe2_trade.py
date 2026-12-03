@@ -1073,6 +1073,83 @@ def test_authenticated_price_search_fetches_next_page_through_browser(monkeypatc
     assert {listing.account for listing in expanded.listings} == {"first", "second"}
 
 
+def test_authenticated_price_search_retains_localized_item_details_only():
+    item = parse_item_text(_unique_fixture()["text"])
+
+    def fake_browser_request(operation, **_values):
+        assert operation == "search"
+        return {
+            "status": "success",
+            "queryId": "authenticated-query",
+            "total": 1,
+            "resultIds": ["listing-1"],
+            "rows": [{
+                "listing": {
+                    "account": {"name": "seller"},
+                    "price": {"amount": 4, "currency": "divine"},
+                },
+                "item": {
+                    "name": "忠義者のレギンス",
+                    "baseType": "レギンス",
+                    "frameType": 2,
+                    "icon": "https://web.poecdn.com/item.png",
+                    "properties": [{"name": "アーマー", "values": [["280", 1]]}],
+                    "requirements": [{"name": "レベル", "values": [["65", 0]]}],
+                    "sockets": [{"sColour": "R", "group": 0}],
+                    "explicitMods": [{
+                        "description": "移動スピードが35%増加する",
+                        "mods": [{"tier": "S1", "name": "快速の"}],
+                    }],
+                    "corrupted": True,
+                },
+            }],
+        }
+
+    result = search_prices_authenticated(
+        item, "Standard", browser_request=fake_browser_request,
+    )
+
+    detail = result.listings[0].item_detail
+    assert result.authenticated is True
+    assert detail is not None
+    assert detail.name == "忠義者のレギンス"
+    assert detail.properties == ("アーマー: 280",)
+    assert detail.requirements == ("レベル: 65",)
+    assert detail.sockets == (("R", 0),)
+    assert [(mod.text, mod.kind, mod.tier) for mod in detail.mods] == [
+        ("移動スピードが35%増加する", "explicit", "S1"),
+    ]
+    assert detail.states == ("コラプト",)
+
+
+def test_anonymous_price_search_drops_item_details(monkeypatch):
+    item = parse_item_text(_unique_fixture()["text"])
+    calls = []
+
+    def fake_cached_request(url, payload=None, **_options):
+        calls.append((url, payload))
+        if "/search/" in url:
+            return ({"id": "query", "result": ["listing-1"], "total": 1}, {}, False)
+        return ({"result": [{
+            "listing": {"price": {"amount": 4, "currency": "divine"}},
+            "item": {
+                "name": "English Item",
+                "baseType": "English Base",
+                "explicitMods": [{"description": "English modifier"}],
+            },
+        }]}, {}, False)
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.trade._cached_request_json", fake_cached_request,
+    )
+
+    result = search_prices(item, "Standard")
+
+    assert result.authenticated is False
+    assert result.listings[0].item_detail is None
+    assert len(calls) == 2
+
+
 def test_poe2_price_search_cancelled_before_post_sends_no_request(monkeypatch):
     item = parse_item_text(_unique_fixture()["text"])
     cached_request = []

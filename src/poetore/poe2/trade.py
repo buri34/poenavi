@@ -15,7 +15,7 @@ from ..trade import (
     PriceListing, PriceResult, TradeApiError, TradeLeague, TradeSearchCancelled,
     TradeStatFilter, _cached_request_json, _request_json,
     _defence_at_20_quality, _group_price_listings, _property_value,
-    physical_dps_at_20_quality,
+    listing_item_detail_from_trade_item, physical_dps_at_20_quality,
 )
 from .metadata import augment_entries, explicit_variant_id, resolve_identity
 from .parser import TRADE_CATEGORY_BY_CATEGORY
@@ -1457,7 +1457,9 @@ def _price_search_payload(
     return payload
 
 
-def _price_listing_from_row(row: dict) -> PriceListing:
+def _price_listing_from_row(
+    row: dict, *, retain_item_detail: bool = False,
+) -> PriceListing:
     listing = row.get("listing") or {}
     fetched_item = row.get("item") or {}
     price = listing.get("price") or {}
@@ -1477,6 +1479,10 @@ def _price_listing_from_row(row: dict) -> PriceListing:
             "instant" if listing.get("instant") or listing.get("fee") is not None
             else "face_to_face" if has_price or fetched_item.get("note") is not None
             else "unpriced"
+        ),
+        item_detail=(
+            listing_item_detail_from_trade_item(fetched_item)
+            if retain_item_detail else None
         ),
     )
 
@@ -1585,7 +1591,9 @@ def search_prices_authenticated(
     rows = tuple(response.get("rows", ()))
     return PriceResult(
         league, query_id, int(response.get("total", len(ids)) or 0),
-        _group_price_listings([_price_listing_from_row(row) for row in rows]),
+        _group_price_listings([
+            _price_listing_from_row(row, retain_item_detail=True) for row in rows
+        ]),
         str(response.get("rateLimit", "")),
         build_web_trade_url(item, league, payload, query_id),
         False, tuple(ids[10:20]), len(rows), True,
@@ -1608,7 +1616,8 @@ def fetch_additional_prices(result: PriceResult) -> PriceResult:
         ))
         raw = [*result.listings]
         raw.extend(
-            _price_listing_from_row(row) for row in response.get("rows", ())
+            _price_listing_from_row(row, retain_item_detail=True)
+            for row in response.get("rows", ())
         )
         return PriceResult(
             result.league, result.query_id, result.total,

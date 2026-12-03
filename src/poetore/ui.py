@@ -46,8 +46,8 @@ from .window_position import (
     relative_panel_position,
 )
 from .trade import (
-    PRESET_BASE, PRESET_FINISHED, PriceResult, TradeApiError, TradeSearchCancelled,
-    TradeStatFilter,
+    PRESET_BASE, PRESET_FINISHED, ListingItemDetail, PriceResult, TradeApiError,
+    TradeSearchCancelled, TradeStatFilter,
     available_pc_leagues, available_trade_presets, default_pc_league,
     apply_search_range, english_trade_identity, gem_metadata,
     elemental_dps, physical_dps_at_20_quality,
@@ -233,6 +233,158 @@ _DISPLAY_SIZE_PROFILES = {
 def normalize_result_font_size(value) -> str:
     normalized = str(value or "medium").casefold()
     return normalized if normalized in _DISPLAY_SIZE_PROFILES else "medium"
+
+
+class _ListingDetailEyeButton(QPushButton):
+    hover_changed = Signal(bool)
+
+    def enterEvent(self, event):
+        self.hover_changed.emit(True)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self.hover_changed.emit(False)
+        super().leaveEvent(event)
+
+
+class _ListingItemDetailCard(QFrame):
+    """Authenticated listing detail rendered inside the result window HWND."""
+
+    hover_changed = Signal(bool)
+
+    _RARITY_COLORS = {
+        0: "#C8C8C8", 1: "#8888FF", 2: "#FFFF77", 3: "#AF6025",
+        4: "#B0C8FF", 5: "#AA9E82", 6: "#FF6444", 7: "#FF6444",
+        9: "#36B3E2",
+    }
+    _MOD_COLORS = {
+        "enchant": "#B4B4FF", "implicit": "#8888FF",
+        "fractured": "#A29162", "explicit": "#8888FF",
+        "crafted": "#B4B4FF", "veiled": "#D7C7A3",
+        "rune": "#88CCFF", "desecrated": "#D36BFF",
+        "sanctified": "#FFD86B", "mutated": "#C58CFF",
+    }
+
+    def __init__(self, parent: QWidget):
+        super().__init__(parent)
+        owner = parent.window()
+        profile = _DISPLAY_SIZE_PROFILES[normalize_result_font_size(
+            getattr(owner, "_result_font_size", "medium")
+        )]
+        self._body_font_size = max(10, profile["font"] - 2)
+        self._title_font_size = self._body_font_size + 1
+        self.setObjectName("listingItemDetailCard")
+        self.setStyleSheet(
+            "QFrame#listingItemDetailCard { background: #090B0C; "
+            "border: 1px solid #5A5144; border-radius: 3px; }"
+            "QLabel { border: none; background: transparent; }"
+        )
+        self.setMinimumWidth(310)
+        self.setMaximumWidth(390)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(8, 8, 8, 8)
+        outer.setSpacing(0)
+        self._scroll = QScrollArea(self)
+        self._scroll.setObjectName("listingItemDetailScroll")
+        self._scroll.setFrameShape(QFrame.NoFrame)
+        self._scroll.setWidgetResizable(True)
+        self._content = QWidget()
+        self._content.setObjectName("listingItemDetailContent")
+        self._scroll.setStyleSheet(
+            "QScrollArea#listingItemDetailScroll, "
+            "QScrollArea#listingItemDetailScroll > QWidget > QWidget {"
+            " background: #090B0C; border: none; }"
+            "QWidget#listingItemDetailContent { background: #090B0C; }"
+            "QScrollBar:vertical { background: #111416; width: 10px; }"
+            "QScrollBar::handle:vertical { background: #49655C; min-height: 24px; }"
+        )
+        self._layout = QVBoxLayout(self._content)
+        self._layout.setContentsMargins(5, 4, 5, 4)
+        self._layout.setSpacing(5)
+        self._scroll.setWidget(self._content)
+        outer.addWidget(self._scroll)
+        self.hide()
+
+    def enterEvent(self, event):
+        self.hover_changed.emit(True)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self.hover_changed.emit(False)
+        super().leaveEvent(event)
+
+    def set_detail(self, detail: ListingItemDetail, listed_times: int = 1):
+        while self._layout.count():
+            child = self._layout.takeAt(0)
+            widget = child.widget()
+            if widget is not None:
+                widget.deleteLater()
+
+        title = QLabel("\n".join(
+            part for part in (detail.name, detail.base_type) if part
+        ))
+        title.setObjectName("listingItemDetailTitle")
+        title.setAlignment(Qt.AlignCenter)
+        title.setWordWrap(True)
+        title.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        title.setStyleSheet(
+            f"color: {self._RARITY_COLORS.get(detail.frame_type, '#C8C8C8')}; "
+            f"font-weight: 700; font-size: {self._title_font_size}px; "
+            "padding: 7px; border: 1px solid #5A5144;"
+        )
+        self._layout.addWidget(title)
+
+        if detail.sockets:
+            socket_text = " — ".join(
+                f"G{group + 1}:{colour or '?'}" for colour, group in detail.sockets
+            )
+            self._add_section("ソケット / リンク", (socket_text,), "#C8C8C8")
+        self._add_section("プロパティ", detail.properties, "#C8C8C8")
+        self._add_section("要求値", detail.requirements, "#C8C8C8")
+        headings = {
+            "enchant": "エンチャント", "implicit": "暗黙",
+            "fractured": "フラクチャー", "explicit": "明示",
+            "crafted": "クラフト", "veiled": "ヴェール",
+            "rune": "ルーン", "desecrated": "冒涜",
+            "sanctified": "聖別", "mutated": "変異",
+        }
+        for kind, heading in headings.items():
+            rows = tuple(
+                f"{mod.text}{f'  [{mod.tier}]' if mod.tier else ''}"
+                for mod in detail.mods if mod.kind == kind
+            )
+            self._add_section(
+                heading, rows, self._MOD_COLORS.get(kind, "#D5DDDA"),
+            )
+        self._add_section("状態", detail.states, "#D7C7A3")
+        if listed_times > 1:
+            note = QLabel(f"同条件の出品 ×{listed_times}（先頭1件を表示）")
+            note.setAlignment(Qt.AlignCenter)
+            note.setStyleSheet(
+                f"color: #98A39F; font-size: {max(9, self._body_font_size - 1)}px;"
+            )
+            self._layout.addWidget(note)
+        self._layout.addStretch(1)
+
+    def _add_section(self, heading: str, rows: tuple[str, ...], color: str):
+        if not rows:
+            return
+        heading_label = QLabel(heading)
+        heading_label.setAlignment(Qt.AlignCenter)
+        heading_label.setStyleSheet(
+            f"color: #98A39F; font-size: {max(9, self._body_font_size - 1)}px; "
+            "padding-top: 3px; border-top: 1px solid #403A34;"
+        )
+        self._layout.addWidget(heading_label)
+        for row in rows:
+            label = QLabel(str(row))
+            label.setAlignment(Qt.AlignCenter)
+            label.setWordWrap(True)
+            label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            label.setStyleSheet(
+                f"color: {color}; font-size: {self._body_font_size}px;"
+            )
+            self._layout.addWidget(label)
 
 
 def _auto_mod_layout_sizes(
@@ -1113,6 +1265,11 @@ class PoetoreWindow(QWidget):
         self._unique_icon_requests: dict[QNetworkReply, tuple[QPushButton, str]] = {}
         self._unique_icon_queue: deque[tuple[QPushButton, str]] = deque()
         self._unique_icon_cache: dict[str, QIcon] = {}
+        self._listing_detail_card: _ListingItemDetailCard | None = None
+        self._listing_detail_eye_hovered = False
+        self._listing_detail_card_hovered = False
+        self._listing_detail_hide_token = 0
+        self._listing_detail_active_key: int | None = None
         self.setWindowFlags(Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
         # PoENavi本体には入力透過（クリックスルー）機能があるため、
         # ぽえとれ側では常にマウス入力を受け取れる状態を明示する。
@@ -2767,7 +2924,7 @@ class PoetoreWindow(QWidget):
             max(
                 auth_metrics.horizontalAdvance(label)
                 for label in _AUTH_SEARCH_LABELS.values()
-            ) + 16
+            ) + 20
         )
 
     def _update_trade_currency_tooltip(self, *_args):
@@ -4595,6 +4752,7 @@ class PoetoreWindow(QWidget):
         return super().event(event)
 
     def closeEvent(self, event):
+        self._hide_listing_item_detail()
         self._passive_hotkey_display = False
         self._auto_hide_interactive = False
         self._stop_outside_click_listener()
@@ -4636,6 +4794,7 @@ class PoetoreWindow(QWidget):
             self.setWindowFlag(Qt.WindowTransparentForInput, False)
 
     def collapse_for_obs(self):
+        self._hide_listing_item_detail()
         if not getattr(self, "_obs_streaming_mode", False):
             self.close()
             return
@@ -7022,6 +7181,7 @@ class PoetoreWindow(QWidget):
         self._set_price_status(_user_facing_trade_error(message))
 
     def _show_price_result(self, result: PriceResult, partial: bool = False):
+        self._hide_listing_item_detail()
         if not partial:
             self.price_button.setEnabled(True)
             self._last_trade_url = result.web_url
@@ -7082,6 +7242,9 @@ class PoetoreWindow(QWidget):
         columns.append("出品日時")
         if show_pricing_method:
             columns.append("取引方式")
+        show_item_detail = bool(result.authenticated)
+        if show_item_detail:
+            columns.append("Mod詳細")
         # QTreeWidget#setHeaderLabels()は既存より列数が少ない場合に、
         # 余った末尾列を削除しない。Gem→武器などで固有列が減る時は
         # 先に列数を確定し、前カテゴリのヘッダーを残さない。
@@ -7091,9 +7254,15 @@ class PoetoreWindow(QWidget):
         for column in range(len(columns)):
             header.setSectionResizeMode(
                 column,
-                QHeaderView.Stretch
-                if column == len(columns) - 1
-                else QHeaderView.ResizeToContents,
+                QHeaderView.Fixed if columns[column] == "Mod詳細"
+                else QHeaderView.Stretch if (
+                    column == len(columns) - 1
+                    or (show_item_detail and column == len(columns) - 2)
+                ) else QHeaderView.ResizeToContents,
+            )
+        if show_item_detail:
+            self.price_list.setColumnWidth(
+                len(columns) - 1, self._scaled_display_value(42),
             )
 
         for listing in result.listings:
@@ -7119,6 +7288,8 @@ class PoetoreWindow(QWidget):
                     "instant": "インスタント",
                     "unpriced": "値段なし",
                 }.get(listing.pricing_method, "対面"))
+            if show_item_detail:
+                values.append("")
             row = QTreeWidgetItem(self.price_list, values)
             price_widget = self._price_list_currency_widget(listing)
             if price_widget is not None:
@@ -7129,7 +7300,98 @@ class PoetoreWindow(QWidget):
                 price_width = math.ceil((widget_hint.width() + 20) * 1.3)
                 row.setSizeHint(0, QSize(price_width, widget_hint.height()))
                 self.price_list.setItemWidget(row, 0, price_widget)
+            if show_item_detail:
+                detail_column = len(columns) - 1
+                eye = _ListingDetailEyeButton("👁")
+                eye.setObjectName("listingItemDetailButton")
+                eye.setAccessibleName("Mod詳細")
+                eye.setToolTip("マウスを重ねて、この出品の実アイテム情報を表示")
+                eye.setFixedSize(
+                    self._scaled_display_value(30),
+                    self._scaled_display_value(24),
+                )
+                eye.setEnabled(listing.item_detail is not None)
+                if listing.item_detail is not None:
+                    eye.hover_changed.connect(
+                        lambda hovered, row_listing=listing, button=eye:
+                        self._listing_detail_eye_hover_changed(
+                            hovered, row_listing, button,
+                        )
+                    )
+                self.price_list.setItemWidget(row, detail_column, eye)
         self._adjust_window_height_to_mod_rows()
+
+    def _listing_detail_eye_hover_changed(self, hovered, listing, button):
+        self._listing_detail_eye_hovered = bool(hovered)
+        if hovered:
+            self._listing_detail_hide_token += 1
+            self._show_listing_item_detail(listing, button)
+        else:
+            self._schedule_listing_item_detail_hide()
+
+    def _listing_detail_card_hover_changed(self, hovered):
+        self._listing_detail_card_hovered = bool(hovered)
+        if hovered:
+            self._listing_detail_hide_token += 1
+        else:
+            self._schedule_listing_item_detail_hide()
+
+    def _schedule_listing_item_detail_hide(self):
+        self._listing_detail_hide_token += 1
+        token = self._listing_detail_hide_token
+        QTimer.singleShot(
+            120, lambda: self._hide_listing_item_detail_if_unhovered(token),
+        )
+
+    def _hide_listing_item_detail_if_unhovered(self, token):
+        if token != self._listing_detail_hide_token:
+            return
+        if self._listing_detail_eye_hovered or self._listing_detail_card_hovered:
+            return
+        self._hide_listing_item_detail()
+
+    def _show_listing_item_detail(self, listing, button):
+        detail = listing.item_detail
+        if detail is None:
+            return
+        card = self._listing_detail_card
+        if card is None:
+            card = _ListingItemDetailCard(self._panel)
+            card.hover_changed.connect(self._listing_detail_card_hover_changed)
+            self._listing_detail_card = card
+        card.set_detail(detail, listing.listed_times)
+        card.setMaximumHeight(max(220, self._panel.height() - 24))
+        card.adjustSize()
+        card.resize(
+            min(card.sizeHint().width(), 390),
+            min(
+                max(card.sizeHint().height(), 220),
+                max(220, self._panel.height() - 24),
+            ),
+        )
+        button_top_left = button.mapTo(self._panel, QPoint(0, 0))
+        x = button_top_left.x() - card.width() - 8
+        if x < 8:
+            x = min(
+                self._panel.width() - card.width() - 8,
+                button_top_left.x() + button.width() + 8,
+            )
+        y = max(8, min(
+            button_top_left.y(), self._panel.height() - card.height() - 8,
+        ))
+        card.move(max(8, x), y)
+        card.show()
+        card.raise_()
+        self._listing_detail_active_key = id(listing)
+
+    def _hide_listing_item_detail(self):
+        self._listing_detail_hide_token += 1
+        self._listing_detail_eye_hovered = False
+        self._listing_detail_card_hovered = False
+        card = self._listing_detail_card
+        if card is not None:
+            card.hide()
+        self._listing_detail_active_key = None
 
     def _hide_augment_values(self, *, reflow: bool = True):
         if not hasattr(self, "virtual_augment_cost_label"):

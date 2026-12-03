@@ -91,6 +91,7 @@ internal sealed class LoginForm : Form
     private const int WS_EX_NOACTIVATE = 0x08000000;
     private const string TradeHome = "https://www.pathofexile.com/trade2";
     private const string OfficialOrigin = "https://www.pathofexile.com";
+    private const string LocalizedTradeOrigin = "https://jp.pathofexile.com";
     private const string UserAgent = "PoENavi/poetore-poe2-development (github.com/buri34/poenavi)";
     private const int MaxBrowserInitializationAttempts = 3;
     private readonly string? _resultPath;
@@ -372,15 +373,18 @@ internal sealed class LoginForm : Form
     private static bool IsAllowedTradeUri(Uri uri, HttpMethod method)
     {
         if (!uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
-            || !uri.Host.Equals("www.pathofexile.com", StringComparison.OrdinalIgnoreCase)
             || !uri.IsDefaultPort)
             return false;
         if (method == HttpMethod.Post)
-            return uri.AbsolutePath.StartsWith(
+            return uri.Host.Equals("www.pathofexile.com", StringComparison.OrdinalIgnoreCase)
+                && uri.AbsolutePath.StartsWith(
                 "/api/trade2/search/poe2/", StringComparison.Ordinal
             );
         if (method == HttpMethod.Get)
-            return uri.AbsolutePath.StartsWith(
+            return (
+                uri.Host.Equals("www.pathofexile.com", StringComparison.OrdinalIgnoreCase)
+                || uri.Host.Equals("jp.pathofexile.com", StringComparison.OrdinalIgnoreCase)
+            ) && uri.AbsolutePath.StartsWith(
                 "/api/trade2/fetch/", StringComparison.Ordinal
             );
         return false;
@@ -572,7 +576,7 @@ internal sealed class LoginForm : Form
                 ["retryAfter"] = "",
             };
         var uri = new Uri(
-            OfficialOrigin + "/api/trade2/fetch/"
+            LocalizedTradeOrigin + "/api/trade2/fetch/"
             + string.Join(",", ids.Select(Uri.EscapeDataString))
             + "?query=" + Uri.EscapeDataString(queryId) + "&realm=poe2"
         );
@@ -707,8 +711,29 @@ internal sealed class LoginForm : Form
                 {
                     name = GetString(item, "name"),
                     baseType = GetString(item, "baseType"),
+                    typeLine = GetString(item, "typeLine"),
+                    frameType = GetOptionalElement(item, "frameType"),
+                    icon = GetString(item, "icon"),
                     ilvl = GetOptionalElement(item, "ilvl"),
                     properties = GetArrayElement(item, "properties"),
+                    requirements = GetArrayElement(item, "requirements"),
+                    sockets = GetArrayElement(item, "sockets"),
+                    enchantMods = GetArrayElement(item, "enchantMods"),
+                    implicitMods = GetArrayElement(item, "implicitMods"),
+                    explicitMods = GetArrayElement(item, "explicitMods"),
+                    craftedMods = GetArrayElement(item, "craftedMods"),
+                    fracturedMods = GetArrayElement(item, "fracturedMods"),
+                    veiledMods = GetArrayElement(item, "veiledMods"),
+                    runeMods = GetArrayElement(item, "runeMods"),
+                    desecratedMods = GetArrayElement(item, "desecratedMods"),
+                    sanctifiedMods = GetArrayElement(item, "sanctifiedMods"),
+                    mutatedMods = GetArrayElement(item, "mutatedMods"),
+                    corrupted = GetOptionalElement(item, "corrupted"),
+                    mirrored = GetOptionalElement(item, "mirrored"),
+                    split = GetOptionalElement(item, "split"),
+                    identified = GetOptionalElement(item, "identified"),
+                    synthesised = GetOptionalElement(item, "synthesised"),
+                    foilVariation = GetOptionalElement(item, "foilVariation"),
                     stackSize = GetOptionalElement(item, "stackSize"),
                     note = GetOptionalString(item, "note"),
                 },

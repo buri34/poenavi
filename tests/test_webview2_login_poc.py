@@ -81,6 +81,9 @@ def test_native_http_request_is_read_only_strict_and_reveals_browser_for_login()
     assert "UseCookies = false" in source
     assert "IsAllowedTradeUri" in source
     assert 'uri.Host.Equals("www.pathofexile.com"' in source
+    assert 'LocalizedTradeOrigin = "https://jp.pathofexile.com"' in source
+    assert 'LocalizedTradeOrigin + "/api/trade2/fetch/"' in source
+    assert 'uri.Host.Equals("jp.pathofexile.com"' in source
     assert "ExecuteScriptAsync" not in source
     assert "MaxBrowserInitializationAttempts = 3" in source
     assert "WebView2の初期化を再試行しています" in source
@@ -106,6 +109,31 @@ def test_empty_authenticated_fetch_returns_complete_success_envelope():
     assert '["rows"] = Array.Empty<object>()' in empty_result
     assert '["rateLimit"] = ""' in empty_result
     assert '["retryAfter"] = ""' in empty_result
+
+
+def test_authenticated_fetch_sanitizer_keeps_item_display_fields_without_secrets():
+    source = (
+        webview2_login_poc.project_root()
+        / "tools"
+        / "PoENaviWebView2LoginPoc"
+        / "Program.cs"
+    ).read_text(encoding="utf-8")
+    sanitizer = source.split("private static object[] SanitizeRows", 1)[1].split(
+        "private static string GetString", 1,
+    )[0]
+
+    for field in (
+        "typeLine", "frameType", "icon", "properties", "requirements",
+        "sockets", "enchantMods", "implicitMods", "explicitMods",
+        "craftedMods", "fracturedMods", "veiledMods", "runeMods",
+        "desecratedMods", "sanctifiedMods", "mutatedMods",
+        "corrupted", "mirrored", "split", "identified", "synthesised",
+        "foilVariation",
+    ):
+        assert f'item, "{field}"' in sanitizer
+    assert "POESESSID" not in sanitizer
+    assert "hideout_token" not in sanitizer
+    assert "whisper_token" not in sanitizer
 
 
 def test_login_operation_waits_for_explicit_confirmation_before_closing():

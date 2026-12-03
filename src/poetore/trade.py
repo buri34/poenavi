@@ -563,6 +563,137 @@ def default_trade_currency(item: ParsedItem) -> str:
 
 
 @dataclass(frozen=True)
+class ListingItemMod:
+    text: str
+    kind: str = "explicit"
+    tier: str = ""
+
+
+@dataclass(frozen=True)
+class ListingItemDetail:
+    name: str = ""
+    base_type: str = ""
+    frame_type: int = 0
+    icon_url: str = ""
+    properties: tuple[str, ...] = ()
+    requirements: tuple[str, ...] = ()
+    sockets: tuple[tuple[str, int], ...] = ()
+    mods: tuple[ListingItemMod, ...] = ()
+    states: tuple[str, ...] = ()
+
+
+def _listing_value_lines(rows: object) -> tuple[str, ...]:
+    lines = []
+    for row in rows if isinstance(rows, list) else ():
+        if not isinstance(row, dict):
+            continue
+        name = str(row.get("name", "")).strip()
+        values = row.get("values") or ()
+        value_text = ", ".join(
+            str(value[0]).strip()
+            for value in values
+            if isinstance(value, (list, tuple)) and value and str(value[0]).strip()
+        )
+        text = ": ".join(part for part in (name, value_text) if part)
+        if text:
+            lines.append(text)
+    return tuple(lines)
+
+
+def _listing_mod_text(value: object) -> str:
+    if isinstance(value, str):
+        return value.strip()
+    if not isinstance(value, dict):
+        return ""
+    for field in ("description", "text", "name"):
+        text = str(value.get(field, "")).strip()
+        if text:
+            return text
+    return ""
+
+
+def _listing_mod_tier(value: object, fallback: str = "") -> str:
+    if not isinstance(value, dict):
+        return fallback
+    direct = str(value.get("tier", "")).strip()
+    if direct:
+        return direct
+    tiers = []
+    for row in value.get("mods") or ():
+        if not isinstance(row, dict):
+            continue
+        tier = str(row.get("tier", "")).strip()
+        if tier and tier not in tiers:
+            tiers.append(tier)
+    return " + ".join(tiers) or fallback
+
+
+def listing_item_detail_from_trade_item(item: dict) -> ListingItemDetail:
+    """Shrink a localized Trade fetch item into an immutable display model."""
+    extended = item.get("extended") if isinstance(item.get("extended"), dict) else {}
+    extended_mods = extended.get("mods") if isinstance(extended, dict) else None
+    tier_rows = {}
+    if isinstance(extended_mods, dict):
+        for kind, rows in extended_mods.items():
+            if isinstance(rows, list):
+                tier_rows[str(kind)] = tuple(
+                    str(row.get("tier", "")).strip() if isinstance(row, dict) else ""
+                    for row in rows
+                )
+
+    mod_fields = (
+        ("enchantMods", "enchant"), ("implicitMods", "implicit"),
+        ("fracturedMods", "fractured"), ("explicitMods", "explicit"),
+        ("craftedMods", "crafted"), ("veiledMods", "veiled"),
+        ("runeMods", "rune"), ("desecratedMods", "desecrated"),
+        ("sanctifiedMods", "sanctified"), ("mutatedMods", "mutated"),
+    )
+    mods = []
+    for field, kind in mod_fields:
+        values = tuple(item.get(field) or ())
+        candidates = tier_rows.get(kind, ())
+        safe_tiers = candidates if len(candidates) == len(values) else ()
+        for index, value in enumerate(values):
+            text = _listing_mod_text(value)
+            if not text:
+                continue
+            fallback = safe_tiers[index] if safe_tiers else ""
+            mods.append(ListingItemMod(
+                text, kind, _listing_mod_tier(value, fallback),
+            ))
+
+    sockets = []
+    for socket in item.get("sockets") or ():
+        if not isinstance(socket, dict):
+            continue
+        sockets.append((
+            str(socket.get("sColour", "")).strip(),
+            int(socket.get("group", 0) or 0),
+        ))
+
+    states = []
+    for field, label in (
+        ("corrupted", "コラプト"), ("mirrored", "ミラー化"),
+        ("split", "分割"), ("synthesised", "シンセサイズ"),
+        ("foilVariation", "フォイル"),
+    ):
+        if item.get(field):
+            states.append(label)
+    if item.get("identified") is False:
+        states.append("未鑑定")
+
+    return ListingItemDetail(
+        name=str(item.get("name", "")).strip(),
+        base_type=str(item.get("baseType") or item.get("typeLine") or "").strip(),
+        frame_type=int(item.get("frameType", 0) or 0),
+        icon_url=str(item.get("icon", "")).strip(),
+        properties=_listing_value_lines(item.get("properties")),
+        requirements=_listing_value_lines(item.get("requirements")),
+        sockets=tuple(sockets), mods=tuple(mods), states=tuple(states),
+    )
+
+
+@dataclass(frozen=True)
 class PriceListing:
     amount: float
     currency: str
@@ -576,6 +707,7 @@ class PriceListing:
     stack_size: int | None = None
     listed_times: int = 1
     pricing_method: str = "face_to_face"
+    item_detail: ListingItemDetail | None = None
 
 
 @dataclass(frozen=True)
