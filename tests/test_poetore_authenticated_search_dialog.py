@@ -9,6 +9,7 @@ from src.ui.poetore_authenticated_search_dialog import (
     AuthenticatedSearchConsentDialog,
     AuthenticatedSearchDialog,
 )
+from src.ui.dialog_theme import POETORE_DIALOG_THEME
 
 
 class _Process:
@@ -59,6 +60,9 @@ def test_consent_requires_explicit_checkbox(qapp):
         in CONSENT_HTML
     )
     assert "公式公開APIになるわけではありません" not in CONSENT_HTML
+    assert CONSENT_HTML.count(
+        f'color: {POETORE_DIALOG_THEME.accent}; font-weight: 700;'
+    ) == 4
 
 
 def test_auth_dialog_enables_only_after_login_result(qapp, tmp_path):

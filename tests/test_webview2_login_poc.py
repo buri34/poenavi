@@ -59,6 +59,7 @@ def test_webview2_request_is_read_only_and_reveals_browser_for_login():
     assert "listing.fee != null" in source
     assert "RevealForLogin" in source
     assert "credentials: 'include'" in source
+    assert "'X-Requested-With': 'XMLHttpRequest'} }" in source
     assert "MaxBrowserInitializationAttempts = 3" in source
     assert "WebView2の初期化を再試行しています" in source
     assert "await InitializeWebViewAsync()" in source

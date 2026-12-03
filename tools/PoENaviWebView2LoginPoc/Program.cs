@@ -193,7 +193,8 @@ internal sealed class LoginForm : Form
             if (environment is null)
                 throw new InvalidOperationException("WebView2 environment was not created");
             _initializationErrorType = null;
-            var core = _webView.CoreWebView2;
+            var core = _webView.CoreWebView2
+                ?? throw new InvalidOperationException("WebView2 core was not initialized");
             core.Settings.AreDefaultContextMenusEnabled = true;
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.IsPasswordAutosaveEnabled = false;
@@ -413,7 +414,7 @@ window.__poenaviReadOnlyResult = null;
       '/api/trade2/fetch/' + ids.map(encodeURIComponent).join(',')
         + '?query=' + encodeURIComponent(query) + '&realm=poe2',
       {credentials: 'include', referrer: 'https://www.pathofexile.com/trade2',
-       headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'}}
+       headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'} }
     );
     if (response.status === 401 || response.status === 403) return finish('login_required');
     if (response.status === 429) return finish('rate_limited', headersOf(response));
