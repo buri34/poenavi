@@ -60,6 +60,23 @@ def test_consent_requires_explicit_checkbox(qapp):
         "アカウントへ不正にアクセスされる可能性があります。</strong>"
         in CONSENT_HTML
     )
+    expected_risks = (
+        "非公開のキャラクター・インベントリ・スタッシュ情報を閲覧される",
+        "アイテムフィルターを変更される可能性",
+        "フォーラム投稿など、本人名義の操作をされる可能性",
+    )
+    expected_unconfirmed_actions = (
+        "ゲームクライアントへのログイン",
+        "スタッシュ内アイテムの移動・削除・他人へのトレード",
+        "Steam・メール・パスワードそのものの取得",
+        "クレジットカード情報の取得",
+    )
+    assert "Cookieが盗まれた場合に想定される被害の例" in CONSENT_TEXT
+    assert "Cookieだけで直ちにできるとは確認できないこと" in CONSENT_TEXT
+    for item in (*expected_risks, *expected_unconfirmed_actions):
+        assert item in CONSENT_TEXT
+        assert f"<li>{item}</li>" in CONSENT_HTML
+    assert CONSENT_HTML.count("<ul") == 2
     assert "公式公開APIになるわけではありません" not in CONSENT_HTML
     assert CONSENT_HTML.count(
         f'color: {POETORE_DIALOG_THEME.accent}; font-weight: 700;'

@@ -8,10 +8,12 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QCheckBox,
     QDialog,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QVBoxLayout,
 )
 
@@ -25,13 +27,40 @@ from src.poetore.poe2.webview2_login_poc import (
 )
 from src.ui.dialog_theme import POETORE_DIALOG_THEME, apply_dialog_theme
 
-CONSENT_TEXT = """この機能を有効にすると、内蔵ブラウザで公式トレードサイトへログインし、ログイン後に発行されるセッション情報をPC内に保存します。パスワードそのものは、ぽえとれには保存されません。
+COOKIE_THEFT_RISK_EXAMPLES = (
+    "非公開のキャラクター・インベントリ・スタッシュ情報を閲覧される",
+    "アイテムフィルターを変更される可能性",
+    "フォーラム投稿など、本人名義の操作をされる可能性",
+)
+COOKIE_ONLY_UNCONFIRMED_ACTIONS = (
+    "ゲームクライアントへのログイン",
+    "スタッシュ内アイテムの移動・削除・他人へのトレード",
+    "Steam・メール・パスワードそのものの取得",
+    "クレジットカード情報の取得",
+)
+
+
+def _consent_bullets(items: tuple[str, ...]) -> str:
+    return "\n".join(f"・{item}" for item in items)
+
+
+def _consent_list_html(items: tuple[str, ...]) -> str:
+    return "".join(f"<li>{item}</li>" for item in items)
+
+
+CONSENT_TEXT = f"""この機能を有効にすると、内蔵ブラウザで公式トレードサイトへログインし、ログイン後に発行されるセッション情報をPC内に保存します。パスワードそのものは、ぽえとれには保存されません。
 
 セッション情報が有効な間は、第三者に取得されると、パスワードを入力せずに公式サイト上のアカウントへアクセスされる可能性があります。そのため、パスワードに準じる重要な情報として扱う必要があります。
 
 セッション情報は、あなたのPCにある内蔵ブラウザ専用の保存領域に保存されます。認証済み価格検索中は、C#通信ヘルパーがその値をメモリ内で使用しますが、Python側へ渡したり、設定ファイルやログへ書き出したりしません。送信先は公式PoEサイトの価格検索に限定されます。ログイン操作中は、選択したログイン方法に応じて認証サービスとの通信が発生します。
 
-ただし、PoENaviやその配布経路が侵害され、悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、アカウントへ不正にアクセスされる可能性があります。"""
+ただし、PoENaviやその配布経路が侵害され、悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、アカウントへ不正にアクセスされる可能性があります。
+
+Cookieが盗まれた場合に想定される被害の例
+{_consent_bullets(COOKIE_THEFT_RISK_EXAMPLES)}
+
+一方、Cookieだけで直ちにできるとは確認できないこと
+{_consent_bullets(COOKIE_ONLY_UNCONFIRMED_ACTIONS)}"""
 
 CONSENT_HIGHLIGHT_STYLE = (
     f"color: {POETORE_DIALOG_THEME.accent}; font-weight: 700;"
@@ -40,7 +69,11 @@ CONSENT_HTML = f"""
 <p style="margin: 0 0 12px 0;">この機能を有効にすると、内蔵ブラウザで公式トレードサイトへログインし、<span style="{CONSENT_HIGHLIGHT_STYLE}"><strong>ログイン後に発行されるセッション情報をPC内に保存します。</strong></span><span style="{CONSENT_HIGHLIGHT_STYLE}"><strong>パスワードそのものは、ぽえとれには保存されません。</strong></span></p>
 <p style="margin: 0 0 12px 0;">セッション情報が有効な間は、第三者に取得されると、パスワードを入力せずに公式サイト上のアカウントへアクセスされる可能性があります。そのため、パスワードに準じる重要な情報として扱う必要があります。</p>
 <p style="margin: 0 0 12px 0;">セッション情報は、あなたのPCにある内蔵ブラウザ専用の保存領域に保存されます。<span style="{CONSENT_HIGHLIGHT_STYLE}"><strong>認証済み価格検索中は、C#通信ヘルパーがその値をメモリ内で使用しますが、Python側へ渡したり、設定ファイルやログへ書き出したりしません。送信先は公式PoEサイトの価格検索に限定されます。</strong></span>ログイン操作中は、選択したログイン方法に応じて認証サービスとの通信が発生します。</p>
-<p style="margin: 0;"><span style="{CONSENT_HIGHLIGHT_STYLE}"><strong>ただし、PoENaviやその配布経路が侵害され、悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、アカウントへ不正にアクセスされる可能性があります。</strong></span></p>
+<p style="margin: 0 0 12px 0;"><span style="{CONSENT_HIGHLIGHT_STYLE}"><strong>ただし、PoENaviやその配布経路が侵害され、悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、アカウントへ不正にアクセスされる可能性があります。</strong></span></p>
+<p style="margin: 0 0 2px 0;"><strong>Cookieが盗まれた場合に想定される被害の例</strong></p>
+<ul style="margin: 0 0 10px 20px; padding: 0;">{_consent_list_html(COOKIE_THEFT_RISK_EXAMPLES)}</ul>
+<p style="margin: 0 0 2px 0;"><strong>一方、Cookieだけで直ちにできるとは確認できないこと</strong></p>
+<ul style="margin: 0 0 0 20px; padding: 0;">{_consent_list_html(COOKIE_ONLY_UNCONFIRMED_ACTIONS)}</ul>
 """.strip()
 
 BENEFIT_HTML = f"""
@@ -64,7 +97,14 @@ class AuthenticatedSearchConsentDialog(QDialog):
         self.body_label.setTextFormat(Qt.RichText)
         self.body_label.setWordWrap(True)
         self.body_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        layout.addWidget(self.body_label)
+        self.body_scroll = QScrollArea()
+        self.body_scroll.setObjectName("authenticatedSearchConsentScroll")
+        self.body_scroll.setFrameShape(QFrame.NoFrame)
+        self.body_scroll.setWidgetResizable(True)
+        self.body_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.body_scroll.setMinimumHeight(480)
+        self.body_scroll.setWidget(self.body_label)
+        layout.addWidget(self.body_scroll)
         self.understood_checkbox = QCheckBox(
             "上記のリスクを理解し、認証済み価格検索を有効にします"
         )
