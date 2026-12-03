@@ -52,7 +52,7 @@ def test_main_header_shows_short_poe_version_four_pixels_smaller_than_title():
         app.processEvents()
 
 
-def test_poe2_header_places_market_search_next_to_title_and_actions_below():
+def test_poe2_header_places_actions_next_to_title_and_market_search_below():
     app = QApplication.instance() or QApplication([])
     with patch(
         "src.ui.poetore_mode_window.ConfigManager.load_config",
@@ -73,22 +73,30 @@ def test_poe2_header_places_market_search_next_to_title_and_actions_below():
         assert window.market_search_button.isVisibleTo(window)
         assert window.findChild(QLabel, "poetoreMarketSearchHint") is None
         assert (
-            window.market_search_button.mapTo(
-                window.header_intro_row,
-                window.market_search_button.rect().bottomRight(),
+            window.settings_button.mapTo(
+                window.header_primary_row,
+                window.settings_button.rect().bottomRight(),
             ).x()
-            == window.header_intro_row.rect().right()
+            == window.header_primary_row.rect().right()
         )
         assert (
-            window.header_actions_row.geometry().top()
-            - window.header_intro_row.geometry().bottom()
+            window.header_search_row.geometry().top()
+            - window.header_primary_row.geometry().bottom()
             - 1
             == 0
         )
         assert (
-            window.settings_button.geometry().right()
-            == window.header_actions_row.rect().right()
+            window.market_search_button.mapTo(
+                window.header_search_row,
+                window.market_search_button.rect().bottomRight(),
+            ).x()
+            == window.header_search_row.rect().right()
         )
+        assert window.settings_button.mapTo(
+            window.header_group, window.settings_button.rect().topLeft()
+        ).y() < window.market_search_button.mapTo(
+            window.header_group, window.market_search_button.rect().topLeft()
+        ).y()
         assert window.height() == 373
         assert window.rate_panel.height() >= window.rate_panel.minimumSizeHint().height()
     finally:
@@ -152,6 +160,29 @@ def test_poe2_market_header_keeps_four_rate_rows_visible():
         assert window.height() == 517
         assert window.rate_panel.height() >= window.rate_panel.minimumSizeHint().height()
         assert all(row.isVisibleTo(window) for row in window.rate_panel.row_widgets)
+    finally:
+        window.close()
+        app.processEvents()
+
+
+def test_exchange_rate_manage_button_sits_immediately_after_heading():
+    app = QApplication.instance() or QApplication([])
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value={"poe_version": POE2, "hotkeys": {}},
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService",
+    ), patch.object(PoetoreModeWindow, "refresh_currency_rate"):
+        window = PoetoreModeWindow()
+
+    try:
+        window.show()
+        app.processEvents()
+        heading = window.rate_panel.title_label
+        manage = window.rate_panel.manage_button
+        gap = manage.geometry().left() - heading.geometry().right() - 1
+        assert 0 <= gap <= 12
+        assert manage.geometry().right() < window.rate_panel.width() // 2
     finally:
         window.close()
         app.processEvents()

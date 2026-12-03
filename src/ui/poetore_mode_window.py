@@ -728,37 +728,37 @@ class PoetoreModeWindow(QMainWindow):
             self.settings_button,
         )
         if self.poe_version == POE2:
-            self.header_intro_row = QWidget(body)
-            intro_layout = QHBoxLayout(self.header_intro_row)
-            intro_layout.setContentsMargins(0, 0, 0, 0)
-            intro_layout.setSpacing(12)
-            intro_layout.addWidget(title_box_widget)
-            intro_layout.addStretch()
-            intro_layout.addWidget(
+            self.header_primary_row = QWidget(body)
+            primary_layout = QHBoxLayout(self.header_primary_row)
+            primary_layout.setContentsMargins(0, 0, 0, 0)
+            primary_layout.setSpacing(3)
+            primary_layout.addWidget(title_box_widget)
+            primary_layout.addStretch()
+            primary_layout.addWidget(self.focus_button)
+            for button in self.header_action_buttons:
+                primary_layout.addWidget(button)
+
+            self.header_search_row = QWidget(body)
+            search_layout = QHBoxLayout(self.header_search_row)
+            search_layout.setContentsMargins(0, 0, 0, 0)
+            search_layout.setSpacing(3)
+            search_layout.addStretch()
+            search_layout.addWidget(
                 self.market_search_button, 0, Qt.AlignRight | Qt.AlignVCenter
             )
-
-            self.header_actions_row = QWidget(body)
-            actions_layout = QHBoxLayout(self.header_actions_row)
-            actions_layout.setContentsMargins(0, 0, 0, 0)
-            actions_layout.setSpacing(3)
-            actions_layout.addStretch()
-            actions_layout.addWidget(self.focus_button)
-            for button in self.header_action_buttons:
-                actions_layout.addWidget(button)
 
             self.header_group = QWidget(body)
             header_group_layout = QVBoxLayout(self.header_group)
             header_group_layout.setContentsMargins(0, 0, 0, 0)
             header_group_layout.setSpacing(0)
-            header_group_layout.addWidget(self.header_intro_row)
-            header_group_layout.addWidget(self.header_actions_row)
+            header_group_layout.addWidget(self.header_primary_row)
+            header_group_layout.addWidget(self.header_search_row)
             body_layout.addWidget(self.header_group)
         else:
             self.market_search_button.hide()
             self.header_group = None
-            self.header_intro_row = None
-            self.header_actions_row = None
+            self.header_primary_row = None
+            self.header_search_row = None
             header.addWidget(title_box_widget)
             header.addStretch()
             header.addWidget(self.focus_button)
@@ -1133,10 +1133,10 @@ class PoetoreModeWindow(QMainWindow):
         target_height = 338 + max(0, row_count - 1) * 48
         if row_count == 0:
             target_height = 330
-        if self.poe_version == POE2 and self.header_actions_row is not None:
+        if self.poe_version == POE2 and self.header_search_row is not None:
             target_height += (
-                self.header_actions_row.sizeHint().height()
-                + self.header_actions_row.parentWidget().layout().spacing()
+                self.header_search_row.sizeHint().height()
+                + self.header_search_row.parentWidget().layout().spacing()
             )
         self.resize(self.width(), target_height)
         screen = QApplication.screenAt(self.frameGeometry().center())
