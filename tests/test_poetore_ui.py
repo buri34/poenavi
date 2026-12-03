@@ -3333,7 +3333,8 @@ def test_authenticated_mod_detail_opens_on_hover_and_closes_after_leaving(qapp):
         assert title.text() == "忠義者のレギンス\nレギンス"
         card_text = "\n".join(label.text() for label in card.findChildren(QLabel))
         assert "アーマー: 280" in card_text
-        assert "移動スピードが35%増加する  [S1]" in card_text
+        assert "移動スピードが35%増加する" in card_text
+        assert "[S1]" in card_text
 
         QApplication.sendEvent(eye, QEvent(QEvent.Leave))
         QApplication.sendEvent(card, QEvent(QEvent.Enter))
@@ -3343,6 +3344,64 @@ def test_authenticated_mod_detail_opens_on_hover_and_closes_after_leaving(qapp):
         QApplication.sendEvent(card, QEvent(QEvent.Leave))
         QTest.qWait(180)
         assert not card.isVisible()
+    finally:
+        window.close()
+
+
+def test_authenticated_mod_detail_compacts_requirements_and_aligns_tiers(qapp):
+    detail = ListingItemDetail(
+        name="賢の足跡",
+        base_type="謎のレギンス",
+        frame_type=2,
+        properties=("アーマー: 426", "エナジーシールド: 128"),
+        requirements=("レベル: 80", "筋力: 59", "知性: 59"),
+        mods=(
+            ListingItemMod(
+                "アーマーおよびエナジーシールドが106%増加する",
+                "explicit",
+                "P3 + P2",
+            ),
+            ListingItemMod("冷気耐性 +33%", "explicit", "S3"),
+        ),
+    )
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    try:
+        window.show()
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "authenticated", 1,
+            (PriceListing(4, "divine", item_detail=detail),),
+            authenticated=True,
+        ))
+        qapp.processEvents()
+        button = window.price_list.findChild(
+            QPushButton, "listingItemDetailButton",
+        )
+        QApplication.sendEvent(button, QEvent(QEvent.Enter))
+        qapp.processEvents()
+
+        card = window.findChild(QWidget, "listingItemDetailCard")
+        requirements = card.findChild(QLabel, "listingItemDetailRequirements")
+        mod_rows = card.findChildren(QWidget, "listingItemDetailModRow")
+        mod_text = card.findChildren(QLabel, "listingItemDetailModText")[0]
+        tier = card.findChildren(QLabel, "listingItemDetailModTier")[0]
+
+        assert card.width() >= 500
+        assert requirements.text() == "レベル: 80　　筋力: 59　　知性: 59"
+        assert not requirements.wordWrap()
+        assert requirements.height() < requirements.fontMetrics().height() * 2
+        assert len(mod_rows) == 2
+        assert mod_text.text() == "アーマーおよびエナジーシールドが106%増加する"
+        assert not mod_text.wordWrap()
+        assert tier.text() == "[P3 + P2]"
+        assert tier.alignment() & Qt.AlignRight
+        assert abs(
+            mod_text.mapTo(card, mod_text.rect().center()).x()
+            - card.rect().center().x()
+        ) <= 2
+        assert tier.mapTo(card, tier.rect().topRight()).x() < card.rect().right()
+        assert mod_text.mapTo(card, mod_text.rect().topRight()).x() < (
+            tier.mapTo(card, tier.rect().topLeft()).x()
+        )
     finally:
         window.close()
 

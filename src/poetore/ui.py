@@ -46,7 +46,8 @@ from .window_position import (
     relative_panel_position,
 )
 from .trade import (
-    PRESET_BASE, PRESET_FINISHED, ListingItemDetail, PriceResult, TradeApiError,
+    PRESET_BASE, PRESET_FINISHED, ListingItemDetail, ListingItemMod, PriceResult,
+    TradeApiError,
     TradeSearchCancelled, TradeStatFilter,
     available_pc_leagues, available_trade_presets, default_pc_league,
     apply_search_range, english_trade_identity, gem_metadata,
@@ -273,14 +274,15 @@ class _ListingItemDetailCard(QFrame):
         )]
         self._body_font_size = max(10, profile["font"] - 2)
         self._title_font_size = self._body_font_size + 1
+        self.preferred_width = min(620, max(500, profile["width"] - 24))
         self.setObjectName("listingItemDetailCard")
         self.setStyleSheet(
             "QFrame#listingItemDetailCard { background: #090B0C; "
             "border: 1px solid #5A5144; border-radius: 3px; }"
             "QLabel { border: none; background: transparent; }"
         )
-        self.setMinimumWidth(310)
-        self.setMaximumWidth(390)
+        self.setMinimumWidth(500)
+        self.setMaximumWidth(620)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(8, 8, 8, 8)
         outer.setSpacing(0)
@@ -340,7 +342,7 @@ class _ListingItemDetailCard(QFrame):
             )
             self._add_section("ソケット / リンク", (socket_text,), "#C8C8C8")
         self._add_section("プロパティ", detail.properties, "#C8C8C8")
-        self._add_section("要求値", detail.requirements, "#C8C8C8")
+        self._add_requirements_section(detail.requirements)
         headings = {
             "enchant": "エンチャント", "implicit": "暗黙",
             "fractured": "フラクチャー", "explicit": "明示",
@@ -349,12 +351,9 @@ class _ListingItemDetailCard(QFrame):
             "sanctified": "聖別", "mutated": "変異",
         }
         for kind, heading in headings.items():
-            rows = tuple(
-                f"{mod.text}{f'  [{mod.tier}]' if mod.tier else ''}"
-                for mod in detail.mods if mod.kind == kind
-            )
-            self._add_section(
-                heading, rows, self._MOD_COLORS.get(kind, "#D5DDDA"),
+            mods = tuple(mod for mod in detail.mods if mod.kind == kind)
+            self._add_mod_section(
+                heading, mods, self._MOD_COLORS.get(kind, "#D5DDDA"),
             )
         self._add_section("状態", detail.states, "#D7C7A3")
         if listed_times > 1:
@@ -366,9 +365,7 @@ class _ListingItemDetailCard(QFrame):
             self._layout.addWidget(note)
         self._layout.addStretch(1)
 
-    def _add_section(self, heading: str, rows: tuple[str, ...], color: str):
-        if not rows:
-            return
+    def _add_heading(self, heading: str):
         heading_label = QLabel(heading)
         heading_label.setAlignment(Qt.AlignCenter)
         heading_label.setStyleSheet(
@@ -376,6 +373,11 @@ class _ListingItemDetailCard(QFrame):
             "padding-top: 3px; border-top: 1px solid #403A34;"
         )
         self._layout.addWidget(heading_label)
+
+    def _add_section(self, heading: str, rows: tuple[str, ...], color: str):
+        if not rows:
+            return
+        self._add_heading(heading)
         for row in rows:
             label = QLabel(str(row))
             label.setAlignment(Qt.AlignCenter)
@@ -385,6 +387,67 @@ class _ListingItemDetailCard(QFrame):
                 f"color: {color}; font-size: {self._body_font_size}px;"
             )
             self._layout.addWidget(label)
+
+    def _add_requirements_section(self, rows: tuple[str, ...]):
+        if not rows:
+            return
+        self._add_heading("要求値")
+        label = QLabel("　　".join(str(row) for row in rows))
+        label.setObjectName("listingItemDetailRequirements")
+        label.setAlignment(Qt.AlignCenter)
+        label.setWordWrap(False)
+        label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        label.setStyleSheet(
+            f"color: #C8C8C8; font-size: {self._body_font_size}px;"
+        )
+        label.setFixedHeight(label.sizeHint().height())
+        self._layout.addWidget(label)
+
+    def _add_mod_section(
+        self, heading: str, mods: tuple[ListingItemMod, ...], color: str,
+    ):
+        if not mods:
+            return
+        self._add_heading(heading)
+        metrics = QFontMetrics(self.font())
+        tier_width = max(
+            54,
+            *(
+                metrics.horizontalAdvance(f"[{mod.tier}]") + 8
+                for mod in mods if mod.tier
+            ),
+        )
+        for mod in mods:
+            row = QWidget(self._content)
+            row.setObjectName("listingItemDetailModRow")
+            row.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            layout = QHBoxLayout(row)
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.setSpacing(6)
+            leading = QWidget(row)
+            leading.setFixedWidth(tier_width)
+            layout.addWidget(leading)
+            text = QLabel(mod.text, row)
+            text.setObjectName("listingItemDetailModText")
+            text.setAlignment(Qt.AlignCenter)
+            text.setWordWrap(False)
+            text.setMinimumWidth(0)
+            text.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            text.setToolTip(mod.text)
+            text.setStyleSheet(
+                f"color: {color}; font-size: {self._body_font_size}px;"
+            )
+            layout.addWidget(text, 1)
+            tier = QLabel(f"[{mod.tier}]" if mod.tier else "", row)
+            tier.setObjectName("listingItemDetailModTier")
+            tier.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            tier.setFixedWidth(tier_width)
+            tier.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            tier.setStyleSheet(
+                f"color: {color}; font-size: {self._body_font_size}px;"
+            )
+            layout.addWidget(tier)
+            self._layout.addWidget(row)
 
 
 def _auto_mod_layout_sizes(
@@ -7371,8 +7434,9 @@ class PoetoreWindow(QWidget):
         card.set_detail(detail, listing.listed_times)
         card.setMaximumHeight(max(220, self._panel.height() - 24))
         card.adjustSize()
+        available_width = max(500, self._panel.width() - 16)
         card.resize(
-            min(card.sizeHint().width(), 390),
+            min(card.preferred_width, available_width),
             min(
                 max(card.sizeHint().height(), 220),
                 max(220, self._panel.height() - 24),
