@@ -546,7 +546,9 @@ def test_auto_hide_capture_remembers_mode_and_cursor_origin(qapp):
         controller = Mock()
         with patch("src.poetore.ui.capture_placement_context", return_value=context), patch(
             "pynput.keyboard.Controller", return_value=controller,
-        ), patch.object(QTimer, "singleShot") as single_shot:
+        ), patch.object(QTimer, "singleShot") as single_shot, patch(
+            "src.poetore.ui.get_foreground_window", return_value=42,
+        ), patch("src.poetore.ui.is_path_of_exile_window", return_value=True):
             window.capture_from_poe(
                 auto_hide=True, capture_hotkey="ctrl+d",
             )
@@ -578,7 +580,9 @@ def test_capture_copy_starts_as_soon_as_hotkey_is_fully_released(qapp):
     try:
         with patch("pynput.keyboard.Controller"), patch.object(
             QTimer, "singleShot",
-        ) as single_shot, patch.object(window, "_send_copy") as send_copy:
+        ) as single_shot, patch.object(window, "_send_copy") as send_copy, patch(
+            "src.poetore.ui.get_foreground_window", return_value=42,
+        ), patch("src.poetore.ui.is_path_of_exile_window", return_value=True):
             window.capture_from_poe()
             window.capture_hotkey_released()
 
@@ -594,7 +598,9 @@ def test_capture_copy_timeout_preserves_previous_250ms_fallback(qapp):
     try:
         with patch("pynput.keyboard.Controller"), patch.object(
             QTimer, "singleShot", side_effect=lambda delay, fn: scheduled.append((delay, fn)),
-        ), patch.object(window, "_send_copy") as send_copy:
+        ), patch.object(window, "_send_copy") as send_copy, patch(
+            "src.poetore.ui.get_foreground_window", return_value=42,
+        ), patch("src.poetore.ui.is_path_of_exile_window", return_value=True):
             window.capture_from_poe()
             assert scheduled[0][0] == 250
             scheduled[0][1]()
@@ -3025,6 +3031,71 @@ def test_poetore_private_league_is_kept_and_ended_public_league_falls_back(qapp)
         ended.close()
 
 
+def test_price_result_reuses_unchanged_rows_when_partial_results_grow(qapp):
+    window = PoetoreWindow()
+    try:
+        first = PriceListing(4, "chaos")
+        second = PriceListing(8, "divine")
+        window._show_price_result(PriceResult("Mirage", "q", 20, (first,)), partial=True)
+        row = window.price_list.topLevelItem(0)
+        widget = window.price_list.itemWidget(row, 0)
+        assert widget is not None
+
+        window._show_price_result(PriceResult("Mirage", "q", 20, (first, second)))
+        assert window.price_list.topLevelItemCount() == 2
+        assert window.price_list.topLevelItem(0) is row
+        assert window.price_list.itemWidget(row, 0) is widget
+        assert "取得2件" in window.price_status.text()
+        assert window.price_list.topLevelItem(1).text(0) == "8 divine"
+
+        # A new result set must not reuse rows of a prior generation.
+        window._search_generation += 1
+        window._show_price_result(PriceResult("Mirage", "q", 4, (second,)))
+        assert window.price_list.topLevelItemCount() == 1
+        assert window.price_list.topLevelItem(0).text(0) == "8 divine"
+        assert window.price_list.topLevelItem(0) is not row
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("auto_refresh", [False, True])
+def test_changed_trade_conditions_discard_pagination_from_previous_query(qapp, auto_refresh):
+    window = PoetoreWindow()
+    try:
+        window.poe_version = POE2
+        window._parsed_item = ParsedItem("剣", "レア", "Doom Sever", "Reaver Sword", "weapon")
+        window._has_searched_current_item = True
+        window._show_price_result(PriceResult("Sample", "old", 11, (PriceListing(4, "chaos"),),
+                                              next_result_ids=("old-listing",)))
+        assert not window.additional_results_button.isHidden()
+        if auto_refresh:
+            with patch("src.poetore.ui.QTimer.singleShot"):
+                window._auto_search_after_trade_option_change()
+        else:
+            window._mark_search_dirty()
+        assert window._last_price_result is None
+        assert window.additional_results_button.isHidden()
+        with patch("src.poetore.ui.threading.Thread") as thread:
+            window._fetch_additional_results()
+        thread.assert_not_called()
+    finally:
+        window.close()
+
+
+def test_price_result_empty_state_distinguishes_no_matches_from_unpriced(qapp):
+    window = PoetoreWindow()
+    try:
+        window._show_price_result(PriceResult("Mirage", "q", 0, ()))
+        assert "条件に一致する出品がありません" in window.price_status.text()
+        assert "検索条件を見直して" in window.price_status.text()
+
+        window._show_price_result(PriceResult("Mirage", "q", 12, ()))
+        assert "価格付き出品は取得できませんでした" in window.price_status.text()
+        assert "条件に一致する出品がありません" not in window.price_status.text()
+    finally:
+        window.close()
+
+
 def test_price_result_is_rendered_in_japanese(qapp):
     window = PoetoreWindow()
     window.trade_status_combo.setCurrentIndex(
@@ -3522,7 +3593,7 @@ def test_japanese_trade_url_button_opens_result_url(qapp):
         assert window.trade_url_button.isEnabled()
         assert window.price_status.text() == (
             "Standard: 検索候補0件 / キャッシュ。"
-            "価格付き出品は取得できませんでした。"
+            "条件に一致する出品がありません。検索条件を見直してください。"
         )
         with patch("src.poetore.ui.QDesktopServices.openUrl") as opened:
             window._open_trade_url()

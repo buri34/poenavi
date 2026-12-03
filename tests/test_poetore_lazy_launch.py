@@ -80,7 +80,7 @@ class PoetoreLazyLaunchTest(unittest.TestCase):
             MainWindow.capture_poetore_item(window)
 
         self.assertEqual(show_window.call_count, 2)
-        prepare_window.assert_called_once_with(window)
+        prepare_window.assert_called_once_with(window, prewarm=True)
 
 
 if __name__ == "__main__":

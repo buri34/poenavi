@@ -102,8 +102,9 @@ def test_show_event_startup_reset_ignores_saved_geometry():
 
     window._position_right_edge.assert_called_once_with(
         reset_position_only=True,
-        saved_geometry=window.config["window_geometry"],
+        saved_geometry={**window.config["window_geometry"], "height": 600},
     )
+    assert window.config["window_geometry"]["height"] == 700
 
 
 def test_startup_reset_preserves_saved_size_at_target_screen_top_right():
@@ -126,6 +127,78 @@ def test_startup_reset_preserves_saved_size_at_target_screen_top_right():
     )
 
     assert window.geometry() == QRect(3845, 0, 635, 867)
+
+
+def test_default_startup_height_is_compact_instead_of_screen_height():
+    window = MainWindow.__new__(MainWindow)
+    QMainWindow.__init__(window)
+    window.setGeometry(0, 0, 635, 1200)
+    screen = Mock()
+    screen.availableGeometry.return_value = QRect(0, 0, 1920, 1040)
+    window._target_display_screen = Mock(return_value=screen)
+
+    window._position_right_edge()
+
+    assert window.geometry() == QRect(1285, 0, 635, 600)
+
+
+@pytest.mark.parametrize(("version", "height", "expected_height"), [
+    (None, 836, 600), (None, 520, 520), (1, 836, 836),
+])
+def test_reopen_compacts_legacy_saved_geometry_only_once(version, height, expected_height):
+    window = MainWindow.__new__(MainWindow)
+    QMainWindow.__init__(window)
+    window._main_window_initialized = True
+    window._initial_positioned = False
+    window._pending_initial_map_auto_open = False
+    saved = {"x": 100, "y": 40, "width": 635, "height": height}
+    if version is not None:
+        saved["dashboard_size_version"] = version
+    window.config = {"window_geometry": saved}
+    screen = Mock()
+    screen.availableGeometry.return_value = QRect(0, 0, 1440, 1000)
+
+    with patch.object(QMainWindow, "showEvent"), patch.object(QApplication, "screens", return_value=[screen]):
+        window.showEvent(Mock())
+
+    assert window.geometry() == QRect(100, 40, 635, expected_height)
+    assert saved["height"] == height
+
+
+def test_compacting_legacy_geometry_keeps_the_original_target_monitor():
+    window = MainWindow.__new__(MainWindow)
+    QMainWindow.__init__(window)
+    window._main_window_initialized = True
+    window._initial_positioned = False
+    window.config = {"window_geometry": {"x": 100, "y": -350, "width": 635, "height": 960}}
+    upper, lower = Mock(), Mock()
+    upper.availableGeometry.return_value = QRect(0, -1000, 1440, 1000)
+    lower.availableGeometry.return_value = QRect(0, 0, 1440, 1000)
+
+    with patch.object(QMainWindow, "showEvent"), patch.object(QApplication, "screens", return_value=[upper, lower]):
+        window.showEvent(Mock())
+
+    assert window.geometry() == QRect(100, 0, 635, 600)
+
+
+def test_right_edge_snap_keeps_saved_width_when_only_the_legacy_height_intersects():
+    window = MainWindow.__new__(MainWindow)
+    QMainWindow.__init__(window)
+    window.resize(420, 600)
+    window._main_window_initialized = True
+    window._initial_positioned = False
+    window.config = {
+        "snap_to_right_edge": True,
+        "window_geometry": {"x": 100, "y": -650, "width": 635, "height": 960},
+    }
+    screen = Mock()
+    screen.availableGeometry.return_value = QRect(0, 0, 1440, 1000)
+    window._target_display_screen = Mock(return_value=screen)
+
+    with patch.object(QMainWindow, "showEvent"):
+        window.showEvent(Mock())
+
+    assert window.geometry() == QRect(805, 0, 635, 600)
 
 
 def test_main_window_drag_prefers_qt_system_move():
@@ -271,5 +344,6 @@ def test_close_after_initial_position_saves_current_geometry():
         "y": 34,
         "width": 800,
         "height": 900,
+        "dashboard_size_version": window.DASHBOARD_SIZE_VERSION,
     }
     save_config.assert_called_once_with(config)

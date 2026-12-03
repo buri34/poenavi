@@ -39,6 +39,27 @@ def test_main_header_shows_short_poe_version_four_pixels_smaller_than_title():
         assert window.title_label.text() == "ぽえとれ"
         assert window.mode_label.text() == expected
         assert window.mode_label.width() >= window.mode_label.sizeHint().width()
+        window.resize(500, 300)
+        app.processEvents()
+        assert window.title_label.width() >= window.title_label.sizeHint().width()
+        assert window.capture_hint.y() < window.rate_panel.y()
+        assert window.settings_button.focusPolicy() == Qt.StrongFocus
+        assert window.title_bar.rect().contains(window.focus_button.geometry())
+        if len(window.rate_panel.row_widgets) == 1:
+            row = window.rate_panel.row_widgets[0]
+            assert window.rate_panel.card.contentsRect().contains(row.geometry())
+            assert row.height() >= max(label.fontMetrics().height() for label in row.findChildren(QLabel) if label.isVisible())
+            assert window.rate_panel.manage_button.isVisible()
+            assert window.rate_panel.add_button.isHidden()
+            window.rate_panel.render_rows()
+            app.processEvents()
+            assert window.size() == QSize(500, 300)
+            assert window.rate_panel.row_widgets[0] is not row
+            assert window.rate_panel.manage_button.isVisible()
+            assert window.rate_panel.add_button.isHidden()
+            window.resize(558, 360)
+            app.processEvents()
+            assert window.rate_panel.add_button.isVisible()
         assert (
             window.mode_label.font().pixelSize()
             == window.title_label.font().pixelSize() - 4
@@ -206,31 +227,29 @@ def test_poetore_mode_starts_only_common_and_poetore_services():
     assert window.header_action_buttons == header_buttons
     assert window.focus_button.text() == "隠れ家滞在通知\nOFF"
     assert window.focus_button.size().width() == 108
-    assert window.focus_button.size().height() == 35
+    assert window.focus_button.height() <= window.title_bar.height()
     assert "text-align: center" in window.centralWidget().styleSheet()
     assert window._hideout_notification is None
     assert all(button.text() == "" for button in header_buttons)
     assert all(not button.icon().isNull() for button in header_buttons)
     assert all(button.iconSize() == QSize(24, 24) for button in header_buttons)
-    assert all(button.focusPolicy() == Qt.NoFocus for button in header_buttons)
+    assert all(button.focusPolicy() == Qt.StrongFocus for button in header_buttons)
+    assert all(button.accessibleName() == button.toolTip() for button in header_buttons)
     icon_images = [
         button.icon().pixmap(QSize(24, 24)).toImage() for button in header_buttons
     ]
     assert all(image != icon_images[0] for image in icon_images[1:])
     assert window.memo_button.size().width() == 35
     assert window.memo_button.size().height() == 35
-    assert all(
-        button.height() == window.focus_button.height()
-        for button in header_buttons
-    )
+    assert all(button.height() == 35 for button in header_buttons)
     assert window.divine_rate_value.text() == "最新データを取得できません"
     assert window.divine_rate_value.alignment() == Qt.AlignCenter
     assert window.minimumWidth() == 500
     assert window.width() == 558
     assert window.windowFlags() & Qt.FramelessWindowHint
     assert window.capture_hint.text() == (
-        "アイテムにマウスオーバーして Alt + D 操作モード / "
-        "Ctrl + D AUTO-HIDE"
+        "ゲーム内でアイテムにカーソルを合わせて価格チェック\n"
+        "Alt + D：結果を開く  /  Ctrl + D：一時表示"
     )
     minimize_button = window.findChild(QPushButton, "poetoreMinimizeButton")
     close_button = window.findChild(QPushButton, "poetoreCloseButton")
@@ -349,7 +368,7 @@ def test_poetore_mode_starts_capture_and_stash_scroll_services_for_poe2():
     assert "map_check" not in supplied_hotkeys
     assert not window.map_mods_button.isVisibleTo(window)
     stash_class.assert_called_once_with(enabled=True)
-    prepare_window.assert_called_once_with(window)
+    prepare_window.assert_called_once_with(window, prewarm=False)
     assert window.rate_panel.title_label.text() == "カレンシー交換レート"
     assert len(window.rate_panel.row_widgets) == 1
     window.close()
@@ -1024,13 +1043,13 @@ def test_poetore_mode_capture_hint_uses_configured_hotkey():
         window = PoetoreModeWindow()
 
     assert window.capture_hint.text() == (
-        "アイテムにマウスオーバーして Ctrl + Shift + P 操作モード / "
-        "Alt + Q AUTO-HIDE"
+        "ゲーム内でアイテムにカーソルを合わせて価格チェック\n"
+        "Ctrl + Shift + P：結果を開く  /  Alt + Q：一時表示"
     )
     window.config["hotkeys"]["poetore_capture"] = "none"
     window.config["hotkeys"]["poetore_auto_hide"] = "none"
     window._update_capture_hint()
-    assert window.capture_hint.text() == "価格チェックのホットキーが設定されていません。"
+    assert window.capture_hint.text() == "価格チェックのキーが未設定です。右上の設定から登録できます。"
     window.close()
     app.processEvents()
 

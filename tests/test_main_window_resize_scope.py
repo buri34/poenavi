@@ -2,8 +2,9 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QPoint, QRect
-from PySide6.QtWidgets import QApplication, QLabel, QMainWindow, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtCore import QPoint, QRect, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QMainWindow, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from src.ui.main_window import MainWindow
 
@@ -33,6 +34,58 @@ def test_resize_scope_accepts_only_main_window_and_its_children():
 
     separate_tool.deleteLater()
     window.deleteLater()
+
+
+def test_button_inside_left_resize_band_keeps_click_and_nonbutton_edge_resizes():
+    app = _app()
+    window = _window()
+    window.setWindowFlags(Qt.FramelessWindowHint)
+    window.window_locked = False
+    window._ef_resize_active = False
+    window._ef_resize_edge = None
+    button = QPushButton("操作", window)
+    button.setGeometry(5, 30, 55, 44)
+    clicked = []
+    button.clicked.connect(lambda: clicked.append(True))
+    app.installEventFilter(window)
+    try:
+        window.show()
+        QTest.mouseClick(button, Qt.LeftButton, pos=QPoint(3, 18))
+        assert clicked == [True]
+        assert not window._ef_resize_active
+        QTest.mousePress(window, Qt.LeftButton, pos=QPoint(2, 110))
+        assert window._ef_resize_active
+        assert "left" in window._ef_resize_edge
+        QTest.mouseRelease(window, Qt.LeftButton, pos=QPoint(2, 110))
+    finally:
+        app.removeEventFilter(window)
+        window.hide()
+
+
+def test_late_main_window_buttons_get_hand_only_while_enabled():
+    app = _app()
+    window = _window()
+    window.window_locked = True
+    window._ef_resize_active = False
+    app.installEventFilter(window)
+    try:
+        window.show()
+        button = QPushButton("操作", window)
+        edit = QLineEdit(window)
+        separate = QPushButton("別ウィンドウ")
+        button.show()
+        edit.show()
+        app.processEvents()
+        assert button.cursor().shape() == Qt.PointingHandCursor
+        assert edit.cursor().shape() == Qt.IBeamCursor
+        assert separate.cursor().shape() != Qt.PointingHandCursor
+        button.setEnabled(False)
+        assert button.cursor().shape() == Qt.ArrowCursor
+        button.setEnabled(True)
+        assert button.cursor().shape() == Qt.PointingHandCursor
+    finally:
+        app.removeEventFilter(window)
+        window.hide()
 
 
 def test_edge_detection_rejects_points_outside_main_window_even_when_axis_matches():

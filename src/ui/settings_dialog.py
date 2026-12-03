@@ -7,8 +7,8 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel,
                                QTextEdit, QFrame, QRadioButton,
                                QButtonGroup, QGridLayout, QCheckBox, QMessageBox,
                                QDoubleSpinBox, QTableWidget, QTableWidgetItem,
-                               QHeaderView, QAbstractItemView)
-from PySide6.QtCore import Qt
+                               QHeaderView, QAbstractItemView, QSizePolicy)
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont, QKeySequence
 from src.ui.styles import Styles
 from src.ui.app_info_widget import AppInfoWidget
@@ -182,6 +182,7 @@ class HotkeyButton(QPushButton):
         
         if key == Qt.Key_Escape:
             self.setChecked(False)
+            event.accept()
             return
 
         # Delete/Backspaceでバインド解除
@@ -238,6 +239,7 @@ class TriggerKeyButton(HotkeyButton):
         key = event.key()
         if key == Qt.Key_Escape:
             self.setChecked(False)
+            event.accept()
             return
         if key in (Qt.Key_Delete, Qt.Key_Backspace):
             self.key_text = "none"
@@ -1939,25 +1941,25 @@ class GemShopSearchTermOverridesDialog(QWidget):
         self._apply_filter()
 
 
-class SettingsDialog(QDialog):
+class _SettingsFormMixin:
     @staticmethod
     def _style_sheet():
         return build_dialog_stylesheet(POENAVI_DIALOG_THEME)
 
-    def __init__(
+    def _init_settings_form(
         self,
-        parent=None,
         current_config=None,
         update_check_callback=None,
         guide_progress_reset_callback=None,
+        *,
+        embedded=False,
+        lazy_tabs=False,
     ):
-        super().__init__(parent)
-        self.setWindowTitle("設定")
-        self.resize(630, 600)
+        self._embedded = bool(embedded)
+        self._lazy_tabs = bool(lazy_tabs)
         self.setObjectName("settingsDialog")
         self.theme = POENAVI_DIALOG_THEME
-        apply_dialog_theme(self, self.theme)
-        
+
         self.current_config = current_config or {}
         self.update_check_callback = update_check_callback
         self.guide_progress_reset_callback = guide_progress_reset_callback
@@ -1979,26 +1981,202 @@ class SettingsDialog(QDialog):
         })
         self.poe_version = self.current_config.get("poe_version", POE1)
         self.poe_version_mode = self.current_config.get("poe_version_mode", "ask")
-        zone_master_data = load_zone_master_data()
-        self.zone_data_by_version = zone_master_data["zone_data_by_version"]
-        self.town_zones_by_version = zone_master_data["town_zones_by_version"]
-        self._initial_zone_data_by_version = deepcopy(self.zone_data_by_version)
-        self._initial_town_zones_by_version = deepcopy(self.town_zones_by_version)
+        self._zone_data_loaded = False
+        self._zone_tab_built = False
+        self._zone_tab_dirty = False
+        self._zone_tab_version = None
+        self._town_zones_edit_synced = False
+        self._custom_commands_widget = None
+        self._gem_shop_search_term_review = None
+        self._other_tab_built = False
+        self._guide_reset_description = None
+        self._guide_progress_reset_btn = None
+        self._about_tab = None
+        self._app_disclaimer_label = None
+        self.zone_data_by_version = {}
+        self.town_zones_by_version = {}
+        self._initial_zone_data_by_version = {}
+        self._initial_town_zones_by_version = {}
+        self.zone_data = {}
+        self.guide_data = {}
+        self.zone_spinboxes = {}
         self.zone_data_changed = False
         self.guide_data_changed = False
+        if not self._lazy_tabs:
+            self._ensure_zone_and_guide_data()
+
+        self.setup_ui()
+        self._initial_form_settings = deepcopy(self._collect_form_settings())
+
+    def _apply_settings_theme(self):
+        apply_dialog_theme(self, self.theme)
+
+    def _ensure_zone_and_guide_data(self):
+        if self._zone_data_loaded:
+            return
+        zone_master_data = load_zone_master_data()
+        self.zone_data_by_version = deepcopy(zone_master_data["zone_data_by_version"])
+        self.town_zones_by_version = deepcopy(zone_master_data["town_zones_by_version"])
+        self._initial_zone_data_by_version = deepcopy(self.zone_data_by_version)
+        self._initial_town_zones_by_version = deepcopy(self.town_zones_by_version)
         self.zone_data = self.zone_data_by_version.get(self.poe_version, {})
         self.guide_data = load_guide_data(self.poe_version)
-        
-        self.setup_ui()
-        dev_probe_zone_id = "act1_area1" if self.poe_version == POE1 else "poe2_"
-        if _guide_dev_editor_enabled(self.poe_version, dev_probe_zone_id):
-            self.resize(700, 600)
+        self._zone_data_loaded = True
+        if hasattr(self, "town_zones_edit") and not self._town_zones_edit_synced:
+            self.town_zones_edit.setPlainText(
+                "\n".join(
+                    self.town_zones_by_version.get(
+                        self.poe_version, get_town_zones(self.poe_version)
+                    )
+                )
+            )
+            self._town_zones_edit_synced = True
+
+    def _ensure_custom_commands_tab(self):
+        if self._custom_commands_widget is not None:
+            return self._custom_commands_widget
+        from src.ui.custom_command_settings import CustomCommandSettingsWidget
+
+        widget = CustomCommandSettingsWidget(
+            self.current_config.get("custom_commands", []),
+            parent=self._custom_commands_tab,
+            theme=self.theme,
+        )
+        self._custom_commands_tab.layout().addWidget(widget)
+        self._clear_legacy_control_styles(widget)
+        self._custom_commands_widget = widget
+        return widget
+
+    @property
+    def custom_commands_widget(self):
+        return self._ensure_custom_commands_tab()
+
+    def _ensure_zone_tab(self):
+        self._ensure_zone_and_guide_data()
+        if self._zone_tab_built:
+            if self._zone_tab_dirty:
+                self._zone_tab_dirty = False
+                self._rebuild_zone_tab()
+            return
+        self.zone_scroll = QScrollArea(self._zone_tab)
+        self.zone_scroll.setWidgetResizable(True)
+        self.zone_scroll_widget = QWidget()
+        self.zone_scroll_inner = QVBoxLayout(self.zone_scroll_widget)
+        self.zone_scroll_inner.setSpacing(5)
+        self._rebuild_zone_tab()
+        self.zone_scroll.setWidget(self.zone_scroll_widget)
+        self._zone_tab.layout().addWidget(self.zone_scroll)
+        self._clear_legacy_control_styles(self._zone_tab)
+        self._zone_tab_built = True
+        self._zone_tab_dirty = False
+
+    def _ensure_term_review_tab(self):
+        if self._gem_shop_search_term_review is not None:
+            return self._gem_shop_search_term_review
+        widget = GemShopSearchTermOverridesDialog(
+            self.term_review_tab,
+            self.current_config.get("gem_shop_search_term_overrides", {}),
+            theme=self.theme,
+        )
+        self.term_review_tab.layout().addWidget(widget)
+        self._clear_legacy_control_styles(widget)
+        self._gem_shop_search_term_review = widget
+        return widget
+
+    @property
+    def gem_shop_search_term_review(self):
+        return self._ensure_term_review_tab()
+
+    def _ensure_other_tab(self):
+        if self._other_tab_built:
+            return
+        theme = self.theme
+        other_layout = self.other_tab.layout()
+        guide_reset_group = QGroupBox("ガイド進行のリセット", self.other_tab)
+        guide_reset_layout = QVBoxLayout(guide_reset_group)
+        self._guide_reset_description = QLabel(guide_reset_group)
+        self._guide_reset_description.setObjectName("guideProgressResetDescription")
+        self._guide_reset_description.setWordWrap(True)
+        self._guide_reset_description.setStyleSheet(f"color: {theme.text}; font-size: 12px;")
+        self._update_guide_reset_description()
+        guide_reset_layout.addWidget(self._guide_reset_description)
+
+        self._guide_progress_reset_btn = QPushButton(
+            "ガイド進行を初期状態に戻す", guide_reset_group
+        )
+        self._guide_progress_reset_btn.setObjectName("guideProgressResetButton")
+        self._guide_progress_reset_btn.setProperty("buttonRole", "danger")
+        self._guide_progress_reset_btn.setEnabled(
+            self.guide_progress_reset_callback is not None
+        )
+        self._guide_progress_reset_btn.clicked.connect(
+            self._confirm_guide_progress_reset
+        )
+        guide_reset_layout.addWidget(self._guide_progress_reset_btn)
+        other_layout.addWidget(guide_reset_group)
+        other_layout.addStretch()
+        self._other_tab_built = True
+
+    @property
+    def guide_reset_description(self):
+        self._ensure_other_tab()
+        return self._guide_reset_description
+
+    @property
+    def guide_progress_reset_btn(self):
+        self._ensure_other_tab()
+        return self._guide_progress_reset_btn
+
+    def _ensure_about_tab(self):
+        if self._about_tab is not None:
+            return self._about_tab
+        about_tab = AppInfoWidget(
+            self.theme,
+            update_check_callback=self.update_check_callback,
+        )
+        self._about_tab = about_tab
+        self._app_disclaimer_label = about_tab.disclaimer_label
+        if self._embedded:
+            about_scroll = QScrollArea(self._about_tab_page)
+            about_scroll.setWidgetResizable(True)
+            about_scroll.setWidget(about_tab)
+            self._about_tab_page.layout().addWidget(about_scroll)
+        else:
+            self._about_tab_page.layout().addWidget(about_tab)
+        self._clear_legacy_control_styles(self._about_tab_page)
+        return about_tab
+
+    @property
+    def about_tab(self):
+        return self._ensure_about_tab()
+
+    @property
+    def app_disclaimer_label(self):
+        self._ensure_about_tab()
+        return self._app_disclaimer_label
+
+    def _on_settings_tab_changed(self, index: int):
+        widget = self.settings_tabs.widget(index)
+        if widget is self._custom_commands_tab:
+            self._ensure_custom_commands_tab()
+        elif widget is self._zone_tab:
+            self._ensure_zone_tab()
+        elif widget is self.term_review_tab:
+            self._ensure_term_review_tab()
+        elif widget is self.other_tab:
+            self._ensure_other_tab()
+        elif widget is self._about_tab_page:
+            self._ensure_about_tab()
         
     def setup_ui(self):
         theme = self.theme
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 16, 16, 16)
-        layout.setSpacing(12)
+        if getattr(self, "_embedded", False):
+            layout.setContentsMargins(10, 10, 10, 10)
+            layout.setSpacing(8)
+        else:
+            layout.setContentsMargins(16, 16, 16, 16)
+            layout.setSpacing(12)
 
         self.title_label = QLabel("設定")
         self.title_label.setProperty("uiRole", "title")
@@ -2006,12 +2184,16 @@ class SettingsDialog(QDialog):
         
         # タブ切り替え
         tabs = QTabWidget()
+        tabs.setUsesScrollButtons(True)
         
         # ── Tab 1: General ──
         general_tab = QScrollArea()
         general_tab.setWidgetResizable(True)
+        self._general_tab = general_tab
         general_content = QWidget()
         general_layout = QVBoxLayout(general_content)
+        if getattr(self, "_embedded", False):
+            general_layout.setContentsMargins(6, 6, 6, 6)
         general_tab.setWidget(general_content)
         
         # 共通スタイル
@@ -2028,6 +2210,7 @@ class SettingsDialog(QDialog):
             POE1: QLineEdit(self.current_config.get("client_log_paths", {}).get(POE1, "")),
             POE2: QLineEdit(self.current_config.get("client_log_paths", {}).get(POE2, "")),
         }
+        self.log_browse_buttons = {}
         for version, label_text in ((POE1, "PoE1ログファイル:"), (POE2, "PoE2ログファイル:")):
             row = QHBoxLayout()
             label = QLabel(label_text)
@@ -2045,6 +2228,7 @@ class SettingsDialog(QDialog):
             browse_btn = QPushButton("参照")
             browse_btn.setStyleSheet(Styles.BUTTON)
             browse_btn.clicked.connect(lambda checked, v=version: self.browse_log_file(v))
+            self.log_browse_buttons[version] = browse_btn
             row.addWidget(browse_btn)
             log_layout.addLayout(row)
 
@@ -2098,7 +2282,6 @@ class SettingsDialog(QDialog):
             self.poe_version_mode in POE_VERSION_ORDER
             and not bool(startup_config.get("show_mode_selector", True))
         )
-        Styles.apply_checkbox_style(self.skip_startup_selector_checkbox)
         startup_layout.addWidget(self.skip_startup_selector_checkbox)
         self.startup_change_note = QLabel(
             "PoEバージョン・起動モードの変更は、次回起動時から適用されます。"
@@ -2176,7 +2359,7 @@ class SettingsDialog(QDialog):
         h_layout9.addWidget(self.search_string_test_btn)
         group_layout.addLayout(h_layout9)
 
-        h_layout10 = QHBoxLayout()
+        h_layout10 = QVBoxLayout() if getattr(self, "_embedded", False) else QHBoxLayout()
         h_layout10.addWidget(QLabel("ぽえとれ検索（操作モード）:"))
         self.poetore_capture_btn = AutoHideHotkeyWidget(
             self.hotkeys.get("poetore_capture", "alt+d"),
@@ -2186,7 +2369,9 @@ class SettingsDialog(QDialog):
         h_layout10.addWidget(self.poetore_capture_btn)
         group_layout.addLayout(h_layout10)
 
-        poetore_auto_hide_layout = QHBoxLayout()
+        poetore_auto_hide_layout = (
+            QVBoxLayout() if getattr(self, "_embedded", False) else QHBoxLayout()
+        )
         poetore_auto_hide_layout.addWidget(QLabel("ぽえとれ検索（AUTO-HIDE）:"))
         self.poetore_auto_hide_btn = AutoHideHotkeyWidget(
             self.hotkeys.get("poetore_auto_hide", "ctrl+d"),
@@ -2232,7 +2417,6 @@ class SettingsDialog(QDialog):
         self.gem_shop_search_include_reward_purchases_cb.setChecked(
             self.current_config.get("gem_shop_search_include_reward_purchases", True)
         )
-        Styles.apply_checkbox_style(self.gem_shop_search_include_reward_purchases_cb)
         gem_shop_search_settings_layout.addWidget(self.gem_shop_search_include_reward_purchases_cb)
         group_layout.addWidget(self.gem_shop_search_settings)
         h_layout12 = QHBoxLayout()
@@ -2245,7 +2429,6 @@ class SettingsDialog(QDialog):
         
         self.logout_enabled_cb = QCheckBox("ログアウト機能を有効にする（TCP切断）")
         self.logout_enabled_cb.setChecked(self.current_config.get("logout_enabled", True))
-        Styles.apply_checkbox_style(self.logout_enabled_cb)
         group_layout.addWidget(self.logout_enabled_cb)
 
         self.stash_tab_scroll_enabled_cb = QCheckBox(
@@ -2258,7 +2441,6 @@ class SettingsDialog(QDialog):
             "Awakened PoE Tradeと同じ補助機能です。スタッシュ内ではPoE本体の操作に任せ、\n"
             "カーソルがスタッシュ外にある時だけ左右キーを送信します。PoE1が最前面の時だけ有効です。"
         )
-        Styles.apply_checkbox_style(self.stash_tab_scroll_enabled_cb)
         group_layout.addWidget(self.stash_tab_scroll_enabled_cb)
 
         general_layout.addWidget(group)
@@ -2292,7 +2474,6 @@ class SettingsDialog(QDialog):
         # リセット確認ダイアログ
         self.confirm_reset_cb = QCheckBox("タイマーリセット時に確認ダイアログを表示する")
         self.confirm_reset_cb.setChecked(self.current_config.get("confirm_reset", True))
-        Styles.apply_checkbox_style(self.confirm_reset_cb)
         timer_layout.addWidget(self.confirm_reset_cb)
         
         general_layout.addWidget(timer_group)
@@ -2340,6 +2521,11 @@ class SettingsDialog(QDialog):
         self.poe1_route_act3_combo = QComboBox()
         self.poe1_route_act3_combo.addItem("通常ルート（図書館スキップ）", "standard")
         self.poe1_route_act3_combo.addItem("図書館寄り道ルート", "library_detour")
+        if getattr(self, "_embedded", False):
+            self.poe1_route_act3_combo.setSizeAdjustPolicy(
+                QComboBox.AdjustToMinimumContentsLengthWithIcon
+            )
+            self.poe1_route_act3_combo.setMinimumContentsLength(12)
         self.poe1_route_act3_combo.setStyleSheet(combo_style)
         cur3 = ConfigManager.effective_poe1_route_act3(self.current_config)
         idx3 = self.poe1_route_act3_combo.findData(cur3)
@@ -2361,6 +2547,11 @@ class SettingsDialog(QDialog):
         self.poe1_route_act8_combo = QComboBox()
         self.poe1_route_act8_combo.addItem("通常ルート", "standard")
         self.poe1_route_act8_combo.addItem("隠れた裏道（The Hidden Underbelly）ルート", "underbelly")
+        if getattr(self, "_embedded", False):
+            self.poe1_route_act8_combo.setSizeAdjustPolicy(
+                QComboBox.AdjustToMinimumContentsLengthWithIcon
+            )
+            self.poe1_route_act8_combo.setMinimumContentsLength(12)
         self.poe1_route_act8_combo.setStyleSheet(combo_style)
         cur8 = ConfigManager.effective_poe1_route_act8(self.current_config)
         idx8 = self.poe1_route_act8_combo.findData(cur8)
@@ -2369,7 +2560,6 @@ class SettingsDialog(QDialog):
         poe1_route_act8_row.addWidget(self.poe1_route_act8_combo)
         poe1_route_act8_row.addStretch()
         font_group_layout.addWidget(self.poe1_route_act8_row_widget)
-        self._refresh_version_specific_controls()
         
         general_layout.addWidget(font_group)
         
@@ -2379,12 +2569,14 @@ class SettingsDialog(QDialog):
         map_layout = QVBoxLayout(map_group)
 
         self.auto_open_map_check = QCheckBox("エリア移動時にマップレイアウトの拡大画像を自動で開く")
-        Styles.apply_checkbox_style(self.auto_open_map_check)
         self.auto_open_map_check.setChecked(self.current_config.get("auto_open_map", False))
         map_layout.addWidget(self.auto_open_map_check)
 
-        self.auto_position_map_check = QCheckBox("マップレイアウトの拡大画像を開く際、ぽえなびの隣に自動配置する")
-        Styles.apply_checkbox_style(self.auto_position_map_check)
+        self.auto_position_map_check = QCheckBox(
+            "マップレイアウトの拡大画像を開く際、\nぽえなびの隣に自動配置する"
+            if getattr(self, "_embedded", False)
+            else "マップレイアウトの拡大画像を開く際、ぽえなびの隣に自動配置する"
+        )
         self.auto_position_map_check.setChecked(self.current_config.get("auto_position_map", True))
         map_layout.addWidget(self.auto_position_map_check)
 
@@ -2397,7 +2589,6 @@ class SettingsDialog(QDialog):
         if not isinstance(voicevox_config, dict):
             voicevox_config = {}
         self.voicevox_enabled_cb = QCheckBox("エリアのガイドをVOICEVOXで読み上げる")
-        Styles.apply_checkbox_style(self.voicevox_enabled_cb)
         self.voicevox_enabled_cb.setChecked(voicevox_config.get("enabled", False))
         voicevox_layout.addWidget(self.voicevox_enabled_cb)
         for label_text, attr_name, key, minimum, maximum, default, step, decimals, suffix in (
@@ -2445,7 +2636,6 @@ class SettingsDialog(QDialog):
         note.setWordWrap(True)
         note.setStyleSheet(f"color: {theme.muted_text}; font-size: 13px;")
         voicevox_layout.addWidget(note)
-        self.voicevox_group.setVisible(self.poe_version == POE2)
         general_layout.addWidget(self.voicevox_group)
         
         # ━━━━━ 6. ウィンドウ設定 ━━━━━
@@ -2506,20 +2696,17 @@ class SettingsDialog(QDialog):
         
         # ウィンドウロック
         self.window_lock_check = QCheckBox("ウィンドウの移動・リサイズを禁止する")
-        Styles.apply_checkbox_style(self.window_lock_check)
         self.window_lock_check.setChecked(self.current_config.get("window_locked", False))
         window_layout.addWidget(self.window_lock_check)
 
         # 常に最前面表示
         self.always_on_top_check = QCheckBox("常に最前面に表示する")
-        Styles.apply_checkbox_style(self.always_on_top_check)
         self.always_on_top_check.setChecked(self.current_config.get("always_on_top", True))
         window_layout.addWidget(self.always_on_top_check)
         
         # 右端配置チェックボックス
         self.snap_right_edge_cb = QCheckBox("起動時にモニター右端に配置")
         self.snap_right_edge_cb.setChecked(self.current_config.get("snap_to_right_edge", False))
-        Styles.apply_checkbox_style(self.snap_right_edge_cb)
         window_layout.addWidget(self.snap_right_edge_cb)
 
         self.reset_window_position_on_startup_cb = QCheckBox(
@@ -2531,7 +2718,6 @@ class SettingsDialog(QDialog):
         self.reset_window_position_on_startup_cb.setToolTip(
             "保存済みのサイズを維持し、起動するたびに指定モニターの右上へ戻します。"
         )
-        Styles.apply_checkbox_style(self.reset_window_position_on_startup_cb)
         window_layout.addWidget(self.reset_window_position_on_startup_cb)
         
         # モニター選択
@@ -2686,9 +2872,12 @@ class SettingsDialog(QDialog):
         mini_navi_topmost_row.addStretch()
         mini_navi_window_layout.addLayout(mini_navi_topmost_row)
 
-        self.mini_navi_fade_enabled_cb = QCheckBox("一定時間経過で薄く表示する（自動フェード。ウィンドウロック中のみ）")
+        self.mini_navi_fade_enabled_cb = QCheckBox(
+            "一定時間経過で薄く表示する\n（自動フェード。ウィンドウロック中のみ）"
+            if getattr(self, "_embedded", False)
+            else "一定時間経過で薄く表示する（自動フェード。ウィンドウロック中のみ）"
+        )
         self.mini_navi_fade_enabled_cb.setChecked(bool(mini_navi_config.get("fade_enabled", True)) if isinstance(mini_navi_config, dict) else True)
-        Styles.apply_checkbox_style(self.mini_navi_fade_enabled_cb)
         mini_navi_window_layout.addWidget(self.mini_navi_fade_enabled_cb)
 
         general_layout.addWidget(mini_navi_window_group)
@@ -2708,6 +2897,8 @@ class SettingsDialog(QDialog):
         
         self.town_zones_edit = QTextEdit()
         self.town_zones_edit.setPlainText("\n".join(current_towns))
+        if self._zone_data_loaded:
+            self._town_zones_edit_synced = True
         self.town_zones_edit.setFixedHeight(100)
         self.town_zones_edit.setStyleSheet(f"""
             QTextEdit {{ 
@@ -2718,8 +2909,8 @@ class SettingsDialog(QDialog):
         """)
         town_layout.addWidget(self.town_zones_edit)
         
-        town_group.setVisible(False)  # 一般ユーザーには非表示（機能は残す）
         general_layout.addWidget(town_group)
+        town_group.setVisible(False)  # 一般ユーザーには非表示（機能は残す）
         settings_note = QLabel(
             "変更は保存後すぐ反映されます。起動モードを変更した場合は、"
             "保存後に再起動を確認します。"
@@ -2731,82 +2922,39 @@ class SettingsDialog(QDialog):
         general_layout.addStretch()
         
         tabs.addTab(general_tab, "基本設定")
-        from src.ui.custom_command_settings import CustomCommandSettingsWidget
-        self.custom_commands_widget = CustomCommandSettingsWidget(
-            self.current_config.get("custom_commands", []), theme=self.theme
-        )
-        tabs.insertTab(1, self.custom_commands_widget, "任意コマンド設定")
+
+        self._custom_commands_tab = QWidget()
+        custom_commands_layout = QVBoxLayout(self._custom_commands_tab)
+        custom_commands_layout.setContentsMargins(0, 0, 0, 0)
+        tabs.insertTab(1, self._custom_commands_tab, "任意コマンド設定")
         
         # ── Tab 2: Zone Info ──
-        zone_tab = QWidget()
-        zone_layout = QVBoxLayout(zone_tab)
-
-        self.zone_scroll = QScrollArea()
-        self.zone_scroll.setWidgetResizable(True)
-        self.zone_scroll.setStyleSheet("""
-            QScrollArea { border: none; }
-            QScrollBar:vertical { width: 8px; background: #222; }
-            QScrollBar::handle:vertical { background: #555; border-radius: 4px; }
-        """)
-
-        self.zone_scroll_widget = QWidget()
-        self.zone_scroll_inner = QVBoxLayout(self.zone_scroll_widget)
-        self.zone_scroll_inner.setSpacing(5)
-        self.zone_spinboxes = {}
-        self._rebuild_zone_tab()
-
-        self.zone_scroll.setWidget(self.zone_scroll_widget)
-        zone_layout.addWidget(self.zone_scroll)
-        
-        tabs.addTab(zone_tab, "エリア情報")
+        self._zone_tab = QWidget()
+        QVBoxLayout(self._zone_tab)
+        tabs.addTab(self._zone_tab, "エリア情報")
 
         # === その他タブ ===
         other_tab = QWidget()
         other_layout = QVBoxLayout(other_tab)
         other_layout.setContentsMargins(20, 20, 20, 20)
 
-        guide_reset_group = QGroupBox("ガイド進行のリセット")
-        guide_reset_group.setStyleSheet(group_style)
-        guide_reset_layout = QVBoxLayout(guide_reset_group)
-        self.guide_reset_description = QLabel()
-        self.guide_reset_description.setObjectName("guideProgressResetDescription")
-        self.guide_reset_description.setWordWrap(True)
-        self.guide_reset_description.setStyleSheet(f"color: {theme.text}; font-size: 12px;")
-        self._update_guide_reset_description()
-        guide_reset_layout.addWidget(self.guide_reset_description)
-
-        self.guide_progress_reset_btn = QPushButton("ガイド進行を初期状態に戻す")
-        self.guide_progress_reset_btn.setObjectName("guideProgressResetButton")
-        self.guide_progress_reset_btn.setStyleSheet(Styles.BUTTON)
-        self.guide_progress_reset_btn.setEnabled(self.guide_progress_reset_callback is not None)
-        self.guide_progress_reset_btn.clicked.connect(self._confirm_guide_progress_reset)
-        guide_reset_layout.addWidget(self.guide_progress_reset_btn)
-        other_layout.addWidget(guide_reset_group)
-        other_layout.addStretch()
-
         # === アプリ情報タブ（ぽえとれ設定と共通） ===
-        about_tab = AppInfoWidget(
-            self.theme,
-            update_check_callback=self.update_check_callback,
-        )
-        self.app_disclaimer_label = about_tab.disclaimer_label
+        about_tab_page = QWidget()
+        about_page_layout = QVBoxLayout(about_tab_page)
+        about_page_layout.setContentsMargins(0, 0, 0, 0)
 
         term_review_tab = QWidget()
         term_review_layout = QVBoxLayout(term_review_tab)
         term_review_layout.setContentsMargins(0, 0, 0, 0)
-        self.gem_shop_search_term_review = GemShopSearchTermOverridesDialog(
-            term_review_tab,
-            self.current_config.get("gem_shop_search_term_overrides", {}),
-            theme=self.theme,
-        )
-        term_review_layout.addWidget(self.gem_shop_search_term_review)
         self.settings_tabs = tabs
         self.term_review_tab = term_review_tab
         self.other_tab = other_tab
-        self.about_tab = about_tab
+        self._about_tab_page = about_tab_page
         self._refresh_version_specific_tabs()
+        tabs.currentChanged.connect(self._on_settings_tab_changed)
 
         layout.addWidget(tabs)
+        self._refresh_version_specific_controls()
 
         # OK/Cancel
         self.footer_layout = QHBoxLayout()
@@ -2823,8 +2971,15 @@ class SettingsDialog(QDialog):
         self.footer_layout.addWidget(self.ok_btn)
         layout.addLayout(self.footer_layout)
 
-        self.guide_progress_reset_btn.setProperty("buttonRole", "danger")
+        if not self._lazy_tabs:
+            self._ensure_custom_commands_tab()
+            self._ensure_zone_tab()
+            self._ensure_term_review_tab()
+            self._ensure_other_tab()
+            self._ensure_about_tab()
+
         self._clear_legacy_control_styles(self)
+        self._apply_settings_theme()
 
     @staticmethod
     def _clear_legacy_control_styles(root: QWidget) -> None:
@@ -2848,9 +3003,12 @@ class SettingsDialog(QDialog):
         )
         for widget_type in widget_types:
             for widget in root.findChildren(widget_type):
-                widget.setStyleSheet("")
+                if widget.styleSheet():
+                    widget.setStyleSheet("")
 
     def _update_guide_reset_description(self):
+        if self._guide_reset_description is None:
+            return
         description = (
             "ガイド進行制御に用いるフラグ等の状態は、新しいキャラクターの開始時に"
             "自動で検知して、初期状態にするため、通常は操作不要です。\n"
@@ -2864,17 +3022,18 @@ class SettingsDialog(QDialog):
                 "表示されている「Act 1-5」のトグルをクリックして「Act 6-10」表示へ"
                 "切り替えてください。"
             )
-        self.guide_reset_description.setText(description)
+        self._guide_reset_description.setText(description)
 
     def _refresh_version_specific_tabs(self):
-        for tab in (self.term_review_tab, self.other_tab, self.about_tab):
+        about_page = self._about_tab_page
+        for tab in (self.term_review_tab, self.other_tab, about_page):
             index = self.settings_tabs.indexOf(tab)
             if index >= 0:
                 self.settings_tabs.removeTab(index)
         if self.poe_version == POE1:
             self.settings_tabs.addTab(self.term_review_tab, "Regex短縮設定")
         self.settings_tabs.addTab(self.other_tab, "その他")
-        self.settings_tabs.addTab(self.about_tab, "アプリ情報")
+        self.settings_tabs.addTab(about_page, "アプリ情報")
         self._update_guide_reset_description()
 
     def _confirm_guide_progress_reset(self):
@@ -2895,6 +3054,22 @@ class SettingsDialog(QDialog):
             "ガイド進行を初期状態に戻しました。",
         )
     
+    def focus_log_setting(self, poe_version: str):
+        """基本設定タブを表示し、対象バージョンのログ参照ボタンへスクロール＆フォーカスする。"""
+        self.settings_tabs.setCurrentIndex(0)
+        target_version = (
+            poe_version if poe_version in self.log_browse_buttons else self.poe_version
+        )
+        target = (
+            self.log_browse_buttons.get(target_version)
+            or self.log_path_edits.get(target_version)
+        )
+        if target is None:
+            return
+        if getattr(self, "_general_tab", None) is not None:
+            self._general_tab.ensureWidgetVisible(target)
+        target.setFocus(Qt.OtherFocusReason)
+
     def browse_log_file(self, poe_version=None):
         path, _ = QFileDialog.getOpenFileName(
             self, "Select Client.txt", "", "Log files (*.txt);;All files (*)"
@@ -3254,24 +3429,36 @@ class SettingsDialog(QDialog):
         """編集済みガイドを保存し、呼び出し元へ再読込の必要性を伝える。"""
         save_guide_data(self.guide_data, self.poe_version)
         self.guide_data_changed = True
+        self.guide_data_saved.emit(self.poe_version)
     
     def _default_zone_data_for_version(self, poe_version: str):
         return self.zone_data_by_version.get(poe_version, DEFAULT_ZONE_DATA_POE2 if poe_version != POE1 else {})
 
     def _save_current_zone_ui_to_memory(self):
-        if not hasattr(self, "zone_spinboxes"):
+        if (
+            not getattr(self, "_zone_tab_built", False)
+            or getattr(self, "_zone_tab_dirty", False)
+            or getattr(self, "_zone_tab_version", None) != self.poe_version
+            or not hasattr(self, "zone_spinboxes")
+        ):
             return
-        zone_data = {}
+        zone_data = {
+            act_name: [dict(z) for z in zones]
+            for act_name, zones in self.zone_data.items()
+        }
         for act_name, widgets in self.zone_spinboxes.items():
-            zones = []
+            existing = self.zone_data.get(act_name, [])
+            existing_by_id = {z.get("id"): dict(z) for z in existing if z.get("id")}
+            widget_ids = {zone_id for _name_edit, zone_id in widgets}
+            zones = [
+                dict(z)
+                for z in existing
+                if z.get("hidden", False) or z.get("id") in widget_ids
+            ]
+            seen_ids = {z.get("id") for z in zones}
             for _name_edit, zone_id in widgets:
-                source_entry = None
-                for z in self.zone_data.get(act_name, []):
-                    if z.get("id") == zone_id:
-                        source_entry = dict(z)
-                        break
-                if source_entry:
-                    zones.append(source_entry)
+                if zone_id not in seen_ids and zone_id in existing_by_id:
+                    zones.append(existing_by_id[zone_id])
             zone_data[act_name] = zones
         self.zone_data_by_version[self.poe_version] = zone_data
 
@@ -3287,6 +3474,8 @@ class SettingsDialog(QDialog):
                         child.widget().deleteLater()
 
         self.zone_spinboxes = {}
+        self._zone_tab_version = self.poe_version
+        self._zone_tab_dirty = False
         for act_name in get_act_list(self.poe_version):
             if self.poe_version == POE2 and act_name == "クリア":
                 continue
@@ -3385,8 +3574,8 @@ class SettingsDialog(QDialog):
             """)
             add_btn.clicked.connect(lambda checked, an=act_name, al=act_layout, aw=act_widgets: self._add_zone_row(an, al, aw))
             add_btn.setEnabled(False)
-            add_btn.setVisible(False)
             act_layout.addWidget(add_btn)
+            add_btn.setVisible(False)
 
             self.zone_scroll_inner.addWidget(act_group)
             self.zone_spinboxes[act_name] = act_widgets
@@ -3402,17 +3591,43 @@ class SettingsDialog(QDialog):
         dialog = AreaNoteDialog(self, zone_name or zone_id, get_area_note(self.poe_version, zone_id))
         if dialog.exec():
             set_area_note(self.poe_version, zone_id, dialog.content())
+            self.area_note_saved.emit(self.poe_version, zone_id)
 
     def _on_poe_version_changed(self, poe_version: str, checked: bool):
         if not checked or self.poe_version == poe_version:
             return
-        self._save_current_zone_ui_to_memory()
+        if self._zone_tab_built:
+            self._save_current_zone_ui_to_memory()
+        if self._zone_data_loaded and self._town_zones_edit_synced:
+            self.town_zones_by_version[self.poe_version] = [
+                z.strip()
+                for z in self.town_zones_edit.toPlainText().split("\n")
+                if z.strip()
+            ]
         self.poe_version = poe_version
-        self.zone_data = self.zone_data_by_version.get(poe_version, self._default_zone_data_for_version(poe_version))
-        self.guide_data = load_guide_data(self.poe_version)
-        self.town_zones_edit.setPlainText("\n".join(self.town_zones_by_version.get(self.poe_version, get_town_zones(self.poe_version))))
-        self.voicevox_group.setVisible(self.poe_version == POE2)
-        self._rebuild_zone_tab()
+        if self._zone_data_loaded:
+            self.zone_data = self.zone_data_by_version.get(
+                poe_version, self._default_zone_data_for_version(poe_version)
+            )
+            self.guide_data = load_guide_data(self.poe_version)
+            self.town_zones_edit.setPlainText(
+                "\n".join(
+                    self.town_zones_by_version.get(
+                        self.poe_version, get_town_zones(self.poe_version)
+                    )
+                )
+            )
+            self._town_zones_edit_synced = True
+        else:
+            self.town_zones_edit.setPlainText(
+                "\n".join(get_town_zones(self.poe_version))
+            )
+            self._town_zones_edit_synced = False
+        if self._zone_tab_built:
+            if not self._lazy_tabs or self.settings_tabs.currentWidget() is self._zone_tab:
+                self._rebuild_zone_tab()
+            else:
+                self._zone_tab_dirty = True
         self._refresh_version_specific_tabs()
         self._refresh_app_mode_availability()
         self._refresh_version_specific_controls()
@@ -3420,6 +3635,7 @@ class SettingsDialog(QDialog):
     def _refresh_version_specific_controls(self):
         """選択中のゲーム版で利用できる設定だけを表示する。"""
         poe1_selected = self.poe_version == POE1
+        self.voicevox_group.setVisible(self.poe_version == POE2)
         self.monastery_row.setVisible(poe1_selected)
         self.map_check_row.setVisible(poe1_selected)
         self.gem_shop_search_settings.setVisible(poe1_selected)
@@ -3435,12 +3651,13 @@ class SettingsDialog(QDialog):
             if poetore_radio.isChecked():
                 self.app_mode_radios[POENAVI_MODE].setChecked(True)
 
-    def accept(self):
+    def _validate_before_accept(self) -> bool:
         if (
             self.poe_version == POE1
-            and not self.gem_shop_search_term_review.validate_term_overrides()
+            and self._gem_shop_search_term_review is not None
+            and not self._gem_shop_search_term_review.validate_term_overrides()
         ):
-            return
+            return False
         hotkeys = {
             "start_stop": self.start_stop_btn.key_text,
             "reset": self.reset_btn.key_text,
@@ -3460,8 +3677,28 @@ class SettingsDialog(QDialog):
         if self.poe_version == POE2:
             hotkeys.pop("map_check")
             hotkeys.pop("gem_shop_search")
-        if not self.custom_commands_widget.validate(hotkeys):
-            return
+        if self._custom_commands_widget is not None:
+            if not self._custom_commands_widget.validate(hotkeys):
+                return False
+        else:
+            existing_commands = self.current_config.get("custom_commands", [])
+            if existing_commands:
+                from src.ui.custom_command_settings import custom_command_hotkeys
+
+                combined = dict(hotkeys)
+                combined.update(custom_command_hotkeys(existing_commands))
+                cmd_dups = find_duplicate_hotkeys(combined)
+                if cmd_dups and any(
+                    any(action.startswith("custom_command:") for action in actions)
+                    for actions in cmd_dups.values()
+                ):
+                    keys = "、".join(cmd_dups)
+                    QMessageBox.warning(
+                        self,
+                        "ホットキー重複",
+                        f"既存機能または任意コマンドと重複しています: {keys}",
+                    )
+                    return False
         duplicates = find_duplicate_hotkeys(hotkeys)
         if duplicates:
             labels = {
@@ -3485,12 +3722,21 @@ class SettingsDialog(QDialog):
                 for key, actions in duplicates.items()
             )
             QMessageBox.warning(self, "ホットキー重複", f"同じキーが複数の操作に設定されています。\n\n{details}")
-            return
-        super().accept()
+            return False
+        return True
 
-    def get_settings(self):
-        self._save_current_zone_ui_to_memory()
-        self.town_zones_by_version[self.poe_version] = [z.strip() for z in self.town_zones_edit.toPlainText().split("\n") if z.strip()]
+    def _save_zone_master_if_changed(self):
+        if not self._zone_data_loaded:
+            self.zone_data_changed = False
+            return
+        if self._zone_tab_built:
+            self._save_current_zone_ui_to_memory()
+        if self._town_zones_edit_synced:
+            self.town_zones_by_version[self.poe_version] = [
+                z.strip()
+                for z in self.town_zones_edit.toPlainText().split("\n")
+                if z.strip()
+            ]
 
         # エリア一覧は実際に編集された時だけ保存する。
         self.zone_data_changed = (
@@ -3502,7 +3748,8 @@ class SettingsDialog(QDialog):
                 self.zone_data_by_version,
                 self.town_zones_by_version,
             )
-        
+
+    def _collect_form_settings(self):
         def normalize_log_path(text: str) -> str:
             # Explorerの「パスのコピー」は前後に引用符を付けるため、保存時に外側だけ除去する
             return text.strip().strip('"').strip("'").strip()
@@ -3561,14 +3808,22 @@ class SettingsDialog(QDialog):
                 "gem_shop_search": self.gem_shop_search_btn.key_text,
                 "cheat_sheets_toggle": self.cheat_sheets_toggle_btn.key_text,
             },
-            "custom_commands": self.custom_commands_widget.commands(),
+            "custom_commands": (
+                self._custom_commands_widget.commands()
+                if self._custom_commands_widget is not None
+                else self._normalized_initial_custom_commands()
+            ),
             "poetore": poetore_config,
             "voicevox": voicevox_config,
             "logout_enabled": self.logout_enabled_cb.isChecked(),
             "stash_tab_scroll_enabled": self.stash_tab_scroll_enabled_cb.isChecked(),
             "gem_shop_search_include_reward_purchases": self.gem_shop_search_include_reward_purchases_cb.isChecked(),
             "gem_shop_search_hold_seconds": self.gem_shop_search_hold_seconds_spin.value(),
-            "gem_shop_search_term_overrides": self.gem_shop_search_term_review.get_term_overrides(),
+            "gem_shop_search_term_overrides": (
+                self._gem_shop_search_term_review.get_term_overrides()
+                if self._gem_shop_search_term_review is not None
+                else dict(self.current_config.get("gem_shop_search_term_overrides", {}))
+            ),
             "client_log_paths": {
                 POE1: normalize_log_path(self.log_path_edits[POE1].text()),
                 POE2: normalize_log_path(self.log_path_edits[POE2].text()),
@@ -3593,3 +3848,137 @@ class SettingsDialog(QDialog):
             "poe1_route_act8": self.poe1_route_act8_combo.currentData(),
             "mini_guide_overlay": mini_navi_overlay_config,
         }
+
+    def get_settings(self):
+        self._save_zone_master_if_changed()
+        return self._collect_form_settings()
+
+    def get_changed_settings(self):
+        """フォームで実際に編集された項目だけを現在設定へマージして返す。"""
+        self._save_zone_master_if_changed()
+        current = self._collect_form_settings()
+        initial = getattr(self, "_initial_form_settings", None)
+        if not isinstance(initial, dict):
+            return current
+        changed = {}
+        for key, value in current.items():
+            initial_value = initial.get(key)
+            if value == initial_value:
+                continue
+            if isinstance(value, dict) and isinstance(initial_value, dict):
+                sub_changes = {
+                    sub_key: sub_val
+                    for sub_key, sub_val in value.items()
+                    if initial_value.get(sub_key) != sub_val
+                }
+                removed_keys = [
+                    sub_key for sub_key in initial_value if sub_key not in value
+                ]
+                if not sub_changes and not removed_keys:
+                    continue
+                live = self.current_config.get(key)
+                merged = dict(live) if isinstance(live, dict) else {}
+                for sub_key in removed_keys:
+                    merged.pop(sub_key, None)
+                merged.update(sub_changes)
+                if key == "mini_guide_overlay":
+                    merged.pop("always_on_top", None)
+                changed[key] = merged
+            else:
+                changed[key] = value
+        return changed
+
+    def _normalized_initial_custom_commands(self):
+        from src.ui.custom_command_settings import normalized_custom_commands
+
+        return normalized_custom_commands(
+            self.current_config.get("custom_commands", [])
+        )
+
+
+class SettingsPanel(_SettingsFormMixin, QWidget):
+    """右ペイン埋め込み用の純粋なQWidget設定パネル（未訪問タブを遅延構築）。"""
+
+    finished = Signal(int)
+    guide_data_saved = Signal(str)
+    area_note_saved = Signal(str, str)
+
+    def __init__(
+        self,
+        parent=None,
+        current_config=None,
+        update_check_callback=None,
+        guide_progress_reset_callback=None,
+    ):
+        super().__init__(parent)
+        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self._init_settings_form(
+            current_config=current_config,
+            update_check_callback=update_check_callback,
+            guide_progress_reset_callback=guide_progress_reset_callback,
+            embedded=True,
+            lazy_tabs=True,
+        )
+
+    def _apply_settings_theme(self):
+        self.setProperty("dialogTheme", self.theme.name)
+        self.setProperty("dialogAccent", self.theme.accent)
+        dialog_selector = f'QDialog[dialogTheme="{self.theme.name}"]'
+        widget_selector = f'QWidget[dialogTheme="{self.theme.name}"]'
+        self.setStyleSheet(
+            build_dialog_stylesheet(self.theme).replace(
+                dialog_selector, widget_selector
+            )
+        )
+
+    def accept(self):
+        if self._validate_before_accept():
+            self.finished.emit(int(QDialog.DialogCode.Accepted))
+
+    def reject(self):
+        self.finished.emit(int(QDialog.DialogCode.Rejected))
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Escape and not event.modifiers():
+            event.accept()
+            self.reject()
+            return
+        super().keyPressEvent(event)
+
+
+class SettingsDialog(_SettingsFormMixin, QDialog):
+    guide_data_saved = Signal(str)
+    area_note_saved = Signal(str, str)
+
+    def __init__(
+        self,
+        parent=None,
+        current_config=None,
+        update_check_callback=None,
+        guide_progress_reset_callback=None,
+        *,
+        embedded=False,
+    ):
+        super().__init__(parent)
+        self.setWindowTitle("設定")
+        if embedded:
+            self.setWindowFlags(Qt.Widget)
+            self.setAttribute(Qt.WA_StyledBackground, True)
+            self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        else:
+            self.resize(630, 600)
+        self._init_settings_form(
+            current_config=current_config,
+            update_check_callback=update_check_callback,
+            guide_progress_reset_callback=guide_progress_reset_callback,
+            embedded=embedded,
+            lazy_tabs=False,
+        )
+        dev_probe_zone_id = "act1_area1" if self.poe_version == POE1 else "poe2_"
+        if not self._embedded and _guide_dev_editor_enabled(self.poe_version, dev_probe_zone_id):
+            self.resize(700, 600)
+
+    def accept(self):
+        if self._validate_before_accept():
+            super().accept()

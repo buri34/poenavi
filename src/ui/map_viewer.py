@@ -8,7 +8,7 @@ import sys
 from PySide6.QtWidgets import (
     QWidget, QHBoxLayout, QVBoxLayout, QLabel, QDialog, QScrollArea, QSizePolicy
 )
-from PySide6.QtCore import Qt, QSize, Signal, QPoint, QRect, QTimer
+from PySide6.QtCore import Qt, QSize, Signal, QPoint, QRect
 from PySide6.QtGui import QPixmap, QCursor, QPainter
 
 
@@ -16,8 +16,6 @@ from PySide6.QtGui import QPixmap, QCursor, QPainter
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 
 # サムネイルサイズ
-THUMB_WIDTH = 100
-THUMB_HEIGHT = 75
 
 
 def geometry_inside_available_screens(
@@ -112,7 +110,9 @@ class ClickableThumb(QLabel):
         super().__init__(parent)
         self.image_path = image_path
         self.setCursor(QCursor(Qt.PointingHandCursor))
-        self.setFixedSize(THUMB_WIDTH, THUMB_HEIGHT)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setAccessibleName(f"マップを拡大：{os.path.basename(image_path)}")
+        self.setToolTip("マップを拡大（Enter / Space）")
         self.setStyleSheet("""
             QLabel {
                 border: 1px solid rgba(176, 255, 123, 0.3);
@@ -122,17 +122,29 @@ class ClickableThumb(QLabel):
             QLabel:hover {
                 border: 1px solid rgba(176, 255, 123, 0.7);
             }
+            QLabel:focus { border: 2px solid #d9f8c3; }
         """)
         self.setAlignment(Qt.AlignCenter)
         
-        # サムネイル読み込み
-        pix = QPixmap(image_path)
-        if not pix.isNull():
-            scaled = pix.scaled(
-                THUMB_WIDTH - 4, THUMB_HEIGHT - 4,
-                Qt.KeepAspectRatio, Qt.SmoothTransformation
-            )
-            self.setPixmap(scaled)
+        self._source = QPixmap(image_path)
+
+    def fit_preview(self, max_width):
+        if self._source.isNull():
+            self.setText("画像を読み込めません")
+            self.setWordWrap(True)
+            self.setFixedSize(max_width, 64)
+            return
+        scaled = self._source.scaled(max_width - 8, 250, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        self.setPixmap(scaled)
+        self.setFixedSize(scaled.width() + 8, scaled.height() + 8)
+
+    def keyPressEvent(self, event):
+        if event.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
+            if not event.isAutoRepeat():
+                self.clicked.emit(self.image_path)
+            event.accept()
+        else:
+            super().keyPressEvent(event)
     
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
@@ -152,7 +164,6 @@ class MapImageDialog(QDialog):
         self.current_index = self.all_paths.index(image_path) if image_path in self.all_paths else 0
         self._pixmaps = {}  # キャッシュ
         self._target_pos = None
-        self._positioned = False
 
         self.setWindowTitle(os.path.basename(image_path))
         from src.utils.config_manager import ConfigManager
@@ -172,13 +183,13 @@ class MapImageDialog(QDialog):
         self.notice_label.setWordWrap(True)
         self.notice_label.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         self.notice_label.setStyleSheet("color: #ffc832; font-size: 13px; padding: 4px 6px;")
-        self.notice_label.setVisible(self.poe_version == "PoE2")
         layout.addWidget(self.notice_label)
+        self.notice_label.setVisible(self.poe_version == "PoE2")
 
         # 画像ラベル
         self.image_label = QLabel()
         self.image_label.setAlignment(Qt.AlignCenter)
-        self.image_label.setStyleSheet("background: transparent;")
+        self.image_label.setStyleSheet("background: transparent; color: #d9e5d5;")
         layout.addWidget(self.image_label, stretch=1)
         
         # ファイル名 + ナビ表示
@@ -206,6 +217,7 @@ class MapImageDialog(QDialog):
     
     def _show_image(self, initial=False):
         path = self.all_paths[self.current_index]
+        self.image_path = path
         pix = self._get_pixmap(path)
         if not pix.isNull():
             if initial:
@@ -226,7 +238,9 @@ class MapImageDialog(QDialog):
             avail_h = self.height() - 50
             scaled = pix.scaled(avail_w, avail_h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
             self.image_label.setPixmap(scaled)
-        
+        else:
+            self.image_label.setText("画像を読み込めません")
+
         fname = os.path.basename(path)
         total = len(self.all_paths)
         idx = self.current_index + 1
@@ -234,14 +248,6 @@ class MapImageDialog(QDialog):
         self.info_label.setText(f"{fname}  ({idx}/{total})   {nav_hint}")
         self.setWindowTitle(f"{fname} ({idx}/{total})")
     
-    def showEvent(self, event):
-        super().showEvent(event)
-        if self._target_pos is not None and not self._positioned:
-            self._positioned = True
-            self.hide()
-            pos = self._target_pos
-            QTimer.singleShot(10, lambda: self._apply_position(pos))
-
     def _apply_position(self, pos):
         from PySide6.QtWidgets import QApplication
         geometry = QRect(pos, self.size())
@@ -252,7 +258,6 @@ class MapImageDialog(QDialog):
         if corrected.size() != self.size():
             self.resize(corrected.size())
         self.move(corrected.topLeft())
-        self.show()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -296,19 +301,15 @@ class MapImageDialog(QDialog):
                 self._show_image()
 
 
-class FlowLayout(QVBoxLayout):
-    """サムネイルを横に並べて自動折り返しするレイアウト（QHBoxLayoutの行を動的に追加）"""
-    pass
-
-
 class MapThumbnailWidget(QWidget):
-    """マップサムネイル一覧ウィジェット（折り返しグリッド表示）"""
+    """表示エリアのマップを横スクロールで閲覧するプレビュー。"""
     
     def __init__(self, parent=None):
         super().__init__(parent)
         self.current_paths = []
         self._thumbs = []
         self._open_dialog = None
+        self._return_focus = None
         self.auto_open = False
         self.auto_position = True
         self._poe_version = "PoE1"
@@ -316,15 +317,21 @@ class MapThumbnailWidget(QWidget):
         self.setStyleSheet("background: transparent;")
         
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(0, 4, 0, 0)
-        main_layout.setSpacing(2)
+        main_layout.setContentsMargins(0, 6, 0, 0)
+        main_layout.setSpacing(6)
+        main_layout.setAlignment(Qt.AlignTop)
         
         # ヘッダ
-        self.header_label = QLabel("🗺 マップレイアウト")
-        self.header_label.setStyleSheet(
-            "color: rgba(176, 255, 123, 0.7); font-size: 11px; font-weight: bold;"
-        )
-        main_layout.addWidget(self.header_label)
+        self.header_label = QLabel("表示エリア：未検知")
+        self.header_label.setTextFormat(Qt.PlainText)
+        self.header_label.setWordWrap(True)
+        self.header_label.setStyleSheet("color: #d9e5d5; font-size: 15px; font-weight: bold;")
+        heading = QHBoxLayout()
+        heading.addWidget(self.header_label, 1)
+        self.preview_hint = QLabel("画像を選んで拡大")
+        self.preview_hint.setStyleSheet("color: #b5c0b3; font-size: 11px;")
+        heading.addWidget(self.preview_hint)
+        main_layout.addLayout(heading)
         
         # サムネイルコンテナ（横幅でメインウィンドウを拘束しないようスクロール内に置く）
         self.thumb_scroll = QScrollArea()
@@ -370,19 +377,26 @@ class MapThumbnailWidget(QWidget):
         # 開いているマップダイアログは、実際に別マップへ切り替わる時だけ閉じる。
         # レベルアップ等の同一エリア再評価では、表示中の拡大画像を維持する。
         if self._open_dialog is not None and paths_changed:
+            self._return_focus = None
             self._open_dialog.close()
             self._open_dialog = None
 
-        self._clear_thumbs()
         self._poe_version = poe_version
         self.current_paths = paths
-        
+        self.header_label.setText(f"表示エリア：{zone_name}" if zone_name else "表示エリア：未検知")
         if not paths:
+            self._clear_thumbs()
             self.setVisible(False)
             return
-        
+
         self.setVisible(True)
-        self.header_label.setText(f"🗺 マップレイアウト ({len(paths)}パターン)")
+        count = f"（{len(paths)}枚）" if len(paths) > 1 else ""
+        self.preview_hint.setText(f"画像を選んで拡大{count}")
+        if not paths_changed and self._thumbs:
+            if self.auto_open and zone_changed:
+                self.open_first_map()
+            return
+        self._clear_thumbs()
         
         row_layout = QHBoxLayout()
         row_layout.setContentsMargins(0, 0, 0, 0)
@@ -392,18 +406,34 @@ class MapThumbnailWidget(QWidget):
 
         for p in paths:
             thumb = ClickableThumb(p, self.thumb_container)
-            thumb.clicked.connect(self._on_thumb_clicked)
+            thumb.clicked.connect(lambda path, source=thumb: self._on_thumb_clicked(path, source=source))
             self._thumbs.append(thumb)
             row_layout.addWidget(thumb)
 
-        total_width = len(paths) * THUMB_WIDTH + max(0, len(paths) - 1) * 6
-        self.thumb_container.setFixedSize(total_width, THUMB_HEIGHT + 8)
-        self.thumb_scroll.setFixedHeight(THUMB_HEIGHT + 28)
+        self._fit_previews()
 
         # auto_open が有効 かつ エリア移動時のみ自動的にダイアログを開く
         if self.auto_open and zone_changed and paths:
             self.open_first_map()
 
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if event.size().width() != event.oldSize().width():
+            self._fit_previews()
+
+    def _fit_previews(self):
+        if not self._thumbs:
+            return
+        width_cap = 460 if len(self._thumbs) == 1 else 300
+        preview_width = min(width_cap, max(44, self.width()))
+        for thumb in self._thumbs:
+            thumb.fit_preview(preview_width)
+        total_width = sum(thumb.width() for thumb in self._thumbs) + (len(self._thumbs) - 1) * 6
+        height = max(thumb.height() for thumb in self._thumbs) + 4
+        self.thumb_container.setFixedSize(total_width, height)
+        bar_height = self.thumb_scroll.horizontalScrollBar().sizeHint().height()
+        self.thumb_scroll.setFixedHeight(height + (bar_height if total_width > self.width() else 0))
 
     def wheelEvent(self, event):
         """マップ上でホイールした時は横スクロールとして扱う。"""
@@ -422,8 +452,18 @@ class MapThumbnailWidget(QWidget):
         if self.current_paths and self._open_dialog is None:
             self._on_thumb_clicked(self.current_paths[0])
 
-    def _on_thumb_clicked(self, image_path: str):
-        """サムネイルクリック → 拡大表示（メインウィンドウと同じモニターの左隣に配置）"""
+    def _on_thumb_clicked(self, image_path: str, *, source=None):
+        """サムネイル選択 → 拡大表示（メインウィンドウと同じモニターに配置）"""
+        if source is not None:
+            self._return_focus = source
+        if self._open_dialog is not None:
+            dialog = self._open_dialog
+            if image_path in dialog.all_paths:
+                dialog.current_index = dialog.all_paths.index(image_path)
+                dialog._show_image()
+            self._open_dialog.raise_()
+            self._open_dialog.activateWindow()
+            return
         # 親なしで作成（exec()による親基準の中央配置を防ぐ）
         dialog = MapImageDialog(image_path, all_paths=self.current_paths, poe_version=getattr(self, '_poe_version', 'PoE1'), parent=None)
 
@@ -478,6 +518,8 @@ class MapThumbnailWidget(QWidget):
                     y = 0
                 dialog._target_pos = QPoint(x, y)
 
+        if dialog._target_pos is not None:
+            dialog._apply_position(dialog._target_pos)
         self._open_dialog = dialog
         dialog.finished.connect(self._on_dialog_closed)
         dialog.open()
@@ -485,6 +527,11 @@ class MapThumbnailWidget(QWidget):
     def _on_dialog_closed(self):
         """ダイアログが閉じられた時の後片付け"""
         self._open_dialog = None
+        source, self._return_focus = self._return_focus, None
+        if source is not None and source in self._thumbs and source.isVisible():
+            # This was a manual preview; Qt stores its child focus even if the
+            # platform activates the originating window after finished().
+            source.setFocus(Qt.OtherFocusReason)
 
     def _clear_thumbs(self):
         """サムネイルを全削除"""
@@ -503,6 +550,7 @@ class MapThumbnailWidget(QWidget):
     def clear(self):
         """表示をクリア"""
         if self._open_dialog is not None:
+            self._return_focus = None
             self._open_dialog.close()
             self._open_dialog = None
         self._clear_thumbs()

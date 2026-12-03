@@ -62,6 +62,7 @@ from src.utils.global_hotkeys import (
 from src.utils.log_path_detector import fill_missing_client_log_paths
 from src.utils.poe_version_data import POE1, POE2
 from src.utils.stash_tab_scroll import StashTabScrollController
+from src.utils.window_focus import get_next_visible_window_after
 from src.version import APP_VERSION
 
 POETORE_ACCENT = POETORE_THEME.accent
@@ -479,6 +480,20 @@ class PoetoreModeWindow(QMainWindow):
         self._prepare_poetore_window()
         self._apply_obs_streaming_mode()
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        if getattr(self, "_metadata_prewarm_scheduled", False):
+            return
+        self._metadata_prewarm_scheduled = True
+        QTimer.singleShot(250, self, self._start_metadata_prewarm)
+
+    def _start_metadata_prewarm(self):
+        if getattr(self, "_closed_for_shutdown", False):
+            return
+        from src.poetore.prewarm import start_search_metadata_prewarm
+
+        start_search_metadata_prewarm(self.poe_version)
+
     @staticmethod
     def _asset_path(filename):
         return Path(__file__).resolve().parents[2] / "assets" / "icons" / filename
@@ -576,6 +591,7 @@ class PoetoreModeWindow(QMainWindow):
                 font-weight: bold;
             }}
             QPushButton:hover {{ background: #25332F; border-color: {POETORE_ACCENT}; }}
+            QPushButton:focus {{ border: 2px solid #e4fff2; }}
             QPushButton:pressed {{ background: #276B5A; }}
             QPushButton#poetoreFocusButton[focusActive="true"] {{
                 background: #204C40;
@@ -615,8 +631,8 @@ class PoetoreModeWindow(QMainWindow):
         body.setObjectName("poetoreModeBody")
         body.setStyleSheet("QWidget#poetoreModeBody { border: none; background: transparent; }")
         body_layout = QVBoxLayout(body)
-        body_layout.setContentsMargins(24, 8, 24, 18)
-        body_layout.setSpacing(16)
+        body_layout.setContentsMargins(24, 2, 24, 12)
+        body_layout.setSpacing(7)
 
         header = QHBoxLayout()
         header.setSpacing(3)
@@ -649,11 +665,12 @@ class PoetoreModeWindow(QMainWindow):
 
         self.focus_button = QPushButton("隠れ家滞在通知\nOFF")
         self.focus_button.setObjectName("poetoreFocusButton")
-        self.focus_button.setFocusPolicy(Qt.NoFocus)
+        self.focus_button.setFocusPolicy(Qt.StrongFocus)
         self.focus_button.setToolTip("隠れ家滞在通知の集中モードを切り替える")
-        self.focus_button.setFixedSize(108, 35)
+        self.focus_button.setFixedSize(108, 34)
         self.focus_button.clicked.connect(self.toggle_focus_mode)
-        header.addWidget(self.focus_button)
+        self.title_bar.layout().setContentsMargins(5, 2, 10, 0)
+        self.title_bar.layout().insertWidget(1, self.focus_button, 0, Qt.AlignVCenter)
 
         self.memo_button = self._header_button("", "共通メモを開く")
         self.memo_button.setIcon(_memo_icon())
@@ -749,20 +766,20 @@ class PoetoreModeWindow(QMainWindow):
             on_rows_changed=self._apply_rate_panel_height,
             refresh_callback=self.refresh_currency_rate,
         )
-        body_layout.addWidget(self.rate_panel)
         self.rate_status = self.rate_panel.status_label
         self.rate_refresh_button = self.rate_panel.refresh_button
         self.divine_rate_value = self.rate_panel.findChild(QLabel, "customRateValue0")
-        body_layout.addStretch()
-
         self.capture_hint = QLabel()
         self.capture_hint.setObjectName("poetoreCaptureHint")
-        self.capture_hint.setAlignment(Qt.AlignCenter)
+        self.capture_hint.setAlignment(Qt.AlignLeft)
         self.capture_hint.setWordWrap(True)
         self.capture_hint.setStyleSheet(
-            f"color: {POETORE_THEME.muted_text}; font-size: 12px;"
+            f"color: {POETORE_TEXT}; font-size: 12px; padding: 6px 8px;"
+            " background: #1a2220; border-radius: 5px;"
         )
         body_layout.addWidget(self.capture_hint)
+        body_layout.addWidget(self.rate_panel)
+        body_layout.addStretch()
 
         self.update_button = QPushButton()
         self.update_button.setObjectName("poetoreUpdateButton")
@@ -808,8 +825,10 @@ class PoetoreModeWindow(QMainWindow):
 
     def _header_button(self, text, tooltip):
         button = QPushButton(text)
-        button.setFocusPolicy(Qt.NoFocus)
+        button.setFocusPolicy(Qt.StrongFocus)
+        button.setAccessibleName(tooltip)
         button.setToolTip(tooltip)
+        button.setCursor(Qt.PointingHandCursor)
         button.setFixedSize(35, 35)
         return button
 
@@ -959,7 +978,13 @@ class PoetoreModeWindow(QMainWindow):
 
     def _poetore_poe_target(self):
         window = getattr(self, "_poetore_window", None)
-        return getattr(window, "_poe_window_hwnd", None) if window is not None else None
+        saved = getattr(window, "_poe_window_hwnd", None) if window is not None else None
+        if saved:
+            return saved
+        result_hwnd = getattr(self, "_poetore_result_hwnd", None)
+        if result_hwnd:
+            return get_next_visible_window_after(result_hwnd, skip_current_process=True)
+        return None
 
     @staticmethod
     def _display_hotkey(hotkey):
@@ -979,15 +1004,15 @@ class PoetoreModeWindow(QMainWindow):
         )
         modes = []
         if interactive:
-            modes.append(f"{interactive} 操作モード")
+            modes.append(f"{interactive}：結果を開く")
         if auto_hide:
-            modes.append(f"{auto_hide} AUTO-HIDE")
+            modes.append(f"{auto_hide}：一時表示")
         if modes:
             self.capture_hint.setText(
-                "アイテムにマウスオーバーして " + " / ".join(modes)
+                "ゲーム内でアイテムにカーソルを合わせて価格チェック\n" + "  /  ".join(modes)
             )
         else:
-            self.capture_hint.setText("価格チェックのホットキーが設定されていません。")
+            self.capture_hint.setText("価格チェックのキーが未設定です。右上の設定から登録できます。")
 
     @property
     def active_service_names(self):
@@ -1070,14 +1095,39 @@ class PoetoreModeWindow(QMainWindow):
         )
         self._apply_rate_panel_height()
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_rate_card()
+
+    def _fit_rate_card(self):
+        panel = getattr(self, "rate_panel", None)
+        if panel is None:
+            return
+        # The header's Manage button opens the same editor as the card's '+'.
+        # On short windows give that space to the rate itself.
+        short = self.height() <= 305 and len(panel.row_widgets) == 1
+        if len(panel.row_widgets) == 1:
+            value = panel.row_widgets[0].findChild(QLabel, "customRateValue0")
+            if value is not None:
+                value.setWordWrap(short and not value.text().startswith("1 ＝"))
+        panel.rows_layout.setContentsMargins(10, 4 if short else 8, 10, 4 if short else 8)
+        add = getattr(panel, "add_button", None)
+        if add is not None and len(panel.row_widgets) == 1:
+            add.setVisible(not short)
+
     def _apply_rate_panel_height(self):
         if not hasattr(self, "rate_panel"):
             return
         row_count = len(self._rate_pair_store.pairs(self.poe_version))
+        if getattr(self, "_laid_out_rate_row_count", None) == row_count:
+            self._fit_rate_card()
+            return
+        self._laid_out_rate_row_count = row_count
         target_height = 338 + max(0, row_count - 1) * 48
         if row_count == 0:
             target_height = 330
         self.resize(self.width(), target_height)
+        self._fit_rate_card()
         screen = QApplication.screenAt(self.frameGeometry().center())
         if screen is None:
             screen = self.screen()
@@ -1335,7 +1385,9 @@ class PoetoreModeWindow(QMainWindow):
             return None
         from src.poetore.ui import prepare_poetore_window
 
-        return prepare_poetore_window(self)
+        # Keep the result window available for the first hotkey. The CPU-bound
+        # matcher prewarm is scheduled after the first show instead.
+        return prepare_poetore_window(self, prewarm=False)
 
     def _apply_obs_streaming_mode(self):
         window = getattr(self, "_poetore_window", None)
@@ -1716,6 +1768,7 @@ class PoetoreModeWindow(QMainWindow):
         send_chat_command(command)
 
     def closeEvent(self, event):
+        self._closed_for_shutdown = True
         self._update_check_timer.stop()
         self.tray_icon.hide()
         if self._hideout_notification is not None:

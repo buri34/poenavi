@@ -28,6 +28,39 @@ _SCOPED_STAT_MATCHER_INDEXES: dict[
     str, dict[str, tuple[tuple[dict, re.Pattern], ...]]
 ] = {}
 _NUMBER_TOKEN = re.compile(r"(?<![A-Za-z])[-+]?\d+(?:\.\d+)?")
+_SIGN_BEFORE_HASH = re.compile(r"[+-](?=#)")
+_WHITESPACE_RUN = re.compile(r"\s+")
+_LOCAL_SUFFIX_PATTERN = re.compile(r"\s*\((?:Local|ローカル)\)\s*$", re.IGNORECASE)
+_SCOPE_SUFFIX_PATTERNS = {
+    category: tuple(
+        re.compile(rf"\s*\({re.escape(suffix)}\)\s*$", re.IGNORECASE)
+        for suffix in suffixes
+    )
+    for category, suffixes in _STAT_SCOPE_SUFFIXES.items()
+}
+_MOD_SOURCE_SUFFIX_PATTERN = re.compile(
+    r"\s*\((?:implicit|explicit|enchant|rune|sanctified|desecrated|fractured|crafted)[^)]*\)\s*$",
+    re.IGNORECASE,
+)
+_ROLL_RANGE_PATTERN = re.compile(r"\((?:[^()]*)-[^()]*\)")
+_SINGLE_ROLL_ANNOTATION_PATTERN = re.compile(r"(?<=\d)\([+-]?\d+(?:\.\d+)?\)")
+_CHARM_SLOTS_PATTERN = re.compile(r"\bCharm Slots\b")
+_BREACH_RARE_SPAWN_PATTERN = re.compile(
+    r"^(マップの不安定なブリーチは安定化した後レアモンスターが追加で)\d+(体スポーンする)$"
+)
+_EXPEDITION_RARE_CHEST_PATTERN = re.compile(
+    r"^マップにレアのチェストが追加で\d+個出現する$"
+)
+_UNSCALABLE_JA_PATTERN = re.compile(r"\s*[—-]\s*スケールできない値\s*$")
+_UNSCALABLE_EN_PATTERN = re.compile(r"\s*[—-]\s*Unscalable Value\s*$", re.IGNORECASE)
+_REDUCED_WORD_PATTERN = re.compile(r"\breduced\b", re.IGNORECASE)
+_FEWER_SURROUNDED_JA_PATTERN = re.compile(
+    r"^包囲状態になるのに必要な敵の数が(\d+(?:\.\d+)?)体少なくなる$"
+)
+_FEWER_SURROUNDED_EN_PATTERN = re.compile(
+    r"^Require (\d+(?:\.\d+)?) fewer enemies to be Surrounded$",
+    re.IGNORECASE,
+)
 
 
 @lru_cache(maxsize=1)
@@ -141,6 +174,7 @@ def resolve_identity_fragments(name: str, namespace: str = "ITEM") -> tuple[dict
     return tuple(entry for _length, entry in matches)
 
 
+@lru_cache(maxsize=None)
 def _template_pattern(template: str) -> re.Pattern:
     escaped = re.escape(template)
     escaped = escaped.replace(r"\#", r"\+?(-?\d+(?:\.\d+)?)")
@@ -150,14 +184,20 @@ def _template_pattern(template: str) -> re.Pattern:
     return re.compile(rf"^{escaped}$", re.IGNORECASE)
 
 
+@lru_cache(maxsize=1)
+def _stat_entries() -> tuple[dict, ...]:
+    payload = json.loads(STAT_PATH.read_text(encoding="utf-8"))
+    return tuple(payload.get("entries", ()))
+
+
 def _stat_shape(text: str) -> str:
     """Return a cheap exact-shape key while leaving regex as final authority."""
     shape = _NUMBER_TOKEN.sub("#", str(text))
     # A bare ``#`` Trade template accepts signed values.  Removing a sign from
     # the lookup key may add candidates, but the original regex still rejects
     # candidates whose sign is not valid for a stricter ``+#`` template.
-    shape = re.sub(r"[+-](?=#)", "", shape)
-    return re.sub(r"\s+", " ", shape).strip().casefold()
+    shape = _SIGN_BEFORE_HASH.sub("", shape)
+    return _WHITESPACE_RUN.sub(" ", shape).strip().casefold()
 
 
 def _freeze_matcher_index(
@@ -172,17 +212,22 @@ def stat_matchers() -> tuple[tuple[dict, re.Pattern], ...]:
         return _STAT_MATCHERS
     with _MATCHER_BUILD_LOCK:
         if _STAT_MATCHERS is None:
-            payload = json.loads(STAT_PATH.read_text(encoding="utf-8"))
             rows = []
             index: dict[str, list[tuple[dict, re.Pattern]]] = {}
-            for entry in payload.get("entries", ()):
+            shape_cache: dict[str, str] = {}
+            for entry in _stat_entries():
                 if entry.get("type") == "pseudo":
                     continue
                 for text in (entry.get("text") or {}).values():
                     if text:
-                        row = (entry, _template_pattern(str(text)))
+                        template = str(text)
+                        row = (entry, _template_pattern(template))
                         rows.append(row)
-                        index.setdefault(_stat_shape(str(text)), []).append(row)
+                        shape = shape_cache.get(template)
+                        if shape is None:
+                            shape = _stat_shape(template)
+                            shape_cache[template] = shape
+                        index.setdefault(shape, []).append(row)
             _STAT_MATCHER_INDEX = _freeze_matcher_index(index)
             # Publish the matcher tuple last.  Readers use it as the ready
             # flag, so they can never observe matchers without their index.
@@ -191,14 +236,14 @@ def stat_matchers() -> tuple[tuple[dict, re.Pattern], ...]:
 
 
 def stat_matcher_index() -> dict[str, tuple[tuple[dict, re.Pattern], ...]]:
-    stat_matchers()
+    if _STAT_MATCHER_INDEX is None:
+        stat_matchers()
     return _STAT_MATCHER_INDEX or {}
 
 
 @lru_cache(maxsize=1)
 def stat_ids() -> frozenset[str]:
-    payload = json.loads(STAT_PATH.read_text(encoding="utf-8"))
-    return frozenset(str(entry.get("id", "")) for entry in payload.get("entries", ()))
+    return frozenset(str(entry.get("id", "")) for entry in _stat_entries())
 
 
 def explicit_variant_id(stat_id: str | None) -> str | None:
@@ -220,24 +265,33 @@ def local_stat_matchers() -> tuple[tuple[dict, re.Pattern], ...]:
         if _LOCAL_STAT_MATCHERS is None:
             rows = []
             index: dict[str, list[tuple[dict, re.Pattern]]] = {}
-            for entry, _pattern in stat_matchers():
+            shape_cache: dict[str, str] = {}
+            for entry in _stat_entries():
+                if entry.get("type") == "pseudo":
+                    continue
                 for template in (entry.get("text") or {}).values():
+                    if not template:
+                        continue
                     template = str(template)
-                    local_template = re.sub(
-                        r"\s*\((?:Local|ローカル)\)\s*$", "", template,
-                        flags=re.IGNORECASE,
-                    )
+                    if ")" not in template:
+                        continue
+                    local_template = _LOCAL_SUFFIX_PATTERN.sub("", template)
                     if local_template != template:
                         row = (entry, _template_pattern(local_template))
                         rows.append(row)
-                        index.setdefault(_stat_shape(local_template), []).append(row)
+                        shape = shape_cache.get(local_template)
+                        if shape is None:
+                            shape = _stat_shape(local_template)
+                            shape_cache[local_template] = shape
+                        index.setdefault(shape, []).append(row)
             _LOCAL_STAT_MATCHER_INDEX = _freeze_matcher_index(index)
             _LOCAL_STAT_MATCHERS = tuple(rows)
     return _LOCAL_STAT_MATCHERS
 
 
 def local_stat_matcher_index() -> dict[str, tuple[tuple[dict, re.Pattern], ...]]:
-    local_stat_matchers()
+    if _LOCAL_STAT_MATCHER_INDEX is None:
+        local_stat_matchers()
     return _LOCAL_STAT_MATCHER_INDEX or {}
 
 
@@ -246,22 +300,37 @@ def scoped_stat_matchers(category: str) -> tuple[tuple[dict, re.Pattern], ...]:
         return _SCOPED_STAT_MATCHERS[category]
     with _MATCHER_BUILD_LOCK:
         if category not in _SCOPED_STAT_MATCHERS:
-            suffixes = _STAT_SCOPE_SUFFIXES.get(category, ())
+            suffix_patterns = _SCOPE_SUFFIX_PATTERNS.get(category)
+            if suffix_patterns is None:
+                suffixes = _STAT_SCOPE_SUFFIXES.get(category, ())
+                suffix_patterns = tuple(
+                    re.compile(rf"\s*\({re.escape(suffix)}\)\s*$", re.IGNORECASE)
+                    for suffix in suffixes
+                )
             rows = []
             index: dict[str, list[tuple[dict, re.Pattern]]] = {}
-            for entry, _pattern in stat_matchers():
-                for template in (entry.get("text") or {}).values():
-                    template = str(template)
-                    scoped_template = template
-                    for suffix in suffixes:
-                        scoped_template = re.sub(
-                            rf"\s*\({re.escape(suffix)}\)\s*$", "", scoped_template,
-                            flags=re.IGNORECASE,
-                        )
-                    if scoped_template != template:
-                        row = (entry, _template_pattern(scoped_template))
-                        rows.append(row)
-                        index.setdefault(_stat_shape(scoped_template), []).append(row)
+            if suffix_patterns:
+                shape_cache: dict[str, str] = {}
+                for entry in _stat_entries():
+                    if entry.get("type") == "pseudo":
+                        continue
+                    for template in (entry.get("text") or {}).values():
+                        if not template:
+                            continue
+                        template = str(template)
+                        if ")" not in template:
+                            continue
+                        scoped_template = template
+                        for suffix_pattern in suffix_patterns:
+                            scoped_template = suffix_pattern.sub("", scoped_template)
+                        if scoped_template != template:
+                            row = (entry, _template_pattern(scoped_template))
+                            rows.append(row)
+                            shape = shape_cache.get(scoped_template)
+                            if shape is None:
+                                shape = _stat_shape(scoped_template)
+                                shape_cache[scoped_template] = shape
+                            index.setdefault(shape, []).append(row)
             _SCOPED_STAT_MATCHER_INDEXES[category] = _freeze_matcher_index(index)
             _SCOPED_STAT_MATCHERS[category] = tuple(rows)
     return _SCOPED_STAT_MATCHERS[category]
@@ -270,7 +339,8 @@ def scoped_stat_matchers(category: str) -> tuple[tuple[dict, re.Pattern], ...]:
 def scoped_stat_matcher_index(
     category: str,
 ) -> dict[str, tuple[tuple[dict, re.Pattern], ...]]:
-    scoped_stat_matchers(category)
+    if category not in _SCOPED_STAT_MATCHER_INDEXES:
+        scoped_stat_matchers(category)
     return _SCOPED_STAT_MATCHER_INDEXES.get(category, {})
 
 
@@ -302,38 +372,30 @@ def resolve_stat_line_candidates(
     include_local_variants: bool = False,
     item_category: str | None = None,
 ) -> tuple[tuple[dict, tuple[float, ...]], ...]:
-    comparable = re.sub(
-        r"\s*\((?:implicit|explicit|enchant|rune|sanctified|desecrated|fractured|crafted)[^)]*\)\s*$",
-        "", text.strip(), flags=re.IGNORECASE,
-    )
-    comparable = re.sub(r"\((?:[^()]*)-[^()]*\)", "", comparable)
+    comparable = _MOD_SOURCE_SUFFIX_PATTERN.sub("", text.strip())
+    comparable = _ROLL_RANGE_PATTERN.sub("", comparable)
     # Detailed copy can show a single-value roll annotation such as +4(5).
     # It is not part of the official Trade2 template and must be removed just
     # like a normal (min-max) annotation.
-    comparable = re.sub(r"(?<=\d)\([+-]?\d+(?:\.\d+)?\)", "", comparable)
+    comparable = _SINGLE_ROLL_ANNOTATION_PATTERN.sub("", comparable)
     # The English client pluralises this property while Trade2 currently keeps
     # the official template in singular form (`Has # Charm Slot`).
-    comparable = re.sub(r"\bCharm Slots\b", "Charm Slot", comparable)
+    comparable = _CHARM_SLOTS_PATTERN.sub("Charm Slot", comparable)
     # Trade2's Japanese Stat metadata currently fixes this Breach Tablet line
     # at `1体`, while detailed in-game copy exposes the actual 1-3 roll.  The
     # Trade stat itself is boolean (no numeric value), so normalize only the
     # displayed roll to the official template instead of reporting it as
     # unresolved metadata.
-    comparable = re.sub(
-        r"^(マップの不安定なブリーチは安定化した後レアモンスターが追加で)\d+(体スポーンする)$",
-        r"\g<1>1\g<2>",
-        comparable,
-    )
+    comparable = _BREACH_RARE_SPAWN_PATTERN.sub(r"\g<1>1\g<2>", comparable)
     # Expedition Tablets expose a rolled Rare Chest count in the detailed
     # copy, while Trade2 currently publishes this as a boolean singular Stat.
     # Normalize the in-game wording to that official searchable condition.
-    comparable = re.sub(
-        r"^マップにレアのチェストが追加で\d+個出現する$",
+    comparable = _EXPEDITION_RARE_CHEST_PATTERN.sub(
         "Map contains an additional Rare Chest",
         comparable,
     )
-    comparable = re.sub(r"\s*[—-]\s*スケールできない値\s*$", "", comparable)
-    comparable = re.sub(r"\s*[—-]\s*Unscalable Value\s*$", "", comparable, flags=re.IGNORECASE)
+    comparable = _UNSCALABLE_JA_PATTERN.sub("", comparable)
+    comparable = _UNSCALABLE_EN_PATTERN.sub("", comparable)
     # Undying Hate's detailed Japanese copy uses a different wording from the
     # official Trade2 stat for the same third line.  Normalize only this exact
     # sentence so the preceding person name still selects the correct variant.
@@ -341,65 +403,74 @@ def resolve_stat_line_candidates(
         "冒涜するとこのアイテムは不安定になる",
         "冒涜化によりこのアイテムは不安定になる",
     )
+
     def ordered(rows):
-        if not preferred_type:
+        if not preferred_type or len(rows) <= 1:
             return tuple(rows)
-        return tuple(
-            row for row in rows if row[0].get("type") == preferred_type
-        ) + tuple(
-            row for row in rows if row[0].get("type") != preferred_type
-        )
+        preferred = []
+        other = []
+        for row in rows:
+            if row[0].get("type") == preferred_type:
+                preferred.append(row)
+            else:
+                other.append(row)
+        return tuple(preferred) + tuple(other)
 
     matcher_groups = []
     if item_category:
         matcher_groups.append((
-            ordered(scoped_stat_matchers(item_category)),
+            lambda: scoped_stat_matchers(item_category),
             scoped_stat_matcher_index(item_category),
         ))
     if include_local_variants:
-        matcher_groups.append((
-            ordered(local_stat_matchers()), local_stat_matcher_index(),
-        ))
-    matcher_groups.append((ordered(stat_matchers()), stat_matcher_index()))
-    full_candidate_matchers = tuple(
-        row for rows, _index in matcher_groups for row in rows
-    )
-
-    def indexed_matchers(candidate: str):
-        shape = _stat_shape(candidate)
-        selected = []
-        for _rows, index in matcher_groups:
-            selected.extend(ordered(index.get(shape, ())))
-        return tuple(selected) or full_candidate_matchers
+        matcher_groups.append((local_stat_matchers, local_stat_matcher_index()))
+    matcher_groups.append((stat_matchers, stat_matcher_index()))
 
     def collect(candidate: str, value_multiplier: float = 1.0):
         matches = []
         seen_ids = set()
-        candidates = indexed_matchers(candidate)
-        for entry, pattern in candidates:
-            match = pattern.fullmatch(candidate)
-            entry_id = str(entry.get("id", ""))
-            if match and entry_id not in seen_ids:
-                seen_ids.add(entry_id)
-                matches.append((
-                    entry,
-                    tuple(float(value) * value_multiplier for value in match.groups()),
-                ))
-        # The shape index is an optimization only.  Any unforeseen wording or
-        # normalization mismatch must retain the legacy full-scan behavior.
-        if not matches and candidates is not full_candidate_matchers:
-            for entry, pattern in full_candidate_matchers:
-                match = pattern.fullmatch(candidate)
+        shape = _stat_shape(candidate)
+        for _group_loader, index in matcher_groups:
+            bucket = index.get(shape, ())
+            if not bucket:
+                continue
+            for entry, pattern in ordered(bucket):
                 entry_id = str(entry.get("id", ""))
-                if match and entry_id not in seen_ids:
+                if entry_id in seen_ids:
+                    continue
+                match = pattern.fullmatch(candidate)
+                if match:
                     seen_ids.add(entry_id)
                     matches.append((
+                        entry,
+                        tuple(float(value) * value_multiplier for value in match.groups()),
+                    ))
+        if matches:
+            return matches
+
+        # The shape index is an optimization only.  Any unforeseen wording or
+        # normalization mismatch must retain the legacy full-scan behavior.
+        failed_patterns = set()
+        for group_loader, _index in matcher_groups:
+            group_matches = []
+            for entry, pattern in group_loader():
+                entry_id = str(entry.get("id", ""))
+                if entry_id in seen_ids or pattern in failed_patterns:
+                    continue
+                match = pattern.fullmatch(candidate)
+                if match:
+                    seen_ids.add(entry_id)
+                    group_matches.append((
                         entry,
                         tuple(
                             float(value) * value_multiplier
                             for value in match.groups()
                         ),
                     ))
+                else:
+                    failed_patterns.add(pattern)
+            if group_matches:
+                matches.extend(ordered(group_matches))
         return matches
 
     resolved = collect(comparable)
@@ -407,7 +478,7 @@ def resolve_stat_line_candidates(
         # EE2 stores these Trade stats in their `increased` direction and
         # registers reduced copy text as a negated matcher.  Our compact index
         # keeps only the canonical template, so reproduce that rule here.
-        inverted = re.sub(r"\breduced\b", "increased", comparable, flags=re.IGNORECASE)
+        inverted = _REDUCED_WORD_PATTERN.sub("increased", comparable)
         inverted = inverted.replace("減少する", "増加する")
         inverted = inverted.replace("低下する", "上昇する")
         if inverted != comparable:
@@ -417,16 +488,13 @@ def resolve_stat_line_candidates(
         # while Trade2 exposes only the opposite-direction canonical stat:
         # `Require # additional enemies to be Surrounded`.  Preserve the
         # in-game value as a negative filter value for that Trade stat.
-        inverted = re.sub(
-            r"^包囲状態になるのに必要な敵の数が(\d+(?:\.\d+)?)体少なくなる$",
+        inverted = _FEWER_SURROUNDED_JA_PATTERN.sub(
             r"包囲状態になるのに必要な敵の数が追加で\1体多くなる",
             comparable,
         )
-        inverted = re.sub(
-            r"^Require (\d+(?:\.\d+)?) fewer enemies to be Surrounded$",
+        inverted = _FEWER_SURROUNDED_EN_PATTERN.sub(
             r"Require \1 additional enemies to be Surrounded",
             inverted,
-            flags=re.IGNORECASE,
         )
         if inverted != comparable:
             resolved = collect(inverted, -1.0)

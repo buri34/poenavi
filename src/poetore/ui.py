@@ -376,12 +376,19 @@ class _UniqueRollSlider(QWidget):
         painter.setPen(QPen(QColor("#111111"), 2))
         painter.drawLine(roll_x, rect.top(), roll_x, rect.bottom())
 
-        painter.setPen(QColor("#c6cec1"))
-        painter.drawText(rect.adjusted(4, 0, -4, 0), Qt.AlignLeft | Qt.AlignVCenter, self._format(self._low))
-        painter.drawText(rect.adjusted(4, 0, -4, 0), Qt.AlignRight | Qt.AlignVCenter, self._format(self._high))
+        metrics = painter.fontMetrics()
+        low, high = self._format(self._low), self._format(self._high)
+        labels = [(rect.left() + 1, low), (rect.right() - metrics.horizontalAdvance(high) - 8, high)]
         if self._dragging and self._preview is not None:
-            painter.setPen(QColor("#ffffff"))
-            painter.drawText(rect, Qt.AlignCenter, self._format(self._preview))
+            preview = self._format(self._preview)
+            labels.append((rect.center().x() - (metrics.horizontalAdvance(preview) + 8) // 2, preview))
+        for left, text in labels:
+            box = QRect(left, rect.top() + 1, metrics.horizontalAdvance(text) + 8, rect.height() - 2)
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor("#151a19"))
+            painter.drawRoundedRect(box, 3, 3)
+            painter.setPen(QColor("#edf3ee"))
+            painter.drawText(box, Qt.AlignCenter, text)
 
 
 def _is_valdo_map(item) -> bool:
@@ -2145,20 +2152,18 @@ class PoetoreWindow(QWidget):
             return
         self._search_generation += 1
         self._search_dirty = True
-        self.price_list.clear()
-        self._last_trade_url = ""
-        self.trade_url_button.setEnabled(False)
-        self._clear_price_status()
-        self._hide_augment_values()
+        self._clear_displayed_trade_result()
         self.price_button.setEnabled(True)
 
     def _clear_displayed_trade_result(self):
         """Remove result state that belongs to the previously captured item."""
         self.price_list.clear()
+        self._rendered_price_rows = None
         self._clear_price_status()
         self._last_price_result = None
         self._last_trade_url = ""
         self.trade_url_button.setEnabled(False)
+        self.additional_results_button.setEnabled(False)
         self.additional_results_button.hide()
         self._hide_augment_values()
 
@@ -2167,10 +2172,7 @@ class PoetoreWindow(QWidget):
             return
         self._search_generation += 1
         self._search_dirty = False
-        self.price_list.clear()
-        self._last_trade_url = ""
-        self.trade_url_button.setEnabled(False)
-        self._hide_augment_values()
+        self._clear_displayed_trade_result()
         if self._auto_search_queued:
             return
         self._auto_search_queued = True
@@ -2856,8 +2858,8 @@ class PoetoreWindow(QWidget):
                 layout.activate()
         measured = (
             self.minimumSizeHint().height()
-            - self.mod_filter_tree.minimumHeight()
-            - self.price_list.minimumHeight()
+            - (0 if self.mod_filter_tree.isHidden() else self.mod_filter_tree.minimumHeight())
+            - (0 if self.price_list.isHidden() else self.price_list.minimumHeight())
         )
         profile_fixed = profile["height"] - profile["mod_height"] - price_height
         return max(profile_fixed, measured)
@@ -2901,10 +2903,12 @@ class PoetoreWindow(QWidget):
             # 切り替える。セルWidgetが直下の操作ボタンへ重なって見えるのを防ぐ。
             frame_height = self.mod_filter_tree.frameWidth() * 2 + 4
             row_height = self._scaled_display_value(_MOD_ROW_HEIGHT)
-            visible_rows = max(2, (mod_height - frame_height) // row_height)
-            mod_height = frame_height + visible_rows * row_height
-        self.mod_filter_tree.setMinimumHeight(mod_height)
+            visible_rows = max(0, (mod_height - frame_height) // row_height)
+            if visible_rows:
+                mod_height = min(mod_height, frame_height + visible_rows * row_height)
+        self.mod_filter_tree.setMinimumHeight(0)
         self.mod_filter_tree.setMaximumHeight(mod_height)
+        self.mod_filter_tree.setMinimumHeight(mod_height)
         self.price_list.setMinimumHeight(price_height)
         if getattr(self, "_obs_collapsed", False):
             # 解析中は待機ラベルだけが見えている。ここで実ウィンドウを
@@ -2914,10 +2918,7 @@ class PoetoreWindow(QWidget):
             )
             return
         self.resize(max(self.width(), profile["width"]), window_height)
-        if self.y() < available.top():
-            self.move(self.x(), available.top())
-        elif self.frameGeometry().bottom() > available.bottom():
-            self.move(self.x(), available.bottom() - self.frameGeometry().height() + 1)
+        self.move(self.x(), max(available.top(), min(self.y(), available.bottom() - self.height() + 1)))
 
     def _mod_condition_checkboxes(self) -> tuple[QCheckBox, ...]:
         """Mod条件一覧にある検索可能なチェックボックスを返す。"""
@@ -4603,10 +4604,12 @@ class PoetoreWindow(QWidget):
         generation = getattr(self, "_capture_release_generation", 0) + 1
         self._capture_release_generation = generation
         self._capture_copy_started = False
+        self._capture_modifier_waits = 0
+        self._capture_modifier_retry_pending = False
         hold_modifier = next(
             (
                 token.strip().casefold()
-                for token in str(capture_hotkey or "").split("+")
+                for token in self._capture_hotkey.split("+")
                 if token.strip().casefold() in {"ctrl", "control", "alt"}
             ),
             None,
@@ -4615,7 +4618,8 @@ class PoetoreWindow(QWidget):
             ("c",) if auto_hide and hold_modifier in {"ctrl", "control"}
             else (Key.ctrl, "c")
         )
-        if auto_hide and self._release_auto_hide_trigger_key(capture_hotkey, Key):
+        if (auto_hide and self._capture_target_is_foreground()
+                and self._release_auto_hide_trigger_key(self._capture_hotkey, Key)):
             trace.mark("copy_scheduled", release_wait_timeout_ms=30)
             QTimer.singleShot(
                 30,
@@ -4643,7 +4647,8 @@ class PoetoreWindow(QWidget):
         from src.utils.internal_key_input import internal_key_input
 
         try:
-            with internal_key_input():
+            # Suppress only this synthetic release, not the user's following Ctrl-up.
+            with internal_key_input(cooldown_seconds=0):
                 self._capture_keyboard.release(key)
         except Exception:
             return False
@@ -4662,11 +4667,65 @@ class PoetoreWindow(QWidget):
             return
         if getattr(self, "_capture_copy_started", False):
             return
-        self._capture_copy_started = True
         trace = self._pending_performance_trace
+        if not self._capture_target_is_foreground():
+            self._capture_copy_started = True
+            if trace is not None:
+                trace.mark("copy_aborted", reason="foreground_changed")
+            self._pending_performance_trace = None
+            return
+        if not self._capture_auto_hide and self._physical_capture_extra_modifier_down():
+            # A native hook can report D-up while Alt or Shift is still down.
+            # Do not turn the intended Ctrl+C into a different game shortcut.
+            if self._capture_modifier_retry_pending:
+                return
+            if self._capture_modifier_waits >= 75:
+                self._capture_copy_started = True
+                if trace is not None:
+                    trace.mark("copy_aborted", reason="modifier_still_held")
+                self._pending_performance_trace = None
+                return
+            self._capture_modifier_waits += 1
+            self._capture_modifier_retry_pending = True
+            QTimer.singleShot(20, lambda: self._retry_capture_after_modifier(generation))
+            return
+        self._capture_copy_started = True
+        keys = self._capture_copy_keys
+        if keys == ("c",) and not self._physical_capture_ctrl_down():
+            # A short tap can release Ctrl before either timer or the release
+            # callback reaches the GUI thread. Never send a bare C then.
+            from pynput.keyboard import Key
+
+            keys = (Key.ctrl, "c")
         if trace is not None:
             trace.mark("copy_triggered", source=source)
-        self._send_copy(self._capture_copy_keys, self._capture_item_copy)
+        self._send_copy(keys, self._capture_item_copy)
+
+    def _retry_capture_after_modifier(self, generation: int):
+        if generation == self._capture_release_generation:
+            self._capture_modifier_retry_pending = False
+            self._start_capture_copy(generation, "modifier_wait")
+
+    @staticmethod
+    def _physical_capture_extra_modifier_down() -> bool:
+        if sys.platform == "win32":
+            import ctypes
+
+            get_state = ctypes.windll.user32.GetAsyncKeyState
+            return any(get_state(key) & 0x8000 for key in (0x12, 0x10))  # Alt, Shift
+        return bool(QApplication.queryKeyboardModifiers() & (Qt.AltModifier | Qt.ShiftModifier))
+
+    def _capture_target_is_foreground(self) -> bool:
+        target = self._poe_window_hwnd
+        return target is not None and get_foreground_window() == target
+
+    @staticmethod
+    def _physical_capture_ctrl_down() -> bool:
+        if sys.platform == "win32":
+            import ctypes
+
+            return bool(ctypes.windll.user32.GetAsyncKeyState(0x11) & 0x8000)
+        return bool(QApplication.queryKeyboardModifiers() & Qt.ControlModifier)
 
     def _send_copy(self, keys, callback):
         from src.utils.internal_key_input import internal_key_input
@@ -6805,7 +6864,8 @@ class PoetoreWindow(QWidget):
 
     def _fetch_additional_results(self):
         result = getattr(self, "_last_price_result", None)
-        if self.poe_version != POE2 or result is None or not result.next_result_ids:
+        if (self._search_dirty or self.poe_version != POE2
+                or result is None or not result.next_result_ids):
             return
         search_generation = self._search_generation
         self.additional_results_button.setEnabled(False)
@@ -6853,12 +6913,16 @@ class PoetoreWindow(QWidget):
         self.additional_results_button.setText("次の10件を取得")
         self.additional_results_button.setEnabled(show_additional)
         self.additional_results_button.setVisible(show_additional)
-        self.price_list.clear()
         cache_note = " / キャッシュ" if result.cached else ""
         if not result.listings:
+            self.price_list.clear()
+            self._rendered_price_rows = None
+            if result.total == 0:
+                message = "条件に一致する出品がありません。検索条件を見直してください。"
+            else:
+                message = "価格付き出品は取得できませんでした。"
             self._set_price_status(
-                f"{result.league}: 検索候補{result.total}件{cache_note}。"
-                "価格付き出品は取得できませんでした。"
+                f"{result.league}: 検索候補{result.total}件{cache_note}。{message}"
             )
             return
         progress_note = "取得中 / " if partial else ""
@@ -6896,21 +6960,45 @@ class PoetoreWindow(QWidget):
         columns.append("出品日時")
         if show_pricing_method:
             columns.append("取引方式")
-        # QTreeWidget#setHeaderLabels()は既存より列数が少ない場合に、
-        # 余った末尾列を削除しない。Gem→武器などで固有列が減る時は
-        # 先に列数を確定し、前カテゴリのヘッダーを残さない。
-        self.price_list.setColumnCount(len(columns))
-        self.price_list.setHeaderLabels(columns)
-        header = self.price_list.header()
-        for column in range(len(columns)):
-            header.setSectionResizeMode(
-                column,
-                QHeaderView.Stretch
-                if column == len(columns) - 1
-                else QHeaderView.ResizeToContents,
-            )
+        self._render_price_rows(result, columns, show_stock, show_ilvl, show_gem,
+                                show_quality, show_pricing_method)
 
-        for listing in result.listings:
+    def _render_price_rows(self, result, columns, show_stock, show_ilvl, show_gem,
+                           show_quality, show_pricing_method):
+        tree = self.price_list
+        key = (self._search_generation, self.poe_version, result.league,
+               result.query_id, tuple(columns),
+               bool(show_stock), bool(show_ilvl), bool(show_gem), bool(show_quality),
+               bool(show_pricing_method))
+        previous = getattr(self, "_rendered_price_rows", None)
+        count = tree.topLevelItemCount()
+        retained = 0
+        # Partial results and additional queries can extend the same list.
+        # Rebuild on changed order, columns, generation, or an intervening clear.
+        if (previous is not None and previous[0] == key
+                and count == len(previous[1]) and count <= len(result.listings)
+                and result.listings[:count] == previous[1]):
+            retained = count
+        if not retained:
+            tree.clear()
+            tree.setColumnCount(len(columns))
+            tree.setHeaderLabels(columns)
+            header = tree.header()
+            for column in range(len(columns)):
+                header.setSectionResizeMode(
+                    column,
+                    QHeaderView.Stretch if column == len(columns) - 1
+                    else QHeaderView.ResizeToContents,
+                )
+        else:
+            # The relative time can change even if the listing itself does not.
+            time_col = columns.index("出品日時")
+            for index, listing in enumerate(result.listings[:retained]):
+                row = tree.topLevelItem(index)
+                text = self._relative_listing_time(listing.indexed)
+                if row.text(time_col) != text:
+                    row.setText(time_col, text)
+        for listing in result.listings[retained:]:
             price_text = (
                 "値段なし"
                 if listing.pricing_method == "unpriced"
@@ -6943,6 +7031,7 @@ class PoetoreWindow(QWidget):
                 price_width = math.ceil((widget_hint.width() + 20) * 1.3)
                 row.setSizeHint(0, QSize(price_width, widget_hint.height()))
                 self.price_list.setItemWidget(row, 0, price_widget)
+        self._rendered_price_rows = (key, result.listings)
 
     def _hide_augment_values(self):
         if not hasattr(self, "virtual_augment_cost_label"):
@@ -7240,7 +7329,7 @@ class PoetoreWindow(QWidget):
             QDesktopServices.openUrl(QUrl(self._last_trade_url))
 
 
-def prepare_poetore_window(owner):
+def prepare_poetore_window(owner, *, prewarm=True):
     """Create the reusable poetore window without showing it or making API calls."""
     window = getattr(owner, "_poetore_window", None)
     if window is None:
@@ -7263,14 +7352,15 @@ def prepare_poetore_window(owner):
             owner._poetore_result_hwnd = int(window.winId())
         except (RuntimeError, TypeError, ValueError):
             owner._poetore_result_hwnd = None
-    from src.poetore.prewarm import start_search_metadata_prewarm
+    if prewarm:
+        from src.poetore.prewarm import start_search_metadata_prewarm
 
-    app_config = getattr(owner, "config", None)
-    preferred_version = (
-        str(app_config.get("poe_version", POE1))
-        if isinstance(app_config, dict) else POE1
-    )
-    start_search_metadata_prewarm(preferred_version)
+        app_config = getattr(owner, "config", None)
+        preferred_version = (
+            str(app_config.get("poe_version", POE1))
+            if isinstance(app_config, dict) else POE1
+        )
+        start_search_metadata_prewarm(preferred_version)
     return window
 
 
