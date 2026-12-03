@@ -124,6 +124,20 @@ def test_auth_dialog_distinguishes_unchecked_and_signed_out_states(qapp):
     assert dialog.login_status_label.property("state") == "warning"
 
 
+def test_auth_dialog_is_wide_enough_for_session_management_actions(qapp):
+    dialog = AuthenticatedSearchDialog(
+        settings={"enabled": True}, launcher=lambda _operation: None,
+    )
+    dialog.show()
+    qapp.processEvents()
+
+    assert dialog.minimumWidth() == 550
+    assert dialog.width() >= 550
+    assert dialog.clear_button.width() >= dialog.clear_button.sizeHint().width()
+
+    dialog.close()
+
+
 def test_auth_dialog_close_terminates_pending_helper_and_cleans_files(qapp, tmp_path):
     request = tmp_path / "login.request.json"
     result = tmp_path / "login.result.json"

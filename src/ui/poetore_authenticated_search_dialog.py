@@ -85,7 +85,7 @@ class AuthenticatedSearchDialog(QDialog):
         self._pending_enable = False
         self._login_state = "unchecked"
         self.setWindowTitle("認証済み価格検索")
-        self.setMinimumWidth(500)
+        self.setMinimumWidth(550)
         apply_dialog_theme(self, POETORE_DIALOG_THEME)
         layout = QVBoxLayout(self)
         title = QLabel("認証済み価格検索（PoE2）")
