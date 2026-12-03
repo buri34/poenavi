@@ -92,6 +92,23 @@ def test_native_http_request_is_read_only_strict_and_reveals_browser_for_login()
     assert "catch (TaskCanceledException)" not in source
 
 
+def test_empty_authenticated_fetch_returns_complete_success_envelope():
+    source = (
+        webview2_login_poc.project_root()
+        / "tools"
+        / "PoENaviWebView2LoginPoc"
+        / "Program.cs"
+    ).read_text(encoding="utf-8")
+
+    empty_result = source.split("if (ids.Length == 0)", 1)[1].split(
+        "var uri = new Uri", 1,
+    )[0]
+    assert '["status"] = "success"' in empty_result
+    assert '["rows"] = Array.Empty<object>()' in empty_result
+    assert '["rateLimit"] = ""' in empty_result
+    assert '["retryAfter"] = ""' in empty_result
+
+
 def test_login_operation_waits_for_explicit_confirmation_before_closing():
     source = (
         webview2_login_poc.project_root()

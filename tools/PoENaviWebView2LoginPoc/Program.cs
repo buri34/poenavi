@@ -564,7 +564,13 @@ internal sealed class LoginForm : Form
     {
         var ids = resultIds.Take(Math.Clamp(limit, 1, 10)).ToArray();
         if (ids.Length == 0)
-            return new() { ["status"] = "success", ["rows"] = Array.Empty<object>() };
+            return new()
+            {
+                ["status"] = "success",
+                ["rows"] = Array.Empty<object>(),
+                ["rateLimit"] = "",
+                ["retryAfter"] = "",
+            };
         var uri = new Uri(
             OfficialOrigin + "/api/trade2/fetch/"
             + string.Join(",", ids.Select(Uri.EscapeDataString))
