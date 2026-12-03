@@ -88,6 +88,9 @@ def test_auth_dialog_enables_only_after_login_result(qapp, tmp_path):
     dialog._poll()
     assert dialog.settings()["enabled"]
     assert "ログインを確認" in dialog.message_label.text()
+    assert dialog.status_label.text() == "機能：有効（認証済み価格検索を使用します）"
+    assert dialog.login_status_label.text() == "ログイン状態：確認済み"
+    assert dialog.login_status_label.property("state") == "success"
 
 
 def test_auth_dialog_clear_disables_setting(qapp, tmp_path):
@@ -104,6 +107,21 @@ def test_auth_dialog_clear_disables_setting(qapp, tmp_path):
     dialog._start("clear")
     dialog._poll()
     assert not dialog.settings()["enabled"]
+
+
+def test_auth_dialog_distinguishes_unchecked_and_signed_out_states(qapp):
+    dialog = AuthenticatedSearchDialog(
+        settings={"enabled": True}, launcher=lambda _operation: None,
+    )
+
+    assert dialog.status_label.text() == "機能：有効（認証済み価格検索を使用します）"
+    assert dialog.login_status_label.text() == "ログイン状態：未確認"
+    assert dialog.login_status_label.property("state") == "warning"
+
+    dialog._finish({"status": "not_logged_in"})
+
+    assert dialog.login_status_label.text() == "ログイン状態：未ログイン"
+    assert dialog.login_status_label.property("state") == "warning"
 
 
 def test_auth_dialog_close_terminates_pending_helper_and_cleans_files(qapp, tmp_path):

@@ -83,6 +83,7 @@ class AuthenticatedSearchDialog(QDialog):
         self._launcher = launcher or launch_webview2_browser_request
         self._launch = None
         self._pending_enable = False
+        self._login_state = "unchecked"
         self.setWindowTitle("認証済み価格検索")
         self.setMinimumWidth(500)
         apply_dialog_theme(self, POETORE_DIALOG_THEME)
@@ -93,6 +94,9 @@ class AuthenticatedSearchDialog(QDialog):
         self.status_label = QLabel()
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
+        self.login_status_label = QLabel()
+        self.login_status_label.setWordWrap(True)
+        layout.addWidget(self.login_status_label)
         self.message_label = QLabel("")
         self.message_label.setProperty("uiRole", "muted")
         self.message_label.setWordWrap(True)
@@ -142,9 +146,25 @@ class AuthenticatedSearchDialog(QDialog):
     def _refresh(self):
         enabled = bool(self._settings["enabled"])
         self.status_label.setText(
-            "状態：有効（ログイン状態は検索時にも確認します）"
-            if enabled else "状態：無効（匿名検索を使用します）"
+            "機能：有効（認証済み価格検索を使用します）"
+            if enabled else "機能：無効（匿名検索を使用します）"
         )
+        login_states = {
+            "confirmed": ("ログイン状態：確認済み", "success"),
+            "signed_out": ("ログイン状態：未ログイン", "warning"),
+            "failed": ("ログイン状態：確認失敗", "error"),
+            "unchecked": ("ログイン状態：未確認", "warning"),
+        }
+        login_text, login_visual_state = (
+            ("ログイン状態：確認中…", "warning")
+            if self._launch is not None
+            else login_states[self._login_state]
+        )
+        self.login_status_label.setText(login_text)
+        self.login_status_label.setProperty("state", login_visual_state)
+        self.login_status_label.setVisible(enabled)
+        self.login_status_label.style().unpolish(self.login_status_label)
+        self.login_status_label.style().polish(self.login_status_label)
         self.enable_button.setText("ログインし直す" if enabled else "有効にする")
         self.check_button.setVisible(enabled)
         self.clear_button.setVisible(enabled)
@@ -219,15 +239,20 @@ class AuthenticatedSearchDialog(QDialog):
         if status == "logged_in":
             if self._pending_enable:
                 self._settings["enabled"] = True
+            self._login_state = "confirmed"
             self.message_label.setText("公式サイトへのログインを確認しました。")
         elif status == "not_logged_in":
+            self._login_state = "signed_out"
             self.message_label.setText("公式サイトへログインしていません。")
         elif status == "cleared":
             self._settings["enabled"] = False
+            self._login_state = "unchecked"
             self.message_label.setText("認証データを削除し、匿名検索へ戻しました。")
         elif status == "closed_before_request":
+            self._login_state = "unchecked"
             self.message_label.setText("ログインが完了する前に画面が閉じられました。")
         elif status == "prerequisite_error":
+            self._login_state = "failed"
             missing = result.get("missing")
             missing_text = "、".join(
                 str(value) for value in missing
@@ -238,6 +263,7 @@ class AuthenticatedSearchDialog(QDialog):
                 "WebView2ヘルパーのセットアップを実行してください。"
             )
         elif status == "launcher_error":
+            self._login_state = "failed"
             stage = str(result.get("stage", "runner"))
             exit_code = result.get("exitCode")
             details = f"終了コード: {exit_code}" if exit_code is not None else stage
@@ -245,11 +271,13 @@ class AuthenticatedSearchDialog(QDialog):
                 f"内蔵ブラウザの起動処理に失敗しました（{details}）。"
             )
         elif status == "network_error" and result.get("stage") == "browser":
+            self._login_state = "failed"
             error_type = str(result.get("errorType", "UnknownError"))
             self.message_label.setText(
                 f"内蔵ブラウザを初期化できませんでした（{error_type}）。"
             )
         else:
+            self._login_state = "failed"
             self.message_label.setText("内蔵ブラウザの処理に失敗しました。")
         self._pending_enable = False
         if launch is not None:
