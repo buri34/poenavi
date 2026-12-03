@@ -130,6 +130,32 @@ def test_poe2_market_search_button_reuses_one_non_modal_window():
         app.processEvents()
 
 
+def test_poe2_market_search_hotkey_defaults_to_alt_m_and_opens_window():
+    app = QApplication.instance() or QApplication([])
+    config = {"poe_version": POE2, "hotkeys": {}}
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value=config,
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService",
+    ) as hotkey_class, patch.object(
+        PoetoreModeWindow, "refresh_currency_rate",
+    ):
+        hotkey_service = MagicMock()
+        hotkey_service.command.connect = MagicMock()
+        hotkey_class.return_value = hotkey_service
+        window = PoetoreModeWindow()
+
+    try:
+        assert hotkey_class.call_args.args[0]["poetore_market_search"] == "alt+m"
+        with patch.object(window, "open_market_search") as open_market_search:
+            window.handle_hotkey("poetore_market_search")
+        open_market_search.assert_called_once_with()
+    finally:
+        window.close()
+        app.processEvents()
+
+
 def test_poe2_market_header_keeps_four_rate_rows_visible():
     app = QApplication.instance() or QApplication([])
     catalog_ids = list(exchange_catalog_by_id(POE2))

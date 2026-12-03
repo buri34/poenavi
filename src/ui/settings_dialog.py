@@ -1974,6 +1974,7 @@ class SettingsDialog(QDialog):
             "poetore_capture": "alt+d",
             "poetore_auto_hide": "ctrl+d",
             "poetore_close": "alt+w",
+            "poetore_market_search": "alt+m",
             "map_check": "alt+f",
             "gem_shop_search": "F2",
             "cheat_sheets_toggle": "shift+space",
@@ -2203,6 +2204,18 @@ class SettingsDialog(QDialog):
         )
         poetore_close_layout.addWidget(self.poetore_close_btn)
         group_layout.addLayout(poetore_close_layout)
+
+        self.poetore_market_search_row = QWidget()
+        poetore_market_search_layout = QHBoxLayout(
+            self.poetore_market_search_row
+        )
+        poetore_market_search_layout.setContentsMargins(0, 0, 0, 0)
+        poetore_market_search_layout.addWidget(QLabel("条件を指定して検索:"))
+        self.poetore_market_search_btn = HotkeyButton(
+            self.hotkeys.get("poetore_market_search", "alt+m")
+        )
+        poetore_market_search_layout.addWidget(self.poetore_market_search_btn)
+        group_layout.addWidget(self.poetore_market_search_row)
 
         self.map_check_row = QWidget()
         map_check_layout = QHBoxLayout(self.map_check_row)
@@ -3450,6 +3463,7 @@ class SettingsDialog(QDialog):
         self.monastery_row.setVisible(poe1_selected)
         self.map_check_row.setVisible(poe1_selected)
         self.gem_shop_search_settings.setVisible(poe1_selected)
+        self.poetore_market_search_row.setVisible(not poe1_selected)
         self.poe1_route_act3_row_widget.setVisible(poe1_selected)
         self.poe1_route_act8_row_widget.setVisible(poe1_selected)
 
@@ -3481,6 +3495,7 @@ class SettingsDialog(QDialog):
             "poetore_capture": self.poetore_capture_btn.key_text,
             "poetore_auto_hide": self.poetore_auto_hide_btn.key_text,
             "poetore_close": self.poetore_close_btn.key_text,
+            "poetore_market_search": self.poetore_market_search_btn.key_text,
             "map_check": self.map_check_btn.key_text,
             "gem_shop_search": self.gem_shop_search_btn.key_text,
             "cheat_sheets_toggle": self.cheat_sheets_toggle_btn.key_text,
@@ -3488,6 +3503,8 @@ class SettingsDialog(QDialog):
         if self.poe_version == POE2:
             hotkeys.pop("map_check")
             hotkeys.pop("gem_shop_search")
+        else:
+            hotkeys.pop("poetore_market_search")
         if not self.custom_commands_widget.validate(hotkeys):
             return
         duplicates = find_duplicate_hotkeys(hotkeys)
@@ -3505,6 +3522,7 @@ class SettingsDialog(QDialog):
                 "poetore_capture": "ぽえとれ検索（操作モード）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
                 "poetore_close": "ぽえとれを閉じる",
+                "poetore_market_search": "条件を指定して検索",
                 "map_check": "Map Modチェック",
                 "gem_shop_search": "ジェムショップ検索",
                 "cheat_sheets_toggle": "Cheat sheets表示",
@@ -3595,6 +3613,7 @@ class SettingsDialog(QDialog):
                 "poetore_capture": self.poetore_capture_btn.key_text,
                 "poetore_auto_hide": self.poetore_auto_hide_btn.key_text,
                 "poetore_close": self.poetore_close_btn.key_text,
+                "poetore_market_search": self.poetore_market_search_btn.key_text,
                 "map_check": self.map_check_btn.key_text,
                 "gem_shop_search": self.gem_shop_search_btn.key_text,
                 "cheat_sheets_toggle": self.cheat_sheets_toggle_btn.key_text,

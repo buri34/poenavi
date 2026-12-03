@@ -6,6 +6,7 @@ from src.utils.feature_support import (
     MAP_CHECK,
     MINI_NAVI,
     POETORE,
+    POETORE_MARKET_SEARCH,
     is_feature_hotkey_supported,
     is_feature_supported,
     supported_versions,
@@ -16,6 +17,7 @@ from src.utils.poe_version_data import POE1, POE2
 def test_version_specific_features_are_declared_in_one_registry():
     assert supported_versions(MINI_NAVI) == {POE1, POE2}
     assert supported_versions(POETORE) == {POE1, POE2}
+    assert supported_versions(POETORE_MARKET_SEARCH) == {POE2}
     assert supported_versions(MAP_CHECK) == {POE1}
     assert supported_versions(GEM_SHOP_SEARCH) == {POE1}
     assert supported_versions(EXPEDITION_REWARD_OVERLAY) == {POE2}
@@ -31,6 +33,8 @@ def test_poetore_hotkeys_follow_feature_support():
     for action in ("poetore_capture", "poetore_auto_hide"):
         assert is_feature_hotkey_supported(action, POE1)
         assert is_feature_hotkey_supported(action, POE2)
+    assert not is_feature_hotkey_supported("poetore_market_search", POE1)
+    assert is_feature_hotkey_supported("poetore_market_search", POE2)
     assert is_feature_hotkey_supported("start_stop", POE2)
     assert is_feature_hotkey_supported("map_check", POE1)
     assert not is_feature_hotkey_supported("map_check", POE2)

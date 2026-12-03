@@ -399,6 +399,7 @@ class PoetoreModeWindow(QMainWindow):
         "monastery": "F12",
         "poetore_capture": "alt+d",
         "poetore_auto_hide": "ctrl+d",
+        "poetore_market_search": "alt+m",
         "expedition_reward_ocr": "alt+e",
         "desecration_tier_ocr": "alt+r",
         "heist_curio_ocr": "alt+e",
@@ -1170,6 +1171,8 @@ class PoetoreModeWindow(QMainWindow):
             window = getattr(self, "_poetore_window", None)
             if window is not None:
                 window.capture_hotkey_released()
+        elif command == "poetore_market_search":
+            self.open_market_search()
         elif command == "expedition_reward_ocr":
             self.capture_expedition_rewards()
         elif command == "desecration_tier_ocr":
