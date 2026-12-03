@@ -2,6 +2,7 @@ import json
 from types import SimpleNamespace
 
 from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QMessageBox
 
 from src.ui.dialog_theme import POETORE_DIALOG_THEME
 from src.ui.poetore_authenticated_search_dialog import (
@@ -48,12 +49,16 @@ def test_consent_requires_explicit_checkbox(qapp):
         "<strong>パスワードそのものは、ぽえとれには保存されません。"
         "</strong>" in CONSENT_HTML
     )
-    assert (
-        "<strong>認証済み価格検索中は、C#通信ヘルパーがその値をメモリ内で"
-        "使用しますが、Python側へ渡したり、設定ファイルやログへ書き出したり"
-        "しません。送信先は公式PoEサイトの価格検索に限定されます。</strong>"
-        in CONSENT_HTML
+    user_facing_storage_copy = (
+        "保存されたセッション情報は、認証済み価格検索のためにだけ使用され、"
+        "ぽえとれの設定ファイルやログには記録されません。価格検索時の送信先も"
+        "公式PoEサイトに限定しています。"
     )
+    assert user_facing_storage_copy in CONSENT_TEXT
+    assert f"<strong>{user_facing_storage_copy}</strong>" in CONSENT_HTML
+    for implementation_term in ("C#", "Python", "通信ヘルパー", "メモリ内"):
+        assert implementation_term not in CONSENT_TEXT
+        assert implementation_term not in CONSENT_HTML
     assert (
         "<strong>ただし、PoENaviやその配布経路が侵害され、"
         "悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、"
@@ -155,6 +160,40 @@ def test_auth_dialog_clear_disables_setting(qapp, tmp_path):
     dialog._poll()
     assert not dialog.settings()["enabled"]
     assert not prewarm_calls
+
+
+def test_auth_dialog_clear_confirmation_uses_visible_poetore_theme(qapp):
+    dialog = AuthenticatedSearchDialog(
+        settings={"enabled": True}, launcher=lambda _operation: None,
+    )
+    message = dialog._build_clear_confirmation()
+
+    assert "ログイン情報を削除" in message.text()
+    assert message.property("dialogTheme") == "poetore"
+    assert POETORE_DIALOG_THEME.background in message.styleSheet()
+    assert POETORE_DIALOG_THEME.text in message.styleSheet()
+    assert message.button(QMessageBox.Yes).text() == "削除して無効にする"
+    assert message.button(QMessageBox.No).text() == "キャンセル"
+    assert message.defaultButton() == message.button(QMessageBox.No)
+    dialog.close()
+
+
+def test_auth_dialog_clear_confirmation_starts_clear_only_after_yes(
+    qapp, monkeypatch,
+):
+    dialog = AuthenticatedSearchDialog(
+        settings={"enabled": True}, launcher=lambda _operation: None,
+    )
+    operations = []
+    monkeypatch.setattr(dialog, "_start", operations.append)
+    monkeypatch.setattr(QMessageBox, "exec", lambda self: QMessageBox.No)
+    dialog._confirm_clear()
+    assert operations == []
+
+    monkeypatch.setattr(QMessageBox, "exec", lambda self: QMessageBox.Yes)
+    dialog._confirm_clear()
+    assert operations == ["clear"]
+    dialog.close()
 
 
 def test_auth_dialog_distinguishes_unchecked_and_signed_out_states(qapp):

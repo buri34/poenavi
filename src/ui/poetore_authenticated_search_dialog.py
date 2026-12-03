@@ -52,7 +52,7 @@ CONSENT_TEXT = f"""この機能を有効にすると、内蔵ブラウザで公�
 
 セッション情報が有効な間は、第三者に取得されると、パスワードを入力せずに公式サイト上のアカウントへアクセスされる可能性があります。そのため、パスワードに準じる重要な情報として扱う必要があります。
 
-セッション情報は、あなたのPCにある内蔵ブラウザ専用の保存領域に保存されます。認証済み価格検索中は、C#通信ヘルパーがその値をメモリ内で使用しますが、Python側へ渡したり、設定ファイルやログへ書き出したりしません。送信先は公式PoEサイトの価格検索に限定されます。ログイン操作中は、選択したログイン方法に応じて認証サービスとの通信が発生します。
+セッション情報は、あなたのPCにある内蔵ブラウザ専用の保存領域に保存されます。保存されたセッション情報は、認証済み価格検索のためにだけ使用され、ぽえとれの設定ファイルやログには記録されません。価格検索時の送信先も公式PoEサイトに限定しています。ログイン時のみ、選択したログイン方法に応じて認証サービスと通信します。
 
 ただし、PoENaviやその配布経路が侵害され、悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、アカウントへ不正にアクセスされる可能性があります。
 
@@ -68,7 +68,7 @@ CONSENT_HIGHLIGHT_STYLE = (
 CONSENT_HTML = f"""
 <p style="margin: 0 0 12px 0;">この機能を有効にすると、内蔵ブラウザで公式トレードサイトへログインし、<span style="{CONSENT_HIGHLIGHT_STYLE}"><strong>ログイン後に発行されるセッション情報をPC内に保存します。</strong></span><span style="{CONSENT_HIGHLIGHT_STYLE}"><strong>パスワードそのものは、ぽえとれには保存されません。</strong></span></p>
 <p style="margin: 0 0 12px 0;">セッション情報が有効な間は、第三者に取得されると、パスワードを入力せずに公式サイト上のアカウントへアクセスされる可能性があります。そのため、パスワードに準じる重要な情報として扱う必要があります。</p>
-<p style="margin: 0 0 12px 0;">セッション情報は、あなたのPCにある内蔵ブラウザ専用の保存領域に保存されます。<span style="{CONSENT_HIGHLIGHT_STYLE}"><strong>認証済み価格検索中は、C#通信ヘルパーがその値をメモリ内で使用しますが、Python側へ渡したり、設定ファイルやログへ書き出したりしません。送信先は公式PoEサイトの価格検索に限定されます。</strong></span>ログイン操作中は、選択したログイン方法に応じて認証サービスとの通信が発生します。</p>
+<p style="margin: 0 0 12px 0;">セッション情報は、あなたのPCにある内蔵ブラウザ専用の保存領域に保存されます。<span style="{CONSENT_HIGHLIGHT_STYLE}"><strong>保存されたセッション情報は、認証済み価格検索のためにだけ使用され、ぽえとれの設定ファイルやログには記録されません。価格検索時の送信先も公式PoEサイトに限定しています。</strong></span>ログイン時のみ、選択したログイン方法に応じて認証サービスと通信します。</p>
 <p style="margin: 0 0 12px 0;"><span style="{CONSENT_HIGHLIGHT_STYLE}"><strong>ただし、PoENaviやその配布経路が侵害され、悪意のある改変版が実行された場合、保存されたセッション情報が盗まれ、アカウントへ不正にアクセスされる可能性があります。</strong></span></p>
 <p style="margin: 0 0 2px 0;"><strong>もし万が一セッション情報が盗まれた場合に想定される被害の例</strong></p>
 <ul style="margin: 0 0 10px 20px; padding: 0;">{_consent_list_html(COOKIE_THEFT_RISK_EXAMPLES)}</ul>
@@ -238,14 +238,27 @@ class AuthenticatedSearchDialog(QDialog):
             self._pending_enable = True
         self._start("login")
 
-    def _confirm_clear(self):
-        answer = QMessageBox.question(
-            self,
-            "認証データを削除",
-            "内蔵ブラウザのログイン情報を削除し、認証済み価格検索を無効にしますか？",
-            QMessageBox.Yes | QMessageBox.No,
-            QMessageBox.No,
+    def _build_clear_confirmation(self) -> QMessageBox:
+        message = QMessageBox(self)
+        message.setWindowTitle("認証データを削除")
+        message.setIcon(QMessageBox.Question)
+        message.setText(
+            "内蔵ブラウザのログイン情報を削除し、"
+            "認証済み価格検索を無効にしますか？"
         )
+        message.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
+        delete_button = message.button(QMessageBox.Yes)
+        cancel_button = message.button(QMessageBox.No)
+        delete_button.setText("削除して無効にする")
+        delete_button.setProperty("buttonRole", "danger")
+        cancel_button.setText("キャンセル")
+        message.setDefaultButton(cancel_button)
+        apply_dialog_theme(message, POETORE_DIALOG_THEME)
+        return message
+
+    def _confirm_clear(self):
+        message = self._build_clear_confirmation()
+        answer = message.exec()
         if answer == QMessageBox.Yes:
             self._start("clear")
 
