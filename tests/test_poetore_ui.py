@@ -3240,7 +3240,8 @@ def test_poe2_authenticated_search_status_precedes_dynamic_trade_link(qapp):
         "poetore": {"authenticated_price_search": {"enabled": False}},
     })
     try:
-        assert window.auth_search_button.text() == "匿名"
+        assert window.auth_search_button.text() == "検索方式：匿名"
+        assert window.auth_search_button.property("authState") == "anonymous"
         assert not window.auth_search_button.isHidden()
         window._show_price_result(PriceResult(
             "Standard", "q", 1, (PriceListing(4, "divine"),),
@@ -3253,14 +3254,16 @@ def test_poe2_authenticated_search_status_precedes_dynamic_trade_link(qapp):
 
         window._app_config["poetore"]["authenticated_price_search"]["enabled"] = True
         window._refresh_authenticated_search_button()
-        assert window.auth_search_button.text() == "認証済"
+        assert window.auth_search_button.text() == "検索方式：認証済み"
+        assert window.auth_search_button.property("authState") == "authenticated"
         window._auth_status_override = "login_required"
         window._refresh_authenticated_search_button()
-        assert window.auth_search_button.text() == "要ログイン"
+        assert window.auth_search_button.text() == "検索方式：要ログイン"
+        assert window.auth_search_button.property("authState") == "login_required"
         window._show_price_result(PriceResult(
             "Standard", "q2", 0, (), authenticated=True,
         ))
-        assert window.auth_search_button.text() == "認証済"
+        assert window.auth_search_button.text() == "検索方式：認証済み"
     finally:
         window.close()
 
@@ -3274,18 +3277,27 @@ def test_poe1_search_screen_hides_authenticated_search_status(qapp):
 
 
 @pytest.mark.parametrize("size", ["small", "medium", "large"])
-def test_poe2_authenticated_status_row_does_not_overlap_at_supported_sizes(qapp, size):
+@pytest.mark.parametrize(
+    ("state", "enabled"),
+    [("anonymous", False), ("authenticated", True), ("login_required", True)],
+)
+def test_poe2_authenticated_status_row_does_not_overlap_at_supported_sizes(
+    qapp, size, state, enabled,
+):
     window = PoetoreWindow(app_config={
         "poe_version": "poe2",
         "poetore": {
             "result_font_size": size,
-            "authenticated_price_search": {"enabled": True},
+            "authenticated_price_search": {"enabled": enabled},
         },
     })
     try:
         window._show_price_result(PriceResult(
             "Standard", "q", 1, (PriceListing(4, "divine"),),
+            authenticated=enabled,
         ))
+        window._auth_status_override = state if state == "login_required" else None
+        window._refresh_authenticated_search_button()
         window.show()
         qapp.processEvents()
         status = window.price_status.geometry()
@@ -3293,6 +3305,10 @@ def test_poe2_authenticated_status_row_does_not_overlap_at_supported_sizes(qapp,
         official = window.trade_url_button.geometry()
         assert status.right() < auth.left()
         assert auth.right() < official.left()
+        assert window.auth_search_button.property("authState") == state
+        assert window.auth_search_button.width() >= (
+            window.auth_search_button.sizeHint().width()
+        )
     finally:
         window.close()
 
@@ -7808,7 +7824,7 @@ def test_poe2_enabled_authenticated_search_uses_authenticated_adapter(qapp):
 
         assert authenticated_search.called
         anonymous_search.assert_not_called()
-        assert window.auth_search_button.text() == "認証済"
+        assert window.auth_search_button.text() == "検索方式：認証済み"
     finally:
         window.close()
 

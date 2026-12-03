@@ -191,6 +191,12 @@ _UNIQUE_CANDIDATE_VIEWPORT_HEIGHT = (
 )
 _ACTION_CLUSTER_HORIZONTAL_GAP = 6
 _ACTION_CLUSTER_VERTICAL_GAP = 10
+_AUTH_SEARCH_LABELS = {
+    "anonymous": "検索方式：匿名",
+    "authenticated": "検索方式：認証済み",
+    "login_required": "検索方式：要ログイン",
+    "settings": "検索方式：設定",
+}
 _RELATED_ITEMS_TREE_HEIGHT = 180
 _RELATED_ITEMS_PRICE_HEIGHT_REDUCTION = 180
 _DISPLAY_SIZE_PROFILES = {
@@ -1984,7 +1990,6 @@ class PoetoreWindow(QWidget):
         self.auth_search_button = QPushButton()
         self.auth_search_button.setObjectName("filterActionButton")
         self.auth_search_button.setProperty("compactAction", True)
-        self.auth_search_button.setProperty("mutedText", True)
         self.auth_search_button.clicked.connect(
             self._open_authenticated_search_settings
         )
@@ -2204,16 +2209,20 @@ class PoetoreWindow(QWidget):
         self.auth_search_button.show()
         enabled = authenticated_search_enabled(self._app_config)
         state = self._auth_status_override or ("authenticated" if enabled else "anonymous")
-        labels = {
-            "anonymous": "匿名",
-            "authenticated": "認証済",
-            "login_required": "要ログイン",
+        visual_state = state if state in _AUTH_SEARCH_LABELS else "settings"
+        self.auth_search_button.setText(_AUTH_SEARCH_LABELS[visual_state])
+        self.auth_search_button.setProperty("authState", visual_state)
+        tooltips = {
+            "anonymous": "現在は匿名で価格検索します",
+            "authenticated": "現在は認証済み価格検索を使用します",
+            "login_required": "認証済み価格検索を使うには再ログインが必要です",
+            "settings": "価格検索の認証設定を確認します",
         }
-        self.auth_search_button.setText(labels.get(state, "認証設定"))
         self.auth_search_button.setToolTip(
-            "認証済み価格検索の設定を開く\n"
-            + ("現在は認証済み検索を使用します" if enabled else "現在は匿名検索を使用します")
+            f"{tooltips[visual_state]}\nクリックして認証設定を開く"
         )
+        self.auth_search_button.style().unpolish(self.auth_search_button)
+        self.auth_search_button.style().polish(self.auth_search_button)
 
     def _open_authenticated_search_settings(self):
         from src.ui.poetore_authenticated_search_dialog import (
@@ -2570,6 +2579,15 @@ class PoetoreWindow(QWidget):
             QComboBox[mutedText="true"] {
                 color: #98A39F;
             }
+            QPushButton#filterActionButton[authState="anonymous"] {
+                color: #98A39F;
+            }
+            QPushButton#filterActionButton[authState="authenticated"] {
+                color: #65FFCA;
+            }
+            QPushButton#filterActionButton[authState="login_required"] {
+                color: #F6C85F;
+            }
             QComboBox::drop-down { border: none; width: 18px; }
             QComboBox QAbstractItemView {
                 background: #1b1b1b;
@@ -2746,7 +2764,10 @@ class PoetoreWindow(QWidget):
         auth_font.setPixelSize(profile["mod_value_font"])
         auth_metrics = QFontMetrics(auth_font)
         self.auth_search_button.setFixedWidth(
-            auth_metrics.horizontalAdvance(self.auth_search_button.text()) + 16
+            max(
+                auth_metrics.horizontalAdvance(label)
+                for label in _AUTH_SEARCH_LABELS.values()
+            ) + 16
         )
 
     def _update_trade_currency_tooltip(self, *_args):
