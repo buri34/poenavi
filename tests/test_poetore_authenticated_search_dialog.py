@@ -3,13 +3,13 @@ from types import SimpleNamespace
 
 from PySide6.QtCore import Qt
 
+from src.ui.dialog_theme import POETORE_DIALOG_THEME
 from src.ui.poetore_authenticated_search_dialog import (
     CONSENT_HTML,
     CONSENT_TEXT,
     AuthenticatedSearchConsentDialog,
     AuthenticatedSearchDialog,
 )
-from src.ui.dialog_theme import POETORE_DIALOG_THEME
 
 
 class _Process:
@@ -49,9 +49,10 @@ def test_consent_requires_explicit_checkbox(qapp):
         "</strong>" in CONSENT_HTML
     )
     assert (
-        "<strong>ぽえとれはその値を読み取ったり設定ファイルやログへ"
-        "書き出したりせず、認証済み価格検索では公式PoEサイトとの通信にのみ"
-        "使用します。</strong>" in CONSENT_HTML
+        "<strong>認証済み価格検索中は、C#通信ヘルパーがその値をメモリ内で"
+        "使用しますが、Python側へ渡したり、設定ファイルやログへ書き出したり"
+        "しません。送信先は公式PoEサイトの価格検索に限定されます。</strong>"
+        in CONSENT_HTML
     )
     assert (
         "<strong>ただし、PoENaviやその配布経路が侵害され、"

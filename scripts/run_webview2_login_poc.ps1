@@ -1,6 +1,7 @@
 ﻿param(
     [string]$ResultPath = "",
-    [string]$BrowserRequestPath = ""
+    [string]$BrowserRequestPath = "",
+    [switch]$Server
 )
 
 $ErrorActionPreference = "Stop"
@@ -18,16 +19,22 @@ if ($BrowserRequestPath) {
         throw "Browser request file not found: $BrowserRequestPath"
     }
 }
-$logPath = if ($BrowserRequestPath) {
+$logPath = if ($Server) {
+    Join-Path $env:LOCALAPPDATA "PoENavi\WebView2TradeServer.log"
+} elseif ($BrowserRequestPath) {
     Join-Path (Split-Path -Parent $ResultPath) "poenavi-webview2-runner.log"
 } else {
     Join-Path $desktop "poenavi-webview2-login-poc.log"
+}
+$logParent = Split-Path -Parent $logPath
+if ($logParent -and -not (Test-Path -LiteralPath $logParent)) {
+    New-Item -ItemType Directory -Path $logParent -Force | Out-Null
 }
 
 function Write-RunLog([string]$Message) {
     $line = "[$(Get-Date -Format o)] $Message"
     Add-Content -LiteralPath $logPath -Value $line -Encoding UTF8
-    Write-Host $Message
+    if (-not $Server) { Write-Host $Message }
 }
 
 function Write-FailureResult(
@@ -36,6 +43,18 @@ function Write-FailureResult(
     [string]$ErrorType,
     [string[]]$Missing = @()
 ) {
+    if ($Server) {
+        [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+        [Console]::WriteLine((([ordered]@{
+            eventName = "ready"
+            ok = $false
+            status = $Status
+            stage = $Stage
+            errorType = $ErrorType
+            containsCookieValues = $false
+        }) | ConvertTo-Json -Compress))
+        return
+    }
     if (-not $BrowserRequestPath) { return }
     $result = [ordered]@{
         status = $Status
@@ -100,7 +119,7 @@ if ($missing.Count -gt 0) {
         -Stage "prerequisite" `
         -ErrorType "MissingPrerequisite" `
         -Missing $missing
-    if (-not $BrowserRequestPath) { Read-Host "Enterキーで閉じます" }
+    if (-not $BrowserRequestPath -and -not $Server) { Read-Host "Enterキーで閉じます" }
     exit 2
 }
 
@@ -124,11 +143,19 @@ try {
     }
 
     $runStage = "publish"
-    & $dotnetPath publish (Join-Path $localProject "PoENaviWebView2LoginPoc.csproj") `
-        --configuration Release `
-        --runtime win-x64 `
-        --self-contained false `
-        --output $output 2>&1 | Tee-Object -FilePath $logPath -Append
+    if ($Server) {
+        & $dotnetPath publish (Join-Path $localProject "PoENaviWebView2LoginPoc.csproj") `
+            --configuration Release `
+            --runtime win-x64 `
+            --self-contained false `
+            --output $output 2>&1 | Add-Content -LiteralPath $logPath -Encoding UTF8
+    } else {
+        & $dotnetPath publish (Join-Path $localProject "PoENaviWebView2LoginPoc.csproj") `
+            --configuration Release `
+            --runtime win-x64 `
+            --self-contained false `
+            --output $output 2>&1 | Tee-Object -FilePath $logPath -Append
+    }
     if ($LASTEXITCODE -ne 0) { throw "WebView2 PoC build failed" }
 
     $helper = Join-Path $output "PoENaviWebView2LoginPoc.exe"
@@ -141,20 +168,31 @@ try {
     if (Test-Path -LiteralPath $ResultPath -PathType Leaf) {
         Remove-Item -LiteralPath $ResultPath -Force
     }
-    $helperArguments = @("--result", "`"$ResultPath`"")
-    if ($BrowserRequestPath) {
-        $helperArguments += @("--browser-request", "`"$BrowserRequestPath`"")
+    if ($Server) {
+        $runStage = "helper_server"
+        [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)
+        [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+        & $helper --server
+        $helperExitCode = $LASTEXITCODE
+    } else {
+        $helperArguments = @("--result", "`"$ResultPath`"")
+        if ($BrowserRequestPath) {
+            $helperArguments += @("--browser-request", "`"$BrowserRequestPath`"")
+        }
+        $runStage = "helper"
+        $helperProcess = Start-Process `
+            -FilePath $helper `
+            -ArgumentList $helperArguments `
+            -Wait `
+            -PassThru
+        $helperExitCode = $helperProcess.ExitCode
     }
-    $runStage = "helper"
-    $helperProcess = Start-Process `
-        -FilePath $helper `
-        -ArgumentList $helperArguments `
-        -Wait `
-        -PassThru
-    if ($helperProcess.ExitCode -ne 0) {
-        throw "WebView2 PoC exited with code $($helperProcess.ExitCode)"
+    if ($helperExitCode -ne 0) {
+        throw "WebView2 PoC exited with code $helperExitCode"
     }
-    if ($BrowserRequestPath -and (Test-Path -LiteralPath $ResultPath -PathType Leaf)) {
+    if ($Server) {
+        Write-RunLog "WebView2 resident server finished."
+    } elseif ($BrowserRequestPath -and (Test-Path -LiteralPath $ResultPath -PathType Leaf)) {
         Write-RunLog "WebView2 browser request result was created."
     } elseif (Test-Path -LiteralPath $ResultPath -PathType Leaf) {
         Write-RunLog "WebView2 PoC result:"
@@ -170,7 +208,7 @@ catch {
         -Status "launcher_error" `
         -Stage $runStage `
         -ErrorType ($_.Exception.GetType().Name)
-    if (-not $BrowserRequestPath) { Read-Host "Enterキーで閉じます" }
+    if (-not $BrowserRequestPath -and -not $Server) { Read-Host "Enterキーで閉じます" }
     exit 1
 }
 finally {
@@ -192,4 +230,4 @@ finally {
     }
 }
 
-if (-not $BrowserRequestPath) { Read-Host "Enterキーで閉じます" }
+if (-not $BrowserRequestPath -and -not $Server) { Read-Host "Enterキーで閉じます" }

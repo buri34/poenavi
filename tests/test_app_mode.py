@@ -5,8 +5,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-from PySide6.QtGui import QPixmap
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication, QDialog, QLabel
 
 import main
@@ -317,6 +317,51 @@ class AppModeTest(unittest.TestCase):
         app.setProperty.assert_any_call("appMode", POENAVI_MODE)
         single_instance.set_window.assert_called_once_with(window)
         window.show.assert_called_once_with()
+
+    def test_enabled_poe2_poetore_prewarms_authenticated_helper(self):
+        app = MagicMock()
+        app.exec.return_value = 0
+        window = MagicMock()
+        config = {
+            "poe_version": POE2,
+            "poetore": {"authenticated_price_search": {"enabled": True}},
+        }
+        start_resident = MagicMock()
+        close_resident = MagicMock()
+        update_module = SimpleNamespace(run_startup_update_gate=lambda _config: True)
+        prewarm_module = SimpleNamespace(start_search_metadata_prewarm=MagicMock())
+        composition_module = SimpleNamespace(create_mode_window=lambda *_args: window)
+        authenticated_module = SimpleNamespace(
+            authenticated_search_enabled=lambda value: bool(
+                value["poetore"]["authenticated_price_search"]["enabled"]
+            ),
+        )
+        webview_module = SimpleNamespace(
+            close_webview2_resident=close_resident,
+            start_webview2_resident_prewarm=start_resident,
+        )
+        single_instance = MagicMock()
+        single_instance.start.return_value = True
+
+        with patch.object(main, "QApplication", return_value=app), \
+             patch.object(main, "SingleInstanceGuard", return_value=single_instance), \
+             patch.object(main.ConfigManager, "load_config", return_value=config), \
+             patch.object(
+                 main, "select_startup_options", return_value=(config, POETORE_MODE),
+             ), patch.object(main.QTimer, "singleShot"), patch.dict(
+                 "sys.modules",
+                 {
+                     "src.update.startup_gate": update_module,
+                     "src.poetore.prewarm": prewarm_module,
+                     "src.app_composition": composition_module,
+                     "src.poetore.poe2.authenticated_search": authenticated_module,
+                     "src.poetore.poe2.webview2_login_poc": webview_module,
+                 },
+             ):
+            self.assertEqual(main.run(), 0)
+
+        app.aboutToQuit.connect.assert_called_once_with(close_resident)
+        start_resident.assert_called_once_with()
 
     def test_config_recovery_notice_explains_backup_and_is_shown_once(self):
         notice = {"backup_path": r"C:\\Users\\test\\config.backup-broken.json"}

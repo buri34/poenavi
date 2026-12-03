@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -13,11 +15,12 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
         var options = OptionsFrom(args);
-        Application.Run(new LoginForm(options.ResultPath, options.Request));
+        Application.Run(new LoginForm(options.ResultPath, options.Request, options.Server));
     }
 
     private static AppOptions OptionsFrom(string[] args)
     {
+        var server = args.Contains("--server", StringComparer.Ordinal);
         string? resultPath = null;
         string? requestPath = null;
         for (var index = 0; index + 1 < args.Length; index++)
@@ -25,37 +28,41 @@ internal static class Program
             if (args[index] == "--result") resultPath = Path.GetFullPath(args[index + 1]);
             else if (args[index] == "--browser-request") requestPath = Path.GetFullPath(args[index + 1]);
         }
+        if (server) return new AppOptions(null, null, true);
         resultPath ??= Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
             "poenavi-webview2-login-result.json"
         );
-        BrowserRequest request = new("login", null, null, null, null, 10);
+        BrowserRequest request = new("login", null, null, null, null, 10, null);
         if (!string.IsNullOrWhiteSpace(requestPath))
         {
             request = JsonSerializer.Deserialize<BrowserRequest>(
                 File.ReadAllText(requestPath, Encoding.UTF8)
             ) ?? throw new InvalidDataException("Browser request is empty");
         }
-        request.Validate();
-        return new AppOptions(resultPath, request);
+        request.Validate(allowShutdown: false);
+        return new AppOptions(resultPath, request, false);
     }
 }
 
-internal sealed record AppOptions(string ResultPath, BrowserRequest Request);
+internal sealed record AppOptions(string? ResultPath, BrowserRequest? Request, bool Server);
 
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 internal sealed record BrowserRequest(
     [property: JsonPropertyName("operation")] string Operation,
     [property: JsonPropertyName("league")] string? League,
     [property: JsonPropertyName("payload")] JsonElement? Payload,
     [property: JsonPropertyName("queryId")] string? QueryId,
     [property: JsonPropertyName("resultIds")] string[]? ResultIds,
-    [property: JsonPropertyName("limit")] int Limit
+    [property: JsonPropertyName("limit")] int Limit,
+    [property: JsonPropertyName("requestId")] string? RequestId
 )
 {
-    internal void Validate()
+    internal void Validate(bool allowShutdown = true, bool requireRequestId = false)
     {
-        if (Operation is not ("login" or "check" or "clear" or "search" or "fetch"))
-            throw new InvalidDataException("Unsupported browser request");
+        var allowed = Operation is "login" or "check" or "clear" or "search" or "fetch";
+        if (allowShutdown && Operation == "shutdown") allowed = true;
+        if (!allowed) throw new InvalidDataException("Unsupported browser request");
         if (Operation == "search" && (
             string.IsNullOrWhiteSpace(League)
             || Payload is null || Payload.Value.ValueKind != JsonValueKind.Object))
@@ -63,17 +70,22 @@ internal sealed record BrowserRequest(
         if (Operation == "fetch" && (
             string.IsNullOrWhiteSpace(QueryId) || ResultIds is null))
             throw new InvalidDataException("Fetch request is incomplete");
-        if (Limit is < 1 or > 10)
+        if (Operation != "shutdown" && Limit is < 1 or > 10)
             throw new InvalidDataException("Result limit must be between 1 and 10");
+        if (requireRequestId && Operation != "shutdown" && string.IsNullOrWhiteSpace(RequestId))
+            throw new InvalidDataException("Request ID is required");
     }
 }
 
 internal sealed class LoginForm : Form
 {
     private const string TradeHome = "https://www.pathofexile.com/trade2";
+    private const string OfficialOrigin = "https://www.pathofexile.com";
+    private const string UserAgent = "PoENavi/poetore-poe2-development (github.com/buri34/poenavi)";
     private const int MaxBrowserInitializationAttempts = 3;
-    private readonly string _resultPath;
-    private readonly BrowserRequest _request;
+    private readonly string? _resultPath;
+    private BrowserRequest? _request;
+    private readonly bool _serverMode;
     private readonly WebView2 _webView = new() { Dock = DockStyle.Fill };
     private readonly Label _address = new() { AutoEllipsis = true, Dock = DockStyle.Fill };
     private readonly Label _status = new()
@@ -82,29 +94,39 @@ internal sealed class LoginForm : Form
         Text = "WebView2を準備しています…",
     };
     private readonly Button _checkButton = new() { AutoSize = true, Text = "ログイン状態を確認" };
+    private readonly HttpClient _httpClient;
+    private TaskCompletionSource<bool>? _requestCompletion;
     private string _currentHost = "不明";
     private string _runtimeVersion = "不明";
+    private string? _sessionCookieValue;
     private bool _hasPoeSession;
     private bool _requestStarted;
     private bool _finalResultSaved;
     private bool _initializingBrowser;
+    private bool _allowClose;
     private string? _initializationErrorType;
 
-    internal LoginForm(string resultPath, BrowserRequest request)
+    internal LoginForm(string? resultPath, BrowserRequest? request, bool serverMode)
     {
         _resultPath = resultPath;
         _request = request;
-        Text = request.Operation == "login"
+        _serverMode = serverMode;
+        _httpClient = new HttpClient(new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            AutomaticDecompression = DecompressionMethods.All,
+        })
+        {
+            Timeout = TimeSpan.FromSeconds(30),
+        };
+        Text = request?.Operation == "login"
             ? "PoENavi 公式トレードサイトへログイン"
             : "PoENavi 認証済み価格検索";
         MinimumSize = new Size(960, 680);
         Size = new Size(1180, 820);
         StartPosition = FormStartPosition.CenterScreen;
-        if (request.Operation != "login")
-        {
-            Opacity = 0;
-            ShowInTaskbar = false;
-        }
+        if (serverMode || request?.Operation != "login") HideForResident();
         var root = new TableLayoutPanel { ColumnCount = 1, Dock = DockStyle.Fill, RowCount = 4 };
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
@@ -132,7 +154,7 @@ internal sealed class LoginForm : Form
                 _webView.Reload();
         };
         homeButton.Click += (_, _) => NavigateTradeHome();
-        closeButton.Click += (_, _) => Close();
+        closeButton.Click += (_, _) => CloseFromUser();
         _checkButton.Click += async (_, _) => await CheckLoginAsync();
         controls.Controls.Add(reloadButton);
         controls.Controls.Add(homeButton);
@@ -145,10 +167,31 @@ internal sealed class LoginForm : Form
         root.Controls.Add(_webView, 0, 2);
         root.Controls.Add(_status, 0, 3);
         Controls.Add(root);
-        Shown += async (_, _) => await InitializeWebViewAsync();
-        FormClosing += (_, _) =>
+        Shown += async (_, _) =>
         {
-            if (_finalResultSaved) return;
+            await InitializeWebViewAsync();
+            if (_serverMode)
+            {
+                WriteServerMessage(new
+                {
+                    eventName = "ready",
+                    ok = _webView.CoreWebView2 is not null,
+                    errorType = _initializationErrorType,
+                });
+                _ = RunServerAsync();
+            }
+        };
+        FormClosing += (_, eventArgs) =>
+        {
+            if (_serverMode && !_allowClose)
+            {
+                if (!_finalResultSaved && _request is not null)
+                    SaveResult(new { status = "closed_before_request" });
+                eventArgs.Cancel = true;
+                HideForResident();
+                return;
+            }
+            if (_finalResultSaved || _request is null) return;
             if (!string.IsNullOrWhiteSpace(_initializationErrorType))
                 SaveResult(new
                 {
@@ -158,6 +201,53 @@ internal sealed class LoginForm : Form
             else
                 SaveResult(new { status = "closed_before_request" });
         };
+    }
+
+    private async Task RunServerAsync()
+    {
+        while (await Console.In.ReadLineAsync() is { } line)
+        {
+            BrowserRequest? request = null;
+            try
+            {
+                request = JsonSerializer.Deserialize<BrowserRequest>(line);
+                if (request is null) throw new InvalidDataException("Browser request is empty");
+                request.Validate(requireRequestId: true);
+                if (request.Operation == "shutdown")
+                {
+                    _allowClose = true;
+                    Close();
+                    return;
+                }
+                _request = request;
+                _requestStarted = false;
+                _finalResultSaved = false;
+                _requestCompletion = new TaskCompletionSource<bool>(
+                    TaskCreationOptions.RunContinuationsAsynchronously
+                );
+                await CheckLoginAsync();
+                await _requestCompletion.Task;
+            }
+            catch (Exception exception)
+            {
+                _request = request;
+                _finalResultSaved = false;
+                SaveResult(new
+                {
+                    status = "launcher_error", stage = "protocol",
+                    errorType = exception.GetType().Name,
+                });
+            }
+            finally
+            {
+                _request = null;
+                _requestCompletion = null;
+                _requestStarted = false;
+                HideForResident();
+            }
+        }
+        _allowClose = true;
+        Close();
     }
 
     private async Task InitializeWebViewAsync()
@@ -212,8 +302,13 @@ internal sealed class LoginForm : Form
                 UpdateCurrentHost(core.Source);
                 if (!eventArgs.IsSuccess)
                 {
-                    RevealForLogin();
+                    if (_request is not null) RevealForLogin();
                     _status.Text = $"ページ読込失敗: {eventArgs.WebErrorStatus}。ページ更新をお試しください。";
+                    return;
+                }
+                if (_request is null)
+                {
+                    _status.Text = "認証済み価格検索を待機しています。";
                     return;
                 }
                 if (IsOfficialPoeHost(_currentHost))
@@ -234,7 +329,7 @@ internal sealed class LoginForm : Form
         catch (Exception exception)
         {
             _initializationErrorType = exception.GetType().Name;
-            RevealForLogin();
+            if (_request is not null || !_serverMode) RevealForLogin();
             _status.Text =
                 $"WebView2を初期化できませんでした: {_initializationErrorType}。"
                 + "「ページ更新」で再試行できます。";
@@ -251,6 +346,23 @@ internal sealed class LoginForm : Form
         host.Equals("pathofexile.com", StringComparison.OrdinalIgnoreCase)
         || host.EndsWith(".pathofexile.com", StringComparison.OrdinalIgnoreCase);
 
+    private static bool IsAllowedTradeUri(Uri uri, HttpMethod method)
+    {
+        if (!uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
+            || !uri.Host.Equals("www.pathofexile.com", StringComparison.OrdinalIgnoreCase)
+            || !uri.IsDefaultPort)
+            return false;
+        if (method == HttpMethod.Post)
+            return uri.AbsolutePath.StartsWith(
+                "/api/trade2/search/poe2/", StringComparison.Ordinal
+            );
+        if (method == HttpMethod.Get)
+            return uri.AbsolutePath.StartsWith(
+                "/api/trade2/fetch/", StringComparison.Ordinal
+            );
+        return false;
+    }
+
     private void UpdateCurrentHost(string? address)
     {
         _currentHost = Uri.TryCreate(address, UriKind.Absolute, out var uri)
@@ -259,21 +371,40 @@ internal sealed class LoginForm : Form
 
     private async Task CheckLoginAsync(bool automatic = false)
     {
-        if (_webView.CoreWebView2 is null || _requestStarted) return;
+        if (_request is null || _requestStarted) return;
+        if (_webView.CoreWebView2 is null)
+        {
+            await InitializeWebViewAsync();
+            if (_webView.CoreWebView2 is null)
+            {
+                SaveResult(new
+                {
+                    status = "network_error", stage = "browser",
+                    errorType = _initializationErrorType ?? "WebView2Unavailable",
+                });
+                return;
+            }
+        }
         try
         {
-            var cookies = await _webView.CoreWebView2.CookieManager.GetCookiesAsync(
-                "https://www.pathofexile.com/"
-            );
-            _hasPoeSession = cookies.Any(cookie =>
-                cookie.Name.Equals("POESESSID", StringComparison.Ordinal)
-            );
+            var forceCookieRefresh = _request.Operation is "login" or "check" or "clear";
+            if (forceCookieRefresh || string.IsNullOrWhiteSpace(_sessionCookieValue))
+            {
+                var cookies = await _webView.CoreWebView2.CookieManager.GetCookiesAsync(
+                    OfficialOrigin + "/"
+                );
+                _sessionCookieValue = cookies.FirstOrDefault(cookie =>
+                    cookie.Name.Equals("POESESSID", StringComparison.Ordinal)
+                )?.Value;
+            }
+            _hasPoeSession = !string.IsNullOrWhiteSpace(_sessionCookieValue);
             if (_request.Operation == "clear")
             {
                 _webView.CoreWebView2.CookieManager.DeleteAllCookies();
+                _sessionCookieValue = null;
                 _hasPoeSession = false;
                 SaveResult(new { status = "cleared" });
-                Close();
+                CloseOrHideAfterResult();
                 return;
             }
             if (!_hasPoeSession)
@@ -281,7 +412,7 @@ internal sealed class LoginForm : Form
                 if (_request.Operation == "check")
                 {
                     SaveResult(new { status = "not_logged_in" });
-                    Close();
+                    CloseOrHideAfterResult();
                     return;
                 }
                 RevealForLogin();
@@ -301,54 +432,47 @@ internal sealed class LoginForm : Form
             if (_request.Operation is "login" or "check")
             {
                 SaveResult(new { status = "logged_in" });
-                Close();
+                CloseOrHideAfterResult();
                 return;
             }
             await ExecuteReadOnlyRequestAsync();
         }
         catch (Exception exception)
         {
-            if (_request.Operation is "search" or "fetch") RevealForLogin();
-            _status.Text = $"ログイン状態を確認できませんでした: {exception.GetType().Name}";
+            SaveResult(new
+            {
+                status = "network_error", stage = "cookie",
+                errorType = exception.GetType().Name,
+            });
+            CloseOrHideAfterResult();
         }
     }
 
     private async Task ExecuteReadOnlyRequestAsync()
     {
-        if (_requestStarted || _webView.CoreWebView2 is null) return;
+        if (_requestStarted || _request is null || string.IsNullOrWhiteSpace(_sessionCookieValue))
+            return;
         _requestStarted = true;
         _status.Text = "認証済み価格検索を実行しています…";
         try
         {
-            await _webView.CoreWebView2.ExecuteScriptAsync(BuildReadOnlyScript());
-            for (var attempt = 0; attempt < 300; attempt++)
+            Dictionary<string, object?> result = _request.Operation == "search"
+                ? await ExecuteSearchAsync(_request)
+                : await ExecuteFetchAsync(_request.QueryId!, _request.ResultIds!, _request.Limit);
+            var status = Convert.ToString(result["status"]) ?? "network_error";
+            if (status == "login_required")
             {
-                await Task.Delay(100);
-                var encoded = await _webView.CoreWebView2.ExecuteScriptAsync(
-                    "JSON.stringify(window.__poenaviReadOnlyResult || null)"
-                );
-                var resultJson = JsonSerializer.Deserialize<string>(encoded);
-                if (string.IsNullOrWhiteSpace(resultJson) || resultJson == "null") continue;
-                using var document = JsonDocument.Parse(resultJson);
-                var result = document.RootElement.Clone();
-                var status = result.TryGetProperty("status", out var statusElement)
-                    ? statusElement.GetString() ?? "network_error" : "network_error";
-                if (status == "login_required")
-                {
-                    _requestStarted = false;
-                    _hasPoeSession = false;
-                    await ClearPoeSessionAsync();
-                    RevealForLogin();
-                    _status.Text = "ログインの有効期限が切れています。再ログインしてください。";
-                    NavigateTradeHome();
-                    return;
-                }
-                SaveResult(result);
-                Close();
+                _requestStarted = false;
+                _sessionCookieValue = null;
+                _hasPoeSession = false;
+                await ClearPoeSessionAsync();
+                RevealForLogin();
+                _status.Text = "ログインの有効期限が切れています。再ログインしてください。";
+                NavigateTradeHome();
                 return;
             }
-            SaveResult(new { status = "network_error", stage = "request" });
-            Close();
+            SaveResult(result);
+            CloseOrHideAfterResult();
         }
         catch (Exception exception)
         {
@@ -357,123 +481,204 @@ internal sealed class LoginForm : Form
                 status = "network_error", stage = "request",
                 errorType = exception.GetType().Name,
             });
-            Close();
+            CloseOrHideAfterResult();
         }
     }
+
+    private async Task<Dictionary<string, object?>> ExecuteSearchAsync(BrowserRequest request)
+    {
+        var uri = new Uri(
+            OfficialOrigin + "/api/trade2/search/poe2/"
+            + Uri.EscapeDataString(request.League!)
+        );
+        using var message = CreateTradeRequest(HttpMethod.Post, uri);
+        message.Content = new StringContent(
+            request.Payload!.Value.GetRawText(), Encoding.UTF8, "application/json"
+        );
+        using var response = await _httpClient.SendAsync(message, HttpCompletionOption.ResponseHeadersRead);
+        var early = ErrorResult(response, "search_error");
+        if (early is not null) return early;
+        using var document = await ReadJsonAsync(response);
+        var root = document.RootElement;
+        var queryId = root.TryGetProperty("id", out var idElement)
+            ? idElement.GetString() ?? "" : "";
+        var ids = root.TryGetProperty("result", out var resultElement)
+            && resultElement.ValueKind == JsonValueKind.Array
+            ? resultElement.EnumerateArray().Select(value => value.ToString()).ToArray()
+            : Array.Empty<string>();
+        if (string.IsNullOrWhiteSpace(queryId))
+            return new() { ["status"] = "search_error" };
+        var fetched = await ExecuteFetchAsync(queryId, ids, request.Limit);
+        if (!Equals(fetched["status"], "success")) return fetched;
+        var total = root.TryGetProperty("total", out var totalElement)
+            && totalElement.TryGetInt32(out var parsedTotal) ? parsedTotal : ids.Length;
+        fetched["queryId"] = queryId;
+        fetched["total"] = total;
+        fetched["resultIds"] = ids;
+        if (string.IsNullOrWhiteSpace(Convert.ToString(fetched["rateLimit"])))
+            fetched["rateLimit"] = Header(response, "X-Rate-Limit-Account-State")
+                ?? Header(response, "X-Rate-Limit-Ip-State") ?? "";
+        return fetched;
+    }
+
+    private async Task<Dictionary<string, object?>> ExecuteFetchAsync(
+        string queryId, IReadOnlyCollection<string> resultIds, int limit
+    )
+    {
+        var ids = resultIds.Take(Math.Clamp(limit, 1, 10)).ToArray();
+        if (ids.Length == 0)
+            return new() { ["status"] = "success", ["rows"] = Array.Empty<object>() };
+        var uri = new Uri(
+            OfficialOrigin + "/api/trade2/fetch/"
+            + string.Join(",", ids.Select(Uri.EscapeDataString))
+            + "?query=" + Uri.EscapeDataString(queryId) + "&realm=poe2"
+        );
+        using var message = CreateTradeRequest(HttpMethod.Get, uri);
+        using var response = await _httpClient.SendAsync(message, HttpCompletionOption.ResponseHeadersRead);
+        var early = ErrorResult(response, "fetch_error");
+        if (early is not null) return early;
+        using var document = await ReadJsonAsync(response);
+        return new()
+        {
+            ["status"] = "success",
+            ["rows"] = SanitizeRows(document.RootElement),
+            ["rateLimit"] = Header(response, "X-Rate-Limit-Account-State")
+                ?? Header(response, "X-Rate-Limit-Ip-State") ?? "",
+            ["retryAfter"] = Header(response, "Retry-After") ?? "",
+        };
+    }
+
+    private HttpRequestMessage CreateTradeRequest(HttpMethod method, Uri uri)
+    {
+        if (!IsAllowedTradeUri(uri, method))
+            throw new InvalidOperationException("Trade request target is not allowlisted");
+        var message = new HttpRequestMessage(method, uri);
+        message.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        message.Headers.Referrer = new Uri(TradeHome);
+        message.Headers.UserAgent.ParseAdd(UserAgent);
+        message.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
+        message.Headers.Add("Cookie", "POESESSID=" + _sessionCookieValue);
+        return message;
+    }
+
+    private static Dictionary<string, object?>? ErrorResult(
+        HttpResponseMessage response, string fallbackStatus
+    )
+    {
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            return new() { ["status"] = "login_required" };
+        if ((int)response.StatusCode == 429)
+            return new()
+            {
+                ["status"] = "rate_limited",
+                ["rateLimit"] = Header(response, "X-Rate-Limit-Account-State")
+                    ?? Header(response, "X-Rate-Limit-Ip-State") ?? "",
+                ["retryAfter"] = Header(response, "Retry-After") ?? "",
+            };
+        if (!response.IsSuccessStatusCode)
+            return new()
+            {
+                ["status"] = fallbackStatus,
+                ["httpStatus"] = (int)response.StatusCode,
+            };
+        return null;
+    }
+
+    private static string? Header(HttpResponseMessage response, string name) =>
+        response.Headers.TryGetValues(name, out var values) ? values.FirstOrDefault() : null;
+
+    private static async Task<JsonDocument> ReadJsonAsync(HttpResponseMessage response)
+    {
+        await using var stream = await response.Content.ReadAsStreamAsync();
+        return await JsonDocument.ParseAsync(stream);
+    }
+
+    private static object[] SanitizeRows(JsonElement root)
+    {
+        if (!root.TryGetProperty("result", out var result)
+            || result.ValueKind != JsonValueKind.Array)
+            return Array.Empty<object>();
+        var rows = new List<object>();
+        foreach (var row in result.EnumerateArray())
+        {
+            var listing = row.TryGetProperty("listing", out var listingValue)
+                ? listingValue : default;
+            var item = row.TryGetProperty("item", out var itemValue)
+                ? itemValue : default;
+            object? price = null;
+            if (listing.ValueKind == JsonValueKind.Object
+                && listing.TryGetProperty("price", out var priceValue)
+                && priceValue.ValueKind == JsonValueKind.Object)
+            {
+                price = new
+                {
+                    amount = priceValue.TryGetProperty("amount", out var amount)
+                        ? amount.Clone() : default(JsonElement?),
+                    currency = priceValue.TryGetProperty("currency", out var currency)
+                        ? currency.GetString() : null,
+                };
+            }
+            var accountName = "";
+            if (listing.ValueKind == JsonValueKind.Object
+                && listing.TryGetProperty("account", out var account)
+                && account.ValueKind == JsonValueKind.Object
+                && account.TryGetProperty("name", out var name))
+                accountName = name.GetString() ?? "";
+            rows.Add(new
+            {
+                listing = new
+                {
+                    account = new { name = accountName },
+                    price,
+                    indexed = GetString(listing, "indexed"),
+                    instant = listing.ValueKind == JsonValueKind.Object
+                        && listing.TryGetProperty("fee", out var fee)
+                        && fee.ValueKind != JsonValueKind.Null,
+                },
+                item = new
+                {
+                    name = GetString(item, "name"),
+                    baseType = GetString(item, "baseType"),
+                    ilvl = GetOptionalElement(item, "ilvl"),
+                    properties = GetArrayElement(item, "properties"),
+                    stackSize = GetOptionalElement(item, "stackSize"),
+                    note = GetOptionalString(item, "note"),
+                },
+            });
+        }
+        return rows.ToArray();
+    }
+
+    private static string GetString(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object
+        && element.TryGetProperty(name, out var value)
+        && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+
+    private static string? GetOptionalString(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object
+        && element.TryGetProperty(name, out var value)
+        && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+
+    private static JsonElement? GetOptionalElement(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object
+        && element.TryGetProperty(name, out var value)
+        && value.ValueKind != JsonValueKind.Null ? value.Clone() : null;
+
+    private static JsonElement GetArrayElement(JsonElement element, string name) =>
+        element.ValueKind == JsonValueKind.Object
+        && element.TryGetProperty(name, out var value)
+        && value.ValueKind == JsonValueKind.Array
+            ? value.Clone() : JsonSerializer.SerializeToElement(Array.Empty<object>());
 
     private async Task ClearPoeSessionAsync()
     {
         if (_webView.CoreWebView2 is null) return;
         var cookies = await _webView.CoreWebView2.CookieManager.GetCookiesAsync(
-            "https://www.pathofexile.com/"
+            OfficialOrigin + "/"
         );
         foreach (var cookie in cookies.Where(cookie =>
             cookie.Name.Equals("POESESSID", StringComparison.Ordinal)))
             _webView.CoreWebView2.CookieManager.DeleteCookie(cookie);
-    }
-
-    private string BuildReadOnlyScript()
-    {
-        var operation = JsonSerializer.Serialize(_request.Operation);
-        var league = JsonSerializer.Serialize(_request.League ?? "");
-        var payload = _request.Payload?.GetRawText() ?? "null";
-        var queryId = JsonSerializer.Serialize(_request.QueryId ?? "");
-        var resultIds = JsonSerializer.Serialize(_request.ResultIds ?? Array.Empty<string>());
-        var limit = Math.Clamp(_request.Limit, 1, 10);
-        return $$"""
-window.__poenaviReadOnlyResult = null;
-(async () => {
-  const operation = {{operation}};
-  const league = {{league}};
-  const payload = {{payload}};
-  const requestedQueryId = {{queryId}};
-  const requestedIds = {{resultIds}};
-  const limit = {{limit}};
-  const finish = (status, extra = {}) => Object.assign({status}, extra);
-  const headersOf = (response) => ({
-    rateLimit: response.headers.get('X-Rate-Limit-Account-State')
-      || response.headers.get('X-Rate-Limit-Ip-State') || '',
-    retryAfter: response.headers.get('Retry-After') || ''
-  });
-  const cleanRows = (data) => ((data && data.result) || []).map((row) => {
-    const listing = row.listing || {};
-    const item = row.item || {};
-    return {
-      listing: {
-        account: {name: String((listing.account || {}).name || '')},
-        price: listing.price ? {
-          amount: listing.price.amount, currency: listing.price.currency
-        } : null,
-        indexed: String(listing.indexed || ''),
-        instant: listing.fee != null
-      },
-      item: {
-        name: String(item.name || ''), baseType: String(item.baseType || ''),
-        ilvl: item.ilvl == null ? null : item.ilvl,
-        properties: Array.isArray(item.properties) ? item.properties : [],
-        stackSize: item.stackSize == null ? null : item.stackSize,
-        note: item.note == null ? null : String(item.note)
-      }
-    };
-  });
-  const fetchRows = async (query, ids) => {
-    if (!ids.length) return finish('success', {rows: []});
-    const response = await fetch(
-      '/api/trade2/fetch/' + ids.map(encodeURIComponent).join(',')
-        + '?query=' + encodeURIComponent(query) + '&realm=poe2',
-      {credentials: 'include', referrer: 'https://www.pathofexile.com/trade2',
-       headers: {'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest'} }
-    );
-    if (response.status === 401 || response.status === 403) return finish('login_required');
-    if (response.status === 429) return finish('rate_limited', headersOf(response));
-    if (!response.ok) return finish('fetch_error', {httpStatus: response.status});
-    const data = await response.json();
-    return finish('success', Object.assign(headersOf(response), {rows: cleanRows(data)}));
-  };
-  try {
-    if (operation === 'fetch') {
-      window.__poenaviReadOnlyResult = await fetchRows(
-        requestedQueryId, requestedIds.slice(0, limit)
-      );
-      return;
-    }
-    const response = await fetch(
-      '/api/trade2/search/poe2/' + encodeURIComponent(league),
-      {method: 'POST', credentials: 'include',
-       referrer: 'https://www.pathofexile.com/trade2',
-       headers: {'Accept': 'application/json', 'Content-Type': 'application/json',
-                 'X-Requested-With': 'XMLHttpRequest'},
-       body: JSON.stringify(payload)}
-    );
-    if (response.status === 401 || response.status === 403) {
-      window.__poenaviReadOnlyResult = finish('login_required'); return;
-    }
-    if (response.status === 429) {
-      window.__poenaviReadOnlyResult = finish('rate_limited', headersOf(response)); return;
-    }
-    if (!response.ok) {
-      window.__poenaviReadOnlyResult = finish('search_error', {httpStatus: response.status}); return;
-    }
-    const search = await response.json();
-    const ids = Array.isArray(search.result) ? search.result.map(String) : [];
-    if (!search.id) {
-      window.__poenaviReadOnlyResult = finish('search_error'); return;
-    }
-    const fetched = await fetchRows(String(search.id), ids.slice(0, limit));
-    if (fetched.status !== 'success') {
-      window.__poenaviReadOnlyResult = fetched; return;
-    }
-    window.__poenaviReadOnlyResult = finish('success', {
-      queryId: String(search.id), total: Number(search.total || ids.length),
-      resultIds: ids, rows: fetched.rows,
-      rateLimit: fetched.rateLimit || headersOf(response).rateLimit,
-      retryAfter: fetched.retryAfter || headersOf(response).retryAfter
-    });
-  } catch (error) {
-    window.__poenaviReadOnlyResult = finish('network_error', {stage: 'request'});
-  }
-})();
-""";
     }
 
     private void RevealForLogin()
@@ -484,12 +689,37 @@ window.__poenaviReadOnlyResult = null;
         Activate();
     }
 
+    private void HideForResident()
+    {
+        Opacity = 0;
+        ShowInTaskbar = false;
+    }
+
+    private void CloseFromUser()
+    {
+        if (_serverMode)
+        {
+            if (_request is not null && !_finalResultSaved)
+                SaveResult(new { status = "closed_before_request" });
+            HideForResident();
+            return;
+        }
+        Close();
+    }
+
+    private void CloseOrHideAfterResult()
+    {
+        if (_serverMode) HideForResident();
+        else Close();
+    }
+
     private void SaveResult(object value)
     {
         if (_finalResultSaved) return;
         _finalResultSaved = true;
         var envelope = new Dictionary<string, object?>
         {
+            ["requestId"] = _request?.RequestId,
             ["currentHost"] = _currentHost,
             ["hasPoeSession"] = _hasPoeSession,
             ["webView2Runtime"] = _runtimeVersion,
@@ -498,12 +728,18 @@ window.__poenaviReadOnlyResult = null;
         var element = JsonSerializer.SerializeToElement(value);
         foreach (var property in element.EnumerateObject())
             envelope[property.Name] = property.Value.Clone();
+        if (_serverMode)
+        {
+            WriteServerMessage(envelope);
+            _requestCompletion?.TrySetResult(true);
+            return;
+        }
         try
         {
-            var parent = Path.GetDirectoryName(_resultPath);
+            var parent = Path.GetDirectoryName(_resultPath!);
             if (!string.IsNullOrWhiteSpace(parent)) Directory.CreateDirectory(parent);
             File.WriteAllText(
-                _resultPath,
+                _resultPath!,
                 JsonSerializer.Serialize(envelope, new JsonSerializerOptions { WriteIndented = true }),
                 new UTF8Encoding(false)
             );
@@ -512,5 +748,21 @@ window.__poenaviReadOnlyResult = null;
         {
             _status.Text += "（結果ファイルの保存には失敗しました）";
         }
+    }
+
+    private static void WriteServerMessage(object value)
+    {
+        Console.WriteLine(JsonSerializer.Serialize(value));
+        Console.Out.Flush();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _sessionCookieValue = null;
+            _httpClient.Dispose();
+        }
+        base.Dispose(disposing);
     }
 }

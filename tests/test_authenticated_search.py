@@ -74,3 +74,17 @@ def test_authenticated_errors_are_actionable():
         authenticated_search.require_successful_trade_result({
             "status": "rate_limited",
         })
+
+
+def test_resident_helper_startup_error_becomes_trade_error(monkeypatch):
+    def fail(*_args, **_kwargs):
+        raise RuntimeError("helper startup failed")
+
+    monkeypatch.setattr(
+        authenticated_search,
+        "run_resident_browser_request",
+        fail,
+    )
+
+    with pytest.raises(TradeApiError, match="helper startup failed"):
+        authenticated_search.run_browser_request("check")

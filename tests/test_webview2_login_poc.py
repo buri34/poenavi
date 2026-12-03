@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from src.poetore.poe2 import webview2_login_poc
+from src.poetore.trade import TradeSearchCancelled
 
 
 def test_webview2_poc_project_pins_windows_runtime_and_sdk():
@@ -20,7 +21,7 @@ def test_webview2_poc_project_pins_windows_runtime_and_sdk():
     assert 'Include="Microsoft.Web.WebView2" Version="1.0.4370.26"' in project
 
 
-def test_webview2_poc_never_reads_or_serializes_cookie_values():
+def test_webview2_poc_keeps_cookie_value_inside_native_helper_memory():
     source = (
         webview2_login_poc.project_root()
         / "tools"
@@ -29,12 +30,19 @@ def test_webview2_poc_never_reads_or_serializes_cookie_values():
     ).read_text(encoding="utf-8")
 
     assert 'cookie.Name.Equals("POESESSID"' in source
-    assert "cookie.Value" not in source
+    assert "?.Value" in source
     assert '["containsCookieValues"] = false' in source
+    assert 'Headers.Add("Cookie", "POESESSID=" + _sessionCookieValue)' in source
+    assert 'TryAddWithoutValidation("Cookie"' not in source
+    assert "JsonUnmappedMemberHandling.Disallow" in source
+    assert "requireRequestId: true" in source
+    server_writer = source.split("private static void WriteServerMessage", 1)[1]
+    server_writer = server_writer.split("protected override void Dispose", 1)[0]
+    assert "_sessionCookieValue" not in server_writer
     assert '"WebView2TradeProfile"' in source
     assert '"--browser-request"' in source
-    assert "'/api/trade2/search/poe2/'" in source
-    assert "'/api/trade2/fetch/'" in source
+    assert '"/api/trade2/search/poe2/"' in source
+    assert '"/api/trade2/fetch/"' in source
     assert "/api/trade2/whisper" not in source
     assert "hideout_token" not in source
     assert "whisper_token" not in source
@@ -46,7 +54,7 @@ def test_webview2_poc_never_reads_or_serializes_cookie_values():
     assert "Opacity = 0" in source
 
 
-def test_webview2_request_is_read_only_and_reveals_browser_for_login():
+def test_native_http_request_is_read_only_strict_and_reveals_browser_for_login():
     source = (
         webview2_login_poc.project_root()
         / "tools"
@@ -55,11 +63,13 @@ def test_webview2_request_is_read_only_and_reveals_browser_for_login():
     ).read_text(encoding="utf-8")
 
     assert "ExecuteReadOnlyRequestAsync" in source
-    assert "cleanRows" in source
-    assert "listing.fee != null" in source
+    assert "SanitizeRows" in source
     assert "RevealForLogin" in source
-    assert "credentials: 'include'" in source
-    assert "'X-Requested-With': 'XMLHttpRequest'} }" in source
+    assert "AllowAutoRedirect = false" in source
+    assert "UseCookies = false" in source
+    assert "IsAllowedTradeUri" in source
+    assert 'uri.Host.Equals("www.pathofexile.com"' in source
+    assert "ExecuteScriptAsync" not in source
     assert "MaxBrowserInitializationAttempts = 3" in source
     assert "WebView2の初期化を再試行しています" in source
     assert "await InitializeWebViewAsync()" in source
@@ -125,6 +135,131 @@ def test_webview2_poc_runner_waits_for_gui_and_reports_result():
     assert "& $helper --result" not in runner
     assert "Get-Content -LiteralPath $ResultPath -Raw" in runner
     assert "BrowserRequestPath" in runner
+    assert "[switch]$Server" in runner
+    assert "& $helper --server" in runner
+    assert "-and -not $Server" in runner
+
+
+class _ResidentInput:
+    def __init__(self, process, responses):
+        self.process = process
+        self.responses = responses
+        self.requests = []
+
+    def write(self, value):
+        request = json.loads(value)
+        self.requests.append(request)
+        if request.get("operation") != "shutdown":
+            self.responses.put({
+                "requestId": request["requestId"],
+                "status": "success",
+                "containsCookieValues": False,
+            })
+
+    def flush(self):
+        return None
+
+
+class _ResidentProcess:
+    def __init__(self, responses):
+        self.stdin = _ResidentInput(self, responses)
+        self.terminated = False
+
+    def poll(self):
+        return None if not self.terminated else 0
+
+    def wait(self, timeout=None):
+        self.terminated = True
+        return 0
+
+    def terminate(self):
+        self.terminated = True
+
+    def kill(self):
+        self.terminated = True
+
+
+def test_resident_client_reuses_one_process_and_never_sends_cookie(monkeypatch):
+    responses = webview2_login_poc.queue.Queue()
+    process = _ResidentProcess(responses)
+    client = webview2_login_poc.WebView2ResidentClient()
+    client._process = process
+    client._responses = responses
+
+    first = client.request(
+        "search", league="Standard", payload={"query": {}},
+    )
+    second = client.request(
+        "fetch", queryId="query-id", resultIds=["listing-id"],
+    )
+
+    assert first["status"] == second["status"] == "success"
+    assert [request["operation"] for request in process.stdin.requests] == [
+        "search", "fetch",
+    ]
+    assert all("cookie" not in json.dumps(request).casefold()
+               for request in process.stdin.requests)
+    assert client._process is process
+    client.close()
+
+
+def test_resident_client_cancellation_stops_process_and_clears_reference():
+    responses = webview2_login_poc.queue.Queue()
+    process = _ResidentProcess(responses)
+    client = webview2_login_poc.WebView2ResidentClient()
+    client._process = process
+    client._responses = responses
+
+    with pytest.raises(TradeSearchCancelled):
+        client.request(
+            "search", league="Standard", payload={"query": {}},
+            cancelled=lambda: True,
+        )
+
+    assert process.terminated
+    assert client._process is None
+
+
+def test_authenticated_resident_prewarm_starts_once(monkeypatch):
+    requests = []
+
+    class _ImmediateThread:
+        def __init__(self, *, target, **_kwargs):
+            self.target = target
+
+        def start(self):
+            self.target()
+
+    monkeypatch.setattr(webview2_login_poc, "is_webview2_login_poc_available", lambda: True)
+    monkeypatch.setattr(webview2_login_poc, "_resident_prewarm_started", False)
+    monkeypatch.setattr(webview2_login_poc.threading, "Thread", _ImmediateThread)
+    monkeypatch.setattr(
+        webview2_login_poc._resident_client,
+        "request",
+        lambda operation, **values: requests.append((operation, values)) or {
+            "status": "logged_in",
+        },
+    )
+
+    assert webview2_login_poc.start_webview2_resident_prewarm()
+    assert not webview2_login_poc.start_webview2_resident_prewarm()
+    assert requests == [("check", {"timeout_seconds": 180})]
+
+
+@pytest.mark.parametrize("operation", ["login", "check", "clear"])
+def test_resident_request_rejects_unknown_fields_before_ipc(operation):
+    with pytest.raises(ValueError, match="field"):
+        webview2_login_poc._validated_browser_request(
+            operation, {"cookie": "must-not-cross-ipc"},
+        )
+
+
+@pytest.mark.parametrize("limit", [0, 11])
+def test_resident_request_rejects_out_of_range_limit(limit):
+    with pytest.raises(ValueError, match="between 1 and 10"):
+        webview2_login_poc._validated_browser_request(
+            "search", {"league": "Standard", "payload": {}, "limit": limit},
+        )
 
 
 def test_webview2_poc_launcher_rejects_non_windows(monkeypatch):

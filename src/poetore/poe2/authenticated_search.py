@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 from src.poetore.trade import TradeApiError, TradeSearchCancelled
 
-from .webview2_login_poc import launch_webview2_browser_request
+from .webview2_login_poc import run_resident_browser_request
 
 AUTH_SETTING_KEY = "authenticated_price_search"
 
@@ -38,10 +38,20 @@ def run_browser_request(
     *,
     cancelled: Callable[[], bool] | None = None,
     timeout_seconds: float = 600,
-    launcher=launch_webview2_browser_request,
+    launcher=None,
     **values,
 ) -> dict:
-    """Wait for one helper result without exposing session-cookie values."""
+    """Run one request while keeping session-cookie values inside C#."""
+    if launcher is None:
+        try:
+            return run_resident_browser_request(
+                operation,
+                cancelled=cancelled,
+                timeout_seconds=timeout_seconds,
+                **values,
+            )
+        except (OSError, RuntimeError, TimeoutError) as error:
+            raise TradeApiError(str(error)) from error
     launch = launcher(operation, **values)
     deadline = time.monotonic() + max(1.0, float(timeout_seconds))
     try:

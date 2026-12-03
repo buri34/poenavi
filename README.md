@@ -116,7 +116,7 @@ PoENaviはゲームとは独立して動作し、処理内容をこのリポジ�
 
 設定、メモ、タイマー記録、価格キャッシュ、OCR用画像処理はPC内で扱います。`Client.txt`の内容、個人メモ、キャプチャ画像を外部へ送信することはありません。
 
-PoE2では、利用者が明示的に有効化した場合に限り、内蔵WebView2で公式サイトへログインして価格検索できます。ログイン後のセッション情報はWebView2の専用ローカルプロファイルに保持され、PoENaviの設定やログへコピーしません。認証済み経路も価格検索・出品情報取得の読み取り専用です。インスタントバイアウトは公式Trade画面を開き、隠れ家への移動操作は公式画面上で利用者自身が行います。
+PoE2では、利用者が明示的に有効化した場合に限り、内蔵WebView2で公式サイトへログインして価格検索できます。ログイン後のセッション情報はWebView2の専用ローカルプロファイルに保持され、認証済み検索中だけC#通信ヘルパーのメモリ内で使用します。Python側、PoENaviの設定、ログ、一時ファイルへはコピーしません。認証済み経路は公式サイトの価格検索・出品情報取得だけに固定し、自動リダイレクトも行いません。インスタントバイアウトは公式Trade画面を開き、隠れ家への移動操作は公式画面上で利用者自身が行います。
 
 ### 行わないこと
 
@@ -155,7 +155,7 @@ PoENaviのOCR機能は、この方針を考慮して「ユーザーによる手�
 
 - GitHub Releases：アップデート確認・取得
 - Path of Exile公式Trade API：アイテム名、MOD、数値などの検索条件を送信
-- Path of Exile公式サイト：インスタントバイアウト用ログインと、手動クリック時の隠れ家移動リクエスト
+- Path of Exile公式サイト：任意で有効化するログインと読み取り専用の認証済み価格検索・出品情報取得。インスタントバイアウト操作は公式画面上で実行
 - poe.ninja：通貨・アイテムの参考価格取得
 - Path of Exile公式CDNなど：アイテム画像取得
 
@@ -181,7 +181,7 @@ Settings, notes, timer records, price caches, screenshots, and OCR processing re
 - Modify the game client or game files
 - Intercept or alter network packets
 - Automate combat, movement, or item interaction
-- Collect PoE account credentials or session information
+- Send PoE account credentials or session information to the project operator
 
 ### OCR-Based Screen Reading
 
@@ -196,7 +196,7 @@ These OCR features do not read game memory or files, inject code, or interact wi
 
 Captured images and recognized text are not sent to an external server. Expedition reference prices are obtained from poe.ninja, while Abyss Desecration modifier Tiers are determined using data bundled with PoENavi.
 
-For the PoE2 instant-buyout "Travel to Hideout" action, PoENavi displays the official Path of Exile website in an embedded browser. Login cookies remain in a dedicated local Qt WebEngine profile and are not copied into PoENavi settings or logs. One travel request is submitted only when the user explicitly clicks the corresponding result-card button.
+When the user explicitly enables authenticated PoE2 price search, PoENavi displays the official Path of Exile website in an embedded WebView2 browser. The login session remains in a dedicated local browser profile. During an authenticated search, a C# helper uses the session value only in memory and sends it only to the fixed official price-search and listing-fetch endpoints. The value is not passed to Python or copied into PoENavi settings, logs, or temporary files. Automatic redirects are disabled. Instant-buyout travel remains an action the user performs on the official Trade page.
 
 PoENavi's OCR features are designed with the Path of Exile Developer Policy in mind: they are manually initiated, read-only, processed locally, and displayed in a separate application window. This statement does not mean that PoENavi has been individually reviewed, endorsed, or approved by Grinding Gear Games. Please refer to the current official policies:
 
@@ -207,7 +207,7 @@ PoENavi's OCR features are designed with the Path of Exile Developer Policy in m
 
 - GitHub Releases: checking for and downloading updates
 - Official Path of Exile Trade API: submitting item names, modifiers, values, and other search conditions
-- Official Path of Exile website: instant-buyout login and one hideout-travel request after an explicit user click
+- Official Path of Exile website: opt-in login and read-only authenticated price-search/listing requests; instant-buyout actions remain on the official page
 - poe.ninja: obtaining reference prices for currencies and items
 - Official Path of Exile CDN and related services: downloading item images
 
