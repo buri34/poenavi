@@ -11,8 +11,13 @@ from src.poetore.poe2.market import (
     MISC_OPTION_FILTER_OPTIONS,
     MISC_RANGE_FILTER_OPTIONS,
     REQUIREMENT_FILTER_OPTIONS,
+    MarketOptionFilter,
+    MarketRangeFilter,
+    MarketSearchCriteria,
     MarketStatDefinition,
+    MarketStatFilter,
 )
+from src.poetore.poe2.market_saved_searches import MarketSavedSearchRepository
 from src.ui.poetore_market_window import PoetoreMarketWindow
 
 
@@ -23,7 +28,7 @@ def test_market_window_is_resizable_non_modal_shell(qapp):
         assert window.title_label.text() == "条件を指定して検索"
         assert window.subtitle_label.text() == "条件を指定してアイテムを検索"
         assert window.windowModality() == Qt.NonModal
-        assert window.minimumWidth() == 900
+        assert window.minimumWidth() == 1100
         assert window.minimumHeight() == 640
     finally:
         window.close()
@@ -116,6 +121,210 @@ def test_market_window_prefers_selected_current_league(qapp):
     )
     try:
         assert window.selected_league() == "Runes of Aldur"
+    finally:
+        window.close()
+
+
+def test_market_window_applies_every_saved_condition_without_changing_league(qapp):
+    window = PoetoreMarketWindow(leagues=("Current League",))
+    criteria = MarketSearchCriteria(
+        item_type="Expert Vaal Axe",
+        status="onlineleague",
+        category="weapon.twoaxe",
+        rarity="rare",
+        item_level_min=80,
+        quality_max=30,
+        equipment_filters=(MarketRangeFilter("pdps", 900, 1200),),
+        requirement_filters=(MarketRangeFilter("lvl", 70, None),),
+        misc_range_filters=(MarketRangeFilter("area_level", None, 82),),
+        misc_option_filters=(MarketOptionFilter("corrupted", "false"),),
+        seller_account="Seller#1234",
+        collapse_listings=True,
+        indexed="1day",
+        sale_type="priced_with_info",
+        gold_fee_min=100,
+        buyout_price_max=5,
+        buyout_currency="divine",
+        stat_filters=(MarketStatFilter(
+            "pseudo.pseudo_total_fire_resistance", 30, 45, True,
+        ),),
+        sort_key="pdps",
+        sort_direction="desc",
+    )
+    try:
+        window.apply_search_criteria(criteria)
+
+        restored = window.current_search_criteria()
+        assert window.selected_league() == "Current League"
+        assert restored.item_type == criteria.item_type
+        assert restored.status == criteria.status
+        assert restored.category == criteria.category
+        assert restored.rarity == criteria.rarity
+        assert restored.item_level_min == 80
+        assert restored.quality_max == 30
+        assert next(row for row in restored.equipment_filters if row.filter_id == "pdps") == (
+            MarketRangeFilter("pdps", 900, 1200)
+        )
+        assert next(row for row in restored.requirement_filters if row.filter_id == "lvl") == (
+            MarketRangeFilter("lvl", 70, None)
+        )
+        assert next(row for row in restored.misc_range_filters if row.filter_id == "area_level") == (
+            MarketRangeFilter("area_level", None, 82)
+        )
+        assert next(row for row in restored.misc_option_filters if row.filter_id == "corrupted") == (
+            MarketOptionFilter("corrupted", "false")
+        )
+        assert restored.seller_account == "Seller#1234"
+        assert restored.collapse_listings
+        assert restored.indexed == "1day"
+        assert restored.sale_type == "priced_with_info"
+        assert restored.gold_fee_min == 100
+        assert restored.buyout_price_max == 5
+        assert restored.buyout_currency == "divine"
+        assert restored.stat_filters == criteria.stat_filters
+        assert restored.sort_key == "pdps"
+        assert restored.sort_direction == "desc"
+    finally:
+        window.close()
+
+
+def test_saved_search_selection_restores_conditions_and_searches_current_league(
+    qapp, tmp_path,
+):
+    repository = MarketSavedSearchRepository(tmp_path / "saved.json")
+    folder = repository.create_folder("武器")
+    saved = repository.add_search(
+        "高DPS両手斧",
+        MarketSearchCriteria(
+            category="weapon.twoaxe",
+            equipment_filters=(MarketRangeFilter("pdps", 900, None),),
+        ),
+        folder_id=folder.id,
+        favorite=True,
+    )
+    window = PoetoreMarketWindow(
+        leagues=("Current League",), search_executor=None,
+        saved_search_repository=repository,
+    )
+    emitted = []
+    window.search_requested.connect(
+        lambda league, payload: emitted.append((league, payload))
+    )
+    try:
+        window.activate_saved_search(saved.id)
+
+        assert window.active_saved_search_id == saved.id
+        assert window.favorite_button.text() == "★"
+        assert emitted[0][0] == "Current League"
+        assert emitted[0][1]["query"]["filters"]["type_filters"]["filters"] == {
+            "category": {"option": "weapon.twoaxe"},
+        }
+        assert emitted[0][1]["query"]["filters"]["equipment_filters"]["filters"] == {
+            "pdps": {"min": 900},
+        }
+    finally:
+        window.close()
+
+
+def test_saved_search_sidebar_manages_folders_unfiled_and_star_favorites(
+    qapp, tmp_path,
+):
+    repository = MarketSavedSearchRepository(tmp_path / "saved.json")
+    window = PoetoreMarketWindow(
+        leagues=("Current League",), search_executor=None,
+        saved_search_repository=repository,
+    )
+    try:
+        assert window.saved_search_sidebar.isVisibleTo(window)
+        assert window.new_folder_button.text() == "＋ 新しいフォルダ"
+        assert window.saved_search_tree.contextMenuPolicy() == Qt.CustomContextMenu
+
+        folder = window.create_saved_search_folder("武器")
+        window.category_combo.setCurrentIndex(
+            window.category_combo.findData("weapon.twoaxe")
+        )
+        saved = window.save_current_search("高DPS両手斧", folder_id=folder.id)
+
+        folder_item = window.saved_search_tree.topLevelItem(0)
+        assert folder_item.text(0) == "武器"
+        assert folder_item.child(0).text(0) == "☆ 高DPS両手斧"
+        assert window.active_saved_search_id == saved.id
+        assert window.favorite_button.text() == "☆"
+
+        window.favorite_button.click()
+        assert repository.get_search(saved.id).favorite
+        assert window.favorite_button.text() == "★"
+        assert window.favorite_list.count() == 1
+        assert window.favorite_list.item(0).text() == "★ 高DPS両手斧"
+
+        window.rename_saved_search(saved.id, "高DPS武器")
+        assert window.favorite_list.item(0).text() == "★ 高DPS武器"
+        window.delete_saved_search_folder(folder.id, confirm=False)
+
+        assert repository.get_search(saved.id).folder_id is None
+        unfiled = next(
+            window.saved_search_tree.topLevelItem(index)
+            for index in range(window.saved_search_tree.topLevelItemCount())
+            if window.saved_search_tree.topLevelItem(index).data(0, Qt.UserRole)
+            == "unfiled"
+        )
+        assert unfiled.child(0).text(0) == "★ 高DPS武器"
+    finally:
+        window.close()
+
+
+def test_saved_search_buttons_create_folder_and_update_active_search(qapp, tmp_path):
+    repository = MarketSavedSearchRepository(tmp_path / "saved.json")
+    window = PoetoreMarketWindow(
+        leagues=("Current League",), search_executor=None,
+        saved_search_repository=repository,
+    )
+    try:
+        window.new_folder_button.click()
+        assert [folder.name for folder in repository.folders] == ["新しいフォルダ"]
+
+        saved = window.save_current_search(
+            "武器検索", folder_id=repository.folders[0].id,
+        )
+        window.category_combo.setCurrentIndex(
+            window.category_combo.findData("weapon.twoaxe")
+        )
+        window.save_search_button.click()
+
+        assert len(repository.searches) == 1
+        assert repository.get_search(saved.id).criteria.category == "weapon.twoaxe"
+        assert window.result_status_label.text() == "検索条件「武器検索」を更新しました"
+    finally:
+        window.close()
+
+
+def test_saved_search_sidebar_reorders_and_moves_searches(qapp, tmp_path):
+    repository = MarketSavedSearchRepository(tmp_path / "saved.json")
+    weapons = repository.create_folder("武器")
+    armour = repository.create_folder("防具")
+    first = repository.add_search(
+        "検索1", MarketSearchCriteria(), folder_id=weapons.id,
+    )
+    second = repository.add_search(
+        "検索2", MarketSearchCriteria(), folder_id=weapons.id,
+    )
+    window = PoetoreMarketWindow(
+        leagues=("Current League",), search_executor=None,
+        saved_search_repository=repository,
+    )
+    try:
+        window.move_saved_search(second.id, -1)
+        assert [row.id for row in repository.searches_in_folder(weapons.id)] == [
+            second.id, first.id,
+        ]
+
+        window.set_saved_search_folder(first.id, armour.id)
+        assert repository.get_search(first.id).folder_id == armour.id
+
+        window.move_saved_search_folder(armour.id, -1)
+        assert [folder.id for folder in repository.folders] == [
+            armour.id, weapons.id,
+        ]
     finally:
         window.close()
 

@@ -19,13 +19,19 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QGroupBox,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QMenu,
+    QMessageBox,
     QPushButton,
     QScrollArea,
+    QSplitter,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
@@ -50,8 +56,10 @@ from src.poetore.poe2.market import (
     MarketStatDefinition,
     MarketStatFilter,
     build_market_search_payload,
+    market_stat_definitions,
     search_market_stat_definitions,
 )
+from src.poetore.poe2.market_saved_searches import MarketSavedSearchRepository
 from src.poetore.poe2.trade import (
     FALLBACK_LEAGUES,
     default_pc_league,
@@ -112,6 +120,7 @@ class PoetoreMarketWindow(QMainWindow):
         search_executor=search_market_page,
         page_executor=fetch_market_result_page,
         icon_cache=None,
+        saved_search_repository=None,
     ):
         super().__init__(parent, Qt.Window)
         self._search_executor = search_executor
@@ -130,6 +139,10 @@ class PoetoreMarketWindow(QMainWindow):
         self._result_render_generation = 0
         self._market_icon_labels = {}
         self._market_closed = False
+        self._saved_search_repository = (
+            saved_search_repository or MarketSavedSearchRepository()
+        )
+        self._active_saved_search_id = None
         self._market_signals = _MarketSignals(self)
         self._market_signals.succeeded.connect(self._show_search_success)
         self._market_signals.failed.connect(self._show_search_error)
@@ -139,8 +152,8 @@ class PoetoreMarketWindow(QMainWindow):
             self.search_requested.connect(self._start_search)
         self.setObjectName("poetoreMarketWindow")
         self.setWindowTitle("条件を指定して検索")
-        self.setMinimumSize(900, 640)
-        self.resize(1180, 800)
+        self.setMinimumSize(1100, 640)
+        self.resize(1380, 820)
 
         root = QWidget(self)
         self.market_root = root
@@ -151,18 +164,49 @@ class PoetoreMarketWindow(QMainWindow):
                 color: {POETORE_THEME.text};
             }}
         """)
-        layout = QVBoxLayout(root)
+        root_layout = QHBoxLayout(root)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+        self.market_splitter = QSplitter(Qt.Horizontal, root)
+        self.market_splitter.setObjectName("poetoreMarketSplitter")
+        self.saved_search_sidebar = self._build_saved_search_sidebar(
+            self.market_splitter,
+        )
+        content = QWidget(self.market_splitter)
+        content.setObjectName("poetoreMarketContent")
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(10)
+        self.market_splitter.addWidget(self.saved_search_sidebar)
+        self.market_splitter.addWidget(content)
+        self.market_splitter.setSizes((240, 1140))
+        self.market_splitter.setStretchFactor(0, 0)
+        self.market_splitter.setStretchFactor(1, 1)
+        self.market_splitter.setCollapsible(0, False)
+        root_layout.addWidget(self.market_splitter)
 
-        self.title_label = QLabel("条件を指定して検索", root)
+        title_row = QHBoxLayout()
+        title_row.setSpacing(8)
+        self.title_label = QLabel("条件を指定して検索", content)
         self.title_label.setObjectName("poetoreMarketTitle")
         self.title_label.setStyleSheet(
             f"color: {POETORE_THEME.accent}; font-size: 24px; font-weight: bold;"
         )
-        layout.addWidget(self.title_label)
+        title_row.addWidget(self.title_label)
+        title_row.addStretch()
+        self.save_search_button = QPushButton("現在の条件を保存", content)
+        self.save_search_button.setObjectName("poetoreMarketSaveSearch")
+        self.save_search_button.clicked.connect(self._save_current_search_from_button)
+        title_row.addWidget(self.save_search_button)
+        self.favorite_button = QPushButton("☆", content)
+        self.favorite_button.setObjectName("poetoreMarketFavorite")
+        self.favorite_button.setFixedWidth(42)
+        self.favorite_button.setToolTip("お気に入りに追加")
+        self.favorite_button.clicked.connect(self._toggle_active_favorite)
+        title_row.addWidget(self.favorite_button)
+        layout.addLayout(title_row)
 
-        self.subtitle_label = QLabel("条件を指定してアイテムを検索", root)
+        self.subtitle_label = QLabel("条件を指定してアイテムを検索", content)
         self.subtitle_label.setObjectName("poetoreMarketSubtitle")
         self.subtitle_label.setStyleSheet(
             f"color: {POETORE_THEME.muted_text}; font-size: 12px;"
@@ -171,7 +215,7 @@ class PoetoreMarketWindow(QMainWindow):
 
         self._build_search_bar(layout, leagues, selected_league)
 
-        self.filters_scroll = QScrollArea(root)
+        self.filters_scroll = QScrollArea(content)
         self.filters_scroll.setObjectName("poetoreMarketFiltersScroll")
         self.filters_scroll.setWidgetResizable(True)
         self.filters_scroll.setFrameShape(QScrollArea.NoFrame)
@@ -190,7 +234,7 @@ class PoetoreMarketWindow(QMainWindow):
         self.filters_scroll.setWidget(self.filters_panel)
         layout.addWidget(self.filters_scroll, 1)
 
-        self.results_scroll = QScrollArea(root)
+        self.results_scroll = QScrollArea(content)
         self.results_scroll.setObjectName("poetoreMarketResultsScroll")
         self.results_scroll.setWidgetResizable(True)
         self.results_scroll.setFrameShape(QScrollArea.NoFrame)
@@ -204,7 +248,7 @@ class PoetoreMarketWindow(QMainWindow):
         self.results_scroll.hide()
         layout.addWidget(self.results_scroll, 2)
 
-        result_footer = QWidget(root)
+        result_footer = QWidget(content)
         result_footer_layout = QHBoxLayout(result_footer)
         result_footer_layout.setContentsMargins(0, 0, 0, 0)
         result_footer_layout.setSpacing(8)
@@ -242,6 +286,315 @@ class PoetoreMarketWindow(QMainWindow):
 
         self._apply_styles(root)
         self.setCentralWidget(root)
+        self._refresh_saved_search_sidebar()
+
+    def _build_saved_search_sidebar(self, parent):
+        sidebar = QWidget(parent)
+        sidebar.setObjectName("poetoreMarketSavedSearchSidebar")
+        sidebar.setMinimumWidth(220)
+        sidebar.setMaximumWidth(360)
+        layout = QVBoxLayout(sidebar)
+        layout.setContentsMargins(12, 16, 12, 16)
+        layout.setSpacing(8)
+
+        folder_header = QHBoxLayout()
+        folder_header.setContentsMargins(0, 0, 0, 0)
+        folder_label = QLabel("フォルダ", sidebar)
+        folder_label.setObjectName("poetoreMarketFolderHeading")
+        folder_header.addWidget(folder_label)
+        folder_header.addStretch()
+        self.new_folder_button = QPushButton("＋ 新しいフォルダ", sidebar)
+        self.new_folder_button.setObjectName("poetoreMarketNewFolder")
+        self.new_folder_button.clicked.connect(self.create_saved_search_folder)
+        folder_header.addWidget(self.new_folder_button)
+        layout.addLayout(folder_header)
+
+        self.saved_search_tree = QTreeWidget(sidebar)
+        self.saved_search_tree.setObjectName("poetoreMarketSavedSearchTree")
+        self.saved_search_tree.setHeaderHidden(True)
+        self.saved_search_tree.setIndentation(16)
+        self.saved_search_tree.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.saved_search_tree.customContextMenuRequested.connect(
+            self._show_saved_search_context_menu,
+        )
+        self.saved_search_tree.itemClicked.connect(
+            self._on_saved_search_tree_item_clicked,
+        )
+        layout.addWidget(self.saved_search_tree, 3)
+
+        favorite_label = QLabel("お気に入り", sidebar)
+        favorite_label.setObjectName("poetoreMarketFavoriteHeading")
+        layout.addWidget(favorite_label)
+        self.favorite_list = QListWidget(sidebar)
+        self.favorite_list.setObjectName("poetoreMarketFavoriteList")
+        self.favorite_list.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.favorite_list.customContextMenuRequested.connect(
+            self._show_favorite_context_menu,
+        )
+        self.favorite_list.itemClicked.connect(self._on_favorite_item_clicked)
+        layout.addWidget(self.favorite_list, 2)
+        return sidebar
+
+    def _refresh_saved_search_sidebar(self):
+        expanded = {
+            item.data(0, Qt.UserRole + 1)
+            for index in range(self.saved_search_tree.topLevelItemCount())
+            if (item := self.saved_search_tree.topLevelItem(index)).isExpanded()
+        }
+        self.saved_search_tree.clear()
+        for folder in self._saved_search_repository.folders:
+            folder_item = QTreeWidgetItem([folder.name])
+            folder_item.setData(0, Qt.UserRole, "folder")
+            folder_item.setData(0, Qt.UserRole + 1, folder.id)
+            self.saved_search_tree.addTopLevelItem(folder_item)
+            for saved in self._saved_search_repository.searches_in_folder(folder.id):
+                folder_item.addChild(self._saved_search_item(saved))
+            folder_item.setExpanded(folder.id in expanded or not expanded)
+
+        unfiled = QTreeWidgetItem(["未分類"])
+        unfiled.setData(0, Qt.UserRole, "unfiled")
+        unfiled.setData(0, Qt.UserRole + 1, None)
+        self.saved_search_tree.addTopLevelItem(unfiled)
+        for saved in self._saved_search_repository.searches_in_folder(None):
+            unfiled.addChild(self._saved_search_item(saved))
+        unfiled.setExpanded(True)
+
+        self.favorite_list.clear()
+        favorites = self._saved_search_repository.favorite_searches
+        if not favorites:
+            empty = QListWidgetItem("空")
+            empty.setFlags(Qt.NoItemFlags)
+            self.favorite_list.addItem(empty)
+        else:
+            for saved in favorites:
+                item = QListWidgetItem(f"★ {saved.name}")
+                item.setData(Qt.UserRole, saved.id)
+                self.favorite_list.addItem(item)
+        self._update_favorite_button()
+
+    @staticmethod
+    def _saved_search_item(saved):
+        marker = "★" if saved.favorite else "☆"
+        item = QTreeWidgetItem([f"{marker} {saved.name}"])
+        item.setData(0, Qt.UserRole, "search")
+        item.setData(0, Qt.UserRole + 1, saved.id)
+        return item
+
+    def _on_saved_search_tree_item_clicked(self, item, _column):
+        if item.data(0, Qt.UserRole) == "search":
+            self.activate_saved_search(item.data(0, Qt.UserRole + 1))
+
+    def _on_favorite_item_clicked(self, item):
+        search_id = item.data(Qt.UserRole)
+        if search_id:
+            self.activate_saved_search(search_id)
+
+    def create_saved_search_folder(self, name=None):
+        if isinstance(name, bool):
+            name = None
+        if name is None:
+            existing = {folder.name for folder in self._saved_search_repository.folders}
+            name = "新しいフォルダ"
+            suffix = 2
+            while name in existing:
+                name = f"新しいフォルダ {suffix}"
+                suffix += 1
+        folder = self._saved_search_repository.create_folder(name)
+        self._refresh_saved_search_sidebar()
+        return folder
+
+    def save_current_search(self, name, *, folder_id=None, favorite=False):
+        saved = self._saved_search_repository.add_search(
+            name,
+            self.current_search_criteria(),
+            folder_id=folder_id,
+            favorite=favorite,
+        )
+        self._active_saved_search_id = saved.id
+        self._refresh_saved_search_sidebar()
+        self.result_status_label.setText(f"検索条件「{saved.name}」を保存しました")
+        return saved
+
+    def _save_current_search_from_button(self):
+        saved = self._saved_search_repository.get_search(
+            self._active_saved_search_id or "",
+        )
+        if saved is not None:
+            self._saved_search_repository.update_search(
+                saved.id, self.current_search_criteria(),
+            )
+            self._refresh_saved_search_sidebar()
+            self.result_status_label.setText(f"検索条件「{saved.name}」を更新しました")
+            return
+        name, accepted = QInputDialog.getText(
+            self, "検索条件を保存", "保存名:", text="新しい検索",
+        )
+        if accepted and name.strip():
+            self.save_current_search(name)
+
+    def _toggle_active_favorite(self):
+        if self._active_saved_search_id:
+            self.toggle_saved_search_favorite(self._active_saved_search_id)
+            return
+        name, accepted = QInputDialog.getText(
+            self, "お気に入りに保存", "保存名:", text="新しい検索",
+        )
+        if accepted and name.strip():
+            self.save_current_search(name, favorite=True)
+
+    def toggle_saved_search_favorite(self, search_id):
+        favorite = self._saved_search_repository.toggle_favorite(search_id)
+        self._refresh_saved_search_sidebar()
+        return favorite
+
+    def rename_saved_search(self, search_id, name):
+        self._saved_search_repository.rename_search(search_id, name)
+        self._refresh_saved_search_sidebar()
+
+    def rename_saved_search_folder(self, folder_id, name):
+        self._saved_search_repository.rename_folder(folder_id, name)
+        self._refresh_saved_search_sidebar()
+
+    def set_saved_search_folder(self, search_id, folder_id):
+        self._saved_search_repository.set_search_folder(search_id, folder_id)
+        self._refresh_saved_search_sidebar()
+
+    def move_saved_search(self, search_id, delta):
+        saved = self._saved_search_repository.get_search(search_id)
+        if saved is None:
+            return
+        self._saved_search_repository.move_search(
+            search_id, saved.folder_id, delta,
+        )
+        self._refresh_saved_search_sidebar()
+
+    def move_saved_search_folder(self, folder_id, delta):
+        self._saved_search_repository.move_folder(folder_id, delta)
+        self._refresh_saved_search_sidebar()
+
+    def delete_saved_search_folder(self, folder_id, *, confirm=True):
+        folder = self._saved_search_repository.get_folder(folder_id)
+        if folder is None:
+            return
+        if confirm:
+            answer = QMessageBox.question(
+                self,
+                "フォルダを削除",
+                f"「{folder.name}」を削除しますか？\n"
+                "中の保存検索は削除せず、未分類へ移動します。",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if answer != QMessageBox.Yes:
+                return
+        self._saved_search_repository.delete_folder(folder_id)
+        self._refresh_saved_search_sidebar()
+
+    def delete_saved_search(self, search_id, *, confirm=True):
+        saved = self._saved_search_repository.get_search(search_id)
+        if saved is None:
+            return
+        if confirm:
+            answer = QMessageBox.question(
+                self,
+                "保存検索を削除",
+                f"「{saved.name}」を削除しますか？",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if answer != QMessageBox.Yes:
+                return
+        self._saved_search_repository.delete_search(search_id)
+        if self._active_saved_search_id == search_id:
+            self._active_saved_search_id = None
+        self._refresh_saved_search_sidebar()
+
+    def _prompt_rename_folder(self, folder_id):
+        folder = self._saved_search_repository.get_folder(folder_id)
+        if folder is None:
+            return
+        name, accepted = QInputDialog.getText(
+            self, "フォルダ名を編集", "フォルダ名:", text=folder.name,
+        )
+        if accepted and name.strip():
+            self.rename_saved_search_folder(folder_id, name)
+
+    def _prompt_rename_search(self, search_id):
+        saved = self._saved_search_repository.get_search(search_id)
+        if saved is None:
+            return
+        name, accepted = QInputDialog.getText(
+            self, "保存検索名を編集", "保存名:", text=saved.name,
+        )
+        if accepted and name.strip():
+            self.rename_saved_search(search_id, name)
+
+    def _add_search_actions(self, menu, search_id, *, include_order=True):
+        saved = self._saved_search_repository.get_search(search_id)
+        if saved is None:
+            return
+        menu.addAction("編集").triggered.connect(
+            lambda: self._prompt_rename_search(search_id),
+        )
+        favorite_label = "お気に入りから解除" if saved.favorite else "お気に入りに追加"
+        menu.addAction(favorite_label).triggered.connect(
+            lambda: self.toggle_saved_search_favorite(search_id),
+        )
+        move_menu = menu.addMenu("移動")
+        move_menu.addAction("未分類").triggered.connect(
+            lambda: self.set_saved_search_folder(search_id, None),
+        )
+        for folder in self._saved_search_repository.folders:
+            move_menu.addAction(folder.name).triggered.connect(
+                lambda _checked=False, folder_id=folder.id:
+                self.set_saved_search_folder(search_id, folder_id),
+            )
+        if include_order:
+            menu.addAction("上へ").triggered.connect(
+                lambda: self.move_saved_search(search_id, -1),
+            )
+            menu.addAction("下へ").triggered.connect(
+                lambda: self.move_saved_search(search_id, 1),
+            )
+        menu.addSeparator()
+        menu.addAction("削除").triggered.connect(
+            lambda: self.delete_saved_search(search_id),
+        )
+
+    def _show_saved_search_context_menu(self, position):
+        item = self.saved_search_tree.itemAt(position)
+        if item is None:
+            return
+        kind = item.data(0, Qt.UserRole)
+        item_id = item.data(0, Qt.UserRole + 1)
+        menu = QMenu(self)
+        if kind == "folder":
+            menu.addAction("編集").triggered.connect(
+                lambda: self._prompt_rename_folder(item_id),
+            )
+            menu.addAction("上へ").triggered.connect(
+                lambda: self.move_saved_search_folder(item_id, -1),
+            )
+            menu.addAction("下へ").triggered.connect(
+                lambda: self.move_saved_search_folder(item_id, 1),
+            )
+            menu.addSeparator()
+            menu.addAction("削除").triggered.connect(
+                lambda: self.delete_saved_search_folder(item_id),
+            )
+        elif kind == "search":
+            self._add_search_actions(menu, item_id)
+        else:
+            return
+        menu.exec(self.saved_search_tree.viewport().mapToGlobal(position))
+
+    def _show_favorite_context_menu(self, position):
+        item = self.favorite_list.itemAt(position)
+        if item is None or not item.data(Qt.UserRole):
+            return
+        menu = QMenu(self)
+        self._add_search_actions(menu, item.data(Qt.UserRole), include_order=False)
+        menu.exec(self.favorite_list.viewport().mapToGlobal(position))
 
     def _build_search_bar(self, layout, leagues, selected_league):
         search_row = QHBoxLayout()
@@ -735,6 +1088,53 @@ class PoetoreMarketWindow(QMainWindow):
                 background: {POETORE_THEME.background};
                 border: none;
             }}
+            QWidget#poetoreMarketSavedSearchSidebar {{
+                background: #151A1C;
+                border-right: 1px solid #34403D;
+            }}
+            QLabel#poetoreMarketFolderHeading,
+            QLabel#poetoreMarketFavoriteHeading {{
+                color: {POETORE_THEME.accent};
+                font-weight: bold;
+                font-size: 13px;
+            }}
+            QPushButton#poetoreMarketNewFolder {{
+                background: transparent;
+                border: none;
+                color: {POETORE_THEME.text};
+                padding: 0 4px;
+            }}
+            QPushButton#poetoreMarketNewFolder:hover {{
+                color: {POETORE_THEME.accent};
+                text-decoration: underline;
+            }}
+            QTreeWidget#poetoreMarketSavedSearchTree,
+            QListWidget#poetoreMarketFavoriteList {{
+                background: transparent;
+                color: {POETORE_THEME.text};
+                border: 1px solid #2A3331;
+                border-radius: 4px;
+                outline: none;
+            }}
+            QTreeWidget#poetoreMarketSavedSearchTree::item,
+            QListWidget#poetoreMarketFavoriteList::item {{
+                min-height: 28px;
+                padding: 2px 5px;
+            }}
+            QTreeWidget#poetoreMarketSavedSearchTree::item:selected,
+            QListWidget#poetoreMarketFavoriteList::item:selected {{
+                background: rgba(37, 122, 100, 125);
+                color: white;
+            }}
+            QPushButton#poetoreMarketFavorite {{
+                color: #FFD166;
+                font-size: 18px;
+                padding: 0;
+            }}
+            QSplitter#poetoreMarketSplitter::handle {{
+                background: #34403D;
+                width: 2px;
+            }}
             QLabel {{
                 color: {POETORE_THEME.text};
             }}
@@ -790,6 +1190,103 @@ class PoetoreMarketWindow(QMainWindow):
 
     def selected_league(self):
         return str(self.league_combo.currentData() or self.league_combo.currentText()).strip()
+
+    @property
+    def active_saved_search_id(self):
+        return self._active_saved_search_id
+
+    @staticmethod
+    def _set_combo_data(combo, value):
+        index = combo.findData(value)
+        combo.setCurrentIndex(max(index, 0))
+
+    @staticmethod
+    def _set_number(edit, value):
+        edit.setText("" if value is None else str(value))
+
+    def apply_search_criteria(self, criteria):
+        """Restore a saved condition set without changing the current league."""
+        if not isinstance(criteria, MarketSearchCriteria):
+            raise TypeError("criteria must be MarketSearchCriteria")
+        self.clear_filters()
+        self.item_type_edit.setText(criteria.item_type)
+        self._set_combo_data(self.status_combo, criteria.status)
+        self._set_combo_data(self.category_combo, criteria.category)
+        self._set_combo_data(self.rarity_combo, criteria.rarity)
+        for edit, value in (
+            (self.item_level_min_edit, criteria.item_level_min),
+            (self.item_level_max_edit, criteria.item_level_max),
+            (self.quality_min_edit, criteria.quality_min),
+            (self.quality_max_edit, criteria.quality_max),
+        ):
+            self._set_number(edit, value)
+
+        for selected, controls in (
+            (criteria.equipment_filters, self.equipment_range_edits),
+            (criteria.requirement_filters, self.requirement_range_edits),
+            (criteria.misc_range_filters, self.misc_range_edits),
+        ):
+            for row in selected:
+                if row.filter_id not in controls:
+                    continue
+                minimum, maximum = controls[row.filter_id]
+                self._set_number(minimum, row.minimum)
+                self._set_number(maximum, row.maximum)
+        for row in criteria.misc_option_filters:
+            combo = self.misc_option_combos.get(row.filter_id)
+            if combo is not None:
+                self._set_combo_data(combo, row.option)
+
+        self.seller_account_edit.setText(criteria.seller_account)
+        self._set_combo_data(
+            self.collapse_listings_combo,
+            "true" if criteria.collapse_listings else None,
+        )
+        self._set_combo_data(self.indexed_combo, criteria.indexed)
+        self._set_combo_data(self.sale_type_combo, criteria.sale_type)
+        self._set_number(self.gold_fee_min_edit, criteria.gold_fee_min)
+        self._set_number(self.gold_fee_max_edit, criteria.gold_fee_max)
+        self._set_number(self.buyout_price_min_edit, criteria.buyout_price_min)
+        self._set_number(self.buyout_price_max_edit, criteria.buyout_price_max)
+        self._set_combo_data(self.buyout_currency_combo, criteria.buyout_currency)
+
+        definitions = {row.stat_id: row for row in market_stat_definitions()}
+        for selected in criteria.stat_filters:
+            definition = definitions.get(selected.stat_id) or MarketStatDefinition(
+                selected.stat_id, "unknown", selected.stat_id,
+            )
+            self.add_stat_filter(definition)
+            _row, enabled, minimum, maximum, _definition = self.stat_filter_rows[
+                selected.stat_id
+            ]
+            enabled.setChecked(selected.enabled)
+            self._set_number(minimum, selected.minimum)
+            self._set_number(maximum, selected.maximum)
+
+        sort_value = f"{criteria.sort_key}:{criteria.sort_direction}"
+        self.sort_combo.blockSignals(True)
+        self._set_combo_data(self.sort_combo, sort_value)
+        self.sort_combo.blockSignals(False)
+
+    def activate_saved_search(self, search_id):
+        saved = self._saved_search_repository.get_search(search_id)
+        if saved is None:
+            return False
+        self.apply_search_criteria(saved.criteria)
+        self._active_saved_search_id = saved.id
+        self._update_favorite_button()
+        self._emit_search_request()
+        return True
+
+    def _update_favorite_button(self):
+        saved = self._saved_search_repository.get_search(
+            self._active_saved_search_id or "",
+        )
+        favorite = bool(saved and saved.favorite)
+        self.favorite_button.setText("★" if favorite else "☆")
+        self.favorite_button.setToolTip(
+            "お気に入りから解除" if favorite else "お気に入りに追加"
+        )
 
     def current_search_criteria(self):
         sort_value = str(self.sort_combo.currentData() or "price:asc")
@@ -905,6 +1402,8 @@ class PoetoreMarketWindow(QMainWindow):
         self._clear_result_cards()
         self._reset_market_result_state()
         self._last_search_request = None
+        self._active_saved_search_id = None
+        self._update_favorite_button()
         self.retry_button.hide()
         self.results_scroll.hide()
         self.filters_scroll.setMaximumHeight(16777215)
