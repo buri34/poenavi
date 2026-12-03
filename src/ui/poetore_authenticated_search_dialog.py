@@ -200,8 +200,13 @@ class AuthenticatedSearchDialog(QDialog):
             if isinstance(result, dict) and result.get("status"):
                 self._finish(result)
                 return
-        if self._launch.process.poll() is not None:
-            self._finish({"status": "network_error"})
+        exit_code = self._launch.process.poll()
+        if exit_code is not None:
+            self._finish({
+                "status": "launcher_error",
+                "stage": "runner",
+                "exitCode": exit_code,
+            })
 
     def _finish(self, result: dict):
         launch = self._launch
@@ -219,6 +224,28 @@ class AuthenticatedSearchDialog(QDialog):
             self.message_label.setText("認証データを削除し、匿名検索へ戻しました。")
         elif status == "closed_before_request":
             self.message_label.setText("ログインが完了する前に画面が閉じられました。")
+        elif status == "prerequisite_error":
+            missing = result.get("missing")
+            missing_text = "、".join(
+                str(value) for value in missing
+                if str(value).strip()
+            ) if isinstance(missing, list) else "必要な実行環境"
+            self.message_label.setText(
+                f"内蔵ブラウザに必要な環境が見つかりません: {missing_text}。"
+                "WebView2ヘルパーのセットアップを実行してください。"
+            )
+        elif status == "launcher_error":
+            stage = str(result.get("stage", "runner"))
+            exit_code = result.get("exitCode")
+            details = f"終了コード: {exit_code}" if exit_code is not None else stage
+            self.message_label.setText(
+                f"内蔵ブラウザの起動処理に失敗しました（{details}）。"
+            )
+        elif status == "network_error" and result.get("stage") == "browser":
+            error_type = str(result.get("errorType", "UnknownError"))
+            self.message_label.setText(
+                f"内蔵ブラウザを初期化できませんでした（{error_type}）。"
+            )
         else:
             self.message_label.setText("内蔵ブラウザの処理に失敗しました。")
         self._pending_enable = False

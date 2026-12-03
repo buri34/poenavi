@@ -22,6 +22,15 @@ class _Process:
         self.terminated = True
 
 
+class _ExitedProcess(_Process):
+    def __init__(self, exit_code):
+        super().__init__()
+        self.exit_code = exit_code
+
+    def poll(self):
+        return self.exit_code
+
+
 def test_consent_requires_explicit_checkbox(qapp):
     dialog = AuthenticatedSearchConsentDialog()
     assert not dialog.enable_button.isEnabled()
@@ -111,3 +120,41 @@ def test_auth_dialog_close_terminates_pending_helper_and_cleans_files(qapp, tmp_
     assert process.terminated
     assert not request.exists()
     assert not result.exists()
+
+
+def test_auth_dialog_reports_runner_exit_instead_of_generic_network_error(qapp, tmp_path):
+    request = tmp_path / "login.request.json"
+    result = tmp_path / "login.result.json"
+    request.write_text("{}", encoding="utf-8")
+    dialog = AuthenticatedSearchDialog(
+        settings={"enabled": False},
+        launcher=lambda _operation: SimpleNamespace(
+            process=_ExitedProcess(2), request_path=request, result_path=result,
+        ),
+    )
+
+    dialog._start("login")
+    dialog._poll()
+
+    assert "起動処理" in dialog.message_label.text()
+    assert "終了コード: 2" in dialog.message_label.text()
+
+
+def test_auth_dialog_explains_prerequisite_and_browser_initialization_errors(qapp):
+    dialog = AuthenticatedSearchDialog(
+        settings={"enabled": False}, launcher=lambda _operation: None,
+    )
+
+    dialog._finish({
+        "status": "prerequisite_error",
+        "missing": [".NET 8 SDK", "Microsoft Edge WebView2 Runtime"],
+    })
+    assert ".NET 8 SDK" in dialog.message_label.text()
+    assert "WebView2 Runtime" in dialog.message_label.text()
+
+    dialog._finish({
+        "status": "network_error", "stage": "browser",
+        "errorType": "UnauthorizedAccessException",
+    })
+    assert "初期化" in dialog.message_label.text()
+    assert "UnauthorizedAccessException" in dialog.message_label.text()

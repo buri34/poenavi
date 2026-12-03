@@ -71,6 +71,7 @@ internal sealed record BrowserRequest(
 internal sealed class LoginForm : Form
 {
     private const string TradeHome = "https://www.pathofexile.com/trade2";
+    private const int MaxBrowserInitializationAttempts = 3;
     private readonly string _resultPath;
     private readonly BrowserRequest _request;
     private readonly WebView2 _webView = new() { Dock = DockStyle.Fill };
@@ -86,6 +87,8 @@ internal sealed class LoginForm : Form
     private bool _hasPoeSession;
     private bool _requestStarted;
     private bool _finalResultSaved;
+    private bool _initializingBrowser;
+    private string? _initializationErrorType;
 
     internal LoginForm(string resultPath, BrowserRequest request)
     {
@@ -121,7 +124,13 @@ internal sealed class LoginForm : Form
         var reloadButton = new Button { AutoSize = true, Text = "ページ更新" };
         var homeButton = new Button { AutoSize = true, Text = "PoE公式へ戻る" };
         var closeButton = new Button { AutoSize = true, Text = "閉じる" };
-        reloadButton.Click += (_, _) => _webView.Reload();
+        reloadButton.Click += async (_, _) =>
+        {
+            if (_webView.CoreWebView2 is null)
+                await InitializeWebViewAsync();
+            else
+                _webView.Reload();
+        };
         homeButton.Click += (_, _) => NavigateTradeHome();
         closeButton.Click += (_, _) => Close();
         _checkButton.Click += async (_, _) => await CheckLoginAsync();
@@ -139,12 +148,22 @@ internal sealed class LoginForm : Form
         Shown += async (_, _) => await InitializeWebViewAsync();
         FormClosing += (_, _) =>
         {
-            if (!_finalResultSaved) SaveResult(new { status = "closed_before_request" });
+            if (_finalResultSaved) return;
+            if (!string.IsNullOrWhiteSpace(_initializationErrorType))
+                SaveResult(new
+                {
+                    status = "network_error", stage = "browser",
+                    errorType = _initializationErrorType,
+                });
+            else
+                SaveResult(new { status = "closed_before_request" });
         };
     }
 
     private async Task InitializeWebViewAsync()
     {
+        if (_initializingBrowser || _webView.CoreWebView2 is not null) return;
+        _initializingBrowser = true;
         try
         {
             var userDataFolder = Path.Combine(
@@ -152,9 +171,28 @@ internal sealed class LoginForm : Form
                 "PoENavi", "WebView2TradeProfile"
             );
             Directory.CreateDirectory(userDataFolder);
-            var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: userDataFolder);
-            _runtimeVersion = environment.BrowserVersionString;
-            await _webView.EnsureCoreWebView2Async(environment);
+            CoreWebView2Environment? environment = null;
+            for (var attempt = 1; attempt <= MaxBrowserInitializationAttempts; attempt++)
+            {
+                try
+                {
+                    environment = await CoreWebView2Environment.CreateAsync(
+                        userDataFolder: userDataFolder
+                    );
+                    _runtimeVersion = environment.BrowserVersionString;
+                    await _webView.EnsureCoreWebView2Async(environment);
+                    break;
+                }
+                catch (Exception exception) when (attempt < MaxBrowserInitializationAttempts)
+                {
+                    _initializationErrorType = exception.GetType().Name;
+                    _status.Text = $"WebView2の初期化を再試行しています… ({attempt}/{MaxBrowserInitializationAttempts})";
+                    await Task.Delay(400 * attempt);
+                }
+            }
+            if (environment is null)
+                throw new InvalidOperationException("WebView2 environment was not created");
+            _initializationErrorType = null;
             var core = _webView.CoreWebView2;
             core.Settings.AreDefaultContextMenusEnabled = true;
             core.Settings.AreDevToolsEnabled = false;
@@ -194,12 +232,15 @@ internal sealed class LoginForm : Form
         }
         catch (Exception exception)
         {
-            SaveResult(new
-            {
-                status = "network_error", stage = "browser",
-                errorType = exception.GetType().Name,
-            });
-            Close();
+            _initializationErrorType = exception.GetType().Name;
+            RevealForLogin();
+            _status.Text =
+                $"WebView2を初期化できませんでした: {_initializationErrorType}。"
+                + "「ページ更新」で再試行できます。";
+        }
+        finally
+        {
+            _initializingBrowser = false;
         }
     }
 

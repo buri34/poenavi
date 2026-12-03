@@ -59,6 +59,10 @@ def test_webview2_request_is_read_only_and_reveals_browser_for_login():
     assert "listing.fee != null" in source
     assert "RevealForLogin" in source
     assert "credentials: 'include'" in source
+    assert "MaxBrowserInitializationAttempts = 3" in source
+    assert "WebView2の初期化を再試行しています" in source
+    assert "await InitializeWebViewAsync()" in source
+    assert "初期化できませんでした" in source
 
 
 def test_webview2_poc_runner_builds_local_copy_and_hash_checks_source():
@@ -74,6 +78,22 @@ def test_webview2_poc_runner_builds_local_copy_and_hash_checks_source():
     assert "$dotnetPath publish" in runner
     assert "--self-contained false" in runner
     assert "poenavi-webview2-login-result.json" in runner
+
+
+def test_webview2_poc_runner_finds_dotnet_outside_inherited_path_and_reports_failures():
+    runner = (
+        webview2_login_poc.project_root()
+        / "scripts"
+        / "run_webview2_login_poc.ps1"
+    ).read_text(encoding="utf-8-sig")
+
+    assert 'Join-Path $env:ProgramFiles "dotnet\\dotnet.exe"' in runner
+    assert 'Join-Path $env:LOCALAPPDATA "Microsoft\\dotnet\\dotnet.exe"' in runner
+    assert '"HKLM:\\SOFTWARE\\Microsoft\\EdgeUpdate\\Clients\\$runtimeGuid"' in runner
+    assert "function Write-FailureResult" in runner
+    assert '-Status "prerequisite_error"' in runner
+    assert '-Status "launcher_error"' in runner
+    assert 'containsCookieValues = $false' in runner
 
 
 def test_webview2_poc_runner_waits_for_gui_and_reports_result():

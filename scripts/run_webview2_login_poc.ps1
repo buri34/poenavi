@@ -18,7 +18,11 @@ if ($BrowserRequestPath) {
         throw "Browser request file not found: $BrowserRequestPath"
     }
 }
-$logPath = Join-Path $desktop "poenavi-webview2-login-poc.log"
+$logPath = if ($BrowserRequestPath) {
+    Join-Path (Split-Path -Parent $ResultPath) "poenavi-webview2-runner.log"
+} else {
+    Join-Path $desktop "poenavi-webview2-login-poc.log"
+}
 
 function Write-RunLog([string]$Message) {
     $line = "[$(Get-Date -Format o)] $Message"
@@ -26,19 +30,51 @@ function Write-RunLog([string]$Message) {
     Write-Host $Message
 }
 
+function Write-FailureResult(
+    [string]$Status,
+    [string]$Stage,
+    [string]$ErrorType,
+    [string[]]$Missing = @()
+) {
+    if (-not $BrowserRequestPath) { return }
+    $result = [ordered]@{
+        status = $Status
+        stage = $Stage
+        errorType = $ErrorType
+        containsCookieValues = $false
+    }
+    if ($Missing.Count -gt 0) { $result["missing"] = @($Missing) }
+    $parent = Split-Path -Parent $ResultPath
+    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    }
+    $result | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $ResultPath -Encoding UTF8
+}
+
 Set-Content -LiteralPath $logPath -Value "PoENavi WebView2 Login PoC" -Encoding UTF8
 $missing = @()
-$dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
-if (-not $dotnet) {
+$dotnetCommand = Get-Command dotnet -ErrorAction SilentlyContinue
+$dotnetCandidates = @()
+if ($dotnetCommand) { $dotnetCandidates += $dotnetCommand.Source }
+if ($env:ProgramFiles) {
+    $dotnetCandidates += Join-Path $env:ProgramFiles "dotnet\dotnet.exe"
+}
+if ($env:LOCALAPPDATA) {
+    $dotnetCandidates += Join-Path $env:LOCALAPPDATA "Microsoft\dotnet\dotnet.exe"
+}
+$dotnetPath = $dotnetCandidates |
+    Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } |
+    Select-Object -First 1
+if (-not $dotnetPath) {
     $missing += ".NET 8 SDK"
 } else {
-    $dotnetPath = $dotnet.Source
     $sdks = & $dotnetPath --list-sdks
     if (-not ($sdks -match "^8\.")) { $missing += ".NET 8 SDK" }
 }
 
 $runtimeGuid = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 $runtimeKeys = @(
+    "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$runtimeGuid",
     "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$runtimeGuid",
     "HKCU:\Software\Microsoft\EdgeUpdate\Clients\$runtimeGuid"
 )
@@ -59,6 +95,11 @@ if (-not (Test-Path -LiteralPath $projectFile -PathType Leaf)) {
 if ($missing.Count -gt 0) {
     Write-RunLog "不足: $($missing -join ', ')"
     Write-RunLog "tools\PoENaviWebView2LoginPoc\setup_webview2_login_poc.bat を先に実行してください。"
+    Write-FailureResult `
+        -Status "prerequisite_error" `
+        -Stage "prerequisite" `
+        -ErrorType "MissingPrerequisite" `
+        -Missing $missing
     if (-not $BrowserRequestPath) { Read-Host "Enterキーで閉じます" }
     exit 2
 }
@@ -68,6 +109,7 @@ Write-RunLog "WebView2 Runtime: $runtimeVersion"
 $localRoot = Join-Path $env:TEMP ("PoENavi-WebView2LoginPoc-" + [Guid]::NewGuid().ToString("N"))
 $localProject = Join-Path $localRoot "source"
 $output = Join-Path $localRoot "publish"
+$runStage = "source_copy"
 New-Item -ItemType Directory -Path $localProject -Force | Out-Null
 
 try {
@@ -81,6 +123,7 @@ try {
         Write-RunLog "SOURCE_SHA256 $sourceHash $file"
     }
 
+    $runStage = "publish"
     & $dotnetPath publish (Join-Path $localProject "PoENaviWebView2LoginPoc.csproj") `
         --configuration Release `
         --runtime win-x64 `
@@ -102,6 +145,7 @@ try {
     if ($BrowserRequestPath) {
         $helperArguments += @("--browser-request", "`"$BrowserRequestPath`"")
     }
+    $runStage = "helper"
     $helperProcess = Start-Process `
         -FilePath $helper `
         -ArgumentList $helperArguments `
@@ -122,6 +166,10 @@ try {
 }
 catch {
     Write-RunLog "ERROR: $($_.Exception.Message)"
+    Write-FailureResult `
+        -Status "launcher_error" `
+        -Stage $runStage `
+        -ErrorType ($_.Exception.GetType().Name)
     if (-not $BrowserRequestPath) { Read-Host "Enterキーで閉じます" }
     exit 1
 }
