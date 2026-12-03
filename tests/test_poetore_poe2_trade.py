@@ -1093,11 +1093,19 @@ def test_authenticated_price_search_retains_localized_item_details_only():
                     "baseType": "レギンス",
                     "frameType": 2,
                     "icon": "https://web.poecdn.com/item.png",
-                    "properties": [{"name": "アーマー", "values": [["280", 1]]}],
-                    "requirements": [{"name": "レベル", "values": [["65", 0]]}],
+                    "properties": [{
+                        "name": "[Quality]品質", "values": [["+6%", 1]],
+                    }, {
+                        "name": "[Armour]アーマー", "values": [["280", 1]],
+                    }],
+                    "requirements": [{
+                        "name": "[Strength]筋力", "values": [["65", 0]],
+                    }],
                     "sockets": [{"sColour": "R", "group": 0}],
                     "explicitMods": [{
-                        "description": "移動スピードが35%増加する",
+                        "description": (
+                            "[Resistances]冷気耐性 +29%"
+                        ),
                         "mods": [{"tier": "S1", "name": "快速の"}],
                     }],
                     "corrupted": True,
@@ -1113,11 +1121,12 @@ def test_authenticated_price_search_retains_localized_item_details_only():
     assert result.authenticated is True
     assert detail is not None
     assert detail.name == "忠義者のレギンス"
-    assert detail.properties == ("アーマー: 280",)
-    assert detail.requirements == ("レベル: 65",)
+    assert detail.icon_url == "https://web.poecdn.com/item.png"
+    assert detail.properties == ("品質: +6%", "アーマー: 280")
+    assert detail.requirements == ("筋力: 65",)
     assert detail.sockets == (("R", 0),)
     assert [(mod.text, mod.kind, mod.tier) for mod in detail.mods] == [
-        ("移動スピードが35%増加する", "explicit", "S1"),
+        ("冷気耐性 +29%", "explicit", "S1"),
     ]
     assert detail.states == ("コラプト",)
 

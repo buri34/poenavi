@@ -3256,7 +3256,7 @@ def test_price_result_is_rendered_in_japanese(qapp):
     window.close()
 
 
-def test_mod_detail_eye_is_available_only_for_authenticated_results(qapp):
+def test_mod_detail_button_is_available_only_for_authenticated_results(qapp):
     detail = ListingItemDetail(
         name="忠義者のレギンス",
         base_type="レギンス",
@@ -3288,13 +3288,14 @@ def test_mod_detail_eye_is_available_only_for_authenticated_results(qapp):
             for index in range(window.price_list.columnCount())
         ]
         assert authenticated_headers[-1] == "Mod詳細"
-        eye = window.price_list.findChild(
+        detail_button = window.price_list.findChild(
             QPushButton, "listingItemDetailButton",
         )
-        assert eye is not None
-        assert eye.text() == "👁"
-        assert eye.accessibleName() == "Mod詳細"
-        assert "マウス" in eye.toolTip()
+        assert detail_button is not None
+        assert detail_button.text() == "Mod詳細"
+        assert detail_button.accessibleName() == "Mod詳細"
+        assert "マウス" in detail_button.toolTip()
+        assert detail_button.width() >= detail_button.sizeHint().width()
     finally:
         window.close()
 

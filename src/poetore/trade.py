@@ -587,7 +587,7 @@ def _listing_value_lines(rows: object) -> tuple[str, ...]:
     for row in rows if isinstance(rows, list) else ():
         if not isinstance(row, dict):
             continue
-        name = str(row.get("name", "")).strip()
+        name = _listing_localized_text(row.get("name", ""))
         values = row.get("values") or ()
         value_text = ", ".join(
             str(value[0]).strip()
@@ -602,14 +602,20 @@ def _listing_value_lines(rows: object) -> tuple[str, ...]:
 
 def _listing_mod_text(value: object) -> str:
     if isinstance(value, str):
-        return value.strip()
+        return _listing_localized_text(value)
     if not isinstance(value, dict):
         return ""
     for field in ("description", "text", "name"):
-        text = str(value.get(field, "")).strip()
+        text = _listing_localized_text(value.get(field, ""))
         if text:
             return text
     return ""
+
+
+def _listing_localized_text(value: object) -> str:
+    """Drop Trade's English category hints from an otherwise Japanese label."""
+    text = str(value or "").strip()
+    return re.sub(r"^(?:\[[A-Za-z][A-Za-z ]*[A-Za-z]\])+", "", text).strip()
 
 
 def _listing_mod_tier(value: object, fallback: str = "") -> str:

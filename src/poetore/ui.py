@@ -235,7 +235,7 @@ def normalize_result_font_size(value) -> str:
     return normalized if normalized in _DISPLAY_SIZE_PROFILES else "medium"
 
 
-class _ListingDetailEyeButton(QPushButton):
+class _ListingDetailHoverButton(QPushButton):
     hover_changed = Signal(bool)
 
     def enterEvent(self, event):
@@ -1266,7 +1266,7 @@ class PoetoreWindow(QWidget):
         self._unique_icon_queue: deque[tuple[QPushButton, str]] = deque()
         self._unique_icon_cache: dict[str, QIcon] = {}
         self._listing_detail_card: _ListingItemDetailCard | None = None
-        self._listing_detail_eye_hovered = False
+        self._listing_detail_trigger_hovered = False
         self._listing_detail_card_hovered = False
         self._listing_detail_hide_token = 0
         self._listing_detail_active_key: int | None = None
@@ -7262,7 +7262,7 @@ class PoetoreWindow(QWidget):
             )
         if show_item_detail:
             self.price_list.setColumnWidth(
-                len(columns) - 1, self._scaled_display_value(42),
+                len(columns) - 1, self._scaled_display_value(74),
             )
 
         for listing in result.listings:
@@ -7302,27 +7302,36 @@ class PoetoreWindow(QWidget):
                 self.price_list.setItemWidget(row, 0, price_widget)
             if show_item_detail:
                 detail_column = len(columns) - 1
-                eye = _ListingDetailEyeButton("👁")
-                eye.setObjectName("listingItemDetailButton")
-                eye.setAccessibleName("Mod詳細")
-                eye.setToolTip("マウスを重ねて、この出品の実アイテム情報を表示")
-                eye.setFixedSize(
-                    self._scaled_display_value(30),
-                    self._scaled_display_value(24),
+                detail_button = _ListingDetailHoverButton("Mod詳細")
+                detail_button.setObjectName("listingItemDetailButton")
+                detail_button.setAccessibleName("Mod詳細")
+                detail_button.setToolTip(
+                    "マウスを重ねて、この出品の実アイテム情報を表示"
                 )
-                eye.setEnabled(listing.item_detail is not None)
+                detail_button_hint = detail_button.sizeHint()
+                detail_button.setFixedSize(
+                    max(
+                        self._scaled_display_value(64),
+                        detail_button_hint.width(),
+                    ),
+                    max(
+                        self._scaled_display_value(24),
+                        detail_button_hint.height(),
+                    ),
+                )
+                detail_button.setEnabled(listing.item_detail is not None)
                 if listing.item_detail is not None:
-                    eye.hover_changed.connect(
-                        lambda hovered, row_listing=listing, button=eye:
-                        self._listing_detail_eye_hover_changed(
+                    detail_button.hover_changed.connect(
+                        lambda hovered, row_listing=listing, button=detail_button:
+                        self._listing_detail_trigger_hover_changed(
                             hovered, row_listing, button,
                         )
                     )
-                self.price_list.setItemWidget(row, detail_column, eye)
+                self.price_list.setItemWidget(row, detail_column, detail_button)
         self._adjust_window_height_to_mod_rows()
 
-    def _listing_detail_eye_hover_changed(self, hovered, listing, button):
-        self._listing_detail_eye_hovered = bool(hovered)
+    def _listing_detail_trigger_hover_changed(self, hovered, listing, button):
+        self._listing_detail_trigger_hovered = bool(hovered)
         if hovered:
             self._listing_detail_hide_token += 1
             self._show_listing_item_detail(listing, button)
@@ -7346,7 +7355,7 @@ class PoetoreWindow(QWidget):
     def _hide_listing_item_detail_if_unhovered(self, token):
         if token != self._listing_detail_hide_token:
             return
-        if self._listing_detail_eye_hovered or self._listing_detail_card_hovered:
+        if self._listing_detail_trigger_hovered or self._listing_detail_card_hovered:
             return
         self._hide_listing_item_detail()
 
@@ -7386,7 +7395,7 @@ class PoetoreWindow(QWidget):
 
     def _hide_listing_item_detail(self):
         self._listing_detail_hide_token += 1
-        self._listing_detail_eye_hovered = False
+        self._listing_detail_trigger_hovered = False
         self._listing_detail_card_hovered = False
         card = self._listing_detail_card
         if card is not None:
