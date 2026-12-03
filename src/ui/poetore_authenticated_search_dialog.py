@@ -79,7 +79,8 @@ CONSENT_HTML = f"""
 BENEFIT_HTML = f"""
 <p style="margin: 0 0 4px 0; color: {POETORE_DIALOG_THEME.accent};"><strong>価格検索をよく使う方におすすめ</strong></p>
 <p style="margin: 0 0 4px 0;">公式サイトにログインして検索することで、匿名検索よりAPIの利用制限に達しにくくなり、続けて価格を確認しやすくなります。</p>
-<p style="margin: 0; color: {POETORE_DIALOG_THEME.muted_text};">※利用制限が完全になくなるわけではありません。</p>
+<p style="margin: 0 0 6px 0; color: {POETORE_DIALOG_THEME.muted_text};">※利用制限が完全になくなるわけではありません。</p>
+<p style="margin: 0;">さらに、認証済み検索では、検索結果の「Mod詳細」から、出品アイテムの画像・要求値・Mod・Tierを確認できます。</p>
 """.strip()
 
 
