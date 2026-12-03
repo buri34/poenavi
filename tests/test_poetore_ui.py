@@ -3536,6 +3536,78 @@ def test_authenticated_mod_detail_hides_missing_image_and_discards_stale_load(
         window.close()
 
 
+def test_listing_detail_position_prefers_left_and_falls_back_to_right():
+    from src.poetore.ui import _outside_listing_detail_position
+
+    available = QRect(0, 0, 1920, 1080)
+    card_size = QSize(620, 450)
+    left_owner = QRect(900, 100, 650, 800)
+    left = _outside_listing_detail_position(
+        owner_rect=left_owner,
+        anchor_y=300,
+        card_size=card_size,
+        available_rect=available,
+    )
+    assert left.x() + card_size.width() + 8 == left_owner.left()
+    assert left.y() == 300
+
+    right_owner = QRect(100, 100, 650, 800)
+    right = _outside_listing_detail_position(
+        owner_rect=right_owner,
+        anchor_y=900,
+        card_size=card_size,
+        available_rect=available,
+    )
+    assert right.x() == right_owner.right() + 1 + 8
+    assert right.y() + card_size.height() <= available.bottom() - 7
+
+
+def test_authenticated_mod_detail_opens_outside_result_window(qapp):
+    first_detail = ListingItemDetail(
+        name="恐怖の歩調",
+        base_type="謎のレギンス",
+        frame_type=2,
+        mods=(ListingItemMod("最大ライフ +61", "explicit", "P5"),),
+    )
+    second_detail = replace(first_detail, name="賢の足跡")
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    try:
+        window.move(700, 20)
+        window.show()
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "authenticated", 2,
+            (
+                PriceListing(4, "divine", item_detail=first_detail),
+                PriceListing(5, "divine", item_detail=second_detail),
+            ),
+            authenticated=True,
+        ))
+        qapp.processEvents()
+        buttons = window.price_list.findChildren(
+            QPushButton, "listingItemDetailButton",
+        )
+        QApplication.sendEvent(buttons[0], QEvent(QEvent.Enter))
+        qapp.processEvents()
+
+        card = window.findChild(QWidget, "listingItemDetailCard")
+        title = card.findChild(QLabel, "listingItemDetailTitle")
+        assert card.isWindow()
+        assert card.frameGeometry().right() < window.frameGeometry().left()
+        assert title.text().startswith("恐怖の歩調")
+        for button in buttons:
+            button_rect = QRect(button.mapToGlobal(QPoint(0, 0)), button.size())
+            assert not card.frameGeometry().intersects(button_rect)
+
+        QApplication.sendEvent(buttons[0], QEvent(QEvent.Leave))
+        QApplication.sendEvent(buttons[1], QEvent(QEvent.Enter))
+        qapp.processEvents()
+        title = card.findChild(QLabel, "listingItemDetailTitle")
+        assert title.text().startswith("賢の足跡")
+        assert card.frameGeometry().right() < window.frameGeometry().left()
+    finally:
+        window.close()
+
+
 def test_price_status_layout_keeps_trade_link_visible_and_defaults_to_guidance(qapp):
     window = PoetoreWindow()
     try:

@@ -238,6 +238,41 @@ def normalize_result_font_size(value) -> str:
     return normalized if normalized in _DISPLAY_SIZE_PROFILES else "medium"
 
 
+def _outside_listing_detail_position(
+    *, owner_rect: QRect, anchor_y: int, card_size: QSize,
+    available_rect: QRect, gap: int = 8,
+) -> QPoint:
+    """Place a detail card outside its owner, preferring the left side."""
+    margin = 8
+    left_x = owner_rect.left() - card_size.width() - gap
+    right_x = owner_rect.right() + 1 + gap
+    left_fits = left_x >= available_rect.left() + margin
+    right_fits = (
+        right_x + card_size.width() - 1
+        <= available_rect.right() - margin
+    )
+    if left_fits:
+        x = left_x
+    elif right_fits:
+        x = right_x
+    else:
+        left_space = owner_rect.left() - available_rect.left()
+        right_space = available_rect.right() - owner_rect.right()
+        if left_space >= right_space:
+            x = max(available_rect.left() + margin, left_x)
+        else:
+            x = min(
+                right_x,
+                available_rect.right() - margin - card_size.width() + 1,
+            )
+    minimum_y = available_rect.top() + margin
+    maximum_y = max(
+        minimum_y,
+        available_rect.bottom() - margin - card_size.height() + 1,
+    )
+    return QPoint(x, max(minimum_y, min(int(anchor_y), maximum_y)))
+
+
 class _ListingDetailHoverButton(QPushButton):
     hover_changed = Signal(bool)
 
@@ -269,7 +304,11 @@ class _ListingItemDetailCard(QFrame):
     }
 
     def __init__(self, parent: QWidget):
-        super().__init__(parent)
+        super().__init__(
+            parent,
+            Qt.Tool | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus,
+        )
+        self.setAttribute(Qt.WA_ShowWithoutActivating, True)
         owner = parent.window()
         profile = _DISPLAY_SIZE_PROFILES[normalize_result_font_size(
             getattr(owner, "_result_font_size", "medium")
@@ -7518,17 +7557,19 @@ class PoetoreWindow(QWidget):
                 max(220, self._panel.height() - 24),
             ),
         )
-        button_top_left = button.mapTo(self._panel, QPoint(0, 0))
-        x = button_top_left.x() - card.width() - 8
-        if x < 8:
-            x = min(
-                self._panel.width() - card.width() - 8,
-                button_top_left.x() + button.width() + 8,
-            )
-        y = max(8, min(
-            button_top_left.y(), self._panel.height() - card.height() - 8,
+        panel_top_left = self._panel.mapToGlobal(QPoint(0, 0))
+        owner_rect = QRect(panel_top_left, self._panel.size())
+        button_top_left = button.mapToGlobal(QPoint(0, 0))
+        screen = button.screen() or self.screen() or QApplication.primaryScreen()
+        available_rect = (
+            screen.availableGeometry() if screen is not None else owner_rect
+        )
+        card.move(_outside_listing_detail_position(
+            owner_rect=owner_rect,
+            anchor_y=button_top_left.y(),
+            card_size=card.size(),
+            available_rect=available_rect,
         ))
-        card.move(max(8, x), y)
         card.show()
         card.raise_()
         if icon_url:
