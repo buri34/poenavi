@@ -283,6 +283,7 @@ class PoetoreMarketWindow(QMainWindow):
         self._result_render_generation = 0
         self._market_icon_labels = {}
         self._market_closed = False
+        self._saved_search_refresh_pending = False
         self._saved_search_repository = (
             saved_search_repository or MarketSavedSearchRepository()
         )
@@ -485,7 +486,7 @@ class PoetoreMarketWindow(QMainWindow):
         )
         self.favorite_list.itemClicked.connect(self._on_favorite_item_clicked)
         self.favorite_list.favorite_drop_requested.connect(
-            self.move_favorite_to,
+            self._move_favorite_from_drop,
         )
         favorite_card_layout.addWidget(self.favorite_list)
         layout.addWidget(favorite_card, 2)
@@ -524,10 +525,10 @@ class PoetoreMarketWindow(QMainWindow):
             self._on_saved_search_tree_item_clicked,
         )
         self.saved_search_tree.folder_drop_requested.connect(
-            self.move_saved_search_folder_to,
+            self._move_saved_search_folder_from_drop,
         )
         self.saved_search_tree.search_drop_requested.connect(
-            self.move_saved_search_to,
+            self._move_saved_search_from_drop,
         )
         folder_card_layout.addWidget(self.saved_search_tree)
         layout.addWidget(folder_card, 3)
@@ -608,6 +609,31 @@ class PoetoreMarketWindow(QMainWindow):
         self._sync_active_saved_search_selection()
         self._filter_saved_search_sidebar(self.saved_search_filter_edit.text())
         self._update_favorite_button()
+
+    def _schedule_saved_search_sidebar_refresh(self):
+        if self._saved_search_refresh_pending:
+            return
+        self._saved_search_refresh_pending = True
+        # InternalMove removes the drag source after dropEvent returns. Rebuild
+        # only after that cleanup so Qt cannot remove a row from the new tree.
+        QTimer.singleShot(0, self._finish_saved_search_sidebar_refresh)
+
+    def _finish_saved_search_sidebar_refresh(self):
+        self._saved_search_refresh_pending = False
+        if not self._market_closed:
+            self._refresh_saved_search_sidebar()
+
+    def _move_saved_search_folder_from_drop(self, folder_id, index):
+        self._saved_search_repository.place_folder(folder_id, index)
+        self._schedule_saved_search_sidebar_refresh()
+
+    def _move_saved_search_from_drop(self, search_id, folder_id, index):
+        self._saved_search_repository.place_search(search_id, folder_id, index)
+        self._schedule_saved_search_sidebar_refresh()
+
+    def _move_favorite_from_drop(self, search_id, index):
+        self._saved_search_repository.place_favorite(search_id, index)
+        self._schedule_saved_search_sidebar_refresh()
 
     def _saved_search_item(self, saved):
         marker = "★" if saved.favorite else "☆"

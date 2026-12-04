@@ -699,6 +699,49 @@ def test_saved_search_sidebar_drop_handlers_apply_visual_target(qapp, tmp_path):
         window.close()
 
 
+def test_unfiled_drop_defers_refresh_until_qt_finishes_the_move(qapp, tmp_path):
+    repository = MarketSavedSearchRepository(tmp_path / "saved.json")
+    first = repository.add_search("検索1", MarketSearchCriteria())
+    second = repository.add_search("検索2", MarketSearchCriteria())
+    third = repository.add_search("検索3", MarketSearchCriteria())
+    window = PoetoreMarketWindow(
+        leagues=("Current League",), search_executor=None,
+        saved_search_repository=repository,
+    )
+    try:
+        unfiled = window.saved_search_tree.topLevelItem(
+            window.saved_search_tree.topLevelItemCount() - 1,
+        )
+        source = unfiled.child(1)
+        target = unfiled.child(2)
+
+        assert window.saved_search_tree._handle_drop(
+            source,
+            target,
+            QAbstractItemView.DropIndicatorPosition.BelowItem,
+        )
+        assert [row.id for row in repository.searches_in_folder(None)] == [
+            first.id, third.id, second.id,
+        ]
+        assert [
+            unfiled.child(index).data(0, Qt.UserRole + 1)
+            for index in range(unfiled.childCount())
+        ] == [first.id, second.id, third.id]
+
+        qapp.processEvents()
+        unfiled = window.saved_search_tree.topLevelItem(
+            window.saved_search_tree.topLevelItemCount() - 1,
+        )
+        assert unfiled.childCount() == 3
+        assert unfiled.text(1) == "3"
+        assert [
+            unfiled.child(index).data(0, Qt.UserRole + 1)
+            for index in range(unfiled.childCount())
+        ] == [first.id, third.id, second.id]
+    finally:
+        window.close()
+
+
 def test_market_window_renders_every_official_equipment_filter(qapp):
     window = PoetoreMarketWindow(leagues=("Standard",))
     try:
