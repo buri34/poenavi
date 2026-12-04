@@ -2915,6 +2915,7 @@ class MainWindow(QMainWindow):
         self._set_part2(False)
         # 訪問回数リセット
         self.zone_visit_counts = {}
+        self._last_voicevox_guide_key = None
         self.visit_override = None
         self._update_visit_btn()
         # マップクリア
@@ -4449,10 +4450,12 @@ class MainWindow(QMainWindow):
             )
             self.guide_text_label.setText(html)
             self.guide_text_label.setStyleSheet(f"color: #dddddd; font-size: {self.guide_font_size}px; background: transparent;")
+            # 通常の再訪では同じ案内を繰り返さず、進行で本文が変わった時だけ読む。
             if (
                 not self._restoring
                 and (zone_changed or voice_text_changed)
                 and voicevox_key != previous_voicevox_key
+                and (effective_visit <= 1 or voice_text_changed)
             ):
                 self._speak_poe2_guide(guide)
             if hasattr(self, "mini_navi_overlay"):
@@ -4565,6 +4568,7 @@ class MainWindow(QMainWindow):
         self.zone_visit_counts = {}
         self._last_visit_key = None
         self._visited_town = False
+        self._last_voicevox_guide_key = None
         self.act4_checklist_state = Act4ChecklistState()
         checklist = getattr(self, "act4_checklist_window", None)
         if checklist is not None:
@@ -4577,6 +4581,7 @@ class MainWindow(QMainWindow):
         self._last_visit_key = None
         self._visited_town = False
         self._last_log_zone = None
+        self._last_voicevox_guide_key = None
         self.act4_checklist_state = Act4ChecklistState()
         path = self._progress_flags_path()
         if not path or not os.path.exists(path):
