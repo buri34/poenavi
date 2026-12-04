@@ -380,6 +380,34 @@ def test_saved_search_sidebar_manages_folders_unfiled_and_star_favorites(
         window.close()
 
 
+def test_new_folder_button_prompts_for_name_before_creating(
+    qapp, tmp_path, monkeypatch,
+):
+    repository = MarketSavedSearchRepository(tmp_path / "saved.json")
+    window = PoetoreMarketWindow(
+        leagues=("Current League",), search_executor=None,
+        saved_search_repository=repository,
+    )
+    prompts = []
+    responses = iter((("シャドウ用", True), ("無視", False), ("   ", True)))
+
+    def prompt(*args):
+        prompts.append(args)
+        return next(responses)
+
+    monkeypatch.setattr(window, "_prompt_saved_search_text", prompt)
+    try:
+        window.new_folder_button.click()
+        assert prompts == [("フォルダ名を編集", "フォルダ名:", "新しいフォルダ")]
+        assert [folder.name for folder in repository.folders] == ["シャドウ用"]
+
+        window.new_folder_button.click()
+        window.new_folder_button.click()
+        assert [folder.name for folder in repository.folders] == ["シャドウ用"]
+    finally:
+        window.close()
+
+
 def test_saved_search_sidebar_rich_navigation_filters_counts_and_selects(
     qapp, tmp_path,
 ):
@@ -444,7 +472,7 @@ def test_modified_saved_search_detaches_before_search_and_saves_as_new(
         saved_search_repository=repository,
     )
     try:
-        window.new_folder_button.click()
+        window.create_saved_search_folder()
         assert [folder.name for folder in repository.folders] == ["新しいフォルダ"]
 
         saved = window.save_current_search(

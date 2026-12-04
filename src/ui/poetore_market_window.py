@@ -537,7 +537,9 @@ class PoetoreMarketWindow(QMainWindow):
         self.new_folder_button = QPushButton("＋ 新しいフォルダ", sidebar)
         self.new_folder_button.setObjectName("poetoreMarketNewFolder")
         self.new_folder_button.setToolTip("保存済み検索を整理するフォルダを追加")
-        self.new_folder_button.clicked.connect(self.create_saved_search_folder)
+        self.new_folder_button.clicked.connect(
+            self._prompt_create_saved_search_folder,
+        )
         layout.addWidget(self.new_folder_button)
         return sidebar
 
@@ -717,15 +719,29 @@ class PoetoreMarketWindow(QMainWindow):
         if isinstance(name, bool):
             name = None
         if name is None:
-            existing = {folder.name for folder in self._saved_search_repository.folders}
-            name = "新しいフォルダ"
-            suffix = 2
-            while name in existing:
-                name = f"新しいフォルダ {suffix}"
-                suffix += 1
+            name = self._next_saved_search_folder_name()
         folder = self._saved_search_repository.create_folder(name)
         self._refresh_saved_search_sidebar()
         return folder
+
+    def _next_saved_search_folder_name(self):
+        existing = {folder.name for folder in self._saved_search_repository.folders}
+        name = "新しいフォルダ"
+        suffix = 2
+        while name in existing:
+            name = f"新しいフォルダ {suffix}"
+            suffix += 1
+        return name
+
+    def _prompt_create_saved_search_folder(self):
+        name, accepted = self._prompt_saved_search_text(
+            "フォルダ名を編集",
+            "フォルダ名:",
+            self._next_saved_search_folder_name(),
+        )
+        if accepted and name.strip():
+            return self.create_saved_search_folder(name.strip())
+        return None
 
     def save_current_search(self, name, *, folder_id=None, favorite=False):
         saved = self._saved_search_repository.add_search(
