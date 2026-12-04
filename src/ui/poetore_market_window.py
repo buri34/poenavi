@@ -17,14 +17,15 @@ from PySide6.QtGui import (
     QPixmap,
 )
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QCheckBox,
     QComboBox,
     QDialogButtonBox,
     QFrame,
     QGridLayout,
     QGroupBox,
-    QHeaderView,
     QHBoxLayout,
+    QHeaderView,
     QInputDialog,
     QLabel,
     QLineEdit,
@@ -128,6 +129,129 @@ class _MarketSignals(QObject):
     succeeded = Signal(int, object)
     failed = Signal(int, str)
     icon_loaded = Signal(int, str, object)
+
+
+class _FavoriteListWidget(QListWidget):
+    """お気に入りの内部ドラッグを永続順序へ通知する。"""
+
+    favorite_drop_requested = Signal(str, int)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+        self.setDragEnabled(True)
+        self.setAcceptDrops(True)
+        self.setDropIndicatorShown(True)
+        self.setDefaultDropAction(Qt.DropAction.MoveAction)
+
+    def _handle_drop(self, source, target, indicator) -> bool:
+        if source is None or target is None:
+            return False
+        search_id = source.data(Qt.UserRole)
+        if not search_id or not target.data(Qt.UserRole):
+            return False
+        source_index = self.row(source)
+        target_index = self.row(target)
+        if indicator == QAbstractItemView.DropIndicatorPosition.BelowItem:
+            target_index += 1
+        if source_index < target_index:
+            target_index -= 1
+        self.favorite_drop_requested.emit(str(search_id), target_index)
+        return True
+
+    def dropEvent(self, event):
+        target = self.itemAt(event.position().toPoint())
+        if self._handle_drop(
+            self.currentItem(), target, self.dropIndicatorPosition(),
+        ):
+            event.setDropAction(Qt.DropAction.MoveAction)
+            event.accept()
+            return
+        event.ignore()
+
+
+class _SavedSearchTreeWidget(QTreeWidget):
+    """フォルダと保存検索の内部ドラッグを安全な移動要求へ変換する。"""
+
+    folder_drop_requested = Signal(str, int)
+    search_drop_requested = Signal(str, object, int)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
+        self.setDragEnabled(True)
+        self.setAcceptDrops(True)
+        self.setDropIndicatorShown(True)
+        self.setDefaultDropAction(Qt.DropAction.MoveAction)
+
+    @staticmethod
+    def _kind(item):
+        return item.data(0, Qt.UserRole) if item is not None else None
+
+    def _folder_items(self):
+        return [
+            self.topLevelItem(index)
+            for index in range(self.topLevelItemCount())
+            if self._kind(self.topLevelItem(index)) == "folder"
+        ]
+
+    def _handle_drop(self, source, target, indicator) -> bool:
+        source_kind = self._kind(source)
+        target_kind = self._kind(target)
+        if source_kind == "folder":
+            target_root = target if target is not None and target.parent() is None else None
+            target_kind = self._kind(target_root)
+            if target_kind not in {"folder", "unfiled"}:
+                return False
+            folders = self._folder_items()
+            source_index = folders.index(source)
+            if target_kind == "unfiled":
+                target_index = len(folders)
+            else:
+                target_index = folders.index(target_root)
+                if indicator == QAbstractItemView.DropIndicatorPosition.BelowItem:
+                    target_index += 1
+            if source_index < target_index:
+                target_index -= 1
+            self.folder_drop_requested.emit(
+                str(source.data(0, Qt.UserRole + 1)), target_index,
+            )
+            return True
+
+        if source_kind != "search" or target is None:
+            return False
+        container = target.parent() if target_kind == "search" else target
+        container_kind = self._kind(container)
+        if container_kind not in {"folder", "unfiled"}:
+            return False
+        folder_id = (
+            container.data(0, Qt.UserRole + 1)
+            if container_kind == "folder" else None
+        )
+        source_container = source.parent()
+        source_index = source_container.indexOfChild(source)
+        if target_kind == "search":
+            target_index = container.indexOfChild(target)
+            if indicator == QAbstractItemView.DropIndicatorPosition.BelowItem:
+                target_index += 1
+            if source_container is container and source_index < target_index:
+                target_index -= 1
+        else:
+            target_index = container.childCount()
+        self.search_drop_requested.emit(
+            str(source.data(0, Qt.UserRole + 1)), folder_id, target_index,
+        )
+        return True
+
+    def dropEvent(self, event):
+        target = self.itemAt(event.position().toPoint())
+        if self._handle_drop(
+            self.currentItem(), target, self.dropIndicatorPosition(),
+        ):
+            event.setDropAction(Qt.DropAction.MoveAction)
+            event.accept()
+            return
+        event.ignore()
 
 
 class PoetoreMarketWindow(QMainWindow):
@@ -352,13 +476,16 @@ class PoetoreMarketWindow(QMainWindow):
         self.favorite_count_badge.setAlignment(Qt.AlignCenter)
         favorite_header.addWidget(self.favorite_count_badge)
         favorite_card_layout.addLayout(favorite_header)
-        self.favorite_list = QListWidget(favorite_card)
+        self.favorite_list = _FavoriteListWidget(favorite_card)
         self.favorite_list.setObjectName("poetoreMarketFavoriteList")
         self.favorite_list.setContextMenuPolicy(Qt.CustomContextMenu)
         self.favorite_list.customContextMenuRequested.connect(
             self._show_favorite_context_menu,
         )
         self.favorite_list.itemClicked.connect(self._on_favorite_item_clicked)
+        self.favorite_list.favorite_drop_requested.connect(
+            self.move_favorite_to,
+        )
         favorite_card_layout.addWidget(self.favorite_list)
         layout.addWidget(favorite_card, 2)
 
@@ -380,7 +507,7 @@ class PoetoreMarketWindow(QMainWindow):
         folder_header.addWidget(self.folder_count_badge)
         folder_card_layout.addLayout(folder_header)
 
-        self.saved_search_tree = QTreeWidget(folder_card)
+        self.saved_search_tree = _SavedSearchTreeWidget(folder_card)
         self.saved_search_tree.setObjectName("poetoreMarketSavedSearchTree")
         self.saved_search_tree.setHeaderHidden(True)
         self.saved_search_tree.setColumnCount(2)
@@ -394,6 +521,12 @@ class PoetoreMarketWindow(QMainWindow):
         )
         self.saved_search_tree.itemClicked.connect(
             self._on_saved_search_tree_item_clicked,
+        )
+        self.saved_search_tree.folder_drop_requested.connect(
+            self.move_saved_search_folder_to,
+        )
+        self.saved_search_tree.search_drop_requested.connect(
+            self.move_saved_search_to,
         )
         folder_card_layout.addWidget(self.saved_search_tree)
         layout.addWidget(folder_card, 3)
@@ -417,9 +550,14 @@ class PoetoreMarketWindow(QMainWindow):
         for folder in self._saved_search_repository.folders:
             folder_item = QTreeWidgetItem([folder.name])
             folder_item.setIcon(0, folder_icon)
-            folder_item.setToolTip(0, folder.name)
+            folder_item.setToolTip(0, f"{folder.name}\nドラッグして並べ替え")
             folder_item.setData(0, Qt.UserRole, "folder")
             folder_item.setData(0, Qt.UserRole + 1, folder.id)
+            folder_item.setFlags(
+                folder_item.flags()
+                | Qt.ItemFlag.ItemIsDragEnabled
+                | Qt.ItemFlag.ItemIsDropEnabled
+            )
             self.saved_search_tree.addTopLevelItem(folder_item)
             saved_rows = self._saved_search_repository.searches_in_folder(folder.id)
             folder_item.setText(1, str(len(saved_rows)))
@@ -433,6 +571,10 @@ class PoetoreMarketWindow(QMainWindow):
         unfiled.setToolTip(0, "フォルダに入っていない保存済み検索")
         unfiled.setData(0, Qt.UserRole, "unfiled")
         unfiled.setData(0, Qt.UserRole + 1, None)
+        unfiled.setFlags(
+            (unfiled.flags() & ~Qt.ItemFlag.ItemIsDragEnabled)
+            | Qt.ItemFlag.ItemIsDropEnabled
+        )
         self.saved_search_tree.addTopLevelItem(unfiled)
         unfiled_rows = self._saved_search_repository.searches_in_folder(None)
         unfiled.setText(1, str(len(unfiled_rows)))
@@ -456,6 +598,11 @@ class PoetoreMarketWindow(QMainWindow):
                 item.setIcon(search_icon)
                 item.setToolTip(saved.name)
                 item.setData(Qt.UserRole, saved.id)
+                item.setFlags(
+                    item.flags()
+                    | Qt.ItemFlag.ItemIsDragEnabled
+                    | Qt.ItemFlag.ItemIsDropEnabled
+                )
                 self.favorite_list.addItem(item)
         self._sync_active_saved_search_selection()
         self._filter_saved_search_sidebar(self.saved_search_filter_edit.text())
@@ -470,6 +617,11 @@ class PoetoreMarketWindow(QMainWindow):
         item.setToolTip(0, saved.name)
         item.setData(0, Qt.UserRole, "search")
         item.setData(0, Qt.UserRole + 1, saved.id)
+        item.setFlags(
+            item.flags()
+            | Qt.ItemFlag.ItemIsDragEnabled
+            | Qt.ItemFlag.ItemIsDropEnabled
+        )
         return item
 
     @staticmethod
@@ -612,8 +764,22 @@ class PoetoreMarketWindow(QMainWindow):
         )
         self._refresh_saved_search_sidebar()
 
+    def move_saved_search_to(self, search_id, folder_id, index):
+        self._saved_search_repository.place_search(
+            search_id, folder_id, index,
+        )
+        self._refresh_saved_search_sidebar()
+
     def move_saved_search_folder(self, folder_id, delta):
         self._saved_search_repository.move_folder(folder_id, delta)
+        self._refresh_saved_search_sidebar()
+
+    def move_saved_search_folder_to(self, folder_id, index):
+        self._saved_search_repository.place_folder(folder_id, index)
+        self._refresh_saved_search_sidebar()
+
+    def move_favorite_to(self, search_id, index):
+        self._saved_search_repository.place_favorite(search_id, index)
         self._refresh_saved_search_sidebar()
 
     def delete_saved_search_folder(self, folder_id, *, confirm=True):

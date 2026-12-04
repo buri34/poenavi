@@ -135,6 +135,86 @@ def test_repository_renames_moves_reorders_and_toggles_same_search(tmp_path):
     assert repository.favorite_searches[0].id == first.id
 
 
+def test_repository_places_folders_and_searches_at_dragged_positions(tmp_path):
+    path = tmp_path / "saved.json"
+    repository = MarketSavedSearchRepository(path)
+    weapons = repository.create_folder("武器")
+    armour = repository.create_folder("防具")
+    jewels = repository.create_folder("ジュエル")
+    first = repository.add_search(
+        "検索1", MarketSearchCriteria(), folder_id=weapons.id,
+    )
+    second = repository.add_search(
+        "検索2", MarketSearchCriteria(), folder_id=weapons.id,
+    )
+    third = repository.add_search(
+        "検索3", MarketSearchCriteria(), folder_id=armour.id,
+    )
+
+    repository.place_folder(jewels.id, 0)
+    repository.place_search(second.id, armour.id, 0)
+    repository.place_search(first.id, None, 0)
+
+    reloaded = MarketSavedSearchRepository(path)
+    assert [row.id for row in reloaded.folders] == [
+        jewels.id, weapons.id, armour.id,
+    ]
+    assert [row.id for row in reloaded.searches_in_folder(armour.id)] == [
+        second.id, third.id,
+    ]
+    assert [row.id for row in reloaded.searches_in_folder(None)] == [first.id]
+
+
+def test_repository_persists_independent_favorite_drag_order(tmp_path):
+    path = tmp_path / "saved.json"
+    repository = MarketSavedSearchRepository(path)
+    first = repository.add_search(
+        "検索1", MarketSearchCriteria(), favorite=True,
+    )
+    second = repository.add_search(
+        "検索2", MarketSearchCriteria(), favorite=True,
+    )
+    third = repository.add_search(
+        "検索3", MarketSearchCriteria(), favorite=True,
+    )
+
+    repository.place_favorite(third.id, 0)
+    repository.place_favorite(first.id, 1)
+
+    reloaded = MarketSavedSearchRepository(path)
+    assert [row.id for row in reloaded.favorite_searches] == [
+        third.id, first.id, second.id,
+    ]
+    assert [row.id for row in reloaded.searches] == [
+        first.id, second.id, third.id,
+    ]
+
+    reloaded.toggle_favorite(third.id)
+    reloaded.toggle_favorite(third.id)
+    assert [row.id for row in reloaded.favorite_searches] == [
+        first.id, second.id, third.id,
+    ]
+
+
+def test_repository_loads_legacy_favorites_without_explicit_order(tmp_path):
+    path = tmp_path / "saved.json"
+    path.write_text(json.dumps({
+        "schema_version": 1,
+        "folders": [],
+        "searches": [
+            {"id": "first", "name": "検索1", "favorite": True, "criteria": {}},
+            {"id": "second", "name": "検索2", "favorite": True, "criteria": {}},
+        ],
+    }, ensure_ascii=False), encoding="utf-8")
+
+    repository = MarketSavedSearchRepository(path)
+
+    assert [row.id for row in repository.favorite_searches] == [
+        "first", "second",
+    ]
+    assert not tuple(tmp_path.glob("saved.backup-broken-*.json"))
+
+
 def test_repository_recovers_from_invalid_json_without_overwriting_backup(tmp_path):
     path = tmp_path / "saved.json"
     path.write_text("{broken", encoding="utf-8")

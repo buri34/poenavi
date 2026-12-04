@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QDialogButtonBox,
     QGroupBox,
     QLabel,
@@ -13,8 +14,8 @@ from PySide6.QtWidgets import (
 
 from src.poetore.exchange_icon_cache import IconResult
 from src.poetore.poe2.market import (
-    EQUIPMENT_FILTER_OPTIONS,
     ENDGAME_RANGE_FILTER_OPTIONS,
+    EQUIPMENT_FILTER_OPTIONS,
     MISC_OPTION_FILTER_OPTIONS,
     MISC_RANGE_FILTER_OPTIONS,
     REQUIREMENT_FILTER_OPTIONS,
@@ -474,6 +475,123 @@ def test_saved_search_sidebar_reorders_and_moves_searches(qapp, tmp_path):
         assert [folder.id for folder in repository.folders] == [
             armour.id, weapons.id,
         ]
+    finally:
+        window.close()
+
+
+def test_saved_search_sidebar_drag_drop_reorders_every_collection(qapp, tmp_path):
+    repository = MarketSavedSearchRepository(tmp_path / "saved.json")
+    weapons = repository.create_folder("武器")
+    armour = repository.create_folder("防具")
+    first = repository.add_search(
+        "検索1", MarketSearchCriteria(), folder_id=weapons.id, favorite=True,
+    )
+    second = repository.add_search(
+        "検索2", MarketSearchCriteria(), folder_id=weapons.id, favorite=True,
+    )
+    window = PoetoreMarketWindow(
+        leagues=("Current League",), search_executor=None,
+        saved_search_repository=repository,
+    )
+    try:
+        assert window.saved_search_tree.dragDropMode() == (
+            QAbstractItemView.DragDropMode.InternalMove
+        )
+        assert window.saved_search_tree.dragEnabled()
+        assert window.saved_search_tree.acceptDrops()
+        assert window.saved_search_tree.showDropIndicator()
+        assert window.favorite_list.dragDropMode() == (
+            QAbstractItemView.DragDropMode.InternalMove
+        )
+        assert window.favorite_list.dragEnabled()
+        assert window.favorite_list.acceptDrops()
+        assert window.favorite_list.showDropIndicator()
+
+        window.move_saved_search_folder_to(armour.id, 0)
+        window.move_saved_search_to(second.id, armour.id, 0)
+        window.move_favorite_to(second.id, 0)
+
+        assert [row.id for row in repository.folders] == [
+            armour.id, weapons.id,
+        ]
+        assert [row.id for row in repository.searches_in_folder(armour.id)] == [
+            second.id,
+        ]
+        assert [row.id for row in repository.favorite_searches] == [
+            second.id, first.id,
+        ]
+        assert window.saved_search_tree.topLevelItem(2).data(
+            0, Qt.UserRole,
+        ) == "unfiled"
+    finally:
+        window.close()
+
+
+def test_saved_search_sidebar_drop_handlers_apply_visual_target(qapp, tmp_path):
+    repository = MarketSavedSearchRepository(tmp_path / "saved.json")
+    weapons = repository.create_folder("武器")
+    armour = repository.create_folder("防具")
+    first = repository.add_search(
+        "検索1", MarketSearchCriteria(), folder_id=weapons.id, favorite=True,
+    )
+    second = repository.add_search(
+        "検索2", MarketSearchCriteria(), folder_id=weapons.id, favorite=True,
+    )
+    window = PoetoreMarketWindow(
+        leagues=("Current League",), search_executor=None,
+        saved_search_repository=repository,
+    )
+
+    def folder_item(folder_id):
+        for index in range(window.saved_search_tree.topLevelItemCount()):
+            item = window.saved_search_tree.topLevelItem(index)
+            if item.data(0, Qt.UserRole + 1) == folder_id:
+                return item
+        raise AssertionError(folder_id)
+
+    try:
+        assert window.saved_search_tree._handle_drop(
+            folder_item(armour.id),
+            folder_item(weapons.id),
+            QAbstractItemView.DropIndicatorPosition.AboveItem,
+        )
+        assert [row.id for row in repository.folders] == [
+            armour.id, weapons.id,
+        ]
+
+        weapons_item = folder_item(weapons.id)
+        armour_item = folder_item(armour.id)
+        second_item = next(
+            weapons_item.child(index)
+            for index in range(weapons_item.childCount())
+            if weapons_item.child(index).data(0, Qt.UserRole + 1) == second.id
+        )
+        assert window.saved_search_tree._handle_drop(
+            second_item,
+            armour_item,
+            QAbstractItemView.DropIndicatorPosition.OnItem,
+        )
+        assert repository.get_search(second.id).folder_id == armour.id
+
+        favorite_by_id = {
+            window.favorite_list.item(index).data(Qt.UserRole):
+            window.favorite_list.item(index)
+            for index in range(window.favorite_list.count())
+        }
+        assert window.favorite_list._handle_drop(
+            favorite_by_id[second.id],
+            favorite_by_id[first.id],
+            QAbstractItemView.DropIndicatorPosition.AboveItem,
+        )
+        assert [row.id for row in repository.favorite_searches] == [
+            second.id, first.id,
+        ]
+        unfiled = window.saved_search_tree.topLevelItem(
+            window.saved_search_tree.topLevelItemCount() - 1,
+        )
+        assert unfiled.data(0, Qt.UserRole) == "unfiled"
+        assert not (unfiled.flags() & Qt.ItemFlag.ItemIsDragEnabled)
+        assert unfiled.flags() & Qt.ItemFlag.ItemIsDropEnabled
     finally:
         window.close()
 

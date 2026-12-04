@@ -36,6 +36,7 @@ class SavedMarketSearch:
     criteria: MarketSearchCriteria
     folder_id: str | None = None
     favorite: bool = False
+    favorite_order: int | None = None
 
 
 def criteria_to_dict(criteria: MarketSearchCriteria) -> dict:
@@ -109,7 +110,12 @@ class MarketSavedSearchRepository:
 
     @property
     def favorite_searches(self) -> tuple[SavedMarketSearch, ...]:
-        return tuple(row for row in self._searches if row.favorite)
+        rows = [row for row in self._searches if row.favorite]
+        rows.sort(key=lambda row: (
+            row.favorite_order is None,
+            row.favorite_order if row.favorite_order is not None else 0,
+        ))
+        return tuple(rows)
 
     def searches_in_folder(
         self, folder_id: str | None,
@@ -144,6 +150,13 @@ class MarketSavedSearchRepository:
         )
         self._persist()
 
+    def place_folder(self, folder_id: str, index: int) -> None:
+        folder = self._require_folder(folder_id)
+        self._folders.remove(folder)
+        target = max(0, min(len(self._folders), int(index)))
+        self._folders.insert(target, folder)
+        self._persist()
+
     def delete_folder(self, folder_id: str) -> None:
         folder = self._require_folder(folder_id)
         self._folders.remove(folder)
@@ -163,6 +176,9 @@ class MarketSavedSearchRepository:
             criteria=criteria,
             folder_id=folder_id,
             favorite=bool(favorite),
+            favorite_order=(
+                len(self.favorite_searches) if favorite else None
+            ),
         )
         self._searches.append(saved)
         self._persist()
@@ -179,6 +195,8 @@ class MarketSavedSearchRepository:
     def toggle_favorite(self, search_id: str) -> bool:
         saved = self._require_search(search_id)
         saved.favorite = not saved.favorite
+        saved.favorite_order = None
+        self._normalize_favorite_order()
         self._persist()
         return saved.favorite
 
@@ -213,8 +231,41 @@ class MarketSavedSearchRepository:
         )
         self._persist()
 
+    def place_search(
+        self, search_id: str, folder_id: str | None, index: int,
+    ) -> None:
+        self._validate_folder_id(folder_id)
+        saved = self._require_search(search_id)
+        self._searches.remove(saved)
+        saved.folder_id = folder_id
+        siblings = [
+            row for row in self._searches if row.folder_id == folder_id
+        ]
+        target = max(0, min(len(siblings), int(index)))
+        if target < len(siblings):
+            insert_at = self._searches.index(siblings[target])
+        elif siblings:
+            insert_at = self._searches.index(siblings[-1]) + 1
+        else:
+            insert_at = len(self._searches)
+        self._searches.insert(insert_at, saved)
+        self._persist()
+
+    def place_favorite(self, search_id: str, index: int) -> None:
+        saved = self._require_search(search_id)
+        if not saved.favorite:
+            raise ValueError("search is not a favorite")
+        rows = list(self.favorite_searches)
+        rows.remove(saved)
+        target = max(0, min(len(rows), int(index)))
+        rows.insert(target, saved)
+        for order, row in enumerate(rows):
+            row.favorite_order = order
+        self._persist()
+
     def delete_search(self, search_id: str) -> None:
         self._searches.remove(self._require_search(search_id))
+        self._normalize_favorite_order()
         self._persist()
 
     def _load(self) -> None:
@@ -267,9 +318,11 @@ class MarketSavedSearchRepository:
                 criteria=criteria_from_dict(row.get("criteria") or {}),
                 folder_id=folder_id,
                 favorite=bool(row.get("favorite", False)),
+                favorite_order=self._favorite_order(row.get("favorite_order")),
             ))
         self._folders = folders
         self._searches = searches
+        self._normalize_favorite_order()
 
     def _payload(self) -> dict:
         return {
@@ -280,6 +333,7 @@ class MarketSavedSearchRepository:
                 "name": saved.name,
                 "folder_id": saved.folder_id,
                 "favorite": saved.favorite,
+                "favorite_order": saved.favorite_order,
                 "criteria": criteria_to_dict(saved.criteria),
             } for saved in self._searches],
         }
@@ -337,3 +391,25 @@ class MarketSavedSearchRepository:
         if saved is None:
             raise KeyError(search_id)
         return saved
+
+    @staticmethod
+    def _favorite_order(value) -> int | None:
+        try:
+            parsed = int(value)
+        except (TypeError, ValueError):
+            return None
+        return parsed if parsed >= 0 else None
+
+    def _normalize_favorite_order(self) -> None:
+        indexed = list(enumerate(self._searches))
+        favorites = [(index, row) for index, row in indexed if row.favorite]
+        favorites.sort(key=lambda pair: (
+            pair[1].favorite_order is None,
+            pair[1].favorite_order if pair[1].favorite_order is not None else 0,
+            pair[0],
+        ))
+        for order, (_index, row) in enumerate(favorites):
+            row.favorite_order = order
+        for _index, row in indexed:
+            if not row.favorite:
+                row.favorite_order = None
