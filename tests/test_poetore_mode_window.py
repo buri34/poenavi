@@ -121,10 +121,19 @@ def test_poe2_market_search_button_reuses_one_non_modal_window():
         assert market_window is not None
         assert market_window.isVisible()
         assert market_window.windowTitle() == "条件を指定して検索"
+        assert window.windowFlags() & Qt.WindowStaysOnTopHint
+        assert not market_window.windowFlags() & Qt.WindowStaysOnTopHint
+        assert market_window.parentWidget() is None
+        assert market_window.isWindow()
 
         window.market_search_button.click()
         app.processEvents()
         assert window._market_search_window is market_window
+
+        window.close()
+        assert not market_window.isVisible()
+        assert window._market_search_window is None
+        app.processEvents()
     finally:
         window.close()
         app.processEvents()
@@ -208,6 +217,19 @@ def test_market_search_hotkey_toggles_existing_window():
     market.isVisible.return_value = False
     PoetoreModeWindow.toggle_market_search(window)
     window.open_market_search.assert_called_once_with()
+
+
+def test_open_market_search_only_raises_and_activates_on_open():
+    window = MagicMock()
+    window.poe_version = POE2
+    market = MagicMock()
+    window._market_search_window = market
+
+    PoetoreModeWindow.open_market_search(window)
+
+    market.showNormal.assert_called_once_with()
+    market.raise_.assert_called_once_with()
+    market.activateWindow.assert_called_once_with()
 
 
 def test_market_search_suppression_recognizes_window_and_finds_poe_behind():

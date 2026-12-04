@@ -867,8 +867,11 @@ class PoetoreModeWindow(QMainWindow):
         if self._market_search_window is None:
             from src.ui.poetore_market_window import PoetoreMarketWindow
 
+            # Keep this as an independent top-level window. Giving it this
+            # always-on-top window as owner makes Windows keep both in the
+            # same topmost z-order group even without an explicit topmost flag.
             self._market_search_window = PoetoreMarketWindow(
-                self, selected_league=self._resolved_rate_league,
+                None, selected_league=self._resolved_rate_league,
             )
         self._market_search_window.showNormal()
         self._market_search_window.raise_()
@@ -1868,6 +1871,10 @@ class PoetoreModeWindow(QMainWindow):
             self._map_check_window.close()
             self._map_check_window.deleteLater()
             self._map_check_window = None
+        if self._market_search_window is not None:
+            self._market_search_window.close()
+            self._market_search_window.deleteLater()
+            self._market_search_window = None
         if getattr(self, "_poetore_window", None) is not None:
             self._poetore_window.close()
             self._poetore_window.deleteLater()
