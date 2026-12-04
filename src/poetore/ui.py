@@ -1865,7 +1865,7 @@ class PoetoreWindow(QWidget):
         self.unique_variant_combo.hide()
         variant_options.addWidget(self.unique_variant_label)
         variant_options.addWidget(self.unique_variant_combo)
-        self.virtual_augment_label = QLabel("Rune／Soul Core構成:")
+        self.virtual_augment_label = QLabel("ルーン／ソウルコア構成:")
         self.virtual_augment_count_combo = QComboBox()
         self.virtual_augment_count_combo.setObjectName("filterControl")
         self.virtual_augment_count_combo.setToolTip(

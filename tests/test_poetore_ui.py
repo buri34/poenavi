@@ -9489,6 +9489,9 @@ def test_poe2_phase45_properties_and_states_join_editable_trade_rows(qapp):
         assert any(row.stat_id.startswith("rune.") for row in filters)
         assert not window.virtual_augment_combo.isHidden()
         assert not window.virtual_augment_count_combo.isHidden()
+        assert window.virtual_augment_label.text() == "ルーン／ソウルコア構成:"
+        assert "Rune" not in window.virtual_augment_label.text()
+        assert "Soul Core" not in window.virtual_augment_label.text()
         assert window.virtual_augment_count_combo.itemText(0) == "空き1個に追加"
         assert window.virtual_augment_count_combo.itemText(1) == "全2個を置換"
         index = window.virtual_augment_combo.findData("Adept Rune")
