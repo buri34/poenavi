@@ -18,6 +18,7 @@ class LogWatcher(QObject):
     # シグナル定義
     zone_entered = Signal(str)      # エリア名 (例: "地下墓地")
     actual_zone_entered = Signal(str)  # Client.txtの明示的な入場ログ（復元・Set Sourceを除く）
+    scene_source_entered = Signal(str)  # 新規行の[SCENE] Set Source（過去ログ復元を除く）
     level_up = Signal(str, int)     # キャラ名, レベル
     kitava_defeated = Signal()      # Act5キタヴァ討伐検知
     act10_cleared = Signal()        # Act10キタヴァ討伐検知
@@ -217,6 +218,7 @@ class LogWatcher(QObject):
             ):
                 return  # ウェイポイント帰還などで一瞬出る章名はガイド更新対象にしない
             print(f"[LogWatcher] Zone detected (Set Source): {zone_name} (pos={self._file_pos}, line={line.strip()[:80]})")
+            self.scene_source_entered.emit(zone_name)
             self.zone_entered.emit(zone_name)
             return
         

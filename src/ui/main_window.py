@@ -713,6 +713,7 @@ class MainWindow(QMainWindow):
         self.log_watcher.set_poe_version(self.poe_version)
         self._normal_log_poll_interval_ms = self.log_watcher.poll_interval_ms
         self.log_watcher.actual_zone_entered.connect(self._on_actual_zone_entered_for_auto_start)
+        self.log_watcher.scene_source_entered.connect(self._on_scene_source_for_auto_start)
         self.log_watcher.zone_entered.connect(self.on_zone_entered)
         self.log_watcher.level_up.connect(self.on_level_up)
         self.log_watcher.kitava_defeated.connect(self.on_kitava_defeated)
@@ -2815,7 +2816,7 @@ class MainWindow(QMainWindow):
     def _can_set_timer_ready(self):
         watcher = getattr(self, "log_watcher", None)
         return (
-            self.poe_version == POE1
+            self.poe_version in (POE1, POE2)
             and not self.is_running
             and not self._has_timer_record()
             and watcher is not None
@@ -2826,7 +2827,7 @@ class MainWindow(QMainWindow):
         """Ready開始または既存記録の注意表示を行えるか。"""
         watcher = getattr(self, "log_watcher", None)
         return (
-            self.poe_version == POE1
+            self.poe_version in (POE1, POE2)
             and not self.is_running
             and watcher is not None
             and watcher.is_active
@@ -2854,9 +2855,8 @@ class MainWindow(QMainWindow):
         self.ready_btn.setStyleSheet(self._ready_button_style())
         self.ready_btn.setEnabled(self.timer_ready or self._can_use_ready_button())
         if self.timer_ready:
-            tooltip = "黄昏の岸辺への入場を待機中（クリックで解除）"
-        elif self.poe_version != POE1:
-            tooltip = "Ready自動開始はPoE1専用です"
+            target = "川岸への移動" if self.poe_version == POE2 else "黄昏の岸辺への入場"
+            tooltip = f"{target}を待機中（クリックで解除）"
         elif self.is_running or self._has_timer_record():
             tooltip = "ReadyにするにはタイマーをResetしてください"
         else:
@@ -2887,17 +2887,28 @@ class MainWindow(QMainWindow):
 
     def _on_actual_zone_entered_for_auto_start(self, zone_name: str):
         """LiveSplit準拠: 明示的な黄昏の岸辺入場ログで一度だけ開始する。"""
-        if not self.timer_ready:
+        if not self.timer_ready or self.poe_version != POE1:
             return
+        self._start_timer_from_ready_zone(
+            zone_name,
+            {"黄昏の岸辺", "The Twilight Strand"},
+        )
+
+    def _on_scene_source_for_auto_start(self, zone_name: str):
+        """PoE2: 川岸のSet Sourceログで一度だけ開始する。"""
+        if not self.timer_ready or self.poe_version != POE2:
+            return
+        self._start_timer_from_ready_zone(zone_name, {"川岸", "The Riverbank"})
+
+    def _start_timer_from_ready_zone(self, zone_name: str, target_zones: set[str]):
         if (
             self._restoring
-            or self.poe_version != POE1
             or self.is_running
             or self._has_timer_record()
         ):
             self._set_timer_ready(False)
             return
-        if zone_name not in ("黄昏の岸辺", "The Twilight Strand"):
+        if zone_name not in target_zones:
             return
         # zone_enteredの通常処理より先に呼ばれるため、開始区間を前エリアにしない。
         self.current_zone = zone_name
