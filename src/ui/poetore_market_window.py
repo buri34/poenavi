@@ -432,6 +432,7 @@ class PoetoreMarketWindow(QMainWindow):
         self._apply_styles(root)
         self.setCentralWidget(root)
         self._refresh_saved_search_sidebar()
+        self._connect_saved_search_change_tracking()
 
     def _build_saved_search_sidebar(self, parent):
         sidebar = QWidget(parent)
@@ -712,6 +713,7 @@ class PoetoreMarketWindow(QMainWindow):
         return saved
 
     def _save_current_search_from_button(self):
+        self._detach_active_saved_search_if_modified()
         saved = self._saved_search_repository.get_search(
             self._active_saved_search_id or "",
         )
@@ -729,6 +731,7 @@ class PoetoreMarketWindow(QMainWindow):
             self.save_current_search(name)
 
     def _toggle_active_favorite(self):
+        self._detach_active_saved_search_if_modified()
         if self._active_saved_search_id:
             self.toggle_saved_search_favorite(self._active_saved_search_id)
             return
@@ -746,6 +749,18 @@ class PoetoreMarketWindow(QMainWindow):
     def rename_saved_search(self, search_id, name):
         self._saved_search_repository.rename_search(search_id, name)
         self._refresh_saved_search_sidebar()
+
+    def overwrite_saved_search_with_current(self, search_id):
+        saved = self._saved_search_repository.get_search(search_id)
+        if saved is None:
+            return False
+        self._saved_search_repository.update_search(
+            saved.id, self.current_search_criteria(),
+        )
+        self._active_saved_search_id = saved.id
+        self._refresh_saved_search_sidebar()
+        self.result_status_label.setText(f"検索条件「{saved.name}」を更新しました")
+        return True
 
     def rename_saved_search_folder(self, folder_id, name):
         self._saved_search_repository.rename_folder(folder_id, name)
@@ -845,6 +860,9 @@ class PoetoreMarketWindow(QMainWindow):
             return
         menu.addAction("編集").triggered.connect(
             lambda: self._prompt_rename_search(search_id),
+        )
+        menu.addAction("現在の条件で上書き").triggered.connect(
+            lambda: self.overwrite_saved_search_with_current(search_id),
         )
         favorite_label = "お気に入りから解除" if saved.favorite else "お気に入りに追加"
         menu.addAction(favorite_label).triggered.connect(
@@ -1281,6 +1299,10 @@ class PoetoreMarketWindow(QMainWindow):
         self.stat_filter_rows[definition.stat_id] = (
             row, enabled, minimum, maximum, definition,
         )
+        enabled.clicked.connect(self._detach_active_saved_search_if_modified)
+        minimum.textEdited.connect(self._detach_active_saved_search_if_modified)
+        maximum.textEdited.connect(self._detach_active_saved_search_if_modified)
+        self._detach_active_saved_search_if_modified()
         return row
 
     def _remove_stat_filter(self, stat_id):
@@ -1288,6 +1310,7 @@ class PoetoreMarketWindow(QMainWindow):
         if values is None:
             return
         values[0].deleteLater()
+        self._detach_active_saved_search_if_modified()
 
     def _build_misc_filters(self):
         group = QGroupBox("その他", self)
@@ -1731,6 +1754,66 @@ class PoetoreMarketWindow(QMainWindow):
             "お気に入りから解除" if favorite else "お気に入りに追加"
         )
 
+    def _connect_saved_search_change_tracking(self):
+        edits = [
+            self.item_type_edit,
+            self.item_level_min_edit,
+            self.item_level_max_edit,
+            self.quality_min_edit,
+            self.quality_max_edit,
+            self.seller_account_edit,
+            self.gold_fee_min_edit,
+            self.gold_fee_max_edit,
+            self.buyout_price_min_edit,
+            self.buyout_price_max_edit,
+        ]
+        for controls in (
+            self.equipment_range_edits,
+            self.requirement_range_edits,
+            self.endgame_range_edits,
+            self.misc_range_edits,
+        ):
+            for minimum, maximum in controls.values():
+                edits.extend((minimum, maximum))
+        for edit in edits:
+            edit.textEdited.connect(self._detach_active_saved_search_if_modified)
+
+        combos = [
+            self.status_combo,
+            self.category_combo,
+            self.rarity_combo,
+            self.ultimatum_hint_combo,
+            self.collapse_listings_combo,
+            self.indexed_combo,
+            self.sale_type_combo,
+            self.buyout_currency_combo,
+            self.sort_combo,
+            *self.misc_option_combos.values(),
+        ]
+        for combo in combos:
+            combo.activated.connect(self._detach_active_saved_search_if_modified)
+
+    def _detach_active_saved_search_if_modified(self, *_args):
+        saved = self._saved_search_repository.get_search(
+            self._active_saved_search_id or "",
+        )
+        if saved is None:
+            return False
+        try:
+            unchanged = (
+                build_market_search_payload(saved.criteria)
+                == self.current_search_payload()
+            )
+        except ValueError:
+            unchanged = False
+        if unchanged:
+            return False
+        self._active_saved_search_id = None
+        self.saved_search_tree.clearSelection()
+        self.favorite_list.clearSelection()
+        self._update_favorite_button()
+        return True
+
     def current_search_criteria(self):
         sort_value = str(self.sort_combo.currentData() or "price:asc")
         sort_key, sort_direction = sort_value.split(":", 1)
@@ -1874,6 +1957,7 @@ class PoetoreMarketWindow(QMainWindow):
         )
 
     def _emit_search_request(self):
+        self._detach_active_saved_search_if_modified()
         payload = self.current_search_payload()
         self._last_search_request = (self.selected_league(), payload)
         self.retry_button.hide()

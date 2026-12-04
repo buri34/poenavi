@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QPixmap
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QDialogButtonBox,
@@ -55,19 +56,27 @@ def test_market_window_dropdown_popup_uses_readable_dark_theme(qapp):
         window.close()
 
 
-def test_saved_search_dialog_and_context_menu_use_poetore_theme(qapp):
-    window = PoetoreMarketWindow(leagues=("Standard",))
+def test_saved_search_dialog_and_context_menu_use_poetore_theme(qapp, tmp_path):
+    repository = MarketSavedSearchRepository(tmp_path / "saved.json")
+    window = PoetoreMarketWindow(
+        leagues=("Standard",), saved_search_repository=repository,
+    )
     try:
         dialog = window._build_saved_search_text_dialog(
             "検索条件を保存", "保存名:", "新しい検索",
         )
         menu = window._new_saved_search_context_menu()
+        saved = window.save_current_search("武器検索")
+        window._add_search_actions(menu, saved.id)
         dialog.show()
         qapp.processEvents()
 
         assert dialog.property("dialogTheme") == "poetore"
         assert "background-color: #111416" in dialog.styleSheet()
         assert "border-color: #65FFCA" in dialog.styleSheet()
+        assert "現在の条件で上書き" in [
+            action.text() for action in menu.actions()
+        ]
         button_box = dialog.findChild(QDialogButtonBox)
         assert button_box.button(QDialogButtonBox.Ok).property("buttonRole") == "primary"
 
@@ -423,7 +432,9 @@ def test_saved_search_sidebar_rich_navigation_filters_counts_and_selects(
         window.close()
 
 
-def test_saved_search_buttons_create_folder_and_update_active_search(qapp, tmp_path):
+def test_modified_saved_search_detaches_before_search_and_saves_as_new(
+    qapp, tmp_path, monkeypatch,
+):
     repository = MarketSavedSearchRepository(tmp_path / "saved.json")
     window = PoetoreMarketWindow(
         leagues=("Current League",), search_executor=None,
@@ -439,10 +450,102 @@ def test_saved_search_buttons_create_folder_and_update_active_search(qapp, tmp_p
         window.category_combo.setCurrentIndex(
             window.category_combo.findData("weapon.twoaxe")
         )
+        window._emit_search_request()
+
+        assert window.active_saved_search_id is None
+        assert window.favorite_button.text() == "☆"
+
+        monkeypatch.setattr(
+            window,
+            "_prompt_saved_search_text",
+            lambda *_args: ("両手斧検索", True),
+        )
         window.save_search_button.click()
 
-        assert len(repository.searches) == 1
+        assert len(repository.searches) == 2
+        assert repository.get_search(saved.id).criteria.category is None
+        assert repository.searches[-1].name == "両手斧検索"
+        assert repository.searches[-1].criteria.category == "weapon.twoaxe"
+        assert window.result_status_label.text() == "検索条件「両手斧検索」を保存しました"
+    finally:
+        window.close()
+
+
+def test_typing_a_condition_immediately_detaches_active_saved_search(
+    qapp, tmp_path,
+):
+    repository = MarketSavedSearchRepository(tmp_path / "saved.json")
+    saved = repository.add_search(
+        "お気に入り検索", MarketSearchCriteria(), favorite=True,
+    )
+    window = PoetoreMarketWindow(
+        leagues=("Current League",), search_executor=None,
+        saved_search_repository=repository,
+    )
+    try:
+        window.show()
+        window.activate_saved_search(saved.id)
+        window.item_type_edit.setFocus()
+        QTest.keyClicks(window.item_type_edit, "staff")
+        qapp.processEvents()
+
+        assert window.active_saved_search_id is None
+        assert window.favorite_button.text() == "☆"
+        assert not window.saved_search_tree.selectedItems()
+        assert not window.favorite_list.selectedItems()
+    finally:
+        window.close()
+
+
+def test_modified_saved_search_star_creates_new_favorite(
+    qapp, tmp_path, monkeypatch,
+):
+    repository = MarketSavedSearchRepository(tmp_path / "saved.json")
+    original = repository.add_search(
+        "元の検索", MarketSearchCriteria(), favorite=True,
+    )
+    window = PoetoreMarketWindow(
+        leagues=("Current League",), search_executor=None,
+        saved_search_repository=repository,
+    )
+    try:
+        window.activate_saved_search(original.id)
+        window.category_combo.setCurrentIndex(
+            window.category_combo.findData("weapon.twoaxe")
+        )
+        monkeypatch.setattr(
+            window,
+            "_prompt_saved_search_text",
+            lambda *_args: ("新しいお気に入り", True),
+        )
+
+        window.favorite_button.click()
+
+        assert repository.get_search(original.id).favorite
+        assert len(repository.searches) == 2
+        assert repository.searches[-1].name == "新しいお気に入り"
+        assert repository.searches[-1].favorite
+        assert repository.searches[-1].criteria.category == "weapon.twoaxe"
+    finally:
+        window.close()
+
+
+def test_saved_search_can_only_be_overwritten_by_explicit_action(qapp, tmp_path):
+    repository = MarketSavedSearchRepository(tmp_path / "saved.json")
+    saved = repository.add_search("武器検索", MarketSearchCriteria())
+    window = PoetoreMarketWindow(
+        leagues=("Current League",), search_executor=None,
+        saved_search_repository=repository,
+    )
+    try:
+        window.category_combo.setCurrentIndex(
+            window.category_combo.findData("weapon.twoaxe")
+        )
+
+        window.overwrite_saved_search_with_current(saved.id)
+
         assert repository.get_search(saved.id).criteria.category == "weapon.twoaxe"
+        assert window.active_saved_search_id == saved.id
         assert window.result_status_label.text() == "検索条件「武器検索」を更新しました"
     finally:
         window.close()
