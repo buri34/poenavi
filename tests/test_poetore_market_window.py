@@ -408,6 +408,9 @@ def test_saved_search_sidebar_rich_navigation_filters_counts_and_selects(
         )
         assert window.folder_count_badge.text() == "2"
         assert window.favorite_count_badge.text() == "1"
+        assert not window.saved_search_tree.header().stretchLastSection()
+        assert window.saved_search_tree.columnWidth(1) == 30
+        assert window.saved_search_tree.columnWidth(0) >= 200
         assert not window.saved_search_tree.topLevelItem(0).icon(0).isNull()
         assert not window.saved_search_tree.topLevelItem(0).child(0).icon(0).isNull()
 

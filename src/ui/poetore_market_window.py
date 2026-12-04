@@ -513,6 +513,7 @@ class PoetoreMarketWindow(QMainWindow):
         self.saved_search_tree.setObjectName("poetoreMarketSavedSearchTree")
         self.saved_search_tree.setHeaderHidden(True)
         self.saved_search_tree.setColumnCount(2)
+        self.saved_search_tree.header().setStretchLastSection(False)
         self.saved_search_tree.header().setSectionResizeMode(0, QHeaderView.Stretch)
         self.saved_search_tree.header().setSectionResizeMode(1, QHeaderView.Fixed)
         self.saved_search_tree.setColumnWidth(1, 30)
