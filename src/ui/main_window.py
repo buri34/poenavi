@@ -2030,6 +2030,11 @@ class MainWindow(QMainWindow):
             Styles.TEXT_COLOR,
         )
         self.dashboard.page_changed.connect(self._dashboard_page_changed)
+        for panel_id in ("timer", "guide", "map"):
+            for role in ("minimize_button", "detach_button"):
+                control = self.panel_registry.get(panel_id, {}).get(role)
+                if control is not None:
+                    self.dashboard.style_action_role(control)
         # Keep the old widgets/signals; each record gets a permanent return host.
         for panel_id, record in self.panel_registry.items():
             content = record["content"]
@@ -2139,6 +2144,7 @@ class MainWindow(QMainWindow):
         if dashboard is None:
             return
         dashboard.set_gem_available(self.poe_version == POE1)
+        self._sync_dashboard_timer_button_roles()
         if hasattr(self, "_dashboard_timer_card"):
             self._dashboard_timer_card.setVisible(not self._is_panel_detached("timer") and
                 not self._detached_panel_config("timer").get("minimized", False))
@@ -2148,6 +2154,19 @@ class MainWindow(QMainWindow):
                 minimized=self._detached_panel_config(panel_id).get("minimized", False),
                 empty=panel_id == "map" and not getattr(getattr(self, "map_thumbnail", None), "current_paths", ()),
             )
+
+    def _sync_dashboard_timer_button_roles(self):
+        embedded = not self._is_panel_detached("timer")
+        if getattr(self, "_timer_button_roles_embedded", None) == embedded:
+            return
+        self._timer_button_roles_embedded = embedded
+        for name, primary in (("start_btn", True), ("stop_btn", False), ("reset_btn", False)):
+            control = getattr(self, name, None)
+            if control is not None:
+                if embedded:
+                    self.dashboard.style_action_role(control, primary=primary)
+                else:
+                    control.setStyleSheet(Styles.BUTTON)
 
     def _dashboard_page_changed(self, page):
         if page == "settings":

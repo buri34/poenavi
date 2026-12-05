@@ -196,17 +196,39 @@ def test_short_rail_tab_reveals_utilities_and_keeps_single_settings(app, monkeyp
         selected = button
 
 
+def test_dashboard_home_buttons_express_roles(app, monkeypatch):
+    window = make_window(app, monkeypatch, POE2)
+    dashboard = window.dashboard
+    assert "background: #b0ff7b" in dashboard.settings_cta.styleSheet()
+    assert "background: #252825" in dashboard.home_timer_action.styleSheet()
+    assert "QPushButton:focus" in dashboard.guide_cta.styleSheet()
+
+
 def test_timer_card_tracks_real_detach_restore_and_minimize(app, monkeypatch):
     window = make_window(app, monkeypatch, POE1)
     monkeypatch.setattr(window, "_apply_timer_size", lambda: None)
+    from src.ui.styles import Styles
+
+    controls = []
+    for name in ("start_btn", "stop_btn", "reset_btn", "ready_btn"):
+        control = QToolButton()
+        control.setStyleSheet("ready sentinel" if name == "ready_btn" else Styles.BUTTON)
+        setattr(window, name, control)
+        controls.append(control)
+    window._timer_button_roles_embedded = None
     window.dashboard.select("timer")
+    embedded = tuple(control.styleSheet() for control in controls)
+    assert "#b0ff7b" in embedded[0] and "#252825" in embedded[1] and "#252825" in embedded[2]
+    assert embedded[3] == "ready sentinel"
     panel = window.panel_registry["timer"]["content"]
     card = window._dashboard_timer_card
     assert panel.parentWidget() is card and card.isVisible()
     window.detach_panel("timer")
     assert card.isHidden()
     assert window.detached_panel_windows["timer"].content is panel
+    assert tuple(control.styleSheet() for control in controls) == (Styles.BUTTON,) * 3 + ("ready sentinel",)
     window.restore_panel("timer")
+    assert tuple(control.styleSheet() for control in controls) == embedded
     assert panel.parentWidget() is card and card.isVisible()
     window.minimize_panel("timer")
     assert card.isHidden()

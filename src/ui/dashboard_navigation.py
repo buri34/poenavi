@@ -153,9 +153,25 @@ class DashboardNavigation(QWidget):
         self.home_timer_action = self._action("タイマーを開く", lambda: self.select("timer", focus=True))
         clock.addWidget(self.home_timer_action)
         layout.addWidget(self.home_timer_card)
+        for control, primary in ((self.settings_cta, True), (self.guide_cta, True), (self.home_timer_action, False)):
+            self.style_action_role(control, primary=primary)
         layout.addStretch()
         self.compact_home = self._action("ホーム", show_home)
         self.compact_home.hide()
+
+    @staticmethod
+    def style_action_role(control, *, primary=False):
+        surface, text, border = ("#b0ff7b", "#182013", "#83ad61") if primary else ("#252825", "#eceeeb", "#646b63")
+        hover = "#d0ffaf" if primary else "#343b33"
+        control.setStyleSheet(f"""
+            QPushButton {{ background: {surface}; color: {text}; border: 1px solid {border};
+                border-radius: 4px; padding: 4px 8px; font-weight: 600; }}
+            QPushButton:hover {{ background: {hover}; }}
+            QPushButton:pressed {{ background: #475143; color: #ffffff; }}
+            QPushButton:checked {{ background: #2c392a; color: #b0ff7b; border-color: #8cad78; }}
+            QPushButton:focus {{ border: 2px solid #ffffff; padding: 3px 7px; }}
+            QPushButton:disabled {{ background: #242724; color: #aab1a8; border-color: #555b54; }}
+        """)
 
     @staticmethod
     def feature_card(name):
