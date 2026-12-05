@@ -10,12 +10,12 @@ from pynput import keyboard as pynput_keyboard
 from PySide6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
                                QLabel, QPushButton, QMenu, QFrame, QScrollArea, QSplitter,
                                QSizeGrip, QSizePolicy, QMessageBox, QRadioButton, QButtonGroup, QApplication,
-                               QStyle, QSystemTrayIcon, QToolTip)
+                               QStyle, QSystemTrayIcon, QToolTip, QBoxLayout, QDialog, QAbstractButton, QToolButton)
 from PySide6.QtCore import QObject, Qt, QTimer, Signal, QRect, QEvent, QEventLoop, QPoint, QSize, QUrl
 from PySide6.QtGui import QAction, QCursor, QMouseEvent, QIcon, QDesktopServices, QKeySequence
 from src.ui.styles import Styles
 from src.ui.detached_panel import DetachedPanelWindow
-from src.ui.settings_dialog import AreaNoteDialog, SettingsDialog
+from src.ui.settings_dialog import AreaNoteDialog, SettingsDialog, SettingsPanel
 from src.ui.map_viewer import MapThumbnailWidget
 from src.utils.config_manager import ConfigManager
 from src.utils.lap_recorder import LapRecorder
@@ -43,6 +43,8 @@ from src.utils.global_hotkeys import (
 from src.utils.chat_command import send_chat_command
 from src.utils.stash_tab_scroll import StashTabScrollController
 from src.ui.custom_command_settings import custom_command_hotkeys, normalized_custom_commands
+from src.ui.dashboard_navigation import DashboardNavigation
+from PySide6.QtGui import QTextDocument
 from src.utils.log_path_detector import fill_missing_client_log_paths
 from src.utils.performance_metrics import measure
 from src.utils.zone_lookup import get_zone_info, get_level_advice
@@ -195,7 +197,7 @@ class MainWindow(QMainWindow):
 
     def _detach_guide_lower_section(self):
         """ガイドを外す際、マップ／ジェム領域は本体に残す。"""
-        if getattr(self, "_guide_lower_in_main", False):
+        if getattr(self, "dashboard", None) is not None or getattr(self, "_guide_lower_in_main", False):
             return
 
         lower_section = self.guide_lower_widget
@@ -250,6 +252,8 @@ class MainWindow(QMainWindow):
             self.minimize_panel,
         )
         self.detached_panel_windows[panel_id] = panel_window
+        if panel_id == "timer" and getattr(self, "dashboard", None) is not None:
+            self._apply_timer_size()
         panel_window.apply_window_settings(self.config)
         panel_window.show()
         self._set_window_click_through(
@@ -272,6 +276,10 @@ class MainWindow(QMainWindow):
         for widget, size_policy in record.pop("expanded_size_policies", {}).items():
             widget.setSizePolicy(size_policy)
         record["layout"].insertWidget(record["index"], record["content"], record.get("stretch", 0))
+        if getattr(self, "dashboard", None) is not None:
+            record["content"].setVisible(not self._detached_panel_config(panel_id).get("minimized", False))
+            if panel_id == "timer":
+                self._apply_timer_size()
         if panel_id == "guide":
             self._restore_guide_lower_section()
         if record.get("detach_button") is not None:
@@ -285,7 +293,7 @@ class MainWindow(QMainWindow):
         self._adjust_main_window_after_panel_change()
 
     def _move_global_controls_to_main(self):
-        if not hasattr(self, "global_controls_widget"):
+        if getattr(self, "dashboard", None) is not None or not hasattr(self, "global_controls_widget"):
             return
         record = self.panel_registry["timer"]
         if self.timer_button_layout.indexOf(self.global_controls_widget) >= 0:
@@ -294,7 +302,7 @@ class MainWindow(QMainWindow):
             record["layout"].insertWidget(record["index"], self.global_controls_widget)
 
     def _move_global_controls_to_timer(self):
-        if not hasattr(self, "global_controls_widget"):
+        if getattr(self, "dashboard", None) is not None or not hasattr(self, "global_controls_widget"):
             return
         record = self.panel_registry["timer"]
         if record["layout"].indexOf(self.global_controls_widget) >= 0:
@@ -317,6 +325,8 @@ class MainWindow(QMainWindow):
 
     def restore_all_minimized_panels(self):
         for panel_id, record in self.panel_registry.items():
+            if panel_id == "gem" and getattr(self, "poe_version", POE1) != POE1:
+                continue
             state = self._detached_panel_config(panel_id)
             if not state.get("minimized", False):
                 continue
@@ -339,6 +349,7 @@ class MainWindow(QMainWindow):
         has_minimized = any(
             self._detached_panel_config(panel_id).get("minimized", False)
             for panel_id in getattr(self, "panel_registry", {})
+            if panel_id != "gem" or getattr(self, "poe_version", POE1) == POE1
         )
         button.setVisible(has_minimized)
 
@@ -397,6 +408,8 @@ class MainWindow(QMainWindow):
 
     def _restore_detached_panels(self):
         for panel_id in tuple(self.panel_registry):
+            if panel_id == "gem" and getattr(self, "poe_version", POE1) != POE1:
+                continue
             state = dict(self._detached_panel_config(panel_id))
             if not state.get("detached", False):
                 continue
@@ -506,7 +519,7 @@ class MainWindow(QMainWindow):
         # __init__ is still running.  Initialize every flag read by
         # showEvent before the update gate can display a dialog.
         self._pending_initial_map_auto_open = False
-        self.resize(420, 1200)  # 仮サイズ、showEvent で実際に配置
+        self.resize(420, self.DEFAULT_DASHBOARD_HEIGHT)  # showEvent で保存位置を復元
 
         # アプリアイコン設定
         icon_path = self._app_icon_path()
@@ -745,8 +758,8 @@ class MainWindow(QMainWindow):
         # エリアメモ導入案内（全モード共通で一度だけ）
         self._show_area_note_migration_notice_once()
 
-        # 現在のPoEバージョンに対応するログが未設定なら案内
-        self._show_missing_log_notice()
+        # The home CTA handles initial log setup without blocking the window.
+        self._refresh_dashboard_home()
         
         # 全ウィジェットのマウスイベントを横取りしてリサイズ処理
         from PySide6.QtWidgets import QApplication
@@ -756,7 +769,8 @@ class MainWindow(QMainWindow):
         self._ef_resize_start_geo = None
         self._ef_resize_start_pos = None
         self._main_window_initialized = True
-        self._prepare_poetore_window()
+        # 初回の検索ホットキーを遅らせないよう窓は準備するが、検索データの構築は後回しにする。
+        self._prepare_poetore_window(prewarm=False)
 
     def _connect_update_controller(self):
         """Connect handlers used after the startup update gate."""
@@ -1057,13 +1071,25 @@ class MainWindow(QMainWindow):
             ConfigManager.save_config(self.config)
 
     def eventFilter(self, obj, event):
-        """本体ウィンドウ内のマウスイベントだけで端のリサイズを処理する。"""
+        """本体の操作カーソルと、縁からのリサイズを処理する。"""
+        if (event.type() in (QEvent.Show, QEvent.Enter, QEvent.EnabledChange)
+                and isinstance(obj, QAbstractButton) and obj.window() is self):
+            cursor = Qt.PointingHandCursor if obj.isEnabled() else Qt.ArrowCursor
+            if obj.cursor().shape() != cursor:
+                obj.setCursor(cursor)
         if event.type() in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseMove, QEvent.Type.MouseButtonRelease):
             # グローバル座標 → ウィンドウ座標
             if event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.LeftButton:
                 if self.window_locked or not self._is_main_window_widget(obj):
                     return False
                 gpos = event.globalPosition().toPoint()
+                # The rail overlaps the left resize band. Its enabled buttons
+                # take precedence; the inset and other blank edge still resize.
+                target = obj
+                while isinstance(target, QWidget) and target is not self:
+                    if isinstance(target, QAbstractButton) and target.isEnabled():
+                        return False
+                    target = target.parentWidget()
                 edges = self._global_detect_edge(gpos)
                 if edges:
                     self._ef_resize_active = True
@@ -1150,6 +1176,9 @@ class MainWindow(QMainWindow):
         self.centralWidget().setStyleSheet(
             f"#centralWidget {{ background-color: rgba(0, 0, 0, {alpha}); border-radius: 10px; }}"
         )
+        dashboard = getattr(self, "dashboard", None)
+        if dashboard is not None:
+            dashboard.apply_card_opacity(opacity_pct)
         # ガイドテキストフレーム
         guide_alpha = int(alpha * 0.63)  # 元: 160/255 ≈ 63%の比率を維持
         if hasattr(self, 'guide_text_frame'):
@@ -1161,22 +1190,34 @@ class MainWindow(QMainWindow):
                 }}
             """)
         # ガイドコンテナ
-        container_alpha = int(alpha * 0.55)  # 元: 140/255
-        if hasattr(self, 'guide_container'):
-            self.guide_container.setStyleSheet(
-                f"#guideContainer {{ background-color: rgba(20, 30, 20, {container_alpha}); border-radius: 6px; }}"
-            )
+        self._guide_background_alpha = int(alpha * 0.55)  # 元: 140/255
+        self._style_guide_container()
+
+    def _style_guide_container(self):
+        if not hasattr(self, "guide_container"):
+            return
+        dashboard = getattr(self, "dashboard", None)
+        embedded_a = bool(dashboard and "guide" in dashboard.embedded_cards and not self._is_panel_detached("guide"))
+        alpha = getattr(self, "_guide_background_alpha", 140)
+        color = f"rgba(20, 30, 20, {alpha})" if self.guide_expanded and not embedded_a else "transparent"
+        self.guide_container.setStyleSheet(f"#guideContainer {{ background-color: {color}; border-radius: 6px; }}")
 
     def _apply_text_opacity(self, opacity_pct: int):
         """ガイドテキストエリア全体の透過率を適用（QGraphicsOpacityEffect）"""
         from PySide6.QtWidgets import QGraphicsOpacityEffect
         opacity = opacity_pct / 100.0
-        for attr in ('guide_container', 'timer_container', 'timer_toggle_btn', 'guide_toggle_btn'):
+        attrs = ('guide_container', 'timer_container', 'timer_toggle_btn', 'guide_toggle_btn')
+        if getattr(self, "dashboard", None) is not None:
+            attrs += ('map_thumbnail', 'map_toggle_btn', 'gem_tracker_frame', 'gem_tracker_toggle_btn', 'global_controls_widget')
+        for attr in attrs:
             w = getattr(self, attr, None)
-            if w:
-                effect = QGraphicsOpacityEffect(w)
-                effect.setOpacity(opacity)
-                w.setGraphicsEffect(effect)
+            if w is not None:
+                if opacity >= 1.0:
+                    w.setGraphicsEffect(None)
+                else:
+                    effect = QGraphicsOpacityEffect(w)
+                    effect.setOpacity(opacity)
+                    w.setGraphicsEffect(effect)
 
     def _effective_timer_size(self, timer_size=None):
         """表示に使う実サイズを返す（off時は直前サイズを保持）"""
@@ -1201,7 +1242,19 @@ class MainWindow(QMainWindow):
         main_px = sizes["main"]
         ms_px = sizes["ms"]
         pad = sizes["container_pad"]
-        
+        if getattr(self, "dashboard", None) is not None and not self._is_panel_detached("timer"):
+            # The reading keeps its configured maximum, but fits beside the rail.
+            readable_px = max(26, (self.width() - 140) // 6)
+            if main_px > readable_px:
+                ms_px = max(12, ms_px * readable_px // main_px)
+                main_px = readable_px
+                pad = min(pad, 10)
+            compact = self.width() < 490
+            for part in getattr(self, "lap_label_widgets", ()):
+                for label, width in zip(part, (72, 84, 84) if compact else (90, 100, 100)):
+                    label.setFixedWidth(width)
+            self.timer_button_layout.setSpacing(4 if compact else 10)
+
         base_style = Styles.TIMER_LABEL
         # フォントサイズを差し替え
         base_style = re.sub(r"font-size:.*?;", f"font-size: {main_px}px;", base_style)
@@ -1455,10 +1508,10 @@ class MainWindow(QMainWindow):
         # PoENavi全体の操作。本体内ではタイマー操作と同じ行に置くが、
         # タイマー切り離し時は本体側へ残す。
         self.global_controls_widget = QWidget()
-        global_controls_layout = QHBoxLayout(self.global_controls_widget)
+        global_controls_layout = QBoxLayout(QBoxLayout.LeftToRight, self.global_controls_widget)
         global_controls_layout.setContentsMargins(0, 0, 0, 0)
-        global_controls_layout.setSpacing(10)
-        global_controls_layout.addStretch()
+        global_controls_layout.setSpacing(4)
+        global_controls_layout.setAlignment(Qt.AlignRight)
 
         self.restore_all_panels_btn = QPushButton("パネルを全て表示")
         self.restore_all_panels_btn.setStyleSheet(Styles.BUTTON)
@@ -1473,7 +1526,7 @@ class MainWindow(QMainWindow):
             "dark_color": "#142111",
         }
 
-        self.memo_btn = QPushButton("")
+        self.memo_btn = QToolButton()
         self.memo_btn.setStyleSheet(Styles.BUTTON)
         self.memo_btn.setFixedSize(35, 35)
         self.memo_btn.setIcon(memo_icon(**poenavi_icon_colors))
@@ -1482,7 +1535,7 @@ class MainWindow(QMainWindow):
         self.memo_btn.clicked.connect(self.open_memo)
         global_controls_layout.addWidget(self.memo_btn)
 
-        self.vendor_search_btn = QPushButton("")
+        self.vendor_search_btn = QToolButton()
         self.vendor_search_btn.setStyleSheet(Styles.BUTTON)
         self.vendor_search_btn.setFixedSize(35, 35)
         self.vendor_search_btn.setIcon(vendor_presets_icon(**poenavi_icon_colors))
@@ -1491,7 +1544,7 @@ class MainWindow(QMainWindow):
         self.vendor_search_btn.clicked.connect(self.open_vendor_search_presets)
         global_controls_layout.addWidget(self.vendor_search_btn)
 
-        self.cheat_sheets_btn = QPushButton("")
+        self.cheat_sheets_btn = QToolButton()
         self.cheat_sheets_btn.setStyleSheet(Styles.BUTTON)
         self.cheat_sheets_btn.setFixedSize(35, 35)
         self.cheat_sheets_btn.setIcon(image_manager_icon(**poenavi_icon_colors))
@@ -1525,6 +1578,7 @@ class MainWindow(QMainWindow):
         guide_container_layout = QVBoxLayout(self.guide_container)
         guide_container_layout.setContentsMargins(20, 5, 20, 0)
         guide_container_layout.setSpacing(5)
+        self._dashboard_guide_layout = guide_container_layout
 
         # ガイドの表示範囲・進行方法に関する操作はガイドと一緒に移動する。
         self.guide_mode_controls = QWidget()
@@ -1574,8 +1628,10 @@ class MainWindow(QMainWindow):
         guide_layout.setSpacing(3)
         
         # ゾーン名 + レベル表示
-        zone_info_layout = QHBoxLayout()
+        zone_info_layout = QBoxLayout(QBoxLayout.LeftToRight)
+        self._dashboard_zone_row = zone_info_layout
         self.zone_label = QLabel("📍 エリア: ---")
+        self.zone_label.setWordWrap(True)
         self.zone_label.setStyleSheet(f"color: {Styles.TEXT_COLOR}; font-size: 13px; font-weight: bold;")
         zone_info_layout.addWidget(self.zone_label)
         
@@ -1625,11 +1681,15 @@ class MainWindow(QMainWindow):
         self.guide_text_toggle_btn.clicked.connect(self.toggle_guide_text)
         self.guide_text_toggle_btn.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
 
-        guide_text_header_layout = QHBoxLayout()
+        guide_text_header_layout = QBoxLayout(QBoxLayout.LeftToRight)
+        self._dashboard_guide_text_row = guide_text_header_layout
         guide_text_header_layout.setContentsMargins(0, 0, 0, 0)
         guide_text_header_layout.setSpacing(6)
         guide_text_header_layout.addWidget(self.guide_text_toggle_btn)
         guide_text_header_layout.addStretch()
+        guide_text_actions = QHBoxLayout()
+        guide_text_actions.setSpacing(6)
+        guide_text_header_layout.addLayout(guide_text_actions)
 
         self.area_note_edit_button = QPushButton("📝 エリアメモ")
         self.area_note_edit_button.setCursor(QCursor(Qt.PointingHandCursor))
@@ -1650,7 +1710,7 @@ class MainWindow(QMainWindow):
         """)
         self.area_note_edit_button.clicked.connect(self.open_area_note_editor)
         self.area_note_edit_button.setEnabled(False)
-        guide_text_header_layout.addWidget(self.area_note_edit_button)
+        guide_text_actions.addWidget(self.area_note_edit_button)
 
         self.mini_navi_toggle_btn = QPushButton()
         self.mini_navi_toggle_btn.setCursor(QCursor(Qt.PointingHandCursor))
@@ -1672,7 +1732,7 @@ class MainWindow(QMainWindow):
             }}
         """)
         self.mini_navi_toggle_btn.clicked.connect(self.toggle_mini_navi_overlay)
-        guide_text_header_layout.addWidget(self.mini_navi_toggle_btn)
+        guide_text_actions.addWidget(self.mini_navi_toggle_btn)
 
         guide_container_layout.addLayout(guide_text_header_layout)
         self._refresh_mini_navi_toggle()
@@ -1951,6 +2011,8 @@ class MainWindow(QMainWindow):
         )
         self.panel_registry["gem"]["content"].setVisible(self.poe_version == POE1)
         
+        self._install_dashboard(layout)
+
         # 初期状態の反映
         self._apply_guide_visibility()
 
@@ -1965,13 +2027,234 @@ class MainWindow(QMainWindow):
             }
         """)
 
+    def _install_dashboard(self, layout):
+        self.dashboard = DashboardNavigation(
+            self._open_log_settings_from_home,
+            self._show_dashboard_home,
+            Styles.TEXT_COLOR,
+        )
+        self.dashboard.page_changed.connect(self._dashboard_page_changed)
+        if not self.dashboard.classic_appearance:
+            for panel_id in ("timer", "guide", "map"):
+                for role in ("minimize_button", "detach_button"):
+                    control = self.panel_registry.get(panel_id, {}).get(role)
+                    if control is not None:
+                        self.dashboard.style_action_role(control)
+        # Keep the old widgets/signals; each record gets a permanent return host.
+        for panel_id, record in self.panel_registry.items():
+            content = record["content"]
+            record["layout"].removeWidget(content)
+            host = self.dashboard.hosts[panel_id]
+            host_layout = host.layout()
+            host_layout.addWidget(self.dashboard.notices[panel_id])
+            if panel_id == "timer":
+                card = self.dashboard.feature_card("dashboardTimerCard")
+                self._dashboard_timer_card = card
+                self.dashboard.timer_card = card
+                card_layout = QVBoxLayout(card)
+                card_layout.setContentsMargins(8, 5, 8, 5)
+                card_layout.addWidget(content)
+                host_layout.addWidget(card)
+                host_layout.addStretch()
+                record.update(layout=card_layout, index=0, stretch=0)
+            elif panel_id in ("guide", "map") and not self.dashboard.classic_appearance:
+                card = self.dashboard.feature_card(f"dashboard{panel_id.title()}Card")
+                self.dashboard.embedded_cards[panel_id] = card
+                card_layout = QVBoxLayout(card)
+                card_layout.setContentsMargins(4, 3, 4, 3)
+                stretch = int(panel_id == "guide")
+                card_layout.addWidget(content, stretch)
+                host_layout.addWidget(card, stretch)
+                host_layout.addStretch(0 if stretch else 1)
+                record.update(layout=card_layout, index=0, stretch=stretch)
+            else:
+                host_layout.addWidget(content, 1)
+                record.update(layout=host_layout, index=1, stretch=1)
+        self.dashboard.apply_card_opacity(self.config.get("window_opacity", 100))
+        self.guide_lower_widget.hide()
+        self._dashboard_tools = QWidget()
+        tools = QHBoxLayout(self._dashboard_tools)
+        tools.setContentsMargins(16, 0, 18, 0)
+        tools.setSpacing(6)
+        tools.addWidget(self.dashboard.compact_home)
+        self.timer_button_layout.removeWidget(self.global_controls_widget)
+        layout.addWidget(self.dashboard, 1)
+        layout.addWidget(self._dashboard_tools)
+        self._set_dashboard_tools_compact(False)
+        self.dashboard._set_navigation_tab_order()
+        self._dashboard_expanded_height = None
+        self._dashboard_keep_open = False
+        self._embedded_settings_dialog = None
+        self._settings_return_page = "home"
+        self._refresh_dashboard_home()
+        self.dashboard.update_timer("00:00:00")
+        self._sync_dashboard_panels()
+
+    def _set_dashboard_tools_compact(self, compact):
+        dashboard = self.dashboard
+        utility = self.global_controls_widget
+        row = self._dashboard_tools.layout()
+        target = row if compact else dashboard.utility_layout
+        target.addWidget(utility)
+        if isinstance(utility.layout(), QBoxLayout):
+            utility.layout().setDirection(QBoxLayout.LeftToRight if compact else QBoxLayout.TopToBottom)
+            utility.layout().setAlignment(Qt.AlignRight if compact else Qt.AlignHCenter)
+        icon_size = 28 if compact else 44
+        for name, key, label in (("memo_btn", "memo", "メモ"),
+                                 ("vendor_search_btn", "search", "検索"),
+                                 ("cheat_sheets_btn", "sheets", "シート")):
+            button = getattr(self, name, None)
+            if button is not None:
+                if not hasattr(button, "_compact_icon"):
+                    button._compact_icon = button.icon()
+                button.setAccessibleName(button.toolTip().split("\n", 1)[0])
+                button.setProperty("dashboardNav", not compact)
+                button.setStyleSheet("QToolButton { background: #101510; border: 1px solid #b0ff7b; border-radius: 4px; }"
+                                     "QToolButton:hover, QToolButton:focus { background: #303a2e; }" if compact else "")
+                button.setIcon(button._compact_icon if compact else dashboard._icon(key, Styles.TEXT_COLOR))
+                button.setIconSize(QSize(24, 24) if compact else QSize(15, 15))
+                button.setText("" if compact else label)
+                button.setToolButtonStyle(Qt.ToolButtonIconOnly if compact else Qt.ToolButtonTextUnderIcon)
+                button.setFocusPolicy(Qt.StrongFocus)
+                button.setFixedSize(icon_size if compact else dashboard.rail.width() - 10, icon_size)
+        if hasattr(self, "settings_btn"):
+            self.settings_btn.setFixedSize(icon_size, icon_size)
+            self.settings_btn.setVisible(compact)
+        restore = getattr(self, "restore_all_panels_btn", None)
+        if restore is not None:
+            restore.setText("復元")
+            restore.setAccessibleName("最小化したパネルをすべて表示")
+        dashboard.utility_divider.setVisible(not compact)
+        dashboard.utility_group.setVisible(not compact)
+        self._dashboard_tools.setVisible(compact)
+        utility.show()
+        chain = [dashboard.buttons["settings"]] + [
+            button for name in ("restore_all_panels_btn", "memo_btn", "vendor_search_btn", "cheat_sheets_btn")
+            if (button := getattr(self, name, None)) is not None
+        ]
+        if not compact:
+            for first, second in zip(chain, chain[1:]):
+                QWidget.setTabOrder(first, second)
+
+    def _refresh_dashboard_home(self, zone=None, guide=None):
+        dashboard = getattr(self, "dashboard", None)
+        if dashboard is None:
+            return
+        path = self.config.get("client_log_paths", {}).get(self.poe_version, "")
+        valid = bool(path and os.path.isfile(path))
+        source = (self.poe_version, path)
+        if getattr(self, "_dashboard_log_source", None) != source:
+            self._dashboard_log_source = source
+            self._dashboard_zone = self._dashboard_objective = ""
+        if zone is not None:
+            field = (guide or {}).get("objective") or (guide or {}).get("summary") or ""
+            doc = QTextDocument()
+            doc.setHtml(field.replace("\n", "<br>"))
+            self._dashboard_objective = next((line.lstrip("・▸ ").strip() for line in doc.toPlainText().splitlines() if line.strip()), "")
+            self._dashboard_zone = self._format_zone_display_name(zone) if hasattr(self, "zone_data") else zone
+        dashboard.update_home(bool(path), valid, get_poe_label(self.poe_version),
+                              getattr(self, "_dashboard_zone", "") if valid else "",
+                              getattr(self, "_dashboard_objective", "") if valid else "")
+
+    def _sync_dashboard_panels(self):
+        dashboard = getattr(self, "dashboard", None)
+        if dashboard is None:
+            return
+        dashboard.set_gem_available(self.poe_version == POE1)
+        self._sync_dashboard_timer_button_roles()
+        self._style_guide_container()
+        self._update_dashboard_guide_width()
+        for panel_id, card in dashboard.embedded_cards.items():
+            card.setVisible(not self._is_panel_detached(panel_id) and
+                            not self._detached_panel_config(panel_id).get("minimized", False))
+        if hasattr(self, "_dashboard_timer_card"):
+            self._dashboard_timer_card.setVisible(not self._is_panel_detached("timer") and
+                not self._detached_panel_config("timer").get("minimized", False))
+        for panel_id in self.panel_registry:
+            dashboard.update_panel(
+                panel_id, detached=self._is_panel_detached(panel_id),
+                minimized=self._detached_panel_config(panel_id).get("minimized", False),
+                empty=panel_id == "map" and not getattr(getattr(self, "map_thumbnail", None), "current_paths", ()),
+            )
+
+    def _sync_dashboard_timer_button_roles(self):
+        if self.dashboard.classic_appearance:
+            return
+        embedded = not self._is_panel_detached("timer")
+        if getattr(self, "_timer_button_roles_embedded", None) == embedded:
+            return
+        self._timer_button_roles_embedded = embedded
+        for name, primary in (("start_btn", True), ("stop_btn", False), ("reset_btn", False)):
+            control = getattr(self, name, None)
+            if control is not None:
+                if embedded:
+                    self.dashboard.style_action_role(control, primary=primary)
+                else:
+                    control.setStyleSheet(Styles.BUTTON)
+
+    def _dashboard_page_changed(self, page):
+        if page == "settings":
+            self._ensure_embedded_settings()
+        else:
+            self._settings_return_page = page
+            if page == "home":
+                self._refresh_dashboard_home()
+        self._sync_dashboard_panels()
+
+    def _show_dashboard_home(self):
+        self._dashboard_keep_open = True
+        self._restore_dashboard_size()
+        self.dashboard.select("home", focus=True)
+
+    def _restore_dashboard_size(self):
+        if not self.dashboard.isHidden():
+            return
+        height = self._dashboard_expanded_height
+        self._dashboard_expanded_height = None
+        self.dashboard.compact_home.hide()
+        self._set_dashboard_tools_compact(False)
+        self.dashboard.show()
+        self._refresh_main_window_minimum_height()
+        # Startup compact mode has no prior expanded height in this session.
+        # Use the existing geometry when it describes an expanded window;
+        # otherwise fit a useful starting height on the currently chosen screen.
+        screen = self.screen() or self._target_display_screen()
+        if screen is None:
+            self.resize(self.width(), max(self.MIN_HEIGHT, height or self.DEFAULT_DASHBOARD_HEIGHT))
+            return
+        available = screen.availableGeometry()
+        saved = self._saved_dashboard_geometry()
+        saved_height = saved.get("height") if isinstance(saved, dict) else None
+        preferred = height or (saved_height if type(saved_height) is int and saved_height >= self.MIN_HEIGHT else self.DEFAULT_DASHBOARD_HEIGHT)
+        height = min(available.height(), max(self.MIN_HEIGHT, preferred))
+        width = min(self.width(), available.width())
+        geo = self.geometry()
+        x = max(available.left(), min(geo.x(), available.right() + 1 - width))
+        y = max(available.top(), min(geo.y(), available.bottom() + 1 - height))
+        self.setGeometry(x, y, width, height)
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        if getattr(self, "dashboard", None) is not None and event.size().width() != event.oldSize().width():
+            if hasattr(self, "TIMER_SIZES"):
+                self._apply_timer_size()
+            self._update_dashboard_guide_width()
         if hasattr(self, 'size_grip'):
             self.size_grip.move(self.width() - 18, self.height() - 18)
 
+    def _update_dashboard_guide_width(self):
+        if hasattr(self, "_dashboard_zone_row"):
+            narrow = self.width() < 490 and not self._is_panel_detached("guide")
+            direction = QBoxLayout.TopToBottom if narrow else QBoxLayout.LeftToRight
+            self._dashboard_zone_row.setDirection(direction)
+            self._dashboard_guide_text_row.setDirection(direction)
+            margin = 9 if narrow else 20
+            self._dashboard_guide_layout.setContentsMargins(margin, 5, margin, 0)
+
     def _adjust_height_keep_width(self):
         """折りたたみ操作時に、現在の横幅を維持したまま高さだけ再調整する。"""
+        if getattr(self, "dashboard", None) is not None:
+            return  # The active right pane scrolls rather than resizing the window.
         current_width = self.width()
         self.adjustSize()
         if self.width() != current_width:
@@ -1979,6 +2262,13 @@ class MainWindow(QMainWindow):
 
     def _adjust_main_window_after_panel_change(self):
         """パネル移動後に、本体の横幅を保ったまま適切な高さへ調整する。"""
+        dashboard = getattr(self, "dashboard", None)
+        self._sync_dashboard_panels()
+        if dashboard is not None and not self._are_all_visible_panels_outside_main():
+            self._dashboard_keep_open = False
+            self._restore_dashboard_size()
+            self._refresh_main_window_minimum_height()
+            return
         if self._are_all_visible_panels_outside_main():
             self._collapse_main_window_to_controls()
             # reparent直後はQtのレイアウト最小サイズが古いことがあるため、
@@ -1992,6 +2282,15 @@ class MainWindow(QMainWindow):
         """全パネルが切り離し／最小化中なら、共通操作列だけの高さへ縮める。"""
         if not self._are_all_visible_panels_outside_main():
             return
+        dashboard = getattr(self, "dashboard", None)
+        if dashboard is not None:
+            if self._dashboard_keep_open:
+                return
+            if not dashboard.isHidden():
+                self._dashboard_expanded_height = self.height() if getattr(self, "_main_window_initialized", False) else None
+                dashboard.hide()
+                self._set_dashboard_tools_compact(True)
+                dashboard.compact_home.show()
         central = self.centralWidget()
         if central is not None and central.layout() is not None:
             central.layout().invalidate()
@@ -2212,6 +2511,9 @@ class MainWindow(QMainWindow):
 
     def toggle_visit_override(self):
         """訪問回数の表示を一時的に切り替え（自動→1回目→2回目→自動）"""
+        zone_name, zone_id = self._resolve_visit_override_target()
+        if not zone_name or not zone_id:
+            return
         if self.visit_override is None:
             self.visit_override = 1
         elif self.visit_override == 1:
@@ -2219,11 +2521,21 @@ class MainWindow(QMainWindow):
         else:
             self.visit_override = None
         self._update_visit_btn()
-        # 現在のゾーンのガイドを再表示
-        if self.current_zone:
-            zone_id = self._current_zone_id()
-            visit_num = self.visit_override if self.visit_override else self.zone_visit_counts.get(zone_id or self.current_zone, 1)
-            self._update_guide_and_map(self.current_zone, zone_id, visit_num)
+        visit_num = (
+            self.visit_override
+            if self.visit_override
+            else self.zone_visit_counts.get(
+                zone_id,
+                self.zone_visit_counts.get(zone_name, 1),
+            )
+        )
+        in_town = self._is_guide_skipped_town(self.current_zone)
+        self._update_guide_and_map(
+            zone_name,
+            zone_id,
+            visit_num,
+            refresh_home=not in_town,
+        )
 
     def _update_visit_btn(self):
         if self.visit_override is None:
@@ -2234,11 +2546,64 @@ class MainWindow(QMainWindow):
             self.visit_btn.setText("2回目")
         self.visit_btn.setStyleSheet(self._visit_btn_style())
 
-    def _current_zone_id(self):
-        """現在のゾーンのzone_idを返す（_get_zone_idに委譲）"""
+    def _is_guide_skipped_town(self, zone_name: str | None) -> bool:
+        """ガイド更新をスキップする街エリアかどうかを判定する。"""
+        if not zone_name:
+            return False
+        if self.poe_version == POE2 and zone_name in (
+            "ジッグラトの避難所",
+            "The Ziggurat Refuge",
+        ):
+            return True
+        if self._is_town_zone(zone_name):
+            return True
+        zone_id = self._get_zone_id(zone_name)
+        monster_info = (
+            getattr(self, "monster_levels", {}).get(zone_id)
+            if zone_id
+            else None
+        )
+        return bool(monster_info and monster_info.get("exclude") == "town")
+
+    def _displayed_town_fallback_target(self) -> tuple[str | None, str | None]:
+        """街滞在中に維持している直前エリアの表示対象 (zone_name, zone_id) を返す。"""
+        displayed_id = getattr(self, "_current_zone_id", None)
+        displayed_name = getattr(self, "_current_zone_name", None)
+        if displayed_id and displayed_name:
+            return displayed_name, displayed_id
+        return None, None
+
+    def _resolve_visit_override_target(self) -> tuple[str | None, str | None]:
+        """訪問回数切替時に再描画すべき (zone_name, zone_id) を返す。"""
         if not self.current_zone:
-            return None
-        return self._get_zone_id(self.current_zone)
+            return None, None
+        if MainWindow._is_guide_skipped_town(self, self.current_zone):
+            return MainWindow._displayed_town_fallback_target(self)
+        zone_id = self._get_zone_id(self.current_zone)
+        if not zone_id:
+            return None, None
+        return self.current_zone, zone_id
+
+    def _redraw_current_guide_after_settings(self):
+        """設定保存・ガイド即時保存後に、表示中のガイド対象を再描画する。"""
+        if not getattr(self, "current_zone", None):
+            return
+        in_town = MainWindow._is_guide_skipped_town(self, self.current_zone)
+        if in_town:
+            zone_name, zone_id = MainWindow._displayed_town_fallback_target(self)
+            if not zone_name or not zone_id:
+                return
+        else:
+            zone_name = self.current_zone
+            zone_id = self._get_zone_id(zone_name)
+        visit_num = self.zone_visit_counts.get(
+            zone_id or zone_name,
+            self.zone_visit_counts.get(zone_name, 1),
+        )
+        if in_town:
+            self._update_guide_and_map(zone_name, zone_id, visit_num, refresh_home=False)
+        else:
+            self._update_guide_and_map(zone_name, zone_id, visit_num)
 
     def toggle_part2(self):
         """Part 1/2を手動トグル"""
@@ -2495,7 +2860,13 @@ class MainWindow(QMainWindow):
         zone_id = self._current_zone_id
         if not zone_id:
             return
-        dialog = AreaNoteDialog(self, self._current_zone_name or zone_id, self._current_area_note)
+        try:
+            current_note = get_area_note(self.poe_version, zone_id)
+        except ValueError as exc:
+            QMessageBox.warning(self, "エリアメモ読込エラー", str(exc))
+            return
+        self._current_area_note = current_note
+        dialog = AreaNoteDialog(self, self._current_zone_name or zone_id, current_note)
         if dialog.exec() != QDialog.Accepted:
             return
         try:
@@ -2743,15 +3114,13 @@ class MainWindow(QMainWindow):
             # サブトグルボタンも非表示
             self.zone_header_toggle_btn.setVisible(False)
             self.guide_text_toggle_btn.setVisible(False)
-        # 背景も連動
-        if self.guide_expanded:
-            self.guide_container.setStyleSheet("""
-                #guideContainer { background-color: rgba(20, 30, 20, 140); border-radius: 6px; }
-            """)
-        else:
-            self.guide_container.setStyleSheet("""
-                #guideContainer { background-color: transparent; }
-            """)
+        self._style_guide_container()
+        dashboard = getattr(self, "dashboard", None)
+        card = dashboard.embedded_cards.get("guide") if dashboard is not None else None
+        if card is not None:
+            host = dashboard.hosts["guide"].layout()
+            host.setStretch(host.indexOf(card), int(self.guide_expanded))
+            host.setStretch(host.count() - 1, int(not self.guide_expanded))
         self.guide_toggle_btn.setText("▼ ガイド" if self.guide_expanded else "▶ ガイド")
     
     def start_timer(self):
@@ -3058,6 +3427,8 @@ class MainWindow(QMainWindow):
 
         if hasattr(self, "segment_summary_label"):
             self.lap_content_layout.addWidget(self.segment_summary_label)
+        if getattr(self, "dashboard", None) is not None:
+            self._apply_timer_size()
 
     def _refresh_current_lap_index(self):
         for idx, lap in enumerate(self.lap_times, start=1):
@@ -3239,6 +3610,9 @@ class MainWindow(QMainWindow):
         self.lbl_mins.setText(f"{minutes:02d}")
         self.lbl_secs.setText(f"{seconds:02d}")
         self.lbl_ms.setText(f".{centiseconds:02d}")
+        dashboard = getattr(self, "dashboard", None)
+        if dashboard is not None:
+            dashboard.update_timer(f"{hours:02d}:{minutes:02d}:{seconds:02d}")
         
         # Colonは固定なので更新不要
 
@@ -3382,13 +3756,6 @@ class MainWindow(QMainWindow):
                 key_name = _hotkey_key_name(key)
                 if key_name is None:
                     return
-                if is_internal_key_input():
-                    triggered_combos.clear()
-                    return
-                if _gem_shop_hotkey_matches(self._gem_shop_search_key, key_name):
-                    if gem_shop_press_accepted:
-                        self.hotkey_signal.emit("gem_shop_search_released")
-                        gem_shop_press_accepted = False
                 if key_name in {"alt", "alt_l", "alt_r", "alt_gr"}:
                     pressed_modifiers.discard("alt")
                     normalized_key = "alt"
@@ -3401,6 +3768,13 @@ class MainWindow(QMainWindow):
                 else:
                     normalized_key = key_name
                 pressed_keys.discard(normalized_key)
+                if is_internal_key_input():
+                    triggered_combos.clear()
+                    return
+                if _gem_shop_hotkey_matches(self._gem_shop_search_key, key_name):
+                    if gem_shop_press_accepted:
+                        self.hotkey_signal.emit("gem_shop_search_released")
+                        gem_shop_press_accepted = False
                 for combo, pending in tuple(pending_poetore_releases.items()):
                     required_keys, action = pending
                     hold_key_released = (
@@ -3430,7 +3804,13 @@ class MainWindow(QMainWindow):
 
     def _poetore_poe_target(self):
         window = getattr(self, "_poetore_window", None)
-        return getattr(window, "_poe_window_hwnd", None) if window is not None else None
+        saved = getattr(window, "_poe_window_hwnd", None) if window is not None else None
+        if saved:
+            return saved
+        result_hwnd = getattr(self, "_poetore_result_hwnd", None)
+        if result_hwnd:
+            return get_next_visible_window_after(result_hwnd, skip_current_process=True)
+        return None
 
     def handle_hotkey(self, command):
         print(f"[HOTKEY DEBUG] handle command={command} search_in_progress={getattr(self, '_search_paste_in_progress', False)}")
@@ -4045,6 +4425,7 @@ class MainWindow(QMainWindow):
             f"visited_town_before={getattr(self, '_visited_town', False)}"
         )
         self.current_zone = zone_name
+        self._refresh_dashboard_home(zone_name)
         self._update_act4_checklist_for_zone(zone_name, actual_entry)
         if actual_entry:
             self._track_live_new_character_candidate(zone_name)
@@ -4416,7 +4797,7 @@ class MainWindow(QMainWindow):
             guide_to_speech_text(guide),
         )
 
-    def _update_guide_and_map(self, zone_name: str, zone_id: str | None, visit_num: int, zone_changed: bool = False, exp_level: int | None = None, voice_text_changed: bool = False):
+    def _update_guide_and_map(self, zone_name: str, zone_id: str | None, visit_num: int, zone_changed: bool = False, exp_level: int | None = None, voice_text_changed: bool = False, *, refresh_home: bool = True):
         """攻略ガイドとマップ画像を更新"""
         self._update_area_note(zone_name, zone_id)
         self._update_poelab_link_visibility(zone_id)
@@ -4504,6 +4885,9 @@ class MainWindow(QMainWindow):
         )
         if defer_initial_auto_open and self.map_thumbnail.current_paths:
             self._pending_initial_map_auto_open = True
+        if refresh_home:
+            self._refresh_dashboard_home(zone_name, guide)
+        self._sync_dashboard_panels()
     
     def on_kitava_defeated(self):
         """PoE1 Act5相当の特別ラップイベント"""
@@ -4659,6 +5043,8 @@ class MainWindow(QMainWindow):
     
     # --- ウィンドウ移動 & 下端リサイズ ---
     MIN_HEIGHT = 400
+    DEFAULT_DASHBOARD_HEIGHT = 600
+    DASHBOARD_SIZE_VERSION = 1
     EXPANDED_TIMER_MIN_HEIGHT = 460
     DETACHED_ONLY_MIN_HEIGHT = 90
 
@@ -4692,8 +5078,11 @@ class MainWindow(QMainWindow):
 
     def _main_window_min_height(self) -> int:
         """表示中の固定コンテンツが見切れない本体最小高を返す。"""
-        if self._are_all_visible_panels_outside_main():
+        dashboard = getattr(self, "dashboard", None)
+        if self._are_all_visible_panels_outside_main() and (dashboard is None or dashboard.isHidden()):
             return self.DETACHED_ONLY_MIN_HEIGHT
+        if dashboard is not None:
+            return self.MIN_HEIGHT
         timer_attached = not self._is_panel_detached("timer")
         if (
             timer_attached
@@ -4843,13 +5232,13 @@ class MainWindow(QMainWindow):
 
         return show_poetore_window(self)
 
-    def _prepare_poetore_window(self):
-        """Build poetore after startup without showing it or accessing Trade API."""
+    def _prepare_poetore_window(self, *, prewarm=True):
+        """Build poetore without showing it or accessing Trade API."""
         if not self._is_poetore_available():
             return None
         from src.poetore.ui import prepare_poetore_window
 
-        return prepare_poetore_window(self)
+        return prepare_poetore_window(self, prewarm=prewarm)
 
     def capture_poetore_item(self, auto_hide=False):
         """設定済みホットキーからぽえとれを開き、PoE上のアイテムを自動取得する。"""
@@ -4960,7 +5349,154 @@ class MainWindow(QMainWindow):
         overlay = self._ensure_cheat_sheet_overlay()
         overlay.toggle()
     
+    def _has_embedded_settings_host(self):
+        dashboard = getattr(self, "dashboard", None)
+        return (
+            isinstance(dashboard, DashboardNavigation)
+            and "settings" in getattr(dashboard, "hosts", {})
+        )
+
+    @staticmethod
+    def _read_persisted_config_dict():
+        try:
+            config_path = ConfigManager.get_user_data_path(ConfigManager.CONFIG_FILE)
+            if not os.path.isfile(config_path):
+                return None
+            with open(config_path, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+            return loaded if isinstance(loaded, dict) else None
+        except (OSError, ValueError, TypeError):
+            return None
+
+    def _merge_external_disk_config_changes(self, before_snapshot):
+        after_snapshot = self._read_persisted_config_dict()
+        if not isinstance(after_snapshot, dict):
+            return
+        if not isinstance(before_snapshot, dict):
+            for key, value in after_snapshot.items():
+                if key not in self.config:
+                    self.config[key] = deepcopy(value)
+            return
+        for key, value in after_snapshot.items():
+            previous = before_snapshot.get(key)
+            if previous == value:
+                continue
+            if (
+                isinstance(value, dict)
+                and isinstance(previous, dict)
+                and isinstance(self.config.get(key), dict)
+            ):
+                for sub_key, sub_val in value.items():
+                    if previous.get(sub_key) != sub_val:
+                        self.config[key][sub_key] = deepcopy(sub_val)
+            else:
+                self.config[key] = deepcopy(value)
+
+    def _on_embedded_guide_data_saved(self, poe_version: str):
+        if poe_version != self.poe_version:
+            return
+        self.guide_data = load_guide_data(self.poe_version)
+        MainWindow._redraw_current_guide_after_settings(self)
+
+    def _on_embedded_area_note_saved(self, poe_version: str, zone_id: str):
+        if poe_version != self.poe_version:
+            return
+        current_zone_id = getattr(self, "_current_zone_id", None)
+        if not current_zone_id and getattr(self, "current_zone", None):
+            current_zone_id = self._get_zone_id(self.current_zone)
+        if current_zone_id == zone_id:
+            zone_name = getattr(self, "_current_zone_name", "") or getattr(self, "current_zone", "") or ""
+            self._update_area_note(zone_name, zone_id)
+
+    def _ensure_embedded_settings(self):
+        if not self._has_embedded_settings_host():
+            return None
+        dialog = getattr(self, "_embedded_settings_dialog", None)
+        if dialog is not None:
+            dialog.show()
+            return dialog
+        self._embedded_settings_disk_snapshot = self._read_persisted_config_dict()
+        host = self.dashboard.hosts["settings"]
+        dialog = SettingsPanel(
+            host,
+            self.config,
+            update_check_callback=lambda: self._check_for_updates_from_settings(self),
+            guide_progress_reset_callback=self._reset_guide_progress_from_settings,
+        )
+        self._embedded_settings_dialog = dialog
+        host.layout().addWidget(dialog, 1)
+        dialog.guide_data_saved.connect(self._on_embedded_guide_data_saved)
+        dialog.area_note_saved.connect(self._on_embedded_area_note_saved)
+        dialog.finished.connect(
+            lambda result, dlg=dialog: self._on_embedded_settings_finished(dlg, result)
+        )
+        dialog.show()
+        return dialog
+
+    def _open_log_settings_from_home(self):
+        if self._has_embedded_settings_host():
+            self._open_embedded_settings(focus_log_version=self.poe_version)
+            return
+        self.open_settings()
+
+    def _open_embedded_settings(self, *, focus_log_version=None):
+        if self.dashboard.isHidden():
+            self._dashboard_keep_open = True
+            self._restore_dashboard_size()
+        if self.dashboard.current_page == "settings":
+            panel = self._ensure_embedded_settings()
+        else:
+            self.dashboard.select("settings", focus=(focus_log_version is None))
+            panel = getattr(self, "_embedded_settings_dialog", None)
+        if focus_log_version and panel is not None and hasattr(panel, "focus_log_setting"):
+            panel.focus_log_setting(focus_log_version)
+            target = (
+                panel.log_browse_buttons.get(focus_log_version)
+                or panel.log_path_edits.get(focus_log_version)
+            )
+            if target is not None:
+                self.dashboard.scroll_areas["settings"].ensureWidgetVisible(target)
+
+    def _on_embedded_settings_finished(self, dialog, result):
+        if dialog is not getattr(self, "_embedded_settings_dialog", None):
+            return
+        self._embedded_settings_dialog = None
+        disk_snapshot = getattr(self, "_embedded_settings_disk_snapshot", None)
+        self._embedded_settings_disk_snapshot = None
+        host = self.dashboard.hosts["settings"]
+        host.layout().removeWidget(dialog)
+        dialog.hide()
+        dialog.setParent(None)
+        accepted = result == QDialog.DialogCode.Accepted
+        restarting = False
+        try:
+            changed_settings = None
+            if accepted:
+                self._merge_external_disk_config_changes(disk_snapshot)
+                dialog.current_config = self.config
+                changed_settings = dialog.get_changed_settings()
+            restarting = bool(
+                MainWindow._apply_settings_dialog_result(
+                    self, dialog, accepted, new_settings=changed_settings
+                )
+            )
+        finally:
+            dialog.deleteLater()
+        if not restarting and self.dashboard.current_page == "settings":
+            target = getattr(self, "_settings_return_page", "home")
+            if target not in self.dashboard.hosts or (
+                target == "gem" and self.poe_version != POE1
+            ):
+                target = "home"
+            self.dashboard.select(target, focus=True)
+
     def open_settings(self):
+        if (
+            isinstance(getattr(self, "dashboard", None), DashboardNavigation)
+            and "settings" in getattr(self.dashboard, "hosts", {})
+        ):
+            self._open_embedded_settings()
+            return
         dialog = SettingsDialog(
             self,
             self.config,
@@ -4970,6 +5506,9 @@ class MainWindow(QMainWindow):
             guide_progress_reset_callback=self._reset_guide_progress_from_settings,
         )
         settings_accepted = dialog.exec()
+        MainWindow._apply_settings_dialog_result(self, dialog, settings_accepted)
+
+    def _apply_settings_dialog_result(self, dialog, settings_accepted, *, new_settings=None):
         if settings_accepted:
             self._set_timer_ready(False)
             # 設定保存
@@ -4977,7 +5516,8 @@ class MainWindow(QMainWindow):
             previous_timer_size_setting = self.config.get("timer_size", "large")
             previous_always_on_top = self.config.get("always_on_top", True)
             previous_mini_topmost_mode = mini_topmost_mode_from_config(self.config)
-            new_settings = dialog.get_settings()
+            if new_settings is None:
+                new_settings = dialog.get_settings()
             self.config.update(new_settings)
             ConfigManager.save_config(self.config)
             zone_master_changed = bool(
@@ -5032,7 +5572,7 @@ class MainWindow(QMainWindow):
             if confirm_mode_switch_restart(
                 self, self.config, current_poe_version=self.poe_version
             ):
-                return
+                return True
             self._refresh_gem_shop_search_preview()
             if self.config.get("always_on_top", True) != previous_always_on_top:
                 self._apply_window_flags()
@@ -5058,6 +5598,17 @@ class MainWindow(QMainWindow):
                 active_version, ""
             )
             if log_path != previous_log_path:
+                if getattr(self, "dashboard", None) is not None:
+                    # A new source may synchronously restore its latest area.
+                    # Clear the old one before handing off to the watcher.
+                    self.current_zone = None
+                    self.zone_label.setText("📍 エリア: ---")
+                    self.advice_label.setText("ログ監視待機中...")
+                    self.guide_text_label.setText("エリアに入場すると攻略ガイドが表示されます")
+                    self.map_thumbnail.clear()
+                    self._update_area_note("", None)
+                    self._update_poelab_link_visibility(None)
+                    self._refresh_dashboard_home("", None)
                 self.log_watcher.set_log_path(log_path)
                 if log_path and not self.log_watcher.is_active:
                     self.log_watcher.start()
@@ -5065,8 +5616,10 @@ class MainWindow(QMainWindow):
                     # PoE1ルート未選択なら、PoE1ログ設定時に表示する
                     if active_version == POE1 and not self.config.get("poe1_route_selected", False):
                         self._show_route_selection_dialog()
-                    # ログファイル未設定メッセージをクリア
-                    self.guide_text_label.setText("")
+                    # The dashboard has already reset the placeholder before the
+                    # watcher starts; don't overwrite a synchronously restored guide.
+                    if getattr(self, "dashboard", None) is None:
+                        self.guide_text_label.setText("")
             
             prev_version = self.poe_version
             if not poe_version_changed:
@@ -5191,15 +5744,19 @@ class MainWindow(QMainWindow):
             
             self._refresh_ready_button()
             self.update_level_guide_display()
+            if not self.current_zone:
+                self._refresh_dashboard_home("", None)
+            else:
+                self._refresh_dashboard_home()
+            self._sync_dashboard_panels()
         
         # ガイド編集は設定保存前に即時保存されるため、Cancel時でも編集時だけ再読込する。
         if getattr(dialog, "guide_data_changed", False):
             self.guide_data = load_guide_data(self.poe_version)
         # 設定保存またはガイド編集後に、現在表示中のガイドを再描画する。
         if (settings_accepted or getattr(dialog, "guide_data_changed", False)) and self.current_zone:
-            zone_id = self._get_zone_id(self.current_zone)
-            visit_num = self.zone_visit_counts.get(self.current_zone, 1)
-            self._update_guide_and_map(self.current_zone, zone_id, visit_num)
+            MainWindow._redraw_current_guide_after_settings(self)
+        return False
 
     def _apply_mini_navi_related_settings(self, previous_topmost_mode: str):
         """みになび系の設定を、必要な時だけネイティブ再生成して反映する。"""
@@ -5264,11 +5821,22 @@ class MainWindow(QMainWindow):
 
     def _check_for_updates_from_settings(self, parent):
         """設定のアプリ情報タブから、通知済みバージョンも含めて確認する。"""
+        if getattr(self, "_manual_update_check_running", False):
+            return
         from src.update.startup_gate import run_manual_update_check
 
-        self.config = ConfigManager.load_config()
-        if not run_manual_update_check(self.config, parent):
-            QApplication.instance().quit()
+        self._manual_update_check_running = True
+        try:
+            self.config = ConfigManager.load_config()
+            dialog_parent = (
+                self
+                if getattr(self, "_embedded_settings_dialog", None) is parent
+                else parent
+            )
+            if not run_manual_update_check(self.config, dialog_parent):
+                QApplication.instance().quit()
+        finally:
+            self._manual_update_check_running = False
 
     def _main_window_flags(self):
         return _with_optional_always_on_top(Qt.FramelessWindowHint, self)
@@ -5392,7 +5960,7 @@ class MainWindow(QMainWindow):
             reset_on_startup = self.config.get(
                 "reset_window_position_on_startup", False
             )
-            saved_geo = self.config.get("window_geometry")
+            saved_geo = self._saved_dashboard_geometry()
 
             if reset_on_startup:
                 self._position_right_edge(
@@ -5408,11 +5976,7 @@ class MainWindow(QMainWindow):
                     if target_screen is None:
                         return
                     screen_geo = target_screen.availableGeometry()
-                    fitted = fit_saved_window_geometry(
-                        saved_geo,
-                        [screen_geo],
-                        minimum_height=self._main_window_min_height(),
-                    )
+                    fitted = self._fit_saved_dashboard_geometry(saved_geo, [screen_geo])
                     if fitted is None:
                         self._position_right_edge()
                     else:
@@ -5421,16 +5985,14 @@ class MainWindow(QMainWindow):
                         )
                         self.setGeometry(fitted)
                 else:
-                    # 初回など保存済みジオメトリがない場合は従来どおり右端フル高さ
+                    # 保存済みジオメトリがなければ既定サイズで右端に配置
                     self._position_right_edge()
             elif saved_geo:
                 # 保存済みジオメトリを復元
                 screens = QApplication.screens()
                 if screens:
-                    fitted = fit_saved_window_geometry(
-                        saved_geo,
-                        [screen.availableGeometry() for screen in screens],
-                        minimum_height=self._main_window_min_height(),
+                    fitted = self._fit_saved_dashboard_geometry(
+                        saved_geo, [screen.availableGeometry() for screen in screens]
                     )
                     if fitted is None:
                         self._position_right_edge()
@@ -5457,6 +6019,30 @@ class MainWindow(QMainWindow):
             return screens[idx]
         return QApplication.primaryScreen() or screens[0]
 
+    def _fit_saved_dashboard_geometry(self, saved, screens):
+        minimum = self._main_window_min_height()
+        original = self.config.get("window_geometry")
+        if saved is original:
+            return fit_saved_window_geometry(saved, screens, minimum_height=minimum)
+
+        # Select the screen from the original rectangle before reducing the height.
+        return fit_saved_window_geometry(
+            original, screens, minimum_height=minimum, maximum_height=saved["height"]
+        )
+
+    def _saved_dashboard_geometry(self):
+        saved = self.config.get("window_geometry")
+        if (
+            isinstance(saved, dict)
+            and saved.get("dashboard_size_version") != self.DASHBOARD_SIZE_VERSION
+            and type(saved.get("height")) in (int, float)
+            and saved["height"] > self.DEFAULT_DASHBOARD_HEIGHT
+        ):
+            # Bring taller legacy windows to the new default once. Resizes made
+            # after this change are saved as-is when the window closes.
+            return {**saved, "height": self.DEFAULT_DASHBOARD_HEIGHT}
+        return saved
+
     def _position_right_edge(
         self,
         *,
@@ -5482,11 +6068,13 @@ class MainWindow(QMainWindow):
             height = (
                 saved_size.height()
                 if saved_size
-                else min(self.height(), geo.height())
+                else min(self.DEFAULT_DASHBOARD_HEIGHT, geo.height())
             )
         else:
             width = min(self.width(), geo.width())
-            height = geo.height()
+            height = min(self.DEFAULT_DASHBOARD_HEIGHT, geo.height())
+        if self._main_window_min_height() == self.DETACHED_ONLY_MIN_HEIGHT:
+            height = min(self.DETACHED_ONLY_MIN_HEIGHT, geo.height())
         self.resize(width, height)
         x = geo.left() + geo.width() - width
         y = geo.top()
@@ -5514,8 +6102,9 @@ class MainWindow(QMainWindow):
         return frozenset(names)
 
     def closeEvent(self, event):
-        # 起動時アップデートでは、保存済みジオメトリを復元する前の仮サイズ
-        # (420x1200) のまま終了する。初期化・初期配置が完了した通常終了時だけ
+        self._embedded_settings_dialog = None
+        # 起動時アップデートでは保存済みジオメトリを復元する前に終了する。
+        # 初期化・初期配置が完了した通常終了時だけ
         # 位置とサイズを保存し、ユーザー設定を仮サイズで上書きしない。
         if (
             getattr(self, "_main_window_initialized", False)
@@ -5530,6 +6119,7 @@ class MainWindow(QMainWindow):
                 "y": geo.y(),
                 "width": geo.width(),
                 "height": geo.height(),
+                "dashboard_size_version": self.DASHBOARD_SIZE_VERSION,
             }
             ConfigManager.save_config(config)
             self.config = config

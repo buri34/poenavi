@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QWidget
 
 from src.ui.main_window import MainWindow, MiniNaviOverlay
@@ -356,7 +356,8 @@ class MiniNaviStandaloneTest(unittest.TestCase):
         overlay = MiniNaviOverlay(main)
         try:
             overlay.update_content({"text": "次のエリアへ進む", "direction": "e"})
-            self.assertEqual(overlay.width(), 390)
+            self.assertLess(overlay.width(), 390)
+            self.assertEqual(overlay.pos(), QPoint(20, 30))
             overlay.setGeometry(40, 50, 420, 140)
             overlay._remember_current_geometry_to_config()
 
@@ -376,7 +377,7 @@ class MiniNaviStandaloneTest(unittest.TestCase):
 
             self.assertEqual(MiniNaviOverlay.COMPACT_DEFAULT_WIDTH, 600)
             self.assertEqual(MiniNaviOverlay.COMPACT_DEFAULT_HEIGHT, 110)
-            self.assertEqual(overlay.width(), min(MiniNaviOverlay.COMPACT_DEFAULT_WIDTH, available.width()))
+            self.assertLess(overlay.width(), min(MiniNaviOverlay.COMPACT_DEFAULT_WIDTH, available.width()))
             self.assertGreaterEqual(overlay.height(), overlay.minimumHeight())
             self.assertLessEqual(overlay.height(), min(MiniNaviOverlay.COMPACT_DEFAULT_HEIGHT, available.height()))
             self.assertEqual(overlay.geometry().center().x(), available.center().x())

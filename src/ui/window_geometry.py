@@ -44,6 +44,7 @@ def fit_saved_window_geometry(
     *,
     minimum_width: int = 300,
     minimum_height: int = 120,
+    maximum_height: int | None = None,
 ) -> QRect | None:
     """Return saved geometry fully contained in one available screen.
 
@@ -76,6 +77,8 @@ def fit_saved_window_geometry(
     )
     width = size.width()
     height = size.height()
+    if maximum_height is not None:
+        height = min(height, max(minimum_height, maximum_height))
     max_x = target.x() + target.width() - width
     max_y = target.y() + target.height() - height
     x = max(target.x(), min(saved_rect.x(), max_x))

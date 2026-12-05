@@ -440,3 +440,90 @@ def test_settings_dialog_preserves_single_key_for_capture_only(monkeypatch):
     finally:
         dialog.close()
         app.processEvents()
+
+
+def test_main_mode_release_during_internal_input_clears_stale_modifiers(monkeypatch):
+    callbacks = {}
+
+    class FakeListener:
+        def __init__(self, on_press, on_release):
+            callbacks["on_press"] = on_press
+            callbacks["on_release"] = on_release
+
+        def start(self):
+            pass
+
+        def stop(self):
+            pass
+
+    internal = {"active": False}
+    emitted = []
+    window = SimpleNamespace(
+        config={
+            "hotkeys": {
+                "poetore_auto_hide": "ctrl+d",
+                "search_string_test": "F4",
+            }
+        },
+        keyboard_listener=None,
+        hotkey_signal=SimpleNamespace(emit=emitted.append),
+        _hotkey_action_allowed=lambda _action: True,
+    )
+    monkeypatch.setattr("src.ui.main_window.pynput_keyboard.Listener", FakeListener)
+    monkeypatch.setattr(
+        "src.ui.main_window.suppressed_hotkeys_supported", lambda: False,
+    )
+    monkeypatch.setattr(
+        "src.utils.internal_key_input.is_internal_key_input",
+        lambda: internal["active"],
+    )
+
+    MainWindow.register_hotkeys(window)
+
+    # Alt released during internal_key_input cooldown must not poison next Ctrl+D.
+    callbacks["on_press"](SimpleNamespace(name="alt_l"))
+    internal["active"] = True
+    callbacks["on_release"](SimpleNamespace(name="alt_l"))
+    internal["active"] = False
+
+    callbacks["on_press"](SimpleNamespace(name="ctrl_l"))
+    callbacks["on_press"](SimpleNamespace(char="\x04", vk=ord("D")))
+    assert emitted == ["poetore_auto_hide"]
+
+    # Ctrl+D released during internal cooldown must not poison next F4.
+    internal["active"] = True
+    callbacks["on_release"](SimpleNamespace(char="d", vk=ord("D")))
+    callbacks["on_release"](SimpleNamespace(name="ctrl_l"))
+    internal["active"] = False
+
+    callbacks["on_press"](SimpleNamespace(name="f4"))
+    callbacks["on_release"](SimpleNamespace(name="f4"))
+    assert emitted == ["poetore_auto_hide", "search_string_test"]
+
+
+def test_poetore_poe_target_falls_back_to_window_behind_result(monkeypatch):
+    from src.ui.poetore_mode_window import PoetoreModeWindow
+
+    monkeypatch.setattr(
+        "src.ui.main_window.get_next_visible_window_after",
+        lambda hwnd, skip_current_process=False: 999 if (hwnd == 200 and skip_current_process) else None,
+        raising=False,
+    )
+    monkeypatch.setattr(
+        "src.ui.poetore_mode_window.get_next_visible_window_after",
+        lambda hwnd, skip_current_process=False: 999 if (hwnd == 200 and skip_current_process) else None,
+        raising=False,
+    )
+
+    for cls in (MainWindow, PoetoreModeWindow):
+        with_saved = SimpleNamespace(
+            _poetore_window=SimpleNamespace(_poe_window_hwnd=100),
+            _poetore_result_hwnd=200,
+        )
+        assert cls._poetore_poe_target(with_saved) == 100
+
+        without_saved = SimpleNamespace(
+            _poetore_window=SimpleNamespace(_poe_window_hwnd=None),
+            _poetore_result_hwnd=200,
+        )
+        assert cls._poetore_poe_target(without_saved) == 999
