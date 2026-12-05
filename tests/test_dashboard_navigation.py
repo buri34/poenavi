@@ -5,7 +5,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest
 from PySide6.QtCore import QRect, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QMainWindow, QToolButton, QWidget, QVBoxLayout
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QMainWindow, QPushButton, QToolButton, QWidget, QVBoxLayout
 
 from src.ui.main_window import ConfigManager, MainWindow, POE1, POE2
 
@@ -196,12 +196,57 @@ def test_short_rail_tab_reveals_utilities_and_keeps_single_settings(app, monkeyp
         selected = button
 
 
-def test_dashboard_home_buttons_express_roles(app, monkeypatch):
+def test_dashboard_defaults_to_a_without_a_visible_appearance_toggle(app, monkeypatch):
+    monkeypatch.delenv("POENAVI_DASHBOARD_CLASSIC", raising=False)
+    window = make_window(app, monkeypatch, POE2)
+    dashboard = window.dashboard
+    window._apply_bg_opacity(50)
+    assert "rgba(0,0,0,48)" in dashboard.home_primary_card.styleSheet()
+    assert "rgba(0,0,0,48)" in window._dashboard_timer_card.styleSheet()
+    assert {button.text() for button in dashboard.hosts["home"].findChildren(QPushButton)} == {
+        dashboard.settings_cta.text(), "攻略を開く", "タイマーを開く",
+    }
+
+
+def test_dashboard_classic_appearance_remains_available_at_launch(app, monkeypatch):
+    monkeypatch.setenv("POENAVI_DASHBOARD_CLASSIC", "1")
+    window = make_window(app, monkeypatch, POE2)
+    window._apply_bg_opacity(50)
+    assert window.dashboard.classic_appearance
+    assert "rgba(22,32,23,85)" in window.dashboard.home_primary_card.styleSheet()
+    assert "rgba(22,32,23,85)" in window._dashboard_timer_card.styleSheet()
+
+
+@pytest.mark.parametrize("panel_id", ["guide", "map"])
+def test_embedded_guide_map_cards_exclude_detached_content(app, monkeypatch, panel_id):
+    monkeypatch.delenv("POENAVI_DASHBOARD_CLASSIC", raising=False)
+    window = make_window(app, monkeypatch, POE2)
+    window.dashboard.select(panel_id)
+    card = window.dashboard.embedded_cards[panel_id]
+    content = window.panel_registry[panel_id]["content"]
+    assert content.parentWidget() is card and card.isVisible()
+    window._apply_bg_opacity(50)
+    assert "rgba(0,0,0,48)" in card.styleSheet()
+    window.detach_panel(panel_id)
+    assert card.isHidden() and not card.isAncestorOf(content)
+    window.restore_panel(panel_id)
+    assert card.isVisible() and content.parentWidget() is card
+    monkeypatch.setenv("POENAVI_DASHBOARD_CLASSIC", "1")
+    classic = make_window(app, monkeypatch, POE2)
+    assert not classic.dashboard.embedded_cards
+
+
+def test_dashboard_home_buttons_express_roles_without_overriding_classic(app, monkeypatch):
+    monkeypatch.delenv("POENAVI_DASHBOARD_CLASSIC", raising=False)
     window = make_window(app, monkeypatch, POE2)
     dashboard = window.dashboard
     assert "background: #b0ff7b" in dashboard.settings_cta.styleSheet()
     assert "background: #252825" in dashboard.home_timer_action.styleSheet()
     assert "QPushButton:focus" in dashboard.guide_cta.styleSheet()
+    monkeypatch.setenv("POENAVI_DASHBOARD_CLASSIC", "1")
+    classic = make_window(app, monkeypatch, POE2)
+    assert "background-color: #c5eaa3" in classic.dashboard.settings_cta.styleSheet()
+    assert "#252825" not in classic.dashboard.home_timer_action.styleSheet()
 
 
 def test_timer_card_tracks_real_detach_restore_and_minimize(app, monkeypatch):
@@ -209,6 +254,7 @@ def test_timer_card_tracks_real_detach_restore_and_minimize(app, monkeypatch):
     monkeypatch.setattr(window, "_apply_timer_size", lambda: None)
     from src.ui.styles import Styles
 
+    window.dashboard.classic_appearance = False
     controls = []
     for name in ("start_btn", "stop_btn", "reset_btn", "ready_btn"):
         control = QToolButton()

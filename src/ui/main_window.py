@@ -1179,8 +1179,6 @@ class MainWindow(QMainWindow):
         dashboard = getattr(self, "dashboard", None)
         if dashboard is not None:
             dashboard.apply_card_opacity(opacity_pct)
-            if hasattr(self, "_dashboard_timer_card"):
-                dashboard.style_feature_card(self._dashboard_timer_card, opacity_pct)
         # ガイドテキストフレーム
         guide_alpha = int(alpha * 0.63)  # 元: 160/255 ≈ 63%の比率を維持
         if hasattr(self, 'guide_text_frame'):
@@ -1192,11 +1190,17 @@ class MainWindow(QMainWindow):
                 }}
             """)
         # ガイドコンテナ
-        container_alpha = int(alpha * 0.55)  # 元: 140/255
-        if hasattr(self, 'guide_container'):
-            self.guide_container.setStyleSheet(
-                f"#guideContainer {{ background-color: rgba(20, 30, 20, {container_alpha}); border-radius: 6px; }}"
-            )
+        self._guide_background_alpha = int(alpha * 0.55)  # 元: 140/255
+        self._style_guide_container()
+
+    def _style_guide_container(self):
+        if not hasattr(self, "guide_container"):
+            return
+        dashboard = getattr(self, "dashboard", None)
+        embedded_a = bool(dashboard and "guide" in dashboard.embedded_cards and not self._is_panel_detached("guide"))
+        alpha = getattr(self, "_guide_background_alpha", 140)
+        color = f"rgba(20, 30, 20, {alpha})" if self.guide_expanded and not embedded_a else "transparent"
+        self.guide_container.setStyleSheet(f"#guideContainer {{ background-color: {color}; border-radius: 6px; }}")
 
     def _apply_text_opacity(self, opacity_pct: int):
         """ガイドテキストエリア全体の透過率を適用（QGraphicsOpacityEffect）"""
@@ -2030,11 +2034,12 @@ class MainWindow(QMainWindow):
             Styles.TEXT_COLOR,
         )
         self.dashboard.page_changed.connect(self._dashboard_page_changed)
-        for panel_id in ("timer", "guide", "map"):
-            for role in ("minimize_button", "detach_button"):
-                control = self.panel_registry.get(panel_id, {}).get(role)
-                if control is not None:
-                    self.dashboard.style_action_role(control)
+        if not self.dashboard.classic_appearance:
+            for panel_id in ("timer", "guide", "map"):
+                for role in ("minimize_button", "detach_button"):
+                    control = self.panel_registry.get(panel_id, {}).get(role)
+                    if control is not None:
+                        self.dashboard.style_action_role(control)
         # Keep the old widgets/signals; each record gets a permanent return host.
         for panel_id, record in self.panel_registry.items():
             content = record["content"]
@@ -2045,15 +2050,27 @@ class MainWindow(QMainWindow):
             if panel_id == "timer":
                 card = self.dashboard.feature_card("dashboardTimerCard")
                 self._dashboard_timer_card = card
+                self.dashboard.timer_card = card
                 card_layout = QVBoxLayout(card)
                 card_layout.setContentsMargins(8, 5, 8, 5)
                 card_layout.addWidget(content)
                 host_layout.addWidget(card)
                 host_layout.addStretch()
                 record.update(layout=card_layout, index=0, stretch=0)
+            elif panel_id in ("guide", "map") and not self.dashboard.classic_appearance:
+                card = self.dashboard.feature_card(f"dashboard{panel_id.title()}Card")
+                self.dashboard.embedded_cards[panel_id] = card
+                card_layout = QVBoxLayout(card)
+                card_layout.setContentsMargins(4, 3, 4, 3)
+                stretch = int(panel_id == "guide")
+                card_layout.addWidget(content, stretch)
+                host_layout.addWidget(card, stretch)
+                host_layout.addStretch(0 if stretch else 1)
+                record.update(layout=card_layout, index=0, stretch=stretch)
             else:
                 host_layout.addWidget(content, 1)
                 record.update(layout=host_layout, index=1, stretch=1)
+        self.dashboard.apply_card_opacity(self.config.get("window_opacity", 100))
         self.guide_lower_widget.hide()
         self._dashboard_tools = QWidget()
         tools = QHBoxLayout(self._dashboard_tools)
@@ -2145,6 +2162,11 @@ class MainWindow(QMainWindow):
             return
         dashboard.set_gem_available(self.poe_version == POE1)
         self._sync_dashboard_timer_button_roles()
+        self._style_guide_container()
+        self._update_dashboard_guide_width()
+        for panel_id, card in dashboard.embedded_cards.items():
+            card.setVisible(not self._is_panel_detached(panel_id) and
+                            not self._detached_panel_config(panel_id).get("minimized", False))
         if hasattr(self, "_dashboard_timer_card"):
             self._dashboard_timer_card.setVisible(not self._is_panel_detached("timer") and
                 not self._detached_panel_config("timer").get("minimized", False))
@@ -2156,6 +2178,8 @@ class MainWindow(QMainWindow):
             )
 
     def _sync_dashboard_timer_button_roles(self):
+        if self.dashboard.classic_appearance:
+            return
         embedded = not self._is_panel_detached("timer")
         if getattr(self, "_timer_button_roles_embedded", None) == embedded:
             return
@@ -2214,14 +2238,18 @@ class MainWindow(QMainWindow):
         if getattr(self, "dashboard", None) is not None and event.size().width() != event.oldSize().width():
             if hasattr(self, "TIMER_SIZES"):
                 self._apply_timer_size()
-            if hasattr(self, "_dashboard_zone_row"):
-                direction = QBoxLayout.TopToBottom if event.size().width() < 490 and not self._is_panel_detached("guide") else QBoxLayout.LeftToRight
-                self._dashboard_zone_row.setDirection(direction)
-                self._dashboard_guide_text_row.setDirection(direction)
-                margin = 9 if direction == QBoxLayout.TopToBottom else 20
-                self._dashboard_guide_layout.setContentsMargins(margin, 5, margin, 0)
+            self._update_dashboard_guide_width()
         if hasattr(self, 'size_grip'):
             self.size_grip.move(self.width() - 18, self.height() - 18)
+
+    def _update_dashboard_guide_width(self):
+        if hasattr(self, "_dashboard_zone_row"):
+            narrow = self.width() < 490 and not self._is_panel_detached("guide")
+            direction = QBoxLayout.TopToBottom if narrow else QBoxLayout.LeftToRight
+            self._dashboard_zone_row.setDirection(direction)
+            self._dashboard_guide_text_row.setDirection(direction)
+            margin = 9 if narrow else 20
+            self._dashboard_guide_layout.setContentsMargins(margin, 5, margin, 0)
 
     def _adjust_height_keep_width(self):
         """折りたたみ操作時に、現在の横幅を維持したまま高さだけ再調整する。"""
@@ -3086,15 +3114,13 @@ class MainWindow(QMainWindow):
             # サブトグルボタンも非表示
             self.zone_header_toggle_btn.setVisible(False)
             self.guide_text_toggle_btn.setVisible(False)
-        # 背景も連動
-        if self.guide_expanded:
-            self.guide_container.setStyleSheet("""
-                #guideContainer { background-color: rgba(20, 30, 20, 140); border-radius: 6px; }
-            """)
-        else:
-            self.guide_container.setStyleSheet("""
-                #guideContainer { background-color: transparent; }
-            """)
+        self._style_guide_container()
+        dashboard = getattr(self, "dashboard", None)
+        card = dashboard.embedded_cards.get("guide") if dashboard is not None else None
+        if card is not None:
+            host = dashboard.hosts["guide"].layout()
+            host.setStretch(host.indexOf(card), int(self.guide_expanded))
+            host.setStretch(host.count() - 1, int(not self.guide_expanded))
         self.guide_toggle_btn.setText("▼ ガイド" if self.guide_expanded else "▶ ガイド")
     
     def start_timer(self):

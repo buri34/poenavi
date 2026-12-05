@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (QDialog, QVBoxLayout, QHBoxLayout, QLabel,
                                QTextEdit, QFrame, QRadioButton,
                                QButtonGroup, QGridLayout, QCheckBox, QMessageBox,
                                QDoubleSpinBox, QTableWidget, QTableWidgetItem,
-                               QHeaderView, QAbstractItemView, QSizePolicy)
+                               QHeaderView, QAbstractItemView, QSizePolicy, QBoxLayout)
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont, QKeySequence
 from src.ui.styles import Styles
@@ -2211,8 +2211,10 @@ class _SettingsFormMixin:
             POE2: QLineEdit(self.current_config.get("client_log_paths", {}).get(POE2, "")),
         }
         self.log_browse_buttons = {}
+        self._log_rows = []
         for version, label_text in ((POE1, "PoE1ログファイル:"), (POE2, "PoE2ログファイル:")):
-            row = QHBoxLayout()
+            row = QBoxLayout(QBoxLayout.LeftToRight)
+            self._log_rows.append(row)
             label = QLabel(label_text)
             label.setStyleSheet(f"color: {theme.text}; font-size: 13px;")
             row.addWidget(label)
@@ -3926,11 +3928,44 @@ class SettingsPanel(_SettingsFormMixin, QWidget):
         self.setProperty("dialogAccent", self.theme.accent)
         dialog_selector = f'QDialog[dialogTheme="{self.theme.name}"]'
         widget_selector = f'QWidget[dialogTheme="{self.theme.name}"]'
-        self.setStyleSheet(
-            build_dialog_stylesheet(self.theme).replace(
-                dialog_selector, widget_selector
-            )
-        )
+        sheet = build_dialog_stylesheet(self.theme).replace(dialog_selector, widget_selector)
+        if os.environ.get("POENAVI_DASHBOARD_CLASSIC") != "1":
+            self.setObjectName("dashboardSettingsPanel")
+            self.title_label.setObjectName("dashboardSettingsTitle")
+            self.layout().setContentsMargins(12, 11, 12, 10)
+            self.layout().setSpacing(10)
+            sheet += """
+                QWidget#dashboardSettingsPanel { background: transparent; }
+                #dashboardSettingsPanel QLabel#dashboardSettingsTitle {
+                    font-size: 19px; font-weight: 700; color: #f0f0f0;
+                }
+                #dashboardSettingsPanel QTabWidget::pane {
+                    border: 1px solid #555b55; border-radius: 6px;
+                    background: #141614;
+                }
+                #dashboardSettingsPanel QTabBar::tab:selected {
+                    color: #b0ff7b; background: #2a3028;
+                }
+                #dashboardSettingsPanel QPushButton[buttonRole="primary"] {
+                    color: #182013; background: #b0ff7b; border: 1px solid #83ad61;
+                }
+                #dashboardSettingsPanel QPushButton[buttonRole="primary"]:hover { background: #d0ffaf; }
+                #dashboardSettingsPanel QPushButton[buttonRole="secondary"] {
+                    color: #eceeeb; background: #252825; border: 1px solid #646b63;
+                }
+                #dashboardSettingsPanel QPushButton[buttonRole="secondary"]:hover { background: #343b33; }
+                #dashboardSettingsPanel QPushButton[buttonRole]:focus { border: 2px solid #ffffff; }
+            """
+        self.setStyleSheet(sheet)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.objectName() == "dashboardSettingsPanel":
+            direction = QBoxLayout.TopToBottom if event.size().width() < 420 else QBoxLayout.LeftToRight
+            for row, browse in zip(self._log_rows, self.log_browse_buttons.values()):
+                if row.direction() != direction:
+                    row.setDirection(direction)
+                    row.setAlignment(browse, Qt.AlignLeft if direction == QBoxLayout.TopToBottom else Qt.Alignment())
 
     def accept(self):
         if self._validate_before_accept():

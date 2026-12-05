@@ -504,6 +504,22 @@ def test_embedded_settings_tabs_scroll_and_controls_are_reachable_at_635_width(
         window.close()
 
 
+def test_embedded_a_theme_only_styles_its_own_panel(app, monkeypatch):
+    monkeypatch.delenv("POENAVI_DASHBOARD_CLASSIC", raising=False)
+    panel = SettingsPanel(current_config={})
+    try:
+        assert panel.objectName() == "dashboardSettingsPanel"
+        assert "background: #b0ff7b" in panel.styleSheet()
+        assert "background: #252825" in panel.styleSheet()
+        assert 'QPushButton[buttonRole]:focus' in panel.styleSheet()
+    finally:
+        panel.deleteLater()
+    monkeypatch.setenv("POENAVI_DASHBOARD_CLASSIC", "1")
+    classic = SettingsPanel(current_config={})
+    assert classic.objectName() != "dashboardSettingsPanel"
+    classic.deleteLater()
+
+
 def test_standalone_settings_dialog_remains_top_level_qdialog(app):
     dialog = SettingsDialog(current_config={"poe_version": POE2})
     try:

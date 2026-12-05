@@ -1,4 +1,6 @@
 """Compact navigation shell for the existing PoENavi panels."""
+import os
+
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QPainter, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import (
@@ -25,6 +27,7 @@ class DashboardNavigation(QWidget):
         self.hosts = {}
         self.scroll_areas = {}
         self.notices = {}
+        self.embedded_cards = {}
         self.setStyleSheet(f"""
             QFrame#dashboardRail {{ background: rgba(28,34,28,166); border-right: 1px solid #485346; }}
             QPushButton#dashboardSetup {{ background: #c5eaa3; color: #1b2818; font-weight: bold; }}
@@ -149,13 +152,17 @@ class DashboardNavigation(QWidget):
         clock = QHBoxLayout(self.home_timer_card)
         clock.setContentsMargins(14, 6, 10, 6)
         self.home_timer = self._label(size=14)
+        self._home_timer_original_style = self.home_timer.styleSheet()
         clock.addWidget(self.home_timer, 1)
         self.home_timer_action = self._action("タイマーを開く", lambda: self.select("timer", focus=True))
         clock.addWidget(self.home_timer_action)
         layout.addWidget(self.home_timer_card)
-        for control, primary in ((self.settings_cta, True), (self.guide_cta, True), (self.home_timer_action, False)):
-            self.style_action_role(control, primary=primary)
+        self.classic_appearance = os.environ.get("POENAVI_DASHBOARD_CLASSIC") == "1"
+        if not self.classic_appearance:
+            for control, primary in ((self.settings_cta, True), (self.guide_cta, True), (self.home_timer_action, False)):
+                self.style_action_role(control, primary=primary)
         layout.addStretch()
+        self.apply_card_opacity(100)
         self.compact_home = self._action("ホーム", show_home)
         self.compact_home.hide()
 
@@ -181,16 +188,24 @@ class DashboardNavigation(QWidget):
         return card
 
     @staticmethod
-    def style_feature_card(card, opacity=100):
+    def style_feature_card(card, opacity=100, *, classic=True):
         # Keep the same low-contrast surface as Guide without brightening the overlay.
         alpha = int(max(0, min(100, opacity)) / 100 * 170)
         edge = int(max(0, min(100, opacity)) / 100 * 100)
-        card.setStyleSheet(f"#{card.objectName()} {{ background-color: rgba(22,32,23,{alpha}); "
-                           f"border: 1px solid rgba(122,155,107,{edge}); border-radius: 7px; }}")
+        surface = f"22,32,23,{alpha}" if classic else f"0,0,0,{int(opacity / 100 * 96)}"
+        outline = f"122,155,107,{edge}" if classic else f"176,255,123,{edge}"
+        card.setStyleSheet(f"#{card.objectName()} {{ background-color: rgba({surface}); "
+                           f"border: 1px solid rgba({outline}); border-radius: 7px; }}")
 
     def apply_card_opacity(self, opacity):
-        for card in (self.home_primary_card, self.home_timer_card):
-            self.style_feature_card(card, opacity)
+        opacity = max(0, min(100, opacity))
+        for card in (self.home_primary_card, self.home_timer_card, getattr(self, "timer_card", None), *self.embedded_cards.values()):
+            if card is not None:
+                self.style_feature_card(card, opacity, classic=self.classic_appearance)
+        clock_style = self._home_timer_original_style
+        if not self.classic_appearance:
+            clock_style += " color: #b0ff7b;"
+        self.home_timer.setStyleSheet(clock_style)
 
     def _set_navigation_tab_order(self):
         buttons = list(self.buttons.values())
