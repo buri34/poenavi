@@ -550,7 +550,9 @@ def test_auto_hide_capture_remembers_mode_and_cursor_origin(qapp):
         controller = Mock()
         with patch("src.poetore.ui.capture_placement_context", return_value=context), patch(
             "pynput.keyboard.Controller", return_value=controller,
-        ), patch.object(QTimer, "singleShot") as single_shot:
+        ), patch.object(QTimer, "singleShot") as single_shot, patch(
+            "src.poetore.ui.get_foreground_window", return_value=42,
+        ), patch("src.poetore.ui.is_path_of_exile_window", return_value=True):
             window.capture_from_poe(
                 auto_hide=True, capture_hotkey="ctrl+d",
             )
@@ -582,7 +584,9 @@ def test_capture_copy_starts_as_soon_as_hotkey_is_fully_released(qapp):
     try:
         with patch("pynput.keyboard.Controller"), patch.object(
             QTimer, "singleShot",
-        ) as single_shot, patch.object(window, "_send_copy") as send_copy:
+        ) as single_shot, patch.object(window, "_send_copy") as send_copy, patch(
+            "src.poetore.ui.get_foreground_window", return_value=42,
+        ), patch("src.poetore.ui.is_path_of_exile_window", return_value=True):
             window.capture_from_poe()
             window.capture_hotkey_released()
 
@@ -598,7 +602,9 @@ def test_capture_copy_timeout_preserves_previous_250ms_fallback(qapp):
     try:
         with patch("pynput.keyboard.Controller"), patch.object(
             QTimer, "singleShot", side_effect=lambda delay, fn: scheduled.append((delay, fn)),
-        ), patch.object(window, "_send_copy") as send_copy:
+        ), patch.object(window, "_send_copy") as send_copy, patch(
+            "src.poetore.ui.get_foreground_window", return_value=42,
+        ), patch("src.poetore.ui.is_path_of_exile_window", return_value=True):
             window.capture_from_poe()
             assert scheduled[0][0] == 250
             scheduled[0][1]()

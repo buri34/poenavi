@@ -3394,13 +3394,6 @@ class MainWindow(QMainWindow):
                 key_name = _hotkey_key_name(key)
                 if key_name is None:
                     return
-                if is_internal_key_input():
-                    triggered_combos.clear()
-                    return
-                if _gem_shop_hotkey_matches(self._gem_shop_search_key, key_name):
-                    if gem_shop_press_accepted:
-                        self.hotkey_signal.emit("gem_shop_search_released")
-                        gem_shop_press_accepted = False
                 if key_name in {"alt", "alt_l", "alt_r", "alt_gr"}:
                     pressed_modifiers.discard("alt")
                     normalized_key = "alt"
@@ -3413,6 +3406,13 @@ class MainWindow(QMainWindow):
                 else:
                     normalized_key = key_name
                 pressed_keys.discard(normalized_key)
+                if is_internal_key_input():
+                    triggered_combos.clear()
+                    return
+                if _gem_shop_hotkey_matches(self._gem_shop_search_key, key_name):
+                    if gem_shop_press_accepted:
+                        self.hotkey_signal.emit("gem_shop_search_released")
+                        gem_shop_press_accepted = False
                 for combo, pending in tuple(pending_poetore_releases.items()):
                     required_keys, action = pending
                     hold_key_released = (
@@ -3442,7 +3442,15 @@ class MainWindow(QMainWindow):
 
     def _poetore_poe_target(self):
         window = getattr(self, "_poetore_window", None)
-        return getattr(window, "_poe_window_hwnd", None) if window is not None else None
+        saved = getattr(window, "_poe_window_hwnd", None) if window is not None else None
+        if saved:
+            return saved
+        result_hwnd = getattr(self, "_poetore_result_hwnd", None)
+        if result_hwnd:
+            return get_next_visible_window_after(
+                result_hwnd, skip_current_process=True,
+            )
+        return None
 
     def handle_hotkey(self, command):
         print(f"[HOTKEY DEBUG] handle command={command} search_in_progress={getattr(self, '_search_paste_in_progress', False)}")

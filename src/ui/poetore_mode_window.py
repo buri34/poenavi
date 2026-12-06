@@ -1082,7 +1082,15 @@ class PoetoreModeWindow(QMainWindow):
 
     def _poetore_poe_target(self):
         window = getattr(self, "_poetore_window", None)
-        return getattr(window, "_poe_window_hwnd", None) if window is not None else None
+        saved = getattr(window, "_poe_window_hwnd", None) if window is not None else None
+        if saved:
+            return saved
+        result_hwnd = getattr(self, "_poetore_result_hwnd", None)
+        if result_hwnd:
+            return get_next_visible_window_after(
+                result_hwnd, skip_current_process=True,
+            )
+        return None
 
     @staticmethod
     def _display_hotkey(hotkey):

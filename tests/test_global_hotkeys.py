@@ -446,3 +446,302 @@ def test_suppressed_hotkey_is_disabled_on_non_windows():
     assert service.is_running and not service.is_registered
     assert factory.hooks == []
     service.stop()
+
+
+def test_release_during_internal_input_cooldown_clears_modifier_for_next_hotkey(
+    monkeypatch,
+):
+    listeners = []
+    internal = {"active": False}
+    monkeypatch.setattr(
+        "src.utils.global_hotkeys.is_internal_key_input",
+        lambda: internal["active"],
+    )
+    service = GlobalHotkeyService(
+        {
+            "poetore_auto_hide": "ctrl+d",
+            "cheat_sheets_toggle": "shift+space",
+            "exit": "f5",
+        },
+        listener_factory=(
+            lambda **kwargs: listeners.append(FakeListener(**kwargs)) or listeners[-1]
+        ),
+    )
+    emitted = []
+    service.command.connect(emitted.append)
+    service.start()
+
+    # Scenario A: Alt pressed for suppressed Alt+D, then Alt physically released
+    # during the 120ms internal_key_input cooldown from Ctrl+C copy.
+    listeners[0].on_press(SimpleNamespace(name="alt_l"))
+    internal["active"] = True
+    listeners[0].on_release(SimpleNamespace(name="alt_l"))
+    internal["active"] = False
+
+    # Subsequent Ctrl+D must not be corrupted into ctrl+alt+d.
+    listeners[0].on_press(SimpleNamespace(name="ctrl_l"))
+    listeners[0].on_press(SimpleNamespace(char="\x04", vk=ord("D")))
+    assert emitted == ["poetore_auto_hide"]
+
+    # Scenario B: Quick Ctrl+D tap releases D and Ctrl during internal cooldown.
+    internal["active"] = True
+    listeners[0].on_release(SimpleNamespace(char="d", vk=ord("D")))
+    listeners[0].on_release(SimpleNamespace(name="ctrl_l"))
+    internal["active"] = False
+
+    # No spurious release during internal input, and subsequent hotkeys must work.
+    assert emitted == ["poetore_auto_hide"]
+    listeners[0].on_press(SimpleNamespace(name="f5"))
+    listeners[0].on_release(SimpleNamespace(name="f5"))
+    assert emitted == ["poetore_auto_hide", "exit"]
+
+
+def test_suppressed_hotkey_timer_poll_does_not_synchronously_reregister_while_explicit_refresh_recovers():
+    now = {"t": 100.0}
+    foreground = {"hwnd": 10}
+    attempts = {"count": 0}
+    hooks = []
+
+    class FlakyHook(FakeNativeHook):
+        def start(self):
+            attempts["count"] += 1
+            if attempts["count"] == 1:
+                raise RuntimeError("transient hook startup error")
+            super().start()
+
+    def factory(*args, **kwargs):
+        hook = FlakyHook(*args, **kwargs)
+        hooks.append(hook)
+        return hook
+
+    service = ForegroundSuppressedHotkeyService(
+        "poetore_capture",
+        "alt+d",
+        native_hook_factory=factory,
+        foreground_getter=lambda: foreground["hwnd"],
+        poe_window_checker=lambda h: h == 10,
+        platform="win32",
+        clock=lambda: now["t"],
+    )
+    emitted = []
+    service.command.connect(emitted.append)
+    service.start()
+    assert not service.is_registered
+    assert attempts["count"] == 1
+
+    # GUI poll timer slot must never synchronously call _register() (avoids UI freeze).
+    now["t"] += 10.0
+    service._refresh_foreground_context()
+    assert not service.is_registered
+    assert attempts["count"] == 1
+
+    # Explicit refresh() recovers cleanly.
+    service.refresh()
+    assert service.is_registered
+    assert attempts["count"] == 2
+
+    # Simulate hook dying mid-press (leaving _waiting_for_release True), then explicit refresh().
+    assert hooks[-1].press() is True
+    hooks[-1].is_running = False
+    now["t"] += 10.0
+    service._refresh_foreground_context()
+    assert attempts["count"] == 2
+
+    service.refresh()
+    assert service.is_registered
+    assert attempts["count"] == 3
+
+    # Next press/release must not be stuck waiting for the lost release.
+    assert hooks[-1].press() is True
+    hooks[-1].release()
+    assert emitted == ["poetore_capture", "poetore_capture_released"]
+    service.stop()
+
+
+def test_suppressed_hotkey_recovers_from_stale_waiting_for_release():
+    now = {"t": 10.0}
+    factory, foreground = FakeNativeHookFactory(), {"hwnd": 10}
+    service = ForegroundSuppressedHotkeyService(
+        "poetore_capture",
+        "alt+d",
+        native_hook_factory=factory,
+        foreground_getter=lambda: foreground["hwnd"],
+        poe_window_checker=lambda h: h == 10,
+        platform="win32",
+        clock=lambda: now["t"],
+    )
+    emitted = []
+    service.command.connect(emitted.append)
+    service.start()
+    hook = factory.hooks[-1]
+
+    # First press loses its release (e.g. UAC / dropped WM_KEYUP).
+    assert hook.press() is True
+    # Duplicate press immediately after is still ignored (no double trigger).
+    now["t"] += 0.1
+    assert hook.press() is True
+    assert emitted == []
+
+    # After stale release window elapses, a fresh press+release recovers cleanly.
+    now["t"] += 2.5
+    assert hook.press() is True
+    hook.release()
+    assert emitted == ["poetore_capture", "poetore_capture_released"]
+    service.stop()
+
+
+def test_suppressed_hotkey_uses_last_seen_poe_target_when_getter_returns_none():
+    factory, foreground, focused = FakeNativeHookFactory(), {"hwnd": 10}, []
+    poe_alive = {"value": True}
+    service = make_suppressed(
+        factory,
+        foreground,
+        poe_window_checker=lambda h: h == 10 and poe_alive["value"],
+        result_window_checker=lambda h: h == 20,
+        poe_target_getter=lambda: None,
+        focus_target=lambda h: focused.append(h) or True,
+    )
+    emitted = []
+    service.command.connect(emitted.append)
+    service.start()
+
+    # User was in PoE (10), then result window (20) became foreground while
+    # _poe_window_hwnd was cleared/None.
+    foreground["hwnd"] = 20
+    service._refresh_foreground_context()
+    hook = factory.hooks[-1]
+    assert hook.press() is True
+    hook.release()
+    assert focused == [10]
+    assert emitted == ["poetore_capture", "poetore_capture_released"]
+
+    # If the remembered PoE window is no longer valid, never suppress or dispatch.
+    poe_alive["value"] = False
+    service._refresh_foreground_context()
+    assert hook.press() is False
+    assert emitted == ["poetore_capture", "poetore_capture_released"]
+    service.stop()
+
+
+def test_suppressed_hotkey_from_result_does_not_steal_focus_if_foreground_changed_before_release():
+    factory, foreground, focused = FakeNativeHookFactory(), {"hwnd": 20}, []
+    service = make_suppressed(
+        factory,
+        foreground,
+        poe_window_checker=lambda h: h == 10,
+        result_window_checker=lambda h: h in {20, 21},
+        poe_target_getter=lambda: 10,
+        focus_target=lambda h: focused.append(h) or True,
+    )
+    emitted = []
+    service.command.connect(emitted.append)
+    service.start()
+    hook = factory.hooks[-1]
+
+    # Press while result window 20 is foreground, then switch to another app 30 before release.
+    assert hook.press() is True
+    foreground["hwnd"] = 30
+    hook.release()
+    assert focused == []
+    assert emitted == []
+
+    # Press while result window 20 is foreground, then a different result HWND 21 is foreground.
+    foreground["hwnd"] = 20
+    service._refresh_foreground_context()
+    assert hook.press() is True
+    foreground["hwnd"] = 21
+    hook.release()
+    assert focused == []
+    assert emitted == []
+    service.stop()
+
+
+def test_suppressed_hotkey_from_result_does_not_steal_focus_if_poe_target_invalid_before_release():
+    factory, foreground, focused = FakeNativeHookFactory(), {"hwnd": 20}, []
+    poe_alive = {"value": True}
+    service = make_suppressed(
+        factory,
+        foreground,
+        poe_window_checker=lambda h: h == 10 and poe_alive["value"],
+        result_window_checker=lambda h: h == 20,
+        poe_target_getter=lambda: 10,
+        focus_target=lambda h: focused.append(h) or True,
+    )
+    emitted = []
+    service.command.connect(emitted.append)
+    service.start()
+    hook = factory.hooks[-1]
+
+    # Press while result window 20 is foreground and PoE 10 is alive,
+    # then PoE 10 closes before release.
+    assert hook.press() is True
+    poe_alive["value"] = False
+    hook.release()
+    assert focused == []
+    assert emitted == []
+    service.stop()
+
+
+def test_suppressed_hotkey_retry_stops_failed_hook_and_blocks_duplicate_while_thread_alive():
+    now = {"t": 100.0}
+    foreground = {"hwnd": 10}
+    hooks = []
+
+    class TimedOutHook(FakeNativeHook):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.stop_calls = 0
+            self.has_live_thread = False
+
+        def start(self):
+            if len(hooks) == 1:
+                self.has_live_thread = True
+                raise TimeoutError("Win32 hotkey hook startup timed out")
+            super().start()
+            self.has_live_thread = True
+
+        def stop(self, timeout=3.0):
+            self.stop_calls += 1
+            super().stop()
+
+    def factory(*args, **kwargs):
+        hook = TimedOutHook(*args, **kwargs)
+        hooks.append(hook)
+        return hook
+
+    service = ForegroundSuppressedHotkeyService(
+        "poetore_capture",
+        "alt+d",
+        native_hook_factory=factory,
+        foreground_getter=lambda: foreground["hwnd"],
+        poe_window_checker=lambda h: h == 10,
+        platform="win32",
+        clock=lambda: now["t"],
+    )
+    emitted = []
+    service.command.connect(emitted.append)
+    service.start()
+
+    # Failed hook must have stop() called immediately, GUI poll must not call _register(),
+    # and while its thread is still alive explicit refresh() must not create a duplicate hook.
+    assert len(hooks) == 1
+    assert hooks[0].stop_calls >= 1
+    now["t"] += 2.0
+    service._refresh_foreground_context()
+    assert len(hooks) == 1
+    assert hooks[0].stop_calls == 1
+
+    service.refresh()
+    assert len(hooks) == 1
+    assert hooks[0].stop_calls >= 2
+    assert not service.is_registered
+
+    # Once the lingering thread exits, explicit refresh() creates hook #2 cleanly.
+    hooks[0].has_live_thread = False
+    service.refresh()
+    assert len(hooks) == 2
+    assert service.is_registered
+    assert hooks[1].press() is True
+    hooks[1].release()
+    assert emitted == ["poetore_capture", "poetore_capture_released"]
+    service.stop()

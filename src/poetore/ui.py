@@ -5141,10 +5141,12 @@ class PoetoreWindow(QWidget):
         generation = getattr(self, "_capture_release_generation", 0) + 1
         self._capture_release_generation = generation
         self._capture_copy_started = False
+        self._capture_modifier_waits = 0
+        self._capture_modifier_retry_pending = False
         hold_modifier = next(
             (
                 token.strip().casefold()
-                for token in str(capture_hotkey or "").split("+")
+                for token in self._capture_hotkey.split("+")
                 if token.strip().casefold() in {"ctrl", "control", "alt"}
             ),
             None,
@@ -5153,7 +5155,11 @@ class PoetoreWindow(QWidget):
             ("c",) if auto_hide and hold_modifier in {"ctrl", "control"}
             else (Key.ctrl, "c")
         )
-        if auto_hide and self._release_auto_hide_trigger_key(capture_hotkey, Key):
+        if (
+            auto_hide
+            and self._capture_target_is_foreground()
+            and self._release_auto_hide_trigger_key(self._capture_hotkey, Key)
+        ):
             trace.mark("copy_scheduled", release_wait_timeout_ms=30)
             QTimer.singleShot(
                 30,
@@ -5181,7 +5187,8 @@ class PoetoreWindow(QWidget):
         from src.utils.internal_key_input import internal_key_input
 
         try:
-            with internal_key_input():
+            # Suppress only this synthetic release, not the user's following Ctrl-up.
+            with internal_key_input(cooldown_seconds=0):
                 self._capture_keyboard.release(key)
         except Exception:
             return False
@@ -5200,11 +5207,72 @@ class PoetoreWindow(QWidget):
             return
         if getattr(self, "_capture_copy_started", False):
             return
-        self._capture_copy_started = True
         trace = self._pending_performance_trace
+        if not self._capture_target_is_foreground():
+            self._capture_copy_started = True
+            if trace is not None:
+                trace.mark("copy_aborted", reason="foreground_changed")
+            self._pending_performance_trace = None
+            return
+        if (
+            not self._capture_auto_hide
+            and self._physical_capture_extra_modifier_down()
+        ):
+            if self._capture_modifier_retry_pending:
+                return
+            if self._capture_modifier_waits >= 75:
+                self._capture_copy_started = True
+                if trace is not None:
+                    trace.mark("copy_aborted", reason="modifier_still_held")
+                self._pending_performance_trace = None
+                return
+            self._capture_modifier_waits += 1
+            self._capture_modifier_retry_pending = True
+            QTimer.singleShot(
+                20,
+                lambda: self._retry_capture_after_modifier(generation),
+            )
+            return
+        self._capture_copy_started = True
+        keys = self._capture_copy_keys
+        if keys == ("c",) and not self._physical_capture_ctrl_down():
+            from pynput.keyboard import Key
+
+            keys = (Key.ctrl, "c")
         if trace is not None:
             trace.mark("copy_triggered", source=source)
-        self._send_copy(self._capture_copy_keys, self._capture_item_copy)
+        self._send_copy(keys, self._capture_item_copy)
+
+    def _retry_capture_after_modifier(self, generation: int):
+        if generation == self._capture_release_generation:
+            self._capture_modifier_retry_pending = False
+            self._start_capture_copy(generation, "modifier_wait")
+
+    @staticmethod
+    def _physical_capture_extra_modifier_down() -> bool:
+        if sys.platform == "win32":
+            import ctypes
+
+            get_state = ctypes.windll.user32.GetAsyncKeyState
+            return any(
+                get_state(key) & 0x8000 for key in (0x12, 0x10)
+            )  # Alt, Shift
+        return bool(
+            QApplication.queryKeyboardModifiers()
+            & (Qt.AltModifier | Qt.ShiftModifier)
+        )
+
+    def _capture_target_is_foreground(self) -> bool:
+        target = self._poe_window_hwnd
+        return target is not None and get_foreground_window() == target
+
+    @staticmethod
+    def _physical_capture_ctrl_down() -> bool:
+        if sys.platform == "win32":
+            import ctypes
+
+            return bool(ctypes.windll.user32.GetAsyncKeyState(0x11) & 0x8000)
+        return bool(QApplication.queryKeyboardModifiers() & Qt.ControlModifier)
 
     def _send_copy(self, keys, callback):
         from src.utils.internal_key_input import internal_key_input
