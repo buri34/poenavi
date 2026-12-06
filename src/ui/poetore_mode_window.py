@@ -357,7 +357,7 @@ class _PoetoreModeTitleBar(QWidget):
         self.minimize_button.setFixedSize(30, 22)
         self.minimize_button.setStyleSheet(button_style)
         self.minimize_button.setToolTip("最小化")
-        self.minimize_button.clicked.connect(window.minimize_to_tray)
+        self.minimize_button.clicked.connect(window.minimize_window)
         layout.addWidget(self.minimize_button)
 
         self.close_button = QPushButton("✕")
@@ -528,21 +528,9 @@ class PoetoreModeWindow(QMainWindow):
         self.tray_icon.setContextMenu(menu)
         self._tray_notification_shown = False
 
-    def minimize_to_tray(self):
-        """トレイ非対応環境では、従来どおりタスクバーへ最小化する。"""
-        if not QSystemTrayIcon.isSystemTrayAvailable():
-            self.showMinimized()
-            return
-        self.tray_icon.show()
-        self.hide()
-        if not self._tray_notification_shown:
-            self.tray_icon.showMessage(
-                "ぽえとれ",
-                "タスクトレイに格納しました。",
-                QSystemTrayIcon.Information,
-                3000,
-            )
-            self._tray_notification_shown = True
+    def minimize_window(self):
+        """本体をWindows標準のタスクバー最小化状態にする。"""
+        self.showMinimized()
 
     def restore_from_tray(self):
         self.showNormal()

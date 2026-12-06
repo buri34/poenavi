@@ -1158,7 +1158,7 @@ def test_poetore_mode_starts_obs_window_collapsed_when_enabled():
     app.processEvents()
 
 
-def test_poetore_mode_minimize_hides_to_tray_and_notifies_once():
+def test_poetore_mode_minimize_button_uses_normal_taskbar_minimize():
     app = QApplication.instance() or QApplication([])
     with patch(
         "src.ui.poetore_mode_window.ConfigManager.load_config",
@@ -1167,32 +1167,29 @@ def test_poetore_mode_minimize_hides_to_tray_and_notifies_once():
         "src.ui.poetore_mode_window.GlobalHotkeyService"
     ), patch.object(
         PoetoreModeWindow, "refresh_currency_rate"
-    ), patch.object(
-        QSystemTrayIcon, "isSystemTrayAvailable", return_value=True
     ):
         window = PoetoreModeWindow()
         window.show()
         app.processEvents()
-        with patch.object(window.tray_icon, "show") as show_tray, patch.object(
-            window.tray_icon, "showMessage"
-        ) as show_message:
+        with patch.object(window, "showMinimized") as show_minimized, patch.object(
+            window.tray_icon, "show"
+        ) as show_tray:
             window.title_bar.minimize_button.click()
-            window.minimize_to_tray()
 
-    assert not window.isVisible()
-    assert show_tray.call_count == 2
-    show_message.assert_called_once()
+    show_minimized.assert_called_once_with()
+    show_tray.assert_not_called()
     window.close()
     app.processEvents()
 
 
-def test_poetore_mode_minimize_falls_back_when_tray_is_unavailable():
+def test_poetore_mode_minimize_does_not_depend_on_system_tray_availability():
     window = MagicMock()
-    with patch.object(QSystemTrayIcon, "isSystemTrayAvailable", return_value=False):
-        PoetoreModeWindow.minimize_to_tray(window)
+    with patch.object(QSystemTrayIcon, "isSystemTrayAvailable") as available:
+        PoetoreModeWindow.minimize_window(window)
 
     window.showMinimized.assert_called_once_with()
     window.hide.assert_not_called()
+    available.assert_not_called()
 
 
 def test_poetore_mode_tray_settings_restores_before_opening_dialog():
