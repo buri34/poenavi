@@ -757,7 +757,9 @@ class MainWindow(QMainWindow):
         self._ef_resize_start_geo = None
         self._ef_resize_start_pos = None
         self._main_window_initialized = True
-        self._prepare_poetore_window()
+        # 初回利用時にウィンドウ構築まで重ならないよう窓だけ準備し、
+        # 検索データの先読みはぽえとれを初めて使う時まで遅らせる。
+        self._prepare_poetore_window(prewarm=False)
 
     def _connect_update_controller(self):
         """Connect handlers used after the startup update gate."""
@@ -4867,13 +4869,13 @@ class MainWindow(QMainWindow):
 
         return show_poetore_window(self)
 
-    def _prepare_poetore_window(self):
-        """Build poetore after startup without showing it or accessing Trade API."""
+    def _prepare_poetore_window(self, *, prewarm=True):
+        """Build poetore without showing it or accessing Trade API."""
         if not self._is_poetore_available():
             return None
         from src.poetore.ui import prepare_poetore_window
 
-        return prepare_poetore_window(self)
+        return prepare_poetore_window(self, prewarm=prewarm)
 
     def capture_poetore_item(self, auto_hide=False):
         """設定済みホットキーからぽえとれを開き、PoE上のアイテムを自動取得する。"""

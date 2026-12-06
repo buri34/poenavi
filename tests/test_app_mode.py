@@ -272,8 +272,7 @@ class AppModeTest(unittest.TestCase):
             events.append("select_startup")
             return {**config, "poe_version": POE2}, POENAVI_MODE
 
-        def start_prewarm(poe_version):
-            events.append(("prewarm", poe_version))
+        start_prewarm = MagicMock()
 
         def create_mode_window(mode, poe_version):
             events.append(("create_window", mode, poe_version))
@@ -308,10 +307,10 @@ class AppModeTest(unittest.TestCase):
                 "update_gate",
                 "load_config",
                 "select_startup",
-                ("prewarm", POE2),
                 ("create_window", POENAVI_MODE, POE2),
             ],
         )
+        start_prewarm.assert_not_called()
         app.setProperty.assert_any_call("startupUpdateChecked", True)
         app.setProperty.assert_any_call("startupPoeVersionSelected", True)
         app.setProperty.assert_any_call("appMode", POENAVI_MODE)
