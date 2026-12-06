@@ -2615,20 +2615,18 @@ class PoetoreWindow(QWidget):
             return
         self._invalidate_search_cycle()
         self._search_dirty = True
-        self.price_list.clear()
-        self._last_trade_url = ""
-        self.trade_url_button.setEnabled(False)
-        self._clear_price_status()
-        self._hide_augment_values()
+        self._clear_displayed_trade_result()
         self.price_button.setEnabled(True)
 
     def _clear_displayed_trade_result(self):
         """Remove result state that belongs to the previously captured item."""
         self.price_list.clear()
+        self._rendered_price_rows = None
         self._clear_price_status()
         self._last_price_result = None
         self._last_trade_url = ""
         self.trade_url_button.setEnabled(False)
+        self.additional_results_button.setEnabled(False)
         self.additional_results_button.hide()
         self._hide_augment_values()
 
@@ -2637,10 +2635,7 @@ class PoetoreWindow(QWidget):
             return
         self._invalidate_search_cycle()
         self._search_dirty = False
-        self.price_list.clear()
-        self._last_trade_url = ""
-        self.trade_url_button.setEnabled(False)
-        self._hide_augment_values()
+        self._clear_displayed_trade_result()
         if self._auto_search_queued:
             return
         self._auto_search_queued = True
@@ -7389,7 +7384,12 @@ class PoetoreWindow(QWidget):
 
     def _fetch_additional_results(self):
         result = getattr(self, "_last_price_result", None)
-        if self.poe_version != POE2 or result is None or not result.next_result_ids:
+        if (
+            self._search_dirty
+            or self.poe_version != POE2
+            or result is None
+            or not result.next_result_ids
+        ):
             return
         search_generation = self._search_generation
         self.additional_results_button.setEnabled(False)
@@ -7441,12 +7441,17 @@ class PoetoreWindow(QWidget):
         self.additional_results_button.setText("次の10件を取得")
         self.additional_results_button.setEnabled(show_additional)
         self.additional_results_button.setVisible(show_additional)
-        self.price_list.clear()
         cache_note = " / キャッシュ" if result.cached else ""
         if not result.listings:
+            self.price_list.clear()
+            self._rendered_price_rows = None
+            if result.total == 0:
+                message = "条件に一致する出品がありません。検索条件を見直してください。"
+            else:
+                message = "価格付き出品は取得できませんでした。"
             self._set_price_status(
                 f"{result.league}: 検索候補{result.total}件{cache_note}。"
-                "価格付き出品は取得できませんでした。"
+                f"{message}"
             )
             self._adjust_window_height_to_mod_rows()
             return
@@ -7488,27 +7493,88 @@ class PoetoreWindow(QWidget):
         show_item_detail = bool(result.authenticated)
         if show_item_detail:
             columns.append("Mod詳細")
+        self._render_price_rows(
+            result,
+            columns,
+            show_stock=show_stock,
+            show_ilvl=show_ilvl,
+            show_gem=show_gem,
+            show_quality=show_quality,
+            show_pricing_method=show_pricing_method,
+            show_item_detail=show_item_detail,
+        )
+        self._adjust_window_height_to_mod_rows()
+
+    def _render_price_rows(
+        self,
+        result,
+        columns,
+        *,
+        show_stock,
+        show_ilvl,
+        show_gem,
+        show_quality,
+        show_pricing_method,
+        show_item_detail,
+    ):
+        """Reuse an unchanged result prefix and append only newly fetched rows."""
+        tree = self.price_list
+        key = (
+            self._search_generation,
+            self.poe_version,
+            result.league,
+            result.query_id,
+            tuple(columns),
+            bool(show_stock),
+            bool(show_ilvl),
+            bool(show_gem),
+            bool(show_quality),
+            bool(show_pricing_method),
+            bool(show_item_detail),
+        )
+        previous = getattr(self, "_rendered_price_rows", None)
+        count = tree.topLevelItemCount()
+        retained = 0
+        if (
+            previous is not None
+            and previous[0] == key
+            and count == len(previous[1])
+            and count <= len(result.listings)
+            and tuple(result.listings[:count]) == previous[1]
+        ):
+            retained = count
+
+        if not retained:
+            tree.clear()
+            tree.setColumnCount(len(columns))
+            tree.setHeaderLabels(columns)
+            header = tree.header()
+            for column in range(len(columns)):
+                header.setSectionResizeMode(
+                    column,
+                    QHeaderView.Fixed if columns[column] == "Mod詳細"
+                    else QHeaderView.Stretch if (
+                        column == len(columns) - 1
+                        or (show_item_detail and column == len(columns) - 2)
+                    ) else QHeaderView.ResizeToContents,
+                )
+            if show_item_detail:
+                tree.setColumnWidth(
+                    len(columns) - 1, self._scaled_display_value(74),
+                )
+        else:
+            time_column = columns.index("出品日時")
+            for index, listing in enumerate(result.listings[:retained]):
+                row = tree.topLevelItem(index)
+                relative_time = self._relative_listing_time(listing.indexed)
+                if row.text(time_column) != relative_time:
+                    row.setText(time_column, relative_time)
+
         # QTreeWidget#setHeaderLabels()は既存より列数が少ない場合に、
         # 余った末尾列を削除しない。Gem→武器などで固有列が減る時は
-        # 先に列数を確定し、前カテゴリのヘッダーを残さない。
-        self.price_list.setColumnCount(len(columns))
-        self.price_list.setHeaderLabels(columns)
-        header = self.price_list.header()
-        for column in range(len(columns)):
-            header.setSectionResizeMode(
-                column,
-                QHeaderView.Fixed if columns[column] == "Mod詳細"
-                else QHeaderView.Stretch if (
-                    column == len(columns) - 1
-                    or (show_item_detail and column == len(columns) - 2)
-                ) else QHeaderView.ResizeToContents,
-            )
-        if show_item_detail:
-            self.price_list.setColumnWidth(
-                len(columns) - 1, self._scaled_display_value(74),
-            )
-
-        for listing in result.listings:
+        # 先に列数を確定し、前カテゴリのヘッダーを残さない。上の再構築経路で
+        # 列構成が変わった場合だけ適用し、同一結果の追加描画では既存Widgetを守る。
+        for listing in result.listings[retained:]:
             price_text = (
                 "値段なし"
                 if listing.pricing_method == "unpriced"
@@ -7581,7 +7647,7 @@ class PoetoreWindow(QWidget):
                         self._listing_detail_trigger_clicked(row_listing, button)
                     )
                 self.price_list.setItemWidget(row, detail_column, detail_button)
-        self._adjust_window_height_to_mod_rows()
+        self._rendered_price_rows = (key, tuple(result.listings))
 
     def _listing_detail_trigger_hover_changed(self, hovered, listing, button):
         self._listing_detail_trigger_hovered = bool(hovered)

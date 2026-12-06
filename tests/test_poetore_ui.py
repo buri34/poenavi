@@ -3202,6 +3202,110 @@ def test_poetore_private_league_is_kept_and_ended_public_league_falls_back(qapp)
         ended.close()
 
 
+def test_price_result_reuses_unchanged_rows_when_partial_results_grow(qapp):
+    window = PoetoreWindow()
+    try:
+        first = PriceListing(4, "chaos")
+        second = PriceListing(8, "divine")
+        window._show_price_result(
+            PriceResult("Mirage", "q", 20, (first,)), partial=True,
+        )
+        row = window.price_list.topLevelItem(0)
+        price_widget = window.price_list.itemWidget(row, 0)
+        assert price_widget is not None
+
+        window._show_price_result(
+            PriceResult("Mirage", "q", 20, (first, second)),
+        )
+
+        assert window.price_list.topLevelItemCount() == 2
+        assert window.price_list.topLevelItem(0) is row
+        assert window.price_list.itemWidget(row, 0) is price_widget
+        assert "取得2件" in window.price_status.text()
+        assert window.price_list.topLevelItem(1).text(0) == "8 divine"
+
+        window._search_generation += 1
+        window._show_price_result(PriceResult("Mirage", "q", 4, (second,)))
+        assert window.price_list.topLevelItemCount() == 1
+        assert window.price_list.topLevelItem(0) is not row
+    finally:
+        window.close()
+
+
+def test_price_result_reuse_preserves_authenticated_mod_detail_widgets(qapp):
+    window = PoetoreWindow()
+    try:
+        detail = ListingItemDetail(name="Doom Sever", base_type="Reaver Sword")
+        first = PriceListing(4, "chaos", item_detail=detail)
+        second = PriceListing(8, "divine", item_detail=detail)
+        window._show_price_result(
+            PriceResult("Mirage", "q", 20, (first,), authenticated=True),
+            partial=True,
+        )
+        row = window.price_list.topLevelItem(0)
+        detail_column = window.price_list.columnCount() - 1
+        detail_button = window.price_list.itemWidget(row, detail_column)
+        assert detail_button is not None
+
+        window._show_price_result(PriceResult(
+            "Mirage", "q", 20, (first, second), authenticated=True,
+        ))
+
+        assert window.price_list.topLevelItem(0) is row
+        assert window.price_list.itemWidget(row, detail_column) is detail_button
+        assert window.price_list.itemWidget(
+            window.price_list.topLevelItem(1), detail_column,
+        ) is not None
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("auto_refresh", [False, True])
+def test_changed_trade_conditions_discard_pagination_from_previous_query(
+    qapp, auto_refresh,
+):
+    window = PoetoreWindow()
+    try:
+        window.poe_version = POE2
+        window._parsed_item = ParsedItem(
+            "剣", "レア", "Doom Sever", "Reaver Sword", "weapon",
+        )
+        window._has_searched_current_item = True
+        window._show_price_result(PriceResult(
+            "Sample", "old", 11, (PriceListing(4, "chaos"),),
+            next_result_ids=("old-listing",),
+        ))
+        assert not window.additional_results_button.isHidden()
+
+        if auto_refresh:
+            with patch("src.poetore.ui.QTimer.singleShot"):
+                window._auto_search_after_trade_option_change()
+        else:
+            window._mark_search_dirty()
+
+        assert window._last_price_result is None
+        assert window.additional_results_button.isHidden()
+        with patch("src.poetore.ui.threading.Thread") as thread:
+            window._fetch_additional_results()
+        thread.assert_not_called()
+    finally:
+        window.close()
+
+
+def test_price_result_empty_state_distinguishes_no_matches_from_unpriced(qapp):
+    window = PoetoreWindow()
+    try:
+        window._show_price_result(PriceResult("Mirage", "q", 0, ()))
+        assert "条件に一致する出品がありません" in window.price_status.text()
+        assert "検索条件を見直して" in window.price_status.text()
+
+        window._show_price_result(PriceResult("Mirage", "q", 12, ()))
+        assert "価格付き出品は取得できませんでした" in window.price_status.text()
+        assert "条件に一致する出品がありません" not in window.price_status.text()
+    finally:
+        window.close()
+
+
 def test_price_result_is_rendered_in_japanese(qapp):
     window = PoetoreWindow()
     window.trade_status_combo.setCurrentIndex(
@@ -4300,7 +4404,7 @@ def test_japanese_trade_url_button_opens_result_url(qapp):
         assert window.trade_url_button.isEnabled()
         assert window.price_status.text() == (
             "Standard: 検索候補0件 / キャッシュ。"
-            "価格付き出品は取得できませんでした。"
+            "条件に一致する出品がありません。検索条件を見直してください。"
         )
         with patch("src.poetore.ui.QDesktopServices.openUrl") as opened:
             window._open_trade_url()
