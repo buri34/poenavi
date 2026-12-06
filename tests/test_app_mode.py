@@ -362,6 +362,7 @@ class AppModeTest(unittest.TestCase):
 
         app.aboutToQuit.connect.assert_called_once_with(close_resident)
         start_resident.assert_called_once_with()
+        prewarm_module.start_search_metadata_prewarm.assert_not_called()
 
     def test_config_recovery_notice_explains_backup_and_is_shown_once(self):
         notice = {"backup_path": r"C:\\Users\\test\\config.backup-broken.json"}

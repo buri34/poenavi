@@ -8114,7 +8114,7 @@ class PoetoreWindow(QWidget):
             QDesktopServices.openUrl(QUrl(self._last_trade_url))
 
 
-def prepare_poetore_window(owner):
+def prepare_poetore_window(owner, *, prewarm=True):
     """Create the reusable poetore window without showing it or making API calls."""
     window = getattr(owner, "_poetore_window", None)
     if window is None:
@@ -8137,14 +8137,15 @@ def prepare_poetore_window(owner):
             owner._poetore_result_hwnd = int(window.winId())
         except (RuntimeError, TypeError, ValueError):
             owner._poetore_result_hwnd = None
-    from src.poetore.prewarm import start_search_metadata_prewarm
+    if prewarm:
+        from src.poetore.prewarm import start_search_metadata_prewarm
 
-    app_config = getattr(owner, "config", None)
-    preferred_version = (
-        str(app_config.get("poe_version", POE1))
-        if isinstance(app_config, dict) else POE1
-    )
-    start_search_metadata_prewarm(preferred_version)
+        app_config = getattr(owner, "config", None)
+        preferred_version = (
+            str(app_config.get("poe_version", POE1))
+            if isinstance(app_config, dict) else POE1
+        )
+        start_search_metadata_prewarm(preferred_version)
     return window
 
 

@@ -479,8 +479,22 @@ class PoetoreModeWindow(QMainWindow):
             self._ensure_heist_curio_controller().warm_up()
 
         QTimer.singleShot(0, self.refresh_currency_rate)
-        self._prepare_poetore_window()
+        self._prepare_poetore_window(prewarm=False)
         self._apply_obs_streaming_mode()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if getattr(self, "_metadata_prewarm_scheduled", False):
+            return
+        self._metadata_prewarm_scheduled = True
+        QTimer.singleShot(250, self, self._start_metadata_prewarm)
+
+    def _start_metadata_prewarm(self):
+        if getattr(self, "_closed_for_shutdown", False):
+            return
+        from src.poetore.prewarm import start_search_metadata_prewarm
+
+        start_search_metadata_prewarm(self.poe_version)
 
     @staticmethod
     def _asset_path(filename):
@@ -1443,7 +1457,7 @@ class PoetoreModeWindow(QMainWindow):
         if self._map_check_window is not None:
             self._map_check_window.reload_config(self.config.get("map_check", {}))
 
-    def _prepare_poetore_window(self):
+    def _prepare_poetore_window(self, *, prewarm=True):
         """Build the search panel after startup without issuing Trade requests."""
         if not is_feature_supported(
             POETORE, self.poe_version,
@@ -1451,7 +1465,7 @@ class PoetoreModeWindow(QMainWindow):
             return None
         from src.poetore.ui import prepare_poetore_window
 
-        return prepare_poetore_window(self)
+        return prepare_poetore_window(self, prewarm=prewarm)
 
     def _apply_obs_streaming_mode(self):
         window = getattr(self, "_poetore_window", None)
@@ -1842,6 +1856,7 @@ class PoetoreModeWindow(QMainWindow):
         send_chat_command(command)
 
     def closeEvent(self, event):
+        self._closed_for_shutdown = True
         self._update_check_timer.stop()
         self.tray_icon.hide()
         if self._hideout_notification is not None:
