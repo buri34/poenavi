@@ -5339,25 +5339,8 @@ class MainWindow(QMainWindow):
         self._tray_notification_shown = False
 
     def minimize_main_window(self):
-        """本体をタスクトレイへ格納し、みになびの表示は維持する。"""
-        if not QSystemTrayIcon.isSystemTrayAvailable():
-            self.showMinimized()
-            return
-
-        overlay = getattr(self, "mini_navi_overlay", None)
-        if overlay is not None and self._is_mini_navi_available() and overlay.isVisible():
-            self.hide_for_mini_navi()
-        else:
-            self.hide()
-        self.tray_icon.show()
-        if not self._tray_notification_shown:
-            self.tray_icon.showMessage(
-                "ぽえなび",
-                "タスクトレイに格納しました。",
-                QSystemTrayIcon.Information,
-                3000,
-            )
-            self._tray_notification_shown = True
+        """本体をWindows標準のタスクバー最小化状態にする。"""
+        self.showMinimized()
 
     def restore_from_tray(self):
         if getattr(self, "_hidden_for_mini_navi", False):

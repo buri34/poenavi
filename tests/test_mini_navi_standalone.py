@@ -451,7 +451,7 @@ class MiniNaviStandaloneTest(unittest.TestCase):
         finally:
             self._dispose_overlay(overlay, main)
 
-    def test_minimize_hides_only_main_when_mini_navi_is_visible(self):
+    def test_minimize_uses_normal_minimize_when_mini_navi_is_visible(self):
         window = MainWindow.__new__(MainWindow)
         window._hidden_for_mini_navi = False
         window._tray_notification_shown = False
@@ -462,18 +462,16 @@ class MiniNaviStandaloneTest(unittest.TestCase):
         window.mini_navi_overlay = Mock()
         window.mini_navi_overlay.isVisible.return_value = True
 
-        with patch.object(QSystemTrayIcon, "isSystemTrayAvailable", return_value=True):
-            MainWindow.minimize_main_window(window)
+        MainWindow.minimize_main_window(window)
 
-        self.assertTrue(window._hidden_for_mini_navi)
-        window.hide.assert_called_once_with()
-        window.showMinimized.assert_not_called()
-        window.tray_icon.show.assert_called_once_with()
-        window.tray_icon.showMessage.assert_called_once()
-        window.mini_navi_overlay.show.assert_called_once_with()
-        window.mini_navi_overlay._sync_lock_button.assert_called_once_with()
+        self.assertFalse(window._hidden_for_mini_navi)
+        window.showMinimized.assert_called_once_with()
+        window.hide.assert_not_called()
+        window.tray_icon.show.assert_not_called()
+        window.mini_navi_overlay.show.assert_not_called()
+        window.mini_navi_overlay._sync_lock_button.assert_not_called()
 
-    def test_minimize_hides_to_tray_without_visible_mini_navi(self):
+    def test_minimize_uses_normal_minimize_without_visible_mini_navi(self):
         window = MainWindow.__new__(MainWindow)
         window._tray_notification_shown = True
         window.hide = Mock()
@@ -483,21 +481,21 @@ class MiniNaviStandaloneTest(unittest.TestCase):
         window.mini_navi_overlay = Mock()
         window.mini_navi_overlay.isVisible.return_value = False
 
-        with patch.object(QSystemTrayIcon, "isSystemTrayAvailable", return_value=True):
-            MainWindow.minimize_main_window(window)
+        MainWindow.minimize_main_window(window)
 
-        window.hide.assert_called_once_with()
-        window.showMinimized.assert_not_called()
-        window.tray_icon.show.assert_called_once_with()
+        window.showMinimized.assert_called_once_with()
+        window.hide.assert_not_called()
+        window.tray_icon.show.assert_not_called()
         window.tray_icon.showMessage.assert_not_called()
 
-    def test_minimize_uses_normal_minimize_when_tray_is_unavailable(self):
+    def test_minimize_does_not_depend_on_system_tray_availability(self):
         window = Mock()
-        with patch.object(QSystemTrayIcon, "isSystemTrayAvailable", return_value=False):
+        with patch.object(QSystemTrayIcon, "isSystemTrayAvailable") as available:
             MainWindow.minimize_main_window(window)
 
         window.showMinimized.assert_called_once_with()
         window.hide.assert_not_called()
+        available.assert_not_called()
 
     def test_tray_activation_restores_hidden_main_window(self):
         window = Mock()
