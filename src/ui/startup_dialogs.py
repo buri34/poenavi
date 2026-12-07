@@ -37,15 +37,14 @@ class StartupSelectionDialog(QDialog):
             self.selected_mode = POENAVI_MODE
         self.setWindowTitle("起動設定")
         self.setModal(True)
-        self.setFixedSize(760, 760)
         self.setStyleSheet(Styles.MAIN_WINDOW)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(22, 20, 22, 18)
-        layout.setSpacing(14)
+        layout.setContentsMargins(20, 16, 20, 16)
+        layout.setSpacing(9)
 
-        title = QLabel("起動するPoEバージョンと機能を選んでください")
-        title.setStyleSheet(f"color: {Styles.TEXT_COLOR}; font-size: 20px; font-weight: bold;")
+        title = QLabel("ゲームを選ぶ")
+        title.setStyleSheet(f"color: {Styles.TEXT_COLOR}; font-size: 14pt; font-weight: bold;")
         layout.addWidget(title)
 
         self.version_group = QButtonGroup(self)
@@ -59,8 +58,8 @@ class StartupSelectionDialog(QDialog):
         version_cards.addWidget(self.poe2_tile)
         layout.addLayout(version_cards)
 
-        feature_title = QLabel("使う機能を選んでください")
-        feature_title.setStyleSheet(f"color: {Styles.TEXT_COLOR}; font-size: 18px; font-weight: bold;")
+        feature_title = QLabel("使う機能を選ぶ")
+        feature_title.setStyleSheet(f"color: {Styles.TEXT_COLOR}; font-size: 14pt; font-weight: bold;")
         layout.addWidget(feature_title)
 
         self.group = QButtonGroup(self)
@@ -89,14 +88,14 @@ class StartupSelectionDialog(QDialog):
         layout.addLayout(cards)
 
         notice = QLabel(
-            "※デフォルトでは起動時に毎回確認します。以下のチェックボックスをONにすると固定にもできます。設定画面からも変更可能です。"
+            "次回の動作は、設定画面でも変更できます。"
         )
         notice.setWordWrap(True)
-        notice.setStyleSheet("color: rgba(176, 255, 123, 0.78); font-size: 13px;")
-        layout.addWidget(notice)
+        notice.setStyleSheet("color: #b9c5b9; font-size: 9pt;")
 
         self.skip_selector_checkbox = QCheckBox("次回からこの設定で直接起動")
         self.skip_selector_checkbox.setChecked(False)
+        self.skip_selector_checkbox.setMinimumHeight(36)
         self.skip_selector_checkbox.setStyleSheet(
             f"""
             QCheckBox {{ color: {Styles.TEXT_COLOR}; font-size: 13px; spacing: 8px; }}
@@ -105,24 +104,41 @@ class StartupSelectionDialog(QDialog):
                 border: 2px solid #9eaaa0; border-radius: 3px;
             }}
             QCheckBox::indicator:hover {{ border-color: {Styles.TEXT_COLOR}; }}
+            QCheckBox:focus {{ border: 1px solid #eef6e9; border-radius: 3px; }}
             QCheckBox::indicator:checked {{
                 background: {Styles.TEXT_COLOR}; border-color: {Styles.TEXT_COLOR};
             }}
             """
         )
         layout.addWidget(self.skip_selector_checkbox)
+        layout.addWidget(notice)
+        layout.addStretch()
 
         buttons = QHBoxLayout()
         buttons.addStretch()
         start_button = QPushButton("この設定で起動")
-        start_button.setStyleSheet(Styles.BUTTON)
+        start_button.setMinimumHeight(44)
+        start_button.setStyleSheet("""
+            QPushButton { background: #c5eaa3; color: #1b2818; border: 2px solid #c5eaa3;
+                border-radius: 5px; padding: 5px 14px; font-weight: bold; }
+            QPushButton:hover { background: #e0f5cb; }
+            QPushButton:focus { border-color: white; }
+        """)
+        start_button.setDefault(True)
         start_button.clicked.connect(self._accept_selection)
         cancel_button = QPushButton("キャンセル")
-        cancel_button.setStyleSheet(Styles.BUTTON)
+        cancel_button.setMinimumHeight(44)
+        cancel_button.setStyleSheet(Styles.BUTTON + "QPushButton:focus { border: 2px solid #eef6e9; }")
         cancel_button.clicked.connect(self.reject)
-        buttons.addWidget(start_button)
         buttons.addWidget(cancel_button)
+        buttons.addWidget(start_button)
         layout.addLayout(buttons)
+        sequence = (self.poe1_tile, self.poe2_tile, self.poenavi_card, self.poetore_card,
+                    self.skip_selector_checkbox, cancel_button, start_button)
+        for current, following in zip(sequence, sequence[1:]):
+            self.setTabOrder(current, following)
+        self.version_group.checkedButton().setFocus(Qt.OtherFocusReason)
+        self.resize(500, 385)
 
     @staticmethod
     def _app_icon_path(filename):
@@ -141,25 +157,26 @@ class StartupSelectionDialog(QDialog):
     def _create_card(self, mode, title, description, accent, icon_name, checked):
         button = QToolButton()
         button.setText(f"{title}\n{description}")
-        button.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        button.setFocusPolicy(Qt.StrongFocus)
         icon_path = self._app_icon_path(icon_name)
         if os.path.exists(icon_path):
             button.setIcon(QIcon(icon_path))
-            button.setIconSize(QSize(128, 128))
+            button.setIconSize(QSize(26, 26))
         button.setProperty("app_mode", mode)
         button.setCheckable(True)
         button.setChecked(checked)
         button.setCursor(QCursor(Qt.PointingHandCursor))
-        button.setMinimumHeight(205)
+        button.setMinimumHeight(78)
         button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         button.setStyleSheet(f"""
             QToolButton {{
                 color: {accent};
                 background-color: rgba(15, 18, 17, 245);
                 border: 1px solid rgba(190, 200, 190, 0.28);
-                border-radius: 14px;
-                padding: 12px 18px 16px 18px;
-                font-size: 17px;
+                border-radius: 6px;
+                padding: 7px 10px;
+                font-size: 10pt;
                 font-weight: bold;
             }}
             QToolButton:hover {{
@@ -170,8 +187,9 @@ class StartupSelectionDialog(QDialog):
                 border: 3px solid {accent};
                 background-color: rgba(42, 46, 43, 250);
             }}
+            QToolButton:focus {{ border: 3px solid #eef6e9; }}
             QToolButton:disabled {{
-                color: rgba(176, 255, 123, 0.38);
+                color: #aeb8ac;
                 border-color: rgba(190, 200, 190, 0.16);
                 background-color: rgba(15, 18, 17, 170);
             }}
@@ -219,20 +237,21 @@ class StartupSelectionDialog(QDialog):
     def _create_version_tile(self, version, title, checked=False):
         button = QToolButton()
         button.setText(title)
-        button.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+        button.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+        button.setFocusPolicy(Qt.StrongFocus)
         button.setProperty("poe_version", version)
         button.setCheckable(True)
         button.setChecked(checked)
         button.setCursor(QCursor(Qt.PointingHandCursor))
-        button.setMinimumHeight(170)
+        button.setMinimumHeight(62)
         button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         button.setStyleSheet(f"""
             QToolButton {{
                 background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
                     stop:0 rgba(26, 35, 24, 235), stop:1 rgba(5, 8, 6, 245));
                 color: {Styles.TEXT_COLOR}; border: 1px solid rgba(176, 255, 123, 0.28);
-                border-radius: 12px; padding: 8px 12px 10px 12px;
-                font-size: 26px; font-weight: bold;
+                border-radius: 6px; padding: 6px 10px;
+                font-size: 12pt; font-weight: bold;
             }}
             QToolButton:hover {{ border: 2px solid rgba(176, 255, 123, 0.72); }}
             QToolButton:checked {{
@@ -240,11 +259,12 @@ class StartupSelectionDialog(QDialog):
                 background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
                     stop:0 rgba(73, 110, 50, 245), stop:1 rgba(15, 27, 16, 250));
             }}
+            QToolButton:focus {{ border: 3px solid #eef6e9; }}
         """)
         icon_path = self._version_icon_path(version)
         if icon_path:
             button.setIcon(QIcon(icon_path))
-            button.setIconSize(QSize(130, 130))
+            button.setIconSize(QSize(30, 30))
         self.version_group.addButton(button)
         return button
 

@@ -620,8 +620,8 @@ class PoetoreModeWindow(QMainWindow):
         body.setObjectName("poetoreModeBody")
         body.setStyleSheet("QWidget#poetoreModeBody { border: none; background: transparent; }")
         body_layout = QVBoxLayout(body)
-        body_layout.setContentsMargins(24, 8, 24, 18)
-        body_layout.setSpacing(16)
+        body_layout.setContentsMargins(24, 2, 24, 12)
+        body_layout.setSpacing(7)
 
         header = QHBoxLayout()
         header.setSpacing(3)
@@ -796,20 +796,21 @@ class PoetoreModeWindow(QMainWindow):
             on_rows_changed=self._apply_rate_panel_height,
             refresh_callback=self.refresh_currency_rate,
         )
-        body_layout.addWidget(self.rate_panel)
         self.rate_status = self.rate_panel.status_label
         self.rate_refresh_button = self.rate_panel.refresh_button
         self.divine_rate_value = self.rate_panel.findChild(QLabel, "customRateValue0")
-        body_layout.addStretch()
 
         self.capture_hint = QLabel()
         self.capture_hint.setObjectName("poetoreCaptureHint")
-        self.capture_hint.setAlignment(Qt.AlignCenter)
+        self.capture_hint.setAlignment(Qt.AlignLeft)
         self.capture_hint.setWordWrap(True)
         self.capture_hint.setStyleSheet(
-            f"color: {POETORE_THEME.muted_text}; font-size: 12px;"
+            f"color: {POETORE_TEXT}; font-size: 12px; padding: 6px 8px;"
+            " background: #1a2220; border-radius: 5px;"
         )
         body_layout.addWidget(self.capture_hint)
+        body_layout.addWidget(self.rate_panel)
+        body_layout.addStretch()
 
         self.update_button = QPushButton()
         self.update_button.setObjectName("poetoreUpdateButton")
@@ -1098,15 +1099,18 @@ class PoetoreModeWindow(QMainWindow):
         )
         modes = []
         if interactive:
-            modes.append(f"{interactive} 操作モード")
+            modes.append(f"{interactive}：結果を開く")
         if auto_hide:
-            modes.append(f"{auto_hide} AUTO-HIDE")
+            modes.append(f"{auto_hide}：一時表示")
         if modes:
             self.capture_hint.setText(
-                "アイテムにマウスオーバーして " + " / ".join(modes)
+                "ゲーム内でアイテムにカーソルを合わせて価格チェック\n"
+                + "  /  ".join(modes)
             )
         else:
-            self.capture_hint.setText("価格チェックのホットキーが設定されていません。")
+            self.capture_hint.setText(
+                "価格チェックのキーが未設定です。右上の設定から登録できます。"
+            )
 
     @property
     def active_service_names(self):
@@ -1189,6 +1193,26 @@ class PoetoreModeWindow(QMainWindow):
         )
         self._apply_rate_panel_height()
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_rate_card()
+
+    def _fit_rate_card(self):
+        panel = getattr(self, "rate_panel", None)
+        if panel is None:
+            return
+        short = self.height() <= 305 and len(panel.row_widgets) == 1
+        if len(panel.row_widgets) == 1:
+            value = panel.row_widgets[0].findChild(QLabel, "customRateValue0")
+            if value is not None:
+                value.setWordWrap(short and not value.text().startswith("1 ＝"))
+        panel.rows_layout.setContentsMargins(
+            10, 4 if short else 8, 10, 4 if short else 8
+        )
+        add_button = getattr(panel, "add_button", None)
+        if add_button is not None and len(panel.row_widgets) == 1:
+            add_button.setVisible(not short)
+
     def _apply_rate_panel_height(self):
         if not hasattr(self, "rate_panel"):
             return
@@ -1202,6 +1226,7 @@ class PoetoreModeWindow(QMainWindow):
                 + self.header_search_row.parentWidget().layout().spacing()
             )
         self.resize(self.width(), target_height)
+        self._fit_rate_card()
         screen = QApplication.screenAt(self.frameGeometry().center())
         if screen is None:
             screen = self.screen()

@@ -52,6 +52,43 @@ def test_main_header_shows_short_poe_version_four_pixels_smaller_than_title():
         app.processEvents()
 
 
+def test_compact_home_puts_hotkey_guide_before_exchange_rate():
+    app = QApplication.instance() or QApplication([])
+    config = {
+        "poe_version": POE1,
+        "hotkeys": {
+            "poetore_capture": "alt+d",
+            "poetore_auto_hide": "ctrl+d",
+        },
+    }
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value=config,
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService",
+    ), patch.object(PoetoreModeWindow, "refresh_currency_rate"):
+        window = PoetoreModeWindow()
+
+    try:
+        window.resize(500, 300)
+        window.show()
+        app.processEvents()
+        assert window.capture_hint.y() < window.rate_panel.y()
+        assert window.capture_hint.text() == (
+            "ゲーム内でアイテムにカーソルを合わせて価格チェック\n"
+            "Alt + D：結果を開く  /  Ctrl + D：一時表示"
+        )
+        assert "background: #1a2220" in window.capture_hint.styleSheet()
+        if len(window.rate_panel.row_widgets) == 1:
+            assert window.rate_panel.add_button.isHidden()
+            window.resize(558, 360)
+            app.processEvents()
+            assert window.rate_panel.add_button.isVisible()
+    finally:
+        window.close()
+        app.processEvents()
+
+
 def test_poe2_header_places_actions_next_to_title_and_market_search_below():
     app = QApplication.instance() or QApplication([])
     with patch(
@@ -485,8 +522,8 @@ def test_poetore_mode_starts_only_common_and_poetore_services():
     assert window.width() == 558
     assert window.windowFlags() & Qt.FramelessWindowHint
     assert window.capture_hint.text() == (
-        "アイテムにマウスオーバーして Alt + D 操作モード / "
-        "Ctrl + D AUTO-HIDE"
+        "ゲーム内でアイテムにカーソルを合わせて価格チェック\n"
+        "Alt + D：結果を開く  /  Ctrl + D：一時表示"
     )
     minimize_button = window.findChild(QPushButton, "poetoreMinimizeButton")
     close_button = window.findChild(QPushButton, "poetoreCloseButton")
@@ -1279,13 +1316,15 @@ def test_poetore_mode_capture_hint_uses_configured_hotkey():
         window = PoetoreModeWindow()
 
     assert window.capture_hint.text() == (
-        "アイテムにマウスオーバーして Ctrl + Shift + P 操作モード / "
-        "Alt + Q AUTO-HIDE"
+        "ゲーム内でアイテムにカーソルを合わせて価格チェック\n"
+        "Ctrl + Shift + P：結果を開く  /  Alt + Q：一時表示"
     )
     window.config["hotkeys"]["poetore_capture"] = "none"
     window.config["hotkeys"]["poetore_auto_hide"] = "none"
     window._update_capture_hint()
-    assert window.capture_hint.text() == "価格チェックのホットキーが設定されていません。"
+    assert window.capture_hint.text() == (
+        "価格チェックのキーが未設定です。右上の設定から登録できます。"
+    )
     window.close()
     app.processEvents()
 

@@ -749,12 +749,33 @@ class _UniqueRollSlider(QWidget):
         painter.setPen(QPen(QColor("#111111"), 2))
         painter.drawLine(roll_x, rect.top(), roll_x, rect.bottom())
 
-        painter.setPen(QColor("#c6cec1"))
-        painter.drawText(rect.adjusted(4, 0, -4, 0), Qt.AlignLeft | Qt.AlignVCenter, self._format(self._low))
-        painter.drawText(rect.adjusted(4, 0, -4, 0), Qt.AlignRight | Qt.AlignVCenter, self._format(self._high))
+        metrics = painter.fontMetrics()
+        low, high = self._format(self._low), self._format(self._high)
+        labels = [
+            (rect.left() + 1, low),
+            (rect.right() - metrics.horizontalAdvance(high) - 8, high),
+        ]
         if self._dragging and self._preview is not None:
-            painter.setPen(QColor("#ffffff"))
-            painter.drawText(rect, Qt.AlignCenter, self._format(self._preview))
+            preview = self._format(self._preview)
+            labels.append(
+                (
+                    rect.center().x()
+                    - (metrics.horizontalAdvance(preview) + 8) // 2,
+                    preview,
+                )
+            )
+        for left, text in labels:
+            box = QRect(
+                left,
+                rect.top() + 1,
+                metrics.horizontalAdvance(text) + 8,
+                rect.height() - 2,
+            )
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor("#151a19"))
+            painter.drawRoundedRect(box, 3, 3)
+            painter.setPen(QColor("#edf3ee"))
+            painter.drawText(box, Qt.AlignCenter, text)
 
 
 def _is_valdo_map(item) -> bool:
