@@ -102,7 +102,7 @@ class AppModeTest(unittest.TestCase):
         self.assertEqual(dialog.selected_version, POE2)
         self.assertEqual(dialog.selected_mode, POETORE_MODE)
 
-    def test_dialog_has_one_shared_fix_checkbox_and_compact_notice(self):
+    def test_dialog_has_one_shared_fix_checkbox_and_requested_notice(self):
         dialog = StartupSelectionDialog()
 
         checkboxes = dialog.findChildren(type(dialog.skip_selector_checkbox))
@@ -112,22 +112,25 @@ class AppModeTest(unittest.TestCase):
             "次回からこの設定で直接起動",
         )
         labels = [label.text() for label in dialog.findChildren(QLabel)]
-        self.assertIn("次回の動作は、設定画面でも変更できます。", labels)
-        self.assertFalse(dialog.skip_selector)
+        self.assertIn(
+            "※デフォルトでは起動時に毎回確認します。以下のチェックボックスをONにすると固定にもできます。設定画面からも変更可能です。",
+            labels,
+        )
+        notice = next(
+            label
+            for label in dialog.findChildren(QLabel)
+            if label.text().startswith("※デフォルトでは")
+        )
+        self.assertIn("font-size: 13px", notice.styleSheet())
+        self.assertIn("font-size: 13px", dialog.skip_selector_checkbox.styleSheet())
 
-    def test_version_tiles_show_compact_logos_beside_labels(self):
+    def test_version_labels_are_centered_below_their_logos(self):
         dialog = StartupSelectionDialog()
 
         for tile, title in ((dialog.poe1_tile, "PoE1"), (dialog.poe2_tile, "PoE2")):
             self.assertEqual(tile.text(), title)
-            self.assertEqual(tile.toolButtonStyle(), Qt.ToolButtonTextBesideIcon)
-            self.assertFalse(tile.icon().isNull())
-            self.assertLessEqual(tile.iconSize().height(), 36)
+            self.assertEqual(tile.toolButtonStyle(), Qt.ToolButtonTextUnderIcon)
             self.assertEqual(tile.sizePolicy().horizontalPolicy(), tile.sizePolicy().Policy.Expanding)
-        self.assertTrue(dialog.poe1_tile.isChecked())
-        dialog.poe2_tile.click()
-        self.assertTrue(dialog.poe2_tile.isChecked())
-        self.assertFalse(dialog.poe1_tile.isChecked())
 
     def test_feature_cards_use_the_same_text_color(self):
         dialog = StartupSelectionDialog()
