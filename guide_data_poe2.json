@@ -128,7 +128,7 @@
   "poe2_act1_area09": {
     "default": {
       "objective": "ボス「永遠なる法務官、ドレイヴン」を倒す",
-      "layout": "<span style='color:#ffffff'>・エリアの中央に向かい、真ん中にあるような部屋（マップ画像を参照）を見つけたら、</span><span style='color:#dddd44'>『エリア入口』から『その部屋』を通る直線を引くと、その先にボス部屋があることが非常に多い</span><span style=\" color:#ffffff;\">\n・ボス部屋は、外縁が非常に特徴的なギザギザの形状をしているため、エリアを走り回りながら、この特徴的な外縁を探すように意識する。</span>",
+      "layout": "<span style='color:#ffffff'>・エリアの中央に向かい、真ん中にあるような部屋（マップ画像を参照）を見つけたら、</span><span style='color:#dddd44'>『エリア入口』から『その部屋』を通る直線を引くと、その先にボス部屋があることが非常に多い</span><span style=\" color:#ffffff;\">\n・ボス部屋は、外縁が非常に特徴的なギザギザの形状をしているため、エリアを走り回りながら、この特徴的な外縁を探すように意識する。</span>\n\n・エリア内にチェックポイントが近くにある地下への階段（ミニマップ上で「忘れ去られた財貨」の表記）あり。傍の柱オブジェクトの１つにスイッチがあり、クリックすると地下へ。宝箱の中から確定でサポートジェムの原石Lv1",
       "tips": "<span style=\" color:#ffffff;\">【ボス情報】\n永遠なる法務官、ドレイヴン\n属性：物理、火\n耐性：物理、火\n弱点：－</span>",
       "summary": "<span style='color:#ffffff'>・ボス「永遠なる法務官、ドレイヴン」を倒す</span>\n\n<span style='color:#ffffff'>エリアの中央に向かい、真ん中にあるような部屋（マップ画像を参照）を見つけたら、『エリア入口』から『その部屋』を通る直線を引くと、その先にボス部屋があることが非常に多い</span>\n\n<span style='color:#ffffff'>ボス部屋は、外縁が非常に特徴的なギザギザの形状をしている</span>",
       "mini_navi": {
@@ -180,7 +180,7 @@
   "poe2_act1_area13": {
     "default": {
       "objective": "・「鍛冶道具」を拾う\n・ボス「処刑人」を倒す\n・レイティスを助けて話す\n・ポータルで街へ戻る\n\n（街）\n・レイリー、ウーナ、レイティスにクエストを提出する\n・WPから「邸宅の城壁」へ行く",
-      "layout": "<span style='color:#ffffff'>・ほとんど固定されたレイアウト。</span><span style='color:#dddd44'>ボスエリアは高い確率で上部に配置される</span><span style=\" color:#ffffff;\">が、基本的にはワールドマップを信じて進むべき。\n・入り口から右手の壁に沿って進み、上方向を目指せばOK</span>\n<span style=\" color:#ffffff;\">\n・同じリーグ内で初めてのキャラの場合、サルベージベンチを解放するために「鍛冶道具」を拾ってクエストを完了する必要がある。大抵の場合は、前述の上方向を目指す途中で見つかる。\n  もし先にボスエリアに到達した場合は、そのままチェックポイントを通り過ぎて壁沿いに探索をすればチェックポイントと「鍛冶道具」が見つかる。\n  なお、</span><span style='color:#dddd44'>同じ部屋にあるチェストから任意のルーンへ変換してもらえるクエストアイテムが手に入る</span><span style='color:#ffffff'>のであわせて入手すること。</span>\n<span style=\" color:#ffffff;\">\n・鍛冶道具のある小屋までは『石畳の道』が敷かれているのでそれに沿って進めばスムーズに鍛冶屋にたどり着ける</span>",
+      "layout": "<span style='color:#ffffff'>・ほとんど固定されたレイアウト。</span><span style='color:#dddd44'>ボスエリアは高い確率で上部に配置される</span><span style=\" color:#ffffff;\">が、基本的にはワールドマップを信じて進むべき。\n・入り口から右手の壁に沿って進み、上方向を目指せばOK</span>\n<span style=\" color:#ffffff;\">\n・同じリーグ内で初めてのキャラの場合、サルベージベンチを解放するために「鍛冶道具」を拾ってクエストを完了する必要がある。</span>\n<span style='color:#ffffff'>　</span><span style='color:#dddd44'>鍛冶道具の場所までは、エリア入口から始まる地面の車輪の跡を辿っていくとスムーズ</span><span style=\" color:#ffffff;\">に鍛冶屋にたどり着ける\n  なお、</span><span style='color:#dddd44'>同じ部屋にあるチェストから任意のルーンへ変換してもらえるクエストアイテムが手に入る</span><span style='color:#ffffff'>のであわせて入手すること。</span>\n<span style=\" color:#ffffff;\">\n・鍛冶道具のある小屋までは『石畳の道』が敷かれているのでそれに沿って進めばスムーズに鍛冶屋にたどり着ける</span>",
       "tips": "<span style=\" color:#ffffff;\">【ボス情報】\n処刑人\n属性：物理、火\n耐性：火\n弱点：－\n攻略：斧投げやギロチンはHP227以上のダメージを出してきて、即死級。が、背後に回れば当たらない。\n\n・ボスを倒して、レイティスを助けた時点で、次のエリアの邸宅の城壁のWPは自動的に開放される</span>",
       "summary": "<span style='color:#ffffff'>・「鍛冶道具」を拾う</span>\n<span style='color:#ffffff'>・ボス「処刑人」を倒す</span>\n<span style='color:#ffffff'>・レイティスを助けて話す</span>\n<span style='color:#ffffff'>・ポータルで街へ戻る</span>\n\n<span style='color:#ffffff'>（街）</span>\n<span style='color:#ffffff'>・レイリー、ウーナ、レイティスにクエストを提出する</span><span style='color:#dddd44'>（スキルポイント+2）</span>\n<span style='color:#ffffff'>・WPから「邸宅の城壁」へ行く</span>\n\n<span style='color:#ffffff'>ボスエリアは高い確率で上部に配置されるが、基本的にはワールドマップを信じて進むべき。</span>\n\n<span style='color:#ffffff'>鍛冶道具のある小屋までは『石畳の道』が敷かれているのでそれに沿って進めばスムーズに鍛冶屋にたどり着ける</span>",
       "mini_navi": {
@@ -219,11 +219,11 @@
   "poe2_act2_area01": {
     "default": {
       "objective": "・ボス「ラスブレイカー」を倒す\n・街へ戻る\n・ザーカにクエストを提出する\n・「アードゥラのキャラバン」へ行く\n\n（街）\n・セケマのアサラと話す\n・「砂漠の地図」を使って、「マウドゥンの採石場」へ移動する\n・マウドゥンの採石場へ行く",
-      "layout": "<span style=\" color:#ffffff;\">・大まかには、「S字パターン」「直線パターン」「U字パターン」の３つがあって、\n  そこから90度回転やミラーなどまで含めると相当数のパターンがある様子。\n・どのパターンになるのかをすぐに見分ける方法がなさそうなので、３つのパターンがあるという知識だけ頭に入れて、探すしかなさそう。</span>",
+      "layout": "<span style=\" color:#ffffff;\">・大まかには、「S字パターン」「直線パターン」「U字パターン」の３つがあって、\n  そこから90度回転やミラーなどまで含めると相当数のパターンがある様子。\n・道中、槍が地面に10本前後刺さっているのを見つけたら、その槍が伸びる方向にボスエリアがある</span>",
       "tips": "<span style='color:#ffffff'>・エリア内で</span><span style='color:#dddd44'>近くにチェックポイントのあるレアチェストからサポートジェムLv2</span><span style=\" color:#ffffff;\">が獲得できる\n\n【ボス情報】\nラスブレイカー\n属性：物理\n耐性：－\n弱点：－</span>",
       "summary": "<span style='color:#ffffff'>・ボス「ラスブレイカー」を倒す</span>\n<span style='color:#ffffff'>・街へ戻る</span>\n<span style='color:#ffffff'>・ザーカにクエストを提出する</span>\n<span style='color:#ffffff'>・「アードゥラのキャラバン」へ行く</span>\n\n<span style='color:#ffffff'>（街）</span>\n<span style='color:#ffffff'>・セケマのアサラと話す</span>\n<span style='color:#ffffff'>・「砂漠の地図」を使って、「マウドゥンの採石場」へ移動する</span>\n<span style='color:#ffffff'>・マウドゥンの採石場へ行く</span>\n\n<span style='color:#ffffff'>エリア内で近くにチェックポイントのあるレアチェスト（壊滅したキャンプ内）から</span><span style='color:#dddd44'>サポートジェムLv2</span>",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸壁沿いの、チェックポイントが近くにあるレアチェストからサポートジェムlvl2</span>\n<span style='color:#ffffff'>▸[boss]ボスを倒し、エリアの開始地点へ戻って、ザーカに話して[town]</span><span style='color:#dddd44'>街</span><span style='color:#ffffff'>へ</span>\n<span style=\" color:#ffffff;\">▸【街】セケマのアサラと話す\n▸【街】「砂漠の地図」を使ってマウドゥンの採石場へ移動し、[move]</span><span style='color:#dddd44'>マウドゥンの採石場</span><span style='color:#ffffff'>へ</span>",
+        "text": "<span style='color:#ffffff'>▸壁沿いの、チェックポイントが近くにあるレアチェストからサポートジェムlvl2</span>\n<span style='color:#ffffff'>▸</span><span style='color:#dddd44'>槍が地面に5-10本刺さっているのが目印</span><span style='color:#ffffff'>。その槍が伸びる方向にボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボスを倒し、エリアの開始地点へ戻って、ザーカに話して[town]</span><span style='color:#dddd44'>街</span><span style='color:#ffffff'>へ</span>\n<span style='color:#ffffff'>▸【街】セケマのアサラと話し、「砂漠の地図」でマウドゥンの採石場へ移動→[move]</span><span style='color:#dddd44'>マウドゥンの採石場</span>",
         "voice_text": "このエリアには壁沿いを辿ると、チェックポイントが近くにあるレアチェストから、レベル2のサポートジェムが入手できます。\n奥へ進んでボスを倒したら、エリアの開始地点へ戻り、ザーカに話して街へ戻ります。\n街では、セケマのアサラと話します。\nその後、砂漠の地図を使ってマウドゥンの採石場へ移動します。"
       }
     },
@@ -322,7 +322,7 @@
     "default": {
       "objective": "・「ケスの中心」へ行く\n\n（ケスの中心）\n・ボス「見捨てられた息子、アザリアン」を倒す\n・「水の精髄」を手に入れる\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「タイタンの谷」へ行く",
       "layout": "<span style=\" color:#ffffff;\">・ここも「失われた都市」同様、2つの長方形エリアが橋でつながっている構造\n・ボス部屋につながる出口は、ミニマップ上で「王冠」のような形になっているのが目印。</span>",
-      "tips": "<span style='color:#ffffff'>・ミニマップ上で「怪しげな石棺」と表示されたエリア（大量の兵士の像あり）の</span><span style='color:#dddd44'>石棺からは、確定でサポートジェムの原石Lv2を入手</span><span style=\" color:#ffffff;\">可能。\n\n・道中、本のアイコンとチェックポイントがある部屋（元素の供物）で、</span><span style='color:#dddd44'>確定でマジック指輪が入手</span><span style=\" color:#ffffff;\">可能\n  －火の捧げ物：ルビーリング（火炎耐性）\n  －水の捧げ物：サファイアリング（冷気耐性）\n  －雷の捧げ物：トパーズリング（雷耐性）\n\n【ボス情報】\n見捨てられた息子、アザリアン\n属性：物理、火\n耐性：物理、火\n弱点：－</span>",
+      "tips": "<span style='color:#ffffff'>・ミニマップ上で「怪しげな石棺」と表示されたエリア（大量の兵士の像あり）の</span><span style='color:#dddd44'>石棺からは、確定でサポートジェムの原石Lv2を入手</span><span style=\" color:#ffffff;\">可能。\n\n・道中、本のアイコンとチェックポイントがある部屋（元素の供物）で、</span><span style='color:#dddd44'>確定でマジック指輪が入手</span><span style=\" color:#ffffff;\">可能\n  －火の捧げ物：ルビーリング（火炎耐性）\n  －水の捧げ物：サファイアリング（冷気耐性）\n  －雷の捧げ物：トパーズリング（雷耐性）\n</span>\n<span style='color:#ffffff'>・途中の橋にあるチェックポイント付近には、必ずマジックmobが沸くため、チェックポイントでリスポーンを繰り返すことで経験値ファームが可能</span>\n<span style=\" color:#ffffff;\">\n【ボス情報】\n見捨てられた息子、アザリアン\n属性：物理、火\n耐性：物理、火\n弱点：－</span>",
       "summary": "<span style=\" color:#ffffff;\">・「ケスの中心」へ行き、ボスを倒し、「水の精髄」を手に入れる\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「タイタンの谷」へ行く</span>\n\n<span style='color:#ffffff'>ミニマップ上で「怪しげな石棺」と表示されたエリア（大量の兵士の像あり）の石棺から</span><span style='color:#dddd44'>サポートジェムの原石Lv2</span>\n\n<span style='color:#ffffff'>道中、本のアイコンとチェックポイントがある部屋（元素の供物）で</span><span style='color:#dddd44'>マジックの元素耐性指輪</span>",
       "mini_navi": {
         "text": "<span style=\" color:#ffffff;\">▸「ケスの中心」へ行き、[boss]ボスを倒し、「水の精髄」を手に入れる\n▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻る\n▸【街】ザーカにクエストを提出する\n▸【街】砂漠の地図を操作して、[move]</span><span style='color:#dddd44'>タイタンの谷</span><span style='color:#ffffff'>へ行く</span>",
@@ -373,11 +373,11 @@
   "poe2_act2_area11": {
     "default": {
       "objective": "・ボス「死の王、イクタブ」と「古代の戦象、エクバブ」を倒す。\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「ケス」へ行く",
-      "layout": "<span style='color:#ffffff'>・ボス部屋は、入り口からほぼ直線の位置にあり。</span>\n<span style='color:#ffffff'>  </span><span style='color:#dddd44'>開始地点の骨のアーチをくぐったら、アーチをくぐった時の進行方向を維持して直進し、ボス部屋への入り口を探す</span>",
+      "layout": "・侵入してきた方向とは反対側の方向にボスエリアがある。\n　例えば、下側から入ってきたのであれば、上側の端のどこかにボスエリアがある。\n\n・「死の王、イクタブ」（人型ボス）を倒す前に、「古代の戦象、エクバブ」（象型ボス）を先に倒すと、戦利品のドロップが比較して６秒早く落ちる。",
       "tips": "<span style='color:#ffffff'>・ここまでに、</span><span style='color:#dddd44'>敵からのドロップである「太陽の部族の遺物」を拾っておく</span><span style='color:#ffffff'>こと。</span>",
       "summary": "<span style=\" color:#ffffff;\">・ボス「死の王、イクタブ」と「古代の戦象、エクバブ」を倒す。\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「ケス」へ行く</span>\n\n<span style='color:#ffffff'>ボス部屋は、入り口からほぼ直線の位置にあり。</span>\n<span style='color:#ffffff'>開始地点の骨のアーチをくぐったら、アーチをくぐった時の進行方向を維持して直進し、ボス部屋への入り口を探す</span>\n\n<span style='color:#ffffff'>ここまでに、敵（狼のmob）からのドロップである</span><span style='color:#dddd44'>「太陽の部族の遺物」を拾っておく</span><span style='color:#ffffff'>こと。</span>",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[boss]ボスを倒し、ポータルで[town]</span><span style='color:#dddd44'>街</span><span style='color:#ffffff'>へ戻る</span>\n<span style='color:#ffffff'>（ここまでに、敵（狼のmob）から</span><span style='color:#dddd44'>「太陽の部族の遺物」を拾っておく</span><span style=\" color:#ffffff;\">こと）\n▸【街】[quest]ザーカにクエストを提出する\n▸【街】砂漠の地図を操作して、[move]</span><span style='color:#dddd44'>ケス</span><span style='color:#ffffff'>へ行く</span>",
+        "text": "<span style='color:#ffffff'>▸ボスエリアは、侵入してきた方向とは反対側の方向にある</span>\n<span style='color:#ffffff'>▸[boss]ボスを倒し、ポータルで[town]</span><span style='color:#dddd44'>街</span><span style='color:#ffffff'>へ戻る</span>\n<span style='color:#ffffff'>（ここまでに、敵（狼のmob）から</span><span style='color:#dddd44'>「太陽の部族の遺物」を拾っておく</span><span style=\" color:#ffffff;\">こと）\n▸【街】[quest]ザーカにクエストを提出し、砂漠の地図を操作し[move]</span><span style='color:#dddd44'>ケス</span><span style='color:#ffffff'>へ</span>",
         "voice_text": "ここでは、最奥にいるボスを倒して、ポータルで街へ戻ります。\nこのエリアまでに、狼のモンスターから「太陽の部族の遺物」を拾っておきます。\n街では、ザーカにクエストを提出します。\nその後、砂漠の地図を操作してケスへ行きます。"
       }
     },
@@ -413,7 +413,7 @@
     "default": {
       "objective": "・死したデカーラから「遺書」を獲得する。\n・「哀悼者の道」へ行く。",
       "layout": "<span style=\" color:#ffffff;\">・非常に広いエリア。2つの正方形セクションに分かれていて、前半は砂漠、後半は大きな建物が並ぶエリア。\n・建物が並ぶエリアにある多角形の建物の根元に「死したデカーラ」があるので、クエストアイテム（遺書）を回収する。（</span><span style='color:#dddd44'>スキルポイント+2</span><span style=\" color:#ffffff;\">）\n\n・</span><span style='color:#dddd44'>基本的に入口からの進行方向を維持して進めばOK</span>",
-      "tips": "<span style='color:#ffffff'>・このエリアの</span><span style='color:#dddd44'>固定レアモブの２頭の鳥型モブは、確定でジンのバリャを落とす</span><span style='color:#ffffff'>。裏切り者の通路でバルバラから手に入るものよりilvlが高く報酬や経験値もおいしくなるため、早くアセンダンシーを取得したい場合を除き、</span><span style='color:#dddd44'>ここで手に入れる方が効率的</span><span style=\" color:#ffffff;\">。\n\n・「熟練工のオーブ」が不足している場合は、入口近くの外壁沿いに「忘れられた者」という遺体から拾えるので入手しておく。\n\n・</span><span style='color:#dddd44'>デシャールは、モブの密度が高く、倒しやすい敵が多いため、経験値稼ぎに最適</span><span style=\" color:#ffffff;\">。\n  また、レベル28付近なので、優秀なベースアイテムが落ちる可能性がある。\n  このあとのデシャールの尖塔のエリアレベルが30なので、経験値ペナルティを回避するためには、レベル26が必要。その点を意識して、</span><span style='color:#dddd44'>ここでレベル25にはなっておくくらいに経験値を稼いでおくと良い</span><span style='color:#ffffff'>。</span>",
+      "tips": "<span style='color:#ffffff'>・このエリアの</span><span style='color:#dddd44'>固定レアモブの２頭の鳥型モブは、確定でジンのバリャを落とす</span><span style='color:#ffffff'>。裏切り者の通路でバルバラから手に入るものよりilvlが高く報酬や経験値もおいしくなるため、早くアセンダンシーを取得したい場合を除き、</span><span style='color:#dddd44'>ここで手に入れる方が効率的</span><span style=\" color:#ffffff;\">。\n\n・「熟練工のオーブ」が不足している場合は、入口近くの外壁沿いに「忘れられた者」という遺体から拾えるので入手しておく。\n\n・</span><span style='color:#dddd44'>デシャールの後半エリアは、モブの密度が高く、倒しやすい敵が多いため、経験値稼ぎに最適</span><span style=\" color:#ffffff;\">。\n  また、レベル28付近なので、優秀なベースアイテムが落ちる可能性がある。\n  このあとのデシャールの尖塔のエリアレベルが30なので、経験値ペナルティを回避するためには、レベル26が必要。その点を意識して、</span><span style='color:#dddd44'>ここでレベル25にはなっておくくらいに経験値を稼いでおくと良い</span><span style='color:#ffffff'>。</span>",
       "summary": "<span style='color:#ffffff'>・死したデカーラから「遺書」を獲得する。（</span><span style='color:#dddd44'>スキルポイント+2</span><span style=\" color:#ffffff;\">）\n・「哀悼者の道」へ行く。</span>\n\n<span style='color:#ffffff'>デシャールは、モブの密度が高く、倒しやすい敵が多いため、経験値稼ぎに最適。</span>\n<span style='color:#ffffff'>また、lvl28付近なので、優秀なベースアイテムが落ちる可能性がある。</span>\n<span style='color:#ffffff'>このあとのデシャールの尖塔で経験値ペナルティを回避するには、lvl26が必要。その点を意識して、</span><span style='color:#dddd44'>ここでlvl25にはなっておくくらいに経験値を稼いでおくと良い</span>\n<span style=\" color:#ffffff;\">\n</span><span style='color:#dddd44'>このエリアの固定レアモブの２頭の鳥型モブは、確定でジンのバリャを落とす</span><span style=\" color:#ffffff;\">。裏切り者の通路でバルバラから手に入るものよりilvlが高く報酬や経験値もおいしくなる。\n\n「熟練工のオーブ」が不足している場合は、入口近くの外壁沿いに「忘れられた者」という遺体から拾えるので入手しておく。</span>",
       "mini_navi": {
         "text": "<span style='color:#ffffff'>▸死したデカーラから「遺書」を獲得する。（</span><span style='color:#dddd44'>スキルポイント+2</span><span style=\" color:#ffffff;\">）\n▸[move]</span><span style='color:#dddd44'>哀悼者の道</span><span style=\" color:#ffffff;\">へ行く。\n▸（任意）エリア中腹壁沿いにいる固定レア２頭の鳥モブから確定でジンのバリャ</span>",
@@ -425,11 +425,11 @@
   "poe2_act2_area16": {
     "default": {
       "objective": "「デシャールの尖塔」へ行く",
-      "layout": "<span style='color:#ffffff'>・ワールドマップ上の「デシャール」「哀悼者の道」「デシャールの尖塔」の３エリアの位置関係に依存して、</span><span style='color:#dddd44'>横向きか縦向きのいずれかのレイアウトに</span><span style='color:#ffffff'>なる。</span>\n\n<span style='color:#ffffff'>・いずれの場合も、</span><span style='color:#dddd44'>入口と出口は、エリアが伸びている方向と平行の線で結ぶことができる</span><span style='color:#ffffff'>ので、エリアの方向を意識しながら反対側を目指して進む。</span>",
+      "layout": "<span style='color:#ffffff'>・ワールドマップ上の「デシャール」「哀悼者の道」「デシャールの尖塔」の３エリアの位置関係に依存して、</span><span style='color:#dddd44'>横向きか縦向きのいずれかのレイアウトに</span><span style='color:#ffffff'>なる。</span>\n\n<span style='color:#ffffff'>・いずれの場合も、</span><span style='color:#dddd44'>入口と出口は、エリアが伸びている方向と平行の線で結ぶことができる</span><span style='color:#ffffff'>ので、エリアの方向を意識しながら反対側を目指して進む。</span>\n\n・途中、橋が崩れて渡れない部分は、パウンスやリープスラムで飛び越えることができるので、ショートカットが可能",
       "tips": "",
       "summary": "<span style=\" color:#ffffff;\">・「デシャールの尖塔」へ行く\n\nワールドマップ上の「デシャール」「哀悼者の道」「デシャールの尖塔」の３エリアの位置関係に依存して、横向きか縦向きのいずれかのレイアウトになる。\nいずれの場合も、入口と出口は、エリアが伸びている方向と平行の線で結ぶことができるので、エリアの方向を意識しながら反対側を目指して進む。</span>",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>デシャールの尖塔</span><span style=\" color:#ffffff;\">へ行く\n（ワールドマップ上の「デシャール」「哀悼者の道」「デシャールの尖塔」の３エリアの位置関係に依存して、横向きか縦向きのいずれかのレイアウトに）</span>",
+        "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>デシャールの尖塔</span><span style=\" color:#ffffff;\">へ行く\n（ワールドマップ上の「デシャール」「哀悼者の道」「デシャールの尖塔」の３エリアの位置関係に依存して、横向きか縦向きのいずれかのレイアウトに）</span>\n<span style='color:#ffffff'>途中、橋が崩れて渡れない部分は、パウンス等でショトカ可能</span>",
         "voice_text": "デシャールの尖塔へ行きます。\nワールドマップ上にある3つのエリアの位置関係を確認してください。デシャール、哀悼者の道、デシャールの尖塔の並びによって、縦長か横長のレイアウトになります。"
       }
     },
@@ -438,11 +438,11 @@
   "poe2_act2_area17": {
     "default": {
       "objective": "・ボス「冒涜者、トール・ガル」を倒す\n・ポータルで街へ戻る\n\n（街）\n・シャンブリンにクエストを提出する\n・砂漠の地図を操作して、「ドレッドノート」へ行く",
-      "layout": "<span style='color:#ffffff'>・ボスは入口からほぼ一直線上（反対側）にいる。</span>\n<span style='color:#ffffff'>・道中にあるガルカーンの姉妹達で、</span><span style='color:#dddd44'>永続の雷耐性+10%バフ</span><span style='color:#ffffff'>を獲得できる。</span>\n<span style='color:#ffffff'>  エリアの形状は、「G字型」のタイル。下と右から橋が伸び、左上にプラットフォームがある形状。</span>",
-      "tips": "<span style=\" color:#ffffff;\">【ボス情報】\n冒涜者、トール・ガル\n属性：物理、火、毒\n耐性：物理、火\n弱点：－</span>",
+      "layout": "<span style='color:#ffffff'>・ボスは入口からほぼ一直線上（反対側）にいる。</span>\n<span style='color:#ffffff'>・道中にあるガルカーンの姉妹達で、</span><span style='color:#dddd44'>永続の雷耐性+10%バフ</span><span style='color:#ffffff'>を獲得できる。</span>\n<span style='color:#ffffff'>  エリアの形状は、「G字型」のタイル。下と右から橋が伸び、左上にプラットフォームがある形状。</span>\n<span style='color:#ffffff'>  このエリアは、入口とボスを直線で結んだときに入口に設置されてるチェックポイント側に配置されやすいので、</span><span style='color:#dddd44'>チェックポイントが上下左右のどちらにあるかを確認し、途中の分かれ道はその向きの道を選択する</span><span style='color:#ffffff'>と見つけやすい。</span>",
+      "tips": "<span style='color:#ffffff'>・デシャールの尖塔は、</span><span style='color:#dddd44'>モブの密度が高く、倒しやすい敵が多いため、経験値稼ぎに最適</span><span style='color:#ffffff'>。</span>\n\n<span style=\" color:#ffffff;\">【ボス情報】\n冒涜者、トール・ガル\n属性：物理、火、毒\n耐性：物理、火\n弱点：－</span>",
       "summary": "<span style='color:#ffffff'>・ボス「冒涜者、トール・ガル」を倒す</span>\n<span style='color:#ffffff'>・ガルカーンの姉妹達で、永続の</span><span style='color:#dddd44'>雷耐性+10%バフ</span><span style=\" color:#ffffff;\">を獲得\n・ポータルで街へ戻る\n\n（街）\n・シャンブリンにクエストを提出する\n・砂漠の地図を操作して、「ドレッドノート」へ行く</span>\n\n<span style='color:#ffffff'>永続の雷耐性+10%バフがあるエリアの形状は、「G字型」のタイル。下と右から橋が伸び、左上にプラットフォームがある形状。</span>",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸ガルカーンの姉妹達で、永続の</span><span style='color:#dddd44'>雷耐性+10%バフ</span><span style='color:#ffffff'>を獲得</span>\n<span style='color:#ffffff'>▸[boss]ボス「冒涜者、トール・ガル」を倒し、ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻る\n▸【街】[quest]シャンブリンにクエストを提出する\n▸【街】砂漠の地図を操作して、[move]</span><span style='color:#dddd44'>ドレッドノート</span><span style='color:#ffffff'>へ行く</span>",
+        "text": "<span style='color:#ffffff'>▸ボスは入口からほぼ一直線上の反対側。[boss]ボスを倒して街へ</span>\n<span style='color:#ffffff'>▸途中、ガルカーンの姉妹達で永続の</span><span style='color:#dddd44'>雷耐性+10%バフ</span><span style='color:#ffffff'>獲得。</span>\n<span style='color:#ffffff'>（</span><span style='color:#dddd44'>入口チェックポイントの上下左右の位置を見て分岐はその方向に行くと</span><span style='color:#ffffff'>見つけやすい）</span>\n<span style='color:#ffffff'>▸【街】[quest]シャンブリンにクエストを提出し砂漠の地図から[move]</span><span style='color:#dddd44'>ドレッドノート</span><span style='color:#ffffff'>へ</span>",
         "voice_text": "ここでは途中にある、ガルカーンの姉妹達で、雷耐性が上昇する永続バフを獲得しましょう。\n最奥にはボスがいるので、倒します。\nボスを倒したら、ポータルで街へ戻りましょう。\n街では、シャンブリンにクエストを提出します。\nその後、砂漠の地図を操作して、ドレッドノートへ行きます。"
       }
     },
@@ -664,11 +664,11 @@
   "poe2_act3_area13": {
     "default": {
       "objective": "・ボス「太陽の大祭司、ケツーリ」を倒す\n・アルヴァに話しかけてプラットフォームを起動する\n・ポータルで街へ\n\n（街）\n過去のジッグラトを経由して、「ウトザール」へ行く",
-      "layout": "<span style='color:#ffffff'>・三角形のレイアウトで、3つの角のどこかに次の階への出口がある。</span>\n\n<span style='color:#ffffff'>・1階は、角を順番にチェックするしかない。</span>\n<span style='color:#ffffff'>・2階は、</span><span style='color:#dddd44'>通れない亀裂がある場合、ボスへの入り口は亀裂を越えた先にある</span><span style='color:#ffffff'>。亀裂がなければ残りの角をチェック。</span>\n\n<span style='color:#ffffff'>なお、亀裂は「パウンス」や「リープスラム」で飛び越えることが可能。</span>",
+      "layout": "<span style='color:#ffffff'>・三角形のレイアウトで、3つの角のどこかに次の階への出口がある。</span>\n\n・1階は、<span style='color:#dddd44'>エリアの中央の部分を1周ぐるっと回ると、中心から外に向かって地面に亀裂が入ってる部分がどこかに1カ所見つかる。その亀裂の伸びる方向が2階への出口</span>を示す。\n\n<span style='color:#ffffff'>・2階は、</span><span style='color:#dddd44'>通れない亀裂がある場合、ボスへの入り口は亀裂を越えた先にある</span><span style='color:#ffffff'>。亀裂がなければ残りの角をチェック。</span>\n\n<span style='color:#ffffff'>なお、亀裂は「パウンス」や「リープスラム」で飛び越えることが可能。</span>",
       "tips": "<span style=\" color:#ffffff;\">【ボス情報】\n太陽の大祭司、ケツーリ\n属性：火\n耐性：火\n弱点：冷気\n\n・ボスを倒して、アルヴァの選択肢で「プラットフォームを調査」を選んだ後、「エレベーターに乗れ」の表示がでたら、ポータルで街へ帰ったほうが早い</span>",
       "summary": "<span style=\" color:#ffffff;\">・ボス「太陽の大祭司、ケツーリ」を倒す\n・アルヴァに話しかけてプラットフォームを起動する\n・ポータルで街へ\n\n（街）\n過去のジッグラトを経由して、「ウトザール」へ行く</span>\n\n<span style='color:#ffffff'>1階は、角を順番にチェックするしかない</span>\n<span style='color:#ffffff'>2階は、通れない亀裂がある場合、ボスへの入り口は亀裂を越えた先にある。亀裂がなければ残りの角をチェック。</span>\n<span style='color:#ffffff'>なお、亀裂は「パウンス」や「リープスラム」で飛び越えることが可能</span>",
       "mini_navi": {
-        "text": "<span style=\" color:#ffffff;\">▸[boss]ボス「太陽の大祭司、ケツーリ」を倒す\n▸アルヴァに話しかけてプラットフォームを起動する\n▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ\n▸【街】過去のジッグラトを経由し、[move]</span><span style='color:#dddd44'>ウトザール</span><span style='color:#ffffff'>へ行く</span>",
+        "text": "<span style='color:#ffffff'>▸</span><span style='color:#dddd44'>1階のエリアの中央の部分を1周回ると、中心から外に伸びる亀裂が必ず1カ所見つかる。その方向に2階への階段</span><span style='color:#ffffff'>がある。</span>\n<span style='color:#ffffff'>▸[boss]ボスを倒し、NPCに話しかけてオブジェクトを起動。[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ\n▸【街】過去のジッグラトを経由し、[move]</span><span style='color:#dddd44'>ウトザール</span><span style='color:#ffffff'>へ行く</span>",
         "voice_text": "最奥にいる、ボスを倒しましょう。\nボスを倒したら、アルヴァに話しかけてプラットフォームを起動します。\n終わったら、ポータルで街へ戻ります。\n街では、過去のジッグラトを経由し、ウトザールへ行きます。"
       }
     },
@@ -691,7 +691,7 @@
     "default": {
       "objective": "・「黒の間」へ行く",
       "layout": "<span style='color:#ffffff'>・礼拝の台座の前と後で、２つのセクションがある。</span>\n<span style='color:#ffffff'>  －セクション1：</span>\n<span style='color:#ffffff'>    「血の川」が流れる巨大な直線道路。これをひたすら直進する。</span>\n<span style='color:#ffffff'>    台座が近くなると、「アッツィリ、アッツィリ」という声が聞こえてくる。</span>\n<span style='color:#ffffff'>  －セクション2：</span>\n<span style='color:#ffffff'>    チェックポイントを越えた後、ループ状に進んで黒の間を目指す。</span>\n<span style='color:#ffffff'>    台座に心臓をささげて</span><span style='color:#dddd44'>スキルポイント+2</span><span style='color:#ffffff'>を獲得。</span>",
-      "tips": "",
+      "tips": "・入口から次の２つ目のチェックポイントはおすすめの経験値ファームポイント。チェックポイントリスポーンを繰り返して大量mobを倒す。",
       "summary": "<span style='color:#ffffff'>・「黒の間」へ行く</span>\n\n<span style='color:#ffffff'>礼拝の台座の前と後で、２つのセクションがある。</span>\n<span style='color:#ffffff'>－セクション1：</span>\n<span style='color:#ffffff'>  「血の川」が流れる巨大な直線道路。これをひたすら直進する。</span>\n<span style='color:#ffffff'>  台座が近くなると、「アッツィリ、アッツィリ」という声が聞こえてくる。</span>\n<span style='color:#ffffff'>－セクション2：</span>\n<span style='color:#ffffff'>  チェックポイントを越えた後、ループ状に進んで黒の間を目指す</span>\n\n<span style='color:#ffffff'>セクション2の</span><span style='color:#dddd44'>台座に心臓をささげてスキルポイント+2</span><span style='color:#ffffff'>を獲得</span>",
       "mini_navi": {
         "text": "<span style='color:#ffffff'>▸前エリアのウトザールかここで敵から「生贄の心臓」を入手する</span>\n<span style='color:#ffffff'>▸エリア中盤以降にある台座に心臓をささげて</span><span style='color:#dddd44'>スキルポイント+2</span><span style='color:#ffffff'>を獲得する</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>黒の間</span><span style='color:#ffffff'>へ行く</span>",
@@ -806,7 +806,7 @@
     "default": {
       "objective": "・ボス「偉大なる白きもの」を倒す（後でクエスト提出で永続バフ獲得）\n・「歌う大洞窟」へ行く",
       "layout": "<span style=\" color:#ffffff;\">・かなり広大なエリア。迷いやすい。\n\n・円を描くようにエリアを回ると出口へたどり着ける。\n  マップ画像は、あくまで１パターンの例。入口の位置が右下になることもある。\n  時計回りではなく、反時計回りの形になることもある。</span>\n\n・エリア内に「破れた地図の切れ端」を落とすオブジェクトあり。（エクスペディションのルーン解放のクエストアイテム）",
-      "tips": "<span style=\" color:#ffffff;\">・道中にいるレアのカニモンスター（近くにチェックポイントあり。海岸沿い）を倒すと、サポートジェムの原石Lv4が入手可能\n\n【ボス情報】\n偉大なる白きもの\n属性：物理\n耐性：物理、冷気\n弱点：雷</span>",
+      "tips": "・ボス「偉大なる白きもの」を倒し、ドロップするクエストアイテムを街で提出すると永続バフ\n\n<span style=\" color:#ffffff;\">・道中にいるレアのカニモンスター（近くにチェックポイントあり。海岸沿い）を倒すと、サポートジェムの原石Lv4が入手可能\n\n【ボス情報】\n偉大なる白きもの\n属性：物理\n耐性：物理、冷気\n弱点：雷</span>",
       "summary": "<span style='color:#ffffff'>・ボス「偉大なる白きもの」を倒す（後でクエスト提出で永続バフ獲得）</span>\n<span style=\" color:#ffffff;\">・「歌う大洞窟」へ行く\n</span>\n<span style='color:#ffffff'>円を描くようにエリアを回ると出口へたどり着ける</span>\n\n<span style='color:#ffffff'>道中、海辺にいるレアのカニモンスターを倒すと、サポートジェムの原石</span>",
       "mini_navi": {
         "text": "<span style='color:#ffffff'>▸[boss]ボス「偉大なる白きもの」を倒す（後でクエスト提出で永続バフ獲得）</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>歌う大洞窟</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（円を描くようにエリアを回ると出口へたどり着ける）</span>",
