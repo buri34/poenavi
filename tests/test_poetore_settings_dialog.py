@@ -350,7 +350,6 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
                 "poetore_capture": "alt+d",
                 "poetore_auto_hide": "ctrl+d",
                 "poetore_close": "alt+w",
-                "poetore_market_search": "ctrl+m",
             },
             "poetore": {"league": "auto"},
             "window_opacity": 80,
@@ -378,7 +377,7 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
     labels = [label.text() for label in dialog.findChildren(QLabel)]
     assert "修道院へ移動（/monastery）:" in labels
     assert "ぽえとれを閉じる:" in labels
-    assert "条件を指定して検索:" in labels
+    assert "条件を指定して検索:" not in labels
     assert all("（仮）修道院" not in label for label in labels)
     assert dialog.app_mode_radios["poetore"].isChecked()
     assert not dialog.skip_startup_selector_checkbox.isChecked()
@@ -391,7 +390,6 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
     assert settings["hotkeys"]["poetore_capture"] == "alt+d"
     assert settings["hotkeys"]["poetore_auto_hide"] == "ctrl+d"
     assert settings["hotkeys"]["poetore_close"] == "alt+w"
-    assert settings["hotkeys"]["poetore_market_search"] == "ctrl+m"
     assert settings["stash_tab_scroll_enabled"] is True
     assert dialog.stash_tab_scroll_cb.text() == (
         "Ctrl＋マウスホイールでスタッシュタブを切り替える"
@@ -411,8 +409,6 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
     assert dialog.auto_hide_hotkey.ctrl_button.styleSheet() == ""
     assert isinstance(dialog.close_hotkey, HotkeyButton)
     assert dialog.close_hotkey.key_text == "alt+w"
-    assert isinstance(dialog.market_search_hotkey, HotkeyButton)
-    assert dialog.market_search_hotkey.key_text == "ctrl+m"
     assert settings["window_opacity"] == 80
     assert settings["text_opacity"] == 70
     assert settings["window_locked"] is True
@@ -861,25 +857,6 @@ def test_poetore_settings_rejects_close_hotkey_duplicate():
         }
     )
 
-    with patch(
-        "src.ui.poetore_settings_dialog.QMessageBox.warning"
-    ) as warning:
-        dialog.accept()
-
-    assert dialog.result() != QDialog.Accepted
-    warning.assert_called_once()
-    assert "alt+d" in warning.call_args.args[2].casefold()
-    dialog.close()
-
-
-def test_poetore_settings_market_search_defaults_to_alt_m_and_checks_duplicates():
-    QApplication.instance() or QApplication([])
-    dialog = PoetoreSettingsDialog(current_config={"poe_version": POE2})
-    assert dialog.market_search_hotkey.key_text == "alt+m"
-    assert dialog.get_settings()["hotkeys"]["poetore_market_search"] == "alt+m"
-
-    dialog.market_search_hotkey.key_text = "alt+d"
-    dialog.market_search_hotkey.setText("alt+d")
     with patch(
         "src.ui.poetore_settings_dialog.QMessageBox.warning"
     ) as warning:

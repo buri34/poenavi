@@ -89,7 +89,7 @@ def test_compact_home_puts_hotkey_guide_before_exchange_rate():
         app.processEvents()
 
 
-def test_poe2_header_places_actions_next_to_title_and_market_search_below():
+def test_poe2_header_omits_shelved_market_search_entry():
     app = QApplication.instance() or QApplication([])
     with patch(
         "src.ui.poetore_mode_window.ConfigManager.load_config",
@@ -102,189 +102,13 @@ def test_poe2_header_places_actions_next_to_title_and_market_search_below():
     try:
         window.show()
         app.processEvents()
-        assert window.market_search_button.text() == "条件を指定して検索"
-        assert (
-            window.market_search_button.toolTip()
-            == "条件を指定してアイテムを検索"
-        )
-        assert window.market_search_button.isVisibleTo(window)
+        assert not hasattr(window, "market_search_button")
         assert window.findChild(QLabel, "poetoreMarketSearchHint") is None
-        assert (
-            window.settings_button.mapTo(
-                window.header_primary_row,
-                window.settings_button.rect().bottomRight(),
-            ).x()
-            == window.header_primary_row.rect().right()
-        )
-        assert (
-            window.header_search_row.geometry().top()
-            - window.header_primary_row.geometry().bottom()
-            - 1
-            == 0
-        )
-        assert (
-            window.market_search_button.mapTo(
-                window.header_search_row,
-                window.market_search_button.rect().bottomRight(),
-            ).x()
-            == window.header_search_row.rect().right()
-        )
-        assert window.settings_button.mapTo(
-            window.header_group, window.settings_button.rect().topLeft()
-        ).y() < window.market_search_button.mapTo(
-            window.header_group, window.market_search_button.rect().topLeft()
-        ).y()
-        assert window.height() == 373
+        assert window.height() == 338
         assert window.rate_panel.height() >= window.rate_panel.minimumSizeHint().height()
     finally:
         window.close()
         app.processEvents()
-
-
-def test_poe2_market_search_button_reuses_one_non_modal_window():
-    app = QApplication.instance() or QApplication([])
-    with patch(
-        "src.ui.poetore_mode_window.ConfigManager.load_config",
-        return_value={"poe_version": POE2, "hotkeys": {}},
-    ), patch(
-        "src.ui.poetore_mode_window.GlobalHotkeyService",
-    ), patch.object(PoetoreModeWindow, "refresh_currency_rate"):
-        window = PoetoreModeWindow()
-
-    try:
-        window.market_search_button.click()
-        app.processEvents()
-        market_window = window._market_search_window
-        assert market_window is not None
-        assert market_window.isVisible()
-        assert market_window.windowTitle() == "条件を指定して検索"
-        assert window.windowFlags() & Qt.WindowStaysOnTopHint
-        assert not market_window.windowFlags() & Qt.WindowStaysOnTopHint
-        assert market_window.parentWidget() is None
-        assert market_window.isWindow()
-
-        window.market_search_button.click()
-        app.processEvents()
-        assert window._market_search_window is market_window
-
-        window.close()
-        assert not market_window.isVisible()
-        assert window._market_search_window is None
-        app.processEvents()
-    finally:
-        window.close()
-        app.processEvents()
-
-
-def test_poe2_market_search_hotkey_defaults_to_alt_m_and_toggles_window():
-    app = QApplication.instance() or QApplication([])
-    config = {"poe_version": POE2, "hotkeys": {}}
-    with patch(
-        "src.ui.poetore_mode_window.ConfigManager.load_config",
-        return_value=config,
-    ), patch(
-        "src.ui.poetore_mode_window.GlobalHotkeyService",
-    ) as hotkey_class, patch.object(
-        PoetoreModeWindow, "refresh_currency_rate",
-    ):
-        hotkey_service = MagicMock()
-        hotkey_service.command.connect = MagicMock()
-        hotkey_class.return_value = hotkey_service
-        window = PoetoreModeWindow()
-
-    try:
-        assert hotkey_class.call_args.args[0]["poetore_market_search"] == "alt+m"
-        with patch.object(window, "toggle_market_search") as toggle_market_search:
-            window.handle_hotkey("poetore_market_search")
-        toggle_market_search.assert_called_once_with()
-    finally:
-        window.close()
-        app.processEvents()
-
-
-def test_poe2_market_search_uses_suppressed_hotkey_on_windows():
-    app = QApplication.instance() or QApplication([])
-    config = {
-        "poe_version": POE2,
-        "hotkeys": {"poetore_market_search": "alt+m"},
-    }
-    with patch(
-        "src.ui.poetore_mode_window.ConfigManager.load_config",
-        return_value=config,
-    ), patch(
-        "src.ui.poetore_mode_window.GlobalHotkeyService",
-    ) as hotkey_class, patch(
-        "src.ui.poetore_mode_window.ForegroundSuppressedHotkeyService",
-    ) as suppressed_class, patch(
-        "src.ui.poetore_mode_window.suppressed_hotkeys_supported",
-        return_value=True,
-    ), patch.object(
-        PoetoreModeWindow, "refresh_currency_rate",
-    ):
-        window = PoetoreModeWindow()
-
-    try:
-        assert "poetore_market_search" not in hotkey_class.call_args.args[0]
-        market_call = next(
-            call for call in suppressed_class.call_args_list
-            if call.args[:2] == ("poetore_market_search", "alt+m")
-        )
-        assert market_call.kwargs["parent"] is window
-        assert market_call.kwargs["allow_unmodified"] is True
-        assert callable(market_call.kwargs["result_window_checker"])
-        assert callable(market_call.kwargs["poe_target_getter"])
-        suppressed_class.return_value.start.assert_called()
-    finally:
-        window.close()
-        app.processEvents()
-
-
-def test_market_search_hotkey_toggles_existing_window():
-    window = MagicMock()
-    window.poe_version = POE2
-    market = MagicMock()
-    window._market_search_window = market
-
-    market.isVisible.return_value = True
-    PoetoreModeWindow.toggle_market_search(window)
-    market.hide.assert_called_once_with()
-    window.open_market_search.assert_not_called()
-
-    market.reset_mock()
-    market.isVisible.return_value = False
-    PoetoreModeWindow.toggle_market_search(window)
-    window.open_market_search.assert_called_once_with()
-
-
-def test_open_market_search_only_raises_and_activates_on_open():
-    window = MagicMock()
-    window.poe_version = POE2
-    market = MagicMock()
-    window._market_search_window = market
-
-    PoetoreModeWindow.open_market_search(window)
-
-    market.showNormal.assert_called_once_with()
-    market.raise_.assert_called_once_with()
-    market.activateWindow.assert_called_once_with()
-
-
-def test_market_search_suppression_recognizes_window_and_finds_poe_behind():
-    window = MagicMock()
-    market = MagicMock()
-    market.winId.return_value = 123
-    market.isVisible.return_value = True
-    window._market_search_window = market
-    window._poetore_window = None
-
-    assert PoetoreModeWindow._is_market_search_window(window, 123)
-    assert not PoetoreModeWindow._is_market_search_window(window, 456)
-    with patch(
-        "src.ui.poetore_mode_window.get_next_visible_window_after",
-        return_value=789,
-    ) as next_window:
-        assert PoetoreModeWindow._market_search_poe_target(window) == 789
-    next_window.assert_called_once_with(123, skip_current_process=True)
 
 
 def test_poe2_market_header_keeps_four_rate_rows_visible():
@@ -314,7 +138,7 @@ def test_poe2_market_header_keeps_four_rate_rows_visible():
         window.show()
         app.processEvents()
         assert len(window.rate_panel.row_widgets) == 4
-        assert window.height() == 517
+        assert window.height() == 482
         assert window.rate_panel.height() >= window.rate_panel.minimumSizeHint().height()
         assert all(row.isVisibleTo(window) for row in window.rate_panel.row_widgets)
     finally:
@@ -683,10 +507,9 @@ def test_poe2_expedition_hotkey_starts_only_when_feature_is_enabled():
     assert "expedition_reward_ocr" not in hotkey_class.call_args.args[0]
     assert [call.args[:2] for call in suppressed_class.call_args_list] == [
         ("poetore_capture", "alt+d"),
-        ("poetore_market_search", "alt+m"),
         ("expedition_reward_ocr", "alt+e"),
     ]
-    assert suppressed_class.call_args_list[2].kwargs["allow_unmodified"] is True
+    assert suppressed_class.call_args_list[1].kwargs["allow_unmodified"] is True
     controller.warm_up.assert_called_once_with()
     window.close()
     app.processEvents()
@@ -780,7 +603,6 @@ def test_separate_ocr_services_receive_multi_modifier_hotkeys():
 
     assert [call.args[:2] for call in suppressed_class.call_args_list] == [
         ("poetore_capture", "alt+d"),
-        ("poetore_market_search", "alt+m"),
         ("expedition_reward_ocr", "ctrl+shift+e"),
         ("desecration_tier_ocr", "ctrl+alt+shift+r"),
     ]

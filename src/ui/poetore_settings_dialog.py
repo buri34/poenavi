@@ -214,9 +214,6 @@ class PoetoreSettingsDialog(QDialog):
             hotkeys.get("poetore_auto_hide", "ctrl+d"), theme=self.theme
         )
         self.close_hotkey = HotkeyButton(hotkeys.get("poetore_close", "alt+w"))
-        self.market_search_hotkey = HotkeyButton(
-            hotkeys.get("poetore_market_search", "alt+m")
-        )
         self.map_check_hotkey = HotkeyButton(hotkeys.get("map_check", "alt+f"))
         self._heist_curio_hotkey = str(
             hotkeys.get("heist_curio_ocr", "alt+e")
@@ -232,7 +229,7 @@ class PoetoreSettingsDialog(QDialog):
         )
         for button in (
             self.exit_hotkey, self.monastery_hotkey,
-            self.close_hotkey, self.market_search_hotkey,
+            self.close_hotkey,
             self.map_check_hotkey, self.cheat_hotkey,
         ):
             # ぽえとれ画面の親スタイルを使い、操作だけぽえなびと共通化する。
@@ -245,10 +242,6 @@ class PoetoreSettingsDialog(QDialog):
         hotkey_form.addRow("ぽえとれ検索（操作モード）:", self.capture_hotkey)
         hotkey_form.addRow("ぽえとれ検索（AUTO-HIDE）:", self.auto_hide_hotkey)
         hotkey_form.addRow("ぽえとれを閉じる:", self.close_hotkey)
-        self.market_search_hotkey_label = QLabel("条件を指定して検索:")
-        hotkey_form.addRow(
-            self.market_search_hotkey_label, self.market_search_hotkey
-        )
         self.map_check_label = QLabel("Map Modチェック:")
         hotkey_form.addRow(self.map_check_label, self.map_check_hotkey)
         hotkey_form.addRow("Cheat sheets表示:", self.cheat_hotkey)
@@ -763,8 +756,6 @@ class PoetoreSettingsDialog(QDialog):
         self.monastery_hotkey.setVisible(monastery_visible)
         self.map_check_label.setVisible(monastery_visible)
         self.map_check_hotkey.setVisible(monastery_visible)
-        self.market_search_hotkey_label.setVisible(not monastery_visible)
-        self.market_search_hotkey.setVisible(not monastery_visible)
         if hasattr(self, "auth_search_separator"):
             auth_visible = self.poe_version == POE2
             for widget in (
@@ -838,7 +829,6 @@ class PoetoreSettingsDialog(QDialog):
                 "poetore_capture": self.capture_hotkey.key_text,
                 "poetore_auto_hide": self.auto_hide_hotkey.key_text,
                 "poetore_close": self.close_hotkey.key_text,
-                "poetore_market_search": self.market_search_hotkey.key_text,
                 "expedition_reward_ocr": self._expedition_hotkey,
                 "desecration_tier_ocr": self._desecration_hotkey,
                 "map_check": self.map_check_hotkey.key_text,
@@ -1080,7 +1070,6 @@ class PoetoreSettingsDialog(QDialog):
             "poetore_capture": self.capture_hotkey.key_text,
             "poetore_auto_hide": self.auto_hide_hotkey.key_text,
             "poetore_close": self.close_hotkey.key_text,
-            "poetore_market_search": self.market_search_hotkey.key_text,
             "expedition_reward_ocr": self._expedition_hotkey,
             "desecration_tier_ocr": self._desecration_hotkey,
             "heist_curio_ocr": self._heist_curio_hotkey,
@@ -1091,7 +1080,6 @@ class PoetoreSettingsDialog(QDialog):
             hotkeys.pop("map_check")
             hotkeys.pop("heist_curio_ocr")
         else:
-            hotkeys.pop("poetore_market_search")
             hotkeys.pop("expedition_reward_ocr")
             hotkeys.pop("desecration_tier_ocr")
         if not self.custom_commands_widget.validate(hotkeys):
@@ -1104,7 +1092,6 @@ class PoetoreSettingsDialog(QDialog):
                 "poetore_capture": "ぽえとれ検索（操作モード）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
                 "poetore_close": "ぽえとれを閉じる",
-                "poetore_market_search": "条件を指定して検索",
                 "expedition_reward_ocr": "エクスペディション報酬読取",
                 "desecration_tier_ocr": "アビス冒涜Modティア読取",
                 "heist_curio_ocr": "ハイスト報酬読取",

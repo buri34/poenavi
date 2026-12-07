@@ -400,7 +400,6 @@ class PoetoreModeWindow(QMainWindow):
         "monastery": "F12",
         "poetore_capture": "alt+d",
         "poetore_auto_hide": "ctrl+d",
-        "poetore_market_search": "alt+m",
         "expedition_reward_ocr": "alt+e",
         "desecration_tier_ocr": "alt+r",
         "heist_curio_ocr": "alt+e",
@@ -420,7 +419,6 @@ class PoetoreModeWindow(QMainWindow):
             raise RuntimeError("PoE2版ぽえとれは現在テスト中です")
         self._cheat_sheet_overlay = None
         self._map_check_window = None
-        self._market_search_window = None
         self._memo_dialog = None
         self._expedition_reward_controller = None
         self._desecration_tier_controller = None
@@ -652,14 +650,6 @@ class PoetoreModeWindow(QMainWindow):
         title_box.addLayout(title_row)
         title_box.addWidget(subtitle)
 
-        self.market_search_button = QPushButton("条件を指定して検索")
-        self.market_search_button.setObjectName("poetoreMarketSearchButton")
-        self.market_search_button.setFocusPolicy(Qt.NoFocus)
-        self.market_search_button.setMinimumWidth(176)
-        self.market_search_button.setFixedHeight(35)
-        self.market_search_button.setToolTip("条件を指定してアイテムを検索")
-        self.market_search_button.clicked.connect(self.open_market_search)
-
         self.focus_button = QPushButton("隠れ家滞在通知\nOFF")
         self.focus_button.setObjectName("poetoreFocusButton")
         self.focus_button.setFocusPolicy(Qt.NoFocus)
@@ -731,44 +721,12 @@ class PoetoreModeWindow(QMainWindow):
             self.cheat_sheets_button,
             self.settings_button,
         )
-        if self.poe_version == POE2:
-            self.header_primary_row = QWidget(body)
-            primary_layout = QHBoxLayout(self.header_primary_row)
-            primary_layout.setContentsMargins(0, 0, 0, 0)
-            primary_layout.setSpacing(3)
-            primary_layout.addWidget(title_box_widget)
-            primary_layout.addStretch()
-            primary_layout.addWidget(self.focus_button)
-            for button in self.header_action_buttons:
-                primary_layout.addWidget(button)
-
-            self.header_search_row = QWidget(body)
-            search_layout = QHBoxLayout(self.header_search_row)
-            search_layout.setContentsMargins(0, 0, 0, 0)
-            search_layout.setSpacing(3)
-            search_layout.addStretch()
-            search_layout.addWidget(
-                self.market_search_button, 0, Qt.AlignRight | Qt.AlignVCenter
-            )
-
-            self.header_group = QWidget(body)
-            header_group_layout = QVBoxLayout(self.header_group)
-            header_group_layout.setContentsMargins(0, 0, 0, 0)
-            header_group_layout.setSpacing(0)
-            header_group_layout.addWidget(self.header_primary_row)
-            header_group_layout.addWidget(self.header_search_row)
-            body_layout.addWidget(self.header_group)
-        else:
-            self.market_search_button.hide()
-            self.header_group = None
-            self.header_primary_row = None
-            self.header_search_row = None
-            header.addWidget(title_box_widget)
-            header.addStretch()
-            header.addWidget(self.focus_button)
-            for button in self.header_action_buttons:
-                header.addWidget(button)
-            body_layout.addLayout(header)
+        header.addWidget(title_box_widget)
+        header.addStretch()
+        header.addWidget(self.focus_button)
+        for button in self.header_action_buttons:
+            header.addWidget(button)
+        body_layout.addLayout(header)
 
         self.focus_message_label = QLabel("")
         self.focus_message_label.setObjectName("focusMessageLabel")
@@ -864,31 +822,6 @@ class PoetoreModeWindow(QMainWindow):
     def toggle_focus_mode(self):
         self._ensure_hideout_notification().toggle()
 
-    def open_market_search(self):
-        if self.poe_version != POE2:
-            return
-        if self._market_search_window is None:
-            from src.ui.poetore_market_window import PoetoreMarketWindow
-
-            # Keep this as an independent top-level window. Giving it this
-            # always-on-top window as owner makes Windows keep both in the
-            # same topmost z-order group even without an explicit topmost flag.
-            self._market_search_window = PoetoreMarketWindow(
-                None, selected_league=self._resolved_rate_league,
-            )
-        self._market_search_window.showNormal()
-        self._market_search_window.raise_()
-        self._market_search_window.activateWindow()
-
-    def toggle_market_search(self):
-        if self.poe_version != POE2:
-            return
-        window = self._market_search_window
-        if window is not None and window.isVisible():
-            window.hide()
-            return
-        self.open_market_search()
-
     def _ensure_hideout_notification(self):
         if self._hideout_notification is not None:
             return self._hideout_notification
@@ -946,7 +879,6 @@ class PoetoreModeWindow(QMainWindow):
         }
         mode_hotkeys.update(custom_command_hotkeys(self.config.get("custom_commands", [])))
         capture_hotkey = mode_hotkeys.get("poetore_capture", "none")
-        market_search_hotkey = mode_hotkeys.get("poetore_market_search", "none")
         expedition_hotkey = mode_hotkeys.get("expedition_reward_ocr", "none")
         desecration_hotkey = mode_hotkeys.get("desecration_tier_ocr", "none")
         heist_enabled = self._heist_curio_enabled()
@@ -961,7 +893,6 @@ class PoetoreModeWindow(QMainWindow):
         use_suppression = suppressed_hotkeys_supported()
         if use_suppression:
             mode_hotkeys.pop("poetore_capture", None)
-            mode_hotkeys.pop("poetore_market_search", None)
             mode_hotkeys.pop("expedition_reward_ocr", None)
             mode_hotkeys.pop("desecration_tier_ocr", None)
         self.hotkey_service = GlobalHotkeyService(
@@ -970,7 +901,6 @@ class PoetoreModeWindow(QMainWindow):
         self.hotkey_service.command.connect(self.handle_hotkey)
         self.hotkey_service.start()
         self.suppressed_capture_hotkey = None
-        self.suppressed_market_search_hotkey = None
         self.suppressed_expedition_hotkey = None
         self.suppressed_desecration_hotkey = None
         if use_suppression:
@@ -983,20 +913,6 @@ class PoetoreModeWindow(QMainWindow):
             )
             self.suppressed_capture_hotkey.command.connect(self.handle_hotkey)
             self.suppressed_capture_hotkey.start()
-            if is_feature_hotkey_supported("poetore_market_search", poe_version):
-                self.suppressed_market_search_hotkey = (
-                    ForegroundSuppressedHotkeyService(
-                        "poetore_market_search", market_search_hotkey,
-                        result_window_checker=self._is_market_search_window,
-                        poe_target_getter=self._market_search_poe_target,
-                        allow_unmodified=True,
-                        parent=self,
-                    )
-                )
-                self.suppressed_market_search_hotkey.command.connect(
-                    self.handle_hotkey,
-                )
-                self.suppressed_market_search_hotkey.start()
             if expedition_enabled:
                 self.suppressed_expedition_hotkey = ForegroundSuppressedHotkeyService(
                     "expedition_reward_ocr", expedition_hotkey,
@@ -1046,28 +962,6 @@ class PoetoreModeWindow(QMainWindow):
             return int(getattr(self, "_poetore_result_hwnd", 0) or 0) == int(hwnd)
         except (TypeError, ValueError):
             return False
-
-    def _is_market_search_window(self, hwnd):
-        window = self._market_search_window
-        if window is None:
-            return False
-        try:
-            return int(window.winId()) == int(hwnd)
-        except (TypeError, ValueError, RuntimeError):
-            return False
-
-    def _market_search_poe_target(self):
-        window = self._market_search_window
-        if window is not None and window.isVisible():
-            try:
-                candidate = get_next_visible_window_after(
-                    int(window.winId()), skip_current_process=True,
-                )
-                if candidate:
-                    return candidate
-            except (TypeError, ValueError, RuntimeError):
-                pass
-        return self._poetore_poe_target()
 
     def _poetore_poe_target(self):
         window = getattr(self, "_poetore_window", None)
@@ -1220,11 +1114,6 @@ class PoetoreModeWindow(QMainWindow):
         target_height = 338 + max(0, row_count - 1) * 48
         if row_count == 0:
             target_height = 330
-        if self.poe_version == POE2 and self.header_search_row is not None:
-            target_height += (
-                self.header_search_row.sizeHint().height()
-                + self.header_search_row.parentWidget().layout().spacing()
-            )
         self.resize(self.width(), target_height)
         self._fit_rate_card()
         screen = QApplication.screenAt(self.frameGeometry().center())
@@ -1258,8 +1147,6 @@ class PoetoreModeWindow(QMainWindow):
             window = getattr(self, "_poetore_window", None)
             if window is not None:
                 window.capture_hotkey_released()
-        elif command == "poetore_market_search":
-            self.toggle_market_search()
         elif command == "expedition_reward_ocr":
             self.capture_expedition_rewards()
         elif command == "desecration_tier_ocr":
@@ -1520,8 +1407,6 @@ class PoetoreModeWindow(QMainWindow):
         self.hotkey_service.stop()
         if self.suppressed_capture_hotkey is not None:
             self.suppressed_capture_hotkey.stop()
-        if self.suppressed_market_search_hotkey is not None:
-            self.suppressed_market_search_hotkey.stop()
         if self.suppressed_expedition_hotkey is not None:
             self.suppressed_expedition_hotkey.stop()
         if self.suppressed_desecration_hotkey is not None:
@@ -1888,8 +1773,6 @@ class PoetoreModeWindow(QMainWindow):
         self.stash_tab_scroll.stop()
         if self.suppressed_capture_hotkey is not None:
             self.suppressed_capture_hotkey.stop()
-        if self.suppressed_market_search_hotkey is not None:
-            self.suppressed_market_search_hotkey.stop()
         if self.suppressed_expedition_hotkey is not None:
             self.suppressed_expedition_hotkey.stop()
         if self.suppressed_desecration_hotkey is not None:
@@ -1907,10 +1790,6 @@ class PoetoreModeWindow(QMainWindow):
             self._map_check_window.close()
             self._map_check_window.deleteLater()
             self._map_check_window = None
-        if self._market_search_window is not None:
-            self._market_search_window.close()
-            self._market_search_window.deleteLater()
-            self._market_search_window = None
         if getattr(self, "_poetore_window", None) is not None:
             self._poetore_window.close()
             self._poetore_window.deleteLater()
