@@ -256,9 +256,15 @@ try {
     }
     $totalUncompressed = ($archive.Entries | Measure-Object -Property Length -Sum).Sum
     $maxTotalUncompressed = 768MB
+    $maxSingleFileSize = 192MB
     Write-Output "Release archive uncompressed size: $totalUncompressed bytes"
     if ($totalUncompressed -gt $maxTotalUncompressed) {
         throw "Release audit failed: updater-compatible archive exceeds 768 MiB after extraction"
+    }
+    $oversizedEntries = @($archive.Entries | Where-Object { $_.Length -gt $maxSingleFileSize })
+    if ($oversizedEntries.Count -gt 0) {
+        $oversizedNames = @($oversizedEntries | ForEach-Object { $_.FullName })
+        throw "Release audit failed: updater-compatible archive contains a file exceeding 192 MiB: $($oversizedNames -join ', ')"
     }
     if ($entryNames | Where-Object { $_ -match "(^|/)(PoENaviNdlOcr\.exe|.+\.onnx)$" }) {
         throw "Release audit failed: high-accuracy OCR runtime leaked into PoENavi.zip"
