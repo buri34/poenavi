@@ -46,6 +46,7 @@ from src.ui.custom_command_settings import custom_command_hotkeys, normalized_cu
 from src.utils.log_path_detector import fill_missing_client_log_paths
 from src.utils.performance_metrics import measure
 from src.utils.zone_lookup import get_zone_info, get_level_advice
+from src.utils.poe2_act2_levels import resolve_poe2_act2_area_level
 from src.utils.guide_data import load_guide_data, get_zone_guide, get_zone_guide_level, format_guide_html, get_mini_navi_content
 from src.utils.poe_version_data import POE1, POE2, get_lap_labels, get_poe_label, get_timer_filename, get_progress_flags_filename
 from src.utils.feature_support import (
@@ -4337,8 +4338,11 @@ class MainWindow(QMainWindow):
                 # ガイドデータにレベル上書きがある場合はそちらを優先
                 monster_lv = guide_level
         
-        # 表示用レベル決定: monster_levels優先、なければzone_data
-        display_lv = monster_lv if monster_lv else zone_level
+        # 表示用レベル決定: Act2動的レベル → monster_levels → zone_data
+        display_lv = self._resolve_campaign_zone_level(
+            zone_id,
+            monster_lv if monster_lv else zone_level,
+        )
         is_town_zone = self._is_town_zone(zone_name)
         
         if is_town_zone:
@@ -4379,6 +4383,17 @@ class MainWindow(QMainWindow):
         else:
             status = "🟡 ペナなし"
         return {"player_level": player_level, "enemy_level": int(enemy_level), "status": status}
+
+    def _resolve_campaign_zone_level(self, zone_id: str | None, fallback_level: int | None) -> int | None:
+        """キャンペーン進行で変動するレベルを解決し、対象外では既定値を返す。"""
+        if self.poe_version == POE2:
+            dynamic_level = resolve_poe2_act2_area_level(
+                zone_id,
+                getattr(self, "zone_visit_counts", {}),
+            )
+            if dynamic_level is not None:
+                return dynamic_level
+        return fallback_level
 
     def _voicevox_config(self) -> dict:
         config = self.config.get("voicevox", {})
@@ -4451,6 +4466,7 @@ class MainWindow(QMainWindow):
                 guide_level = get_zone_guide_level(self.guide_data, zone_id, visit=effective_visit, config=self.config)
                 if guide_level:
                     exp_level = guide_level
+            exp_level = self._resolve_campaign_zone_level(zone_id, exp_level)
         if zone_id:
             guide = get_zone_guide(self.guide_data, zone_id, visit=effective_visit, config=self.config, active_flags=self.progress_flags)
         else:
