@@ -77,8 +77,8 @@ def test_release_build_includes_legal_notices_but_not_development_fixtures():
         assert required_ui_asset in script
     assert "dotnet publish tools\\ExpeditionWindowsOcr\\ExpeditionWindowsOcr.csproj" in script
     assert '"--add-data", "build\\expedition-windows-ocr;tools\\ExpeditionWindowsOcr"' in script
-    assert "build_webview2_trade_helper.ps1" in script
-    assert '"--add-data", "build\\webview2-trade-helper;tools\\PoENaviWebView2LoginPoc"' in script
+    assert "build_webview2_trade_helper.ps1" not in script
+    assert '"--add-data", "build\\webview2-trade-helper;tools\\PoENaviWebView2LoginPoc"' not in script
     assert '"--hidden-import", "PySide6.QtWebEngineCore"' not in script
     assert '"--hidden-import", "PySide6.QtWebEngineWidgets"' not in script
     assert '"--add-data", "build\\ndlocr-dist\\PoENaviNdlOcr;tools\\NDLOcrLite"' not in script
@@ -90,12 +90,14 @@ def test_release_build_includes_legal_notices_but_not_development_fixtures():
     assert "Invoke-Python -c $ocrPackCode" not in ocr_script
     assert "$maxTotalUncompressed = 768MB" in script
     assert "$maxSingleFileSize = 192MB" in script
+    assert "$legacyMaxTotalUncompressed = 512MB" in script
+    assert "$legacyMaxSingleFileSize = 128MB" in script
     assert "Release archive uncompressed size: $totalUncompressed bytes" in script
     assert "updater-compatible archive exceeds 768 MiB" in script
     assert "updater-compatible archive contains a file exceeding 192 MiB" in script
     assert "high-accuracy OCR runtime leaked into PoENavi.zip" in script
     assert "ExpeditionWindowsOcr.exe" in script
-    assert "PoENaviWebView2LoginPoc.exe" in script
+    assert "WebView2 helper leaked into PoENavi.zip" in script
     assert "PoENaviNdlOcr\\.exe" in script
     assert "PoENaviNdlOcr.exe" in ocr_script
     assert '"scripts\\ndlocr_lite_entry.py"' in ocr_script

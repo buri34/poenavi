@@ -212,7 +212,7 @@ def test_dev_run_prebuilds_helper_before_python_and_reuses_explicit_path():
     assert "POENAVI_WEBVIEW2_HELPER" in batch
 
 
-def test_packaged_webview2_helper_path_uses_pyinstaller_bundle(
+def test_packaged_webview2_helper_path_uses_installed_helper_pack(
     monkeypatch, tmp_path,
 ):
     helper = (
@@ -222,7 +222,10 @@ def test_packaged_webview2_helper_path_uses_pyinstaller_bundle(
     helper.parent.mkdir(parents=True)
     helper.write_bytes(b"helper")
     monkeypatch.delenv("POENAVI_WEBVIEW2_HELPER", raising=False)
-    monkeypatch.setattr(webview2_login_poc.sys, "_MEIPASS", str(tmp_path), raising=False)
+    monkeypatch.setattr(
+        "src.poetore.poe2.webview2_helper_pack.installed_helper_path",
+        lambda: helper,
+    )
 
     assert webview2_login_poc.webview2_helper_path() == helper
 

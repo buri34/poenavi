@@ -27,13 +27,15 @@ def webview2_helper_path() -> Path:
     candidates = []
     if configured:
         candidates.append(Path(configured))
-    bundle_root = Path(getattr(sys, "_MEIPASS", project_root()))
-    candidates.extend((
-        bundle_root / "tools" / "PoENaviWebView2LoginPoc"
-        / "PoENaviWebView2LoginPoc.exe",
+    from .webview2_helper_pack import installed_helper_path
+
+    installed = installed_helper_path()
+    if installed is not None:
+        candidates.append(installed)
+    candidates.append(
         project_root() / "build" / "webview2-trade-helper"
-        / "PoENaviWebView2LoginPoc.exe",
-    ))
+        / "PoENaviWebView2LoginPoc.exe"
+    )
     for candidate in candidates:
         if candidate.is_file():
             return candidate
