@@ -15,6 +15,9 @@ PoENavi本体の正式リリースは、必ず次の順序で行います。
 Workflowも、タグのcommitが`main`から到達できない場合は成果物生成前に停止します。
 高精度OCRパックは専用の手動Workflowと`ndlocr-pack-*`タグで管理し、この本体
 リリース手順とは分離します。
+WebView2認証検索ヘルパーも専用の手動Workflowと`webview2-helper-*`タグで管理し、
+本体リリースとは分離します。専用パックは既存Releaseを上書きせず、ZIPとSHA-256を
+Pre-releaseとして公開します。
 
 ## Windowsビルド・OCR検証の入口
 
