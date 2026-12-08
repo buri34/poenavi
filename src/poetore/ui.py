@@ -1731,7 +1731,7 @@ class PoetoreWindow(QWidget):
         self.search_range_combo.addItem("Mod数値：完全一致", 0)
         if self.poe_version == POE2:
             self.search_range_combo.addItem(
-                "Mod数値：同Tierの最低値", TIER_MINIMUM_RANGE,
+                "Mod数値：同Tier下限", TIER_MINIMUM_RANGE,
             )
         for percent in (5, 10, 15, 20, 30, 50):
             self.search_range_combo.addItem(

@@ -2821,10 +2821,10 @@ def test_poe2_tier_minimum_shows_and_persists_fallback_control(qapp):
             for index in range(3)
         ] == [
             "Mod数値：完全一致",
-            "Mod数値：同Tierの最低値",
+            "Mod数値：同Tier下限",
             "Mod数値：-5%まで許容",
         ]
-        assert window.search_range_combo.currentText() == "Mod数値：同Tierの最低値"
+        assert window.search_range_combo.currentText() == "Mod数値：同Tier下限"
         assert not window.tier_fallback_combo.isHidden()
         assert (
             window.tier_fallback_combo.currentText()
