@@ -193,6 +193,30 @@ def test_ocr_pack_has_a_separate_immutable_prerelease_workflow():
     assert "--prerelease" in workflow
 
 
+def test_webview2_helper_has_a_separate_immutable_prerelease_workflow():
+    workflow = (
+        ROOT / ".github" / "workflows" / "release-webview2-helper-pack.yml"
+    ).read_text(encoding="utf-8")
+    script = (ROOT / "scripts" / "build_webview2_helper_pack.ps1").read_text(
+        encoding="utf-8"
+    )
+
+    assert "workflow_dispatch:" in workflow
+    assert "^webview2-helper-v\\d+\\.\\d+\\.\\d+-r\\d+$" in workflow
+    assert "release already exists and must not be overwritten" in workflow
+    assert ".\\scripts\\build_webview2_helper_pack.ps1" in workflow
+    assert "PoENavi-WebView2Helper.zip" in workflow
+    assert "PoENavi-WebView2Helper.zip.sha256" in workflow
+    assert "--prerelease" in workflow
+    assert "build_webview2_trade_helper.ps1" in script
+    assert "PoENaviWebView2LoginPoc.exe" in script
+    assert "dotnet-runtime-LICENSE.txt" in script
+    assert "webview2-LICENSE.txt" in script
+    assert "webview2-NOTICE.txt" in script
+    assert "unsafe paths" in script
+    assert "exceeds 192 MiB" in script
+
+
 def test_friend_diagnostic_build_is_separate_from_normal_release():
     script = (ROOT / "scripts" / "build_release.ps1").read_text(encoding="utf-8")
     batch = (ROOT / "build_diagnostic_exe.bat").read_text(encoding="utf-8")
