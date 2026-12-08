@@ -38,13 +38,13 @@
     },
     "flags": {
       "act1_rustking_dead": {
-        "objective": "・ルーンの封印を解く\n・WPから「不気味なもつれ」へ行く　（※リーグ1.0仕様）\n\n※不気味なもつれのWPがまだない場合は探す",
+        "objective": "・ルーンの封印を解く\n・「不気味なもつれ」へ行く　（※リーグ1.0仕様）\n\n※不気味なもつれのWPがまだない場合は探す",
         "layout": "",
         "tips": "",
         "summary": "<span style=\" color:#ffffff;\">・ルーンの封印を解く\n・街へ戻る\n\n（街）\n・ウーナにクエストを提出する\n・WPから「不気味なもつれ」へ行く\n\n※不気味なもつれのWPがまだない場合は、グレルウッドへ飛んで、不気味なもつれを探す</span>",
         "mini_navi": {
-          "text": "<span style=\" color:#ffffff;\">▸ルーンの封印を解く\n▸【街】WPから[move]</span><span style='color:#dddd44'>不気味なもつれ</span><span style='color:#ffffff'>へ行く（※リーグ1.0仕様）</span>",
-          "voice_text": "まず、ルーンの封印を解きます。\n次に、街へ戻ります。\n街では、ウーナにクエストを提出します。\nその後、ウェイポイントから不気味なもつれへ行きます。"
+          "text": "<span style=\" color:#ffffff;\">▸ルーンの封印を解く\n▸[move]</span><span style='color:#dddd44'>不気味なもつれ</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（</span><span style='color:#ff8800'>※従来は一度街に戻る必要があったが、リーグ1.0からは直接OK</span><span style='color:#ffffff'>）</span>",
+          "voice_text": "まず、ルーンの封印を解きます。\nその後、街へ戻らず、そのまま不気味なもつれへ行きます。"
         }
       }
     }
