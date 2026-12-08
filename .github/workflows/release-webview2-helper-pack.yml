@@ -42,12 +42,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          $releaseView = @(gh release view $env:RELEASE_TAG 2>&1)
-          if ($LASTEXITCODE -eq 0) {
-            throw "WebView2 helper release already exists and must not be overwritten"
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = "application/vnd.github+json"
           }
-          if (($releaseView -join "`n") -notmatch "release not found") {
-            throw "Unable to inspect existing GitHub Release: $($releaseView -join ' ')"
+          $releaseUrl = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/$env:RELEASE_TAG"
+          $releaseExists = $false
+          try {
+            Invoke-RestMethod -Uri $releaseUrl -Headers $headers | Out-Null
+            $releaseExists = $true
+          }
+          catch {
+            if ([int]$_.Exception.Response.StatusCode -ne 404) {
+              throw
+            }
+          }
+          if ($releaseExists) {
+            throw "WebView2 helper release already exists and must not be overwritten"
           }
 
       - name: Install test dependencies
