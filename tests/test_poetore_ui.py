@@ -2828,7 +2828,7 @@ def test_poe2_tier_minimum_shows_and_persists_fallback_control(qapp):
         assert not window.tier_fallback_combo.isHidden()
         assert (
             window.tier_fallback_combo.currentText()
-            == "TierなしMod：-15%"
+            == "Tierなし：-15%"
         )
 
         window.tier_fallback_combo.setCurrentIndex(
@@ -8561,7 +8561,11 @@ def test_poe2_new_search_cancels_old_worker_and_displays_latest_result(qapp):
             for _ in range(100):
                 qapp.processEvents()
                 result = window._last_price_result
-                if result is not None and result.query_id == "latest-query":
+                if (
+                    result is not None
+                    and result.query_id == "latest-query"
+                    and not window._search_performance_traces
+                ):
                     break
                 QTest.qWait(10)
 

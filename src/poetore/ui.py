@@ -1757,7 +1757,7 @@ class PoetoreWindow(QWidget):
         self.tier_fallback_combo.setObjectName("filterControl")
         for percent in (0, 5, 10, 15, 20, 30, 50):
             self.tier_fallback_combo.addItem(
-                f"TierなしMod：-{percent}%", percent,
+                f"Tierなし：-{percent}%", percent,
             )
         saved_fallback = self._app_config.get("poetore", {}).get(
             "search_stat_tier_fallback", 10,
