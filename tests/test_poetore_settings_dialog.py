@@ -355,7 +355,7 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
             "window_opacity": 80,
             "text_opacity": 70,
             "window_locked": True,
-            "always_on_top": False,
+            "topmost_mode": "never",
             "snap_to_right_edge": True,
             "stash_tab_scroll_enabled": True,
         }
@@ -412,7 +412,16 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
     assert settings["window_opacity"] == 80
     assert settings["text_opacity"] == 70
     assert settings["window_locked"] is True
-    assert settings["always_on_top"] is False
+    assert [
+        dialog.topmost_mode_combo.itemData(index)
+        for index in range(dialog.topmost_mode_combo.count())
+    ] == ["poe_only", "always", "never"]
+    assert dialog.topmost_mode_combo.currentData() == "never"
+    dialog.topmost_mode_combo.setCurrentIndex(
+        dialog.topmost_mode_combo.findData("poe_only")
+    )
+    assert dialog.get_settings()["topmost_mode"] == "poe_only"
+    assert "always_on_top" not in settings
     assert settings["snap_to_right_edge"] is True
     assert not dialog.capture_error_notification_cb.isChecked()
     assert dialog.capture_error_notification_cb.text() == (

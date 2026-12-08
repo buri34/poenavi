@@ -59,6 +59,12 @@ from src.ui.dialog_theme import (
     build_dialog_stylesheet,
 )
 from src.ui.settings_dialog import AutoHideHotkeyWidget, HotkeyButton
+from src.ui.window_flags import (
+    TOPMOST_ALWAYS,
+    TOPMOST_NEVER,
+    TOPMOST_POE_ONLY,
+    topmost_mode_from_config,
+)
 from src.utils.feature_support import POETORE, is_feature_supported
 from src.utils.global_hotkeys import find_duplicate_hotkeys
 from src.utils.poe_version_data import POE1, POE2, POE_VERSION_ORDER, get_poe_label
@@ -558,9 +564,22 @@ class PoetoreSettingsDialog(QDialog):
         self.window_lock_check = QCheckBox("ウィンドウの移動・リサイズを禁止する")
         self.window_lock_check.setChecked(self.current_config.get("window_locked", False))
         window_layout.addWidget(self.window_lock_check)
-        self.always_on_top_check = QCheckBox("常に最前面に表示する")
-        self.always_on_top_check.setChecked(self.current_config.get("always_on_top", True))
-        window_layout.addWidget(self.always_on_top_check)
+        topmost_row = QHBoxLayout()
+        topmost_row.addWidget(QLabel("前面表示:"))
+        self.topmost_mode_combo = QComboBox()
+        self.topmost_mode_combo.addItem(
+            "PoEがアクティブな時だけ最前面", TOPMOST_POE_ONLY
+        )
+        self.topmost_mode_combo.addItem("常に最前面", TOPMOST_ALWAYS)
+        self.topmost_mode_combo.addItem("最前面にしない", TOPMOST_NEVER)
+        current_topmost_index = self.topmost_mode_combo.findData(
+            topmost_mode_from_config(self.current_config)
+        )
+        self.topmost_mode_combo.setCurrentIndex(max(0, current_topmost_index))
+        self.topmost_mode_combo.setFixedWidth(250)
+        topmost_row.addWidget(self.topmost_mode_combo)
+        topmost_row.addStretch()
+        window_layout.addLayout(topmost_row)
         self.snap_right_edge_cb = QCheckBox("起動時にモニター右端に配置")
         self.snap_right_edge_cb.setChecked(
             self.current_config.get("snap_to_right_edge", False)
@@ -878,7 +897,7 @@ class PoetoreSettingsDialog(QDialog):
             "window_opacity": self.opacity_slider.value(),
             "text_opacity": self.text_opacity_slider.value(),
             "window_locked": self.window_lock_check.isChecked(),
-            "always_on_top": self.always_on_top_check.isChecked(),
+            "topmost_mode": self.topmost_mode_combo.currentData(),
             "display_monitor": self.monitor_combo.currentData(),
             "snap_to_right_edge": self.snap_right_edge_cb.isChecked(),
         }

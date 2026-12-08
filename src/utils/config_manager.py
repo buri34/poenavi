@@ -24,7 +24,8 @@ class ConfigManager:
     # the PoE-version-scoped Currency Exchange rate-pair lists. Schema 20 adds
     # the opt-in PoETore hideout-stay notification settings. Schema 21 replaces
     # the two Heist OCR actions with one opt-in manual-selection action.
-    CURRENT_SCHEMA_VERSION = 22
+    # Schema 23 replaces the shared topmost boolean with a three-state mode.
+    CURRENT_SCHEMA_VERSION = 23
     POE1_ROUTE_ACT3_DEFAULT = "library_detour"
     POE1_ROUTE_ACT8_DEFAULT = "standard"
     POE1_ROUTE_ACT3_OLD_DEFAULT = "library_detour"
@@ -597,6 +598,14 @@ class ConfigManager:
             if current_hotkey.lower() == "alt+shift+h":
                 hotkeys["heist_curio_ocr"] = "alt+e"
             migrated["hotkeys"] = hotkeys
+
+        if schema_version < 23:
+            mode = migrated.get("topmost_mode")
+            legacy_always_on_top = migrated.pop("always_on_top", None)
+            if mode not in {"poe_only", "always", "never"}:
+                migrated["topmost_mode"] = (
+                    "never" if legacy_always_on_top is False else "always"
+                )
 
         # Missing keys mean first use and receive the initial pair. Explicit
         # empty lists are retained so deleting every row survives a restart.

@@ -90,11 +90,10 @@ from src.ui.act4_checklist import (
 )
 from src.ui.search_paste_dialog import SearchStringPasteTestDialog
 from src.ui.window_flags import (
-    _is_always_on_top_enabled,
-    _is_mini_always_on_top_enabled,
+    TopmostModeController,
     _with_optional_always_on_top,
-    _with_optional_mini_always_on_top,
     mini_topmost_mode_from_config,
+    topmost_mode_from_config,
 )
 from src.ui.window_geometry import (
     fit_saved_window_geometry,
@@ -513,6 +512,7 @@ class MainWindow(QMainWindow):
         if os.path.exists(icon_path):
             self.setWindowIcon(QIcon(icon_path))
         
+        self._topmost_controller = TopmostModeController(self)
         self._apply_window_flags()
         self.setAttribute(Qt.WA_TranslucentBackground)
         
@@ -5001,7 +5001,7 @@ class MainWindow(QMainWindow):
             # 設定保存
             previous_config = deepcopy(self.config)
             previous_timer_size_setting = self.config.get("timer_size", "large")
-            previous_always_on_top = self.config.get("always_on_top", True)
+            previous_topmost_mode = topmost_mode_from_config(self.config)
             previous_mini_topmost_mode = mini_topmost_mode_from_config(self.config)
             new_settings = dialog.get_settings()
             self.config.update(new_settings)
@@ -5060,7 +5060,7 @@ class MainWindow(QMainWindow):
             ):
                 return
             self._refresh_gem_shop_search_preview()
-            if self.config.get("always_on_top", True) != previous_always_on_top:
+            if topmost_mode_from_config(self.config) != previous_topmost_mode:
                 self._apply_window_flags()
             
             hotkey_settings_changed = (
@@ -5200,7 +5200,7 @@ class MainWindow(QMainWindow):
                 window_locked_changed
                 or window_opacity_changed
                 or text_opacity_changed
-                or self.config.get("always_on_top", True) != previous_always_on_top
+                or topmost_mode_from_config(self.config) != previous_topmost_mode
             ):
                 self._apply_detached_panel_window_settings()
             # メモダイアログにも透過率を反映
@@ -5388,9 +5388,15 @@ class MainWindow(QMainWindow):
         self.setWindowFlags(self._main_window_flags())
         if was_visible:
             self.show()
+        controller = getattr(self, "_topmost_controller", None)
+        if controller is not None:
+            controller.configure()
             
     def showEvent(self, event):
         super().showEvent(event)
+        controller = getattr(self, "_topmost_controller", None)
+        if controller is not None:
+            controller.configure()
         if not getattr(self, "_main_window_initialized", False):
             return
         if not getattr(self, "_initial_positioned", False):
@@ -5523,6 +5529,9 @@ class MainWindow(QMainWindow):
         return frozenset(names)
 
     def closeEvent(self, event):
+        controller = getattr(self, "_topmost_controller", None)
+        if controller is not None:
+            controller.stop()
         # 起動時アップデートでは、保存済みジオメトリを復元する前の仮サイズ
         # (420x1200) のまま終了する。初期化・初期配置が完了した通常終了時だけ
         # 位置とサイズを保存し、ユーザー設定を仮サイズで上書きしない。

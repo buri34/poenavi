@@ -63,6 +63,10 @@ from src.utils.log_path_detector import fill_missing_client_log_paths
 from src.utils.poe_version_data import POE1, POE2
 from src.utils.stash_tab_scroll import StashTabScrollController
 from src.utils.window_focus import get_next_visible_window_after
+from src.ui.window_flags import (
+    TopmostModeController,
+    _with_optional_always_on_top,
+)
 from src.version import APP_VERSION
 
 POETORE_ACCENT = POETORE_THEME.accent
@@ -460,6 +464,7 @@ class PoetoreModeWindow(QMainWindow):
         self.focus_button.setText("隠れ家滞在通知\nOFF")
         self._apply_rate_panel_height()
         self._build_tray_icon()
+        self._topmost_controller = TopmostModeController(self)
         self._apply_window_settings()
         QTimer.singleShot(0, self._apply_startup_position)
 
@@ -482,6 +487,9 @@ class PoetoreModeWindow(QMainWindow):
 
     def showEvent(self, event):
         super().showEvent(event)
+        controller = getattr(self, "_topmost_controller", None)
+        if controller is not None:
+            controller.configure()
         if getattr(self, "_metadata_prewarm_scheduled", False):
             return
         self._metadata_prewarm_scheduled = True
@@ -788,13 +796,17 @@ class PoetoreModeWindow(QMainWindow):
         self.setWindowOpacity(
             max(0.05, min(1.0, int(self.config.get("window_opacity", 100)) / 100))
         )
-        flags = Qt.Window | Qt.FramelessWindowHint
-        if self.config.get("always_on_top", True):
-            flags |= Qt.WindowStaysOnTopHint
+        flags = _with_optional_always_on_top(
+            Qt.Window | Qt.FramelessWindowHint,
+            self,
+        )
         was_visible = self.isVisible()
         self.setWindowFlags(flags)
         if was_visible:
             self.show()
+        controller = getattr(self, "_topmost_controller", None)
+        if controller is not None:
+            controller.configure()
         if self._memo_dialog is not None:
             self._memo_dialog.apply_opacity(
                 self.config.get("window_opacity", 100),
@@ -1763,6 +1775,9 @@ class PoetoreModeWindow(QMainWindow):
 
     def closeEvent(self, event):
         self._closed_for_shutdown = True
+        controller = getattr(self, "_topmost_controller", None)
+        if controller is not None:
+            controller.stop()
         self._update_check_timer.stop()
         self.tray_icon.hide()
         if self._hideout_notification is not None:

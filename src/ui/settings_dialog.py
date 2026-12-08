@@ -35,7 +35,11 @@ from src.ui.window_flags import (
     MINI_TOPMOST_ALWAYS,
     MINI_TOPMOST_NEVER,
     MINI_TOPMOST_POE_ONLY,
+    TOPMOST_ALWAYS,
+    TOPMOST_NEVER,
+    TOPMOST_POE_ONLY,
     mini_topmost_mode_from_config,
+    topmost_mode_from_config,
 )
 
 from src.app_mode import POENAVI_MODE, POETORE_MODE, normalize_app_mode
@@ -2519,11 +2523,25 @@ class SettingsDialog(QDialog):
         self.window_lock_check.setChecked(self.current_config.get("window_locked", False))
         window_layout.addWidget(self.window_lock_check)
 
-        # 常に最前面表示
-        self.always_on_top_check = QCheckBox("常に最前面に表示する")
-        Styles.apply_checkbox_style(self.always_on_top_check)
-        self.always_on_top_check.setChecked(self.current_config.get("always_on_top", True))
-        window_layout.addWidget(self.always_on_top_check)
+        topmost_row = QHBoxLayout()
+        topmost_label = QLabel("前面表示:")
+        topmost_label.setStyleSheet(f"color: {theme.text}; font-size: 12px;")
+        topmost_row.addWidget(topmost_label)
+        self.topmost_mode_combo = QComboBox()
+        self.topmost_mode_combo.addItem(
+            "PoEがアクティブな時だけ最前面", TOPMOST_POE_ONLY
+        )
+        self.topmost_mode_combo.addItem("常に最前面", TOPMOST_ALWAYS)
+        self.topmost_mode_combo.addItem("最前面にしない", TOPMOST_NEVER)
+        current_topmost_index = self.topmost_mode_combo.findData(
+            topmost_mode_from_config(self.current_config)
+        )
+        self.topmost_mode_combo.setCurrentIndex(max(0, current_topmost_index))
+        self.topmost_mode_combo.setFixedWidth(250)
+        self.topmost_mode_combo.setStyleSheet(combo_style)
+        topmost_row.addWidget(self.topmost_mode_combo)
+        topmost_row.addStretch()
+        window_layout.addLayout(topmost_row)
         
         # 右端配置チェックボックス
         self.snap_right_edge_cb = QCheckBox("起動時にモニター右端に配置")
@@ -3619,7 +3637,7 @@ class SettingsDialog(QDialog):
             "window_opacity": self.opacity_slider.value(),
             "text_opacity": self.text_opacity_slider.value(),
             "window_locked": self.window_lock_check.isChecked(),
-            "always_on_top": self.always_on_top_check.isChecked(),
+            "topmost_mode": self.topmost_mode_combo.currentData(),
             "display_monitor": self.monitor_combo.currentData(),
             "snap_to_right_edge": self.snap_right_edge_cb.isChecked(),
             "reset_window_position_on_startup": (

@@ -40,7 +40,7 @@
     "map_viewer_height": 663,
     "lap_expanded": false,
     "timer_size": "medium",
-    "always_on_top": true,
+    "topmost_mode": "always",
     "notified_update_version": "",
     "window_locked": false,
     "window_opacity": 80,

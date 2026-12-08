@@ -121,6 +121,32 @@ def test_mini_navi_topmost_setting_uses_three_modes_and_poe_only_default(
         dialog.close()
 
 
+def test_main_topmost_setting_uses_same_three_modes(monkeypatch, qapp):
+    monkeypatch.setattr("src.ui.settings_dialog.save_zone_master_data", lambda *_args: None)
+    dialog = SettingsDialog(current_config={"topmost_mode": "poe_only"})
+    try:
+        assert [
+            dialog.topmost_mode_combo.itemData(index)
+            for index in range(dialog.topmost_mode_combo.count())
+        ] == ["poe_only", "always", "never"]
+        assert dialog.topmost_mode_combo.currentData() == "poe_only"
+        assert dialog.topmost_mode_combo.width() == 250
+        assert (
+            dialog.topmost_mode_combo.styleSheet()
+            == dialog.mini_navi_topmost_mode_combo.styleSheet()
+        )
+
+        dialog.topmost_mode_combo.setCurrentIndex(
+            dialog.topmost_mode_combo.findData("never")
+        )
+        settings = dialog.get_settings()
+
+        assert settings["topmost_mode"] == "never"
+        assert "always_on_top" not in settings
+    finally:
+        dialog.close()
+
+
 def test_mini_navi_position_reset_clears_standard_and_compact_positions(qapp):
     dialog = SettingsDialog(current_config={
         "mini_guide_overlay": {

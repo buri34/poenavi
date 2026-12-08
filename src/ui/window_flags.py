@@ -1,25 +1,54 @@
 import sys
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QApplication
 
 from src.utils.config_manager import ConfigManager
+from src.utils.window_focus import (
+    get_foreground_window,
+    get_next_visible_window_after,
+    is_path_of_exile_window,
+)
 
 
-MINI_TOPMOST_POE_ONLY = "poe_only"
-MINI_TOPMOST_ALWAYS = "always"
-MINI_TOPMOST_NEVER = "never"
-MINI_TOPMOST_MODES = frozenset({
-    MINI_TOPMOST_POE_ONLY,
-    MINI_TOPMOST_ALWAYS,
-    MINI_TOPMOST_NEVER,
+TOPMOST_POE_ONLY = "poe_only"
+TOPMOST_ALWAYS = "always"
+TOPMOST_NEVER = "never"
+TOPMOST_MODES = frozenset({
+    TOPMOST_POE_ONLY,
+    TOPMOST_ALWAYS,
+    TOPMOST_NEVER,
 })
+
+# みにナビ用の既存名は互換性のため維持する。
+MINI_TOPMOST_POE_ONLY = TOPMOST_POE_ONLY
+MINI_TOPMOST_ALWAYS = TOPMOST_ALWAYS
+MINI_TOPMOST_NEVER = TOPMOST_NEVER
+MINI_TOPMOST_MODES = TOPMOST_MODES
+
+
+def topmost_mode_from_config(config) -> str:
+    """設定dictから、互換性を保って本体の前面表示モードを返す。"""
+    if isinstance(config, dict):
+        mode = config.get("topmost_mode")
+        if mode in TOPMOST_MODES:
+            return mode
+        if config.get("always_on_top") is False:
+            return TOPMOST_NEVER
+    return TOPMOST_ALWAYS
+
+
+def _topmost_mode(parent=None):
+    if parent is not None and hasattr(parent, "config"):
+        config = parent.config
+    else:
+        config = ConfigManager.load_config()
+    return topmost_mode_from_config(config)
 
 
 def _is_always_on_top_enabled(parent=None):
-    """設定に応じて最前面表示を有効にするか返す。"""
-    if parent is not None and hasattr(parent, "config"):
-        return parent.config.get("always_on_top", True)
-    return ConfigManager.load_config().get("always_on_top", True)
+    """互換用。常時最前面モードの場合だけTrueを返す。"""
+    return _topmost_mode(parent) == TOPMOST_ALWAYS
 
 
 def _with_optional_always_on_top(flags, parent=None):
@@ -60,7 +89,12 @@ def _with_optional_mini_always_on_top(flags, parent=None):
     return flags & ~Qt.WindowStaysOnTopHint
 
 
-def set_native_window_topmost(widget, enabled: bool) -> bool:
+def set_native_window_topmost(
+    widget,
+    enabled: bool,
+    *,
+    place_at_bottom: bool = True,
+) -> bool:
     """Windowsでフォーカスを奪わず、既存ウィンドウの前面属性だけを切り替える。"""
     if sys.platform != "win32" or widget is None:
         return False
@@ -80,9 +114,14 @@ def set_native_window_topmost(widget, enabled: bool) -> bool:
         ]
         user32.SetWindowPos.restype = wintypes.BOOL
         # HWND_NOTOPMOST (-2) leaves the window above every regular window.
-        # When PoE loses focus MiniNavi must move behind the newly active app,
+        # When PoE loses focus the app must move behind the newly active app,
         # so use HWND_BOTTOM while also dropping the topmost status.
-        insert_after = wintypes.HWND(-1 if enabled else 1)  # HWND_TOPMOST / HWND_BOTTOM
+        if enabled:
+            insert_after = wintypes.HWND(-1)  # HWND_TOPMOST
+        elif place_at_bottom:
+            insert_after = wintypes.HWND(1)  # HWND_BOTTOM
+        else:
+            insert_after = wintypes.HWND(-2)  # HWND_NOTOPMOST
         flags = 0x0001 | 0x0002 | 0x0010  # NOSIZE | NOMOVE | NOACTIVATE
         return bool(
             user32.SetWindowPos(
@@ -96,8 +135,78 @@ def set_native_window_topmost(widget, enabled: bool) -> bool:
             )
         )
     except Exception as exc:
-        print(f"[MINI NAVI] topmost update failed: {exc}")
+        print(f"[WINDOW] topmost update failed: {exc}")
         return False
+
+
+class TopmostModeController:
+    """PoEの前面状態に連動し、フォーカスを奪わず本体のZ-orderを切り替える。"""
+
+    POLL_INTERVAL_MS = 350
+
+    def __init__(self, widget):
+        self.widget = widget
+        self._last_state = None
+        self._foreground_is_own = False
+        self._timer = QTimer(widget)
+        self._timer.setInterval(self.POLL_INTERVAL_MS)
+        self._timer.timeout.connect(self.refresh)
+
+    def configure(self):
+        mode = _topmost_mode(self.widget)
+        if sys.platform == "win32" and mode == TOPMOST_POE_ONLY:
+            self._timer.start()
+        else:
+            self._timer.stop()
+        self._last_state = None
+        if mode != TOPMOST_POE_ONLY:
+            return
+        self.refresh()
+
+    def stop(self):
+        self._timer.stop()
+
+    def _own_window_handles(self) -> set[int]:
+        handles = {int(self.widget.winId())}
+        app = QApplication.instance()
+        if app is None:
+            return handles
+        for window in app.topLevelWidgets():
+            if window is not self.widget and not window.isVisible():
+                continue
+            try:
+                handles.add(int(window.winId()))
+            except (RuntimeError, TypeError, ValueError):
+                continue
+        return handles
+
+    def _poe_is_active_context(self) -> bool:
+        foreground = get_foreground_window()
+        self._foreground_is_own = False
+        if not foreground:
+            return False
+        if int(foreground) in self._own_window_handles():
+            self._foreground_is_own = True
+            foreground = get_next_visible_window_after(
+                foreground,
+                skip_current_process=True,
+            )
+        return bool(foreground and is_path_of_exile_window(foreground))
+
+    def refresh(self):
+        mode = _topmost_mode(self.widget)
+        if mode != TOPMOST_POE_ONLY:
+            return
+        desired = self._poe_is_active_context()
+        if desired == self._last_state:
+            return
+        updated = set_native_window_topmost(
+            self.widget,
+            desired,
+            place_at_bottom=not self._foreground_is_own,
+        )
+        if updated or sys.platform != "win32":
+            self._last_state = desired
 
 
 def native_window_z_order_state(widget, foreground_hwnd=None) -> dict:
