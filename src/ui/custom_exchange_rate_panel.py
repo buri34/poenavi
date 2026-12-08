@@ -208,12 +208,12 @@ class CustomExchangeRatePanel(QWidget):
         )
         self.title_label.setToolTip(OFFICIAL_DATA_TOOLTIP)
         title_row.addWidget(self.title_label)
-        title_row.addStretch()
         self.manage_button = QPushButton("管理")
         self.manage_button.setAccessibleName("レート表示の管理を開く")
         self.manage_button.setToolTip("登録、削除、並べ替え")
         self.manage_button.clicked.connect(self.on_manage)
         title_row.addWidget(self.manage_button)
+        title_row.addStretch()
         root.addLayout(title_row)
 
         self.card = QFrame()

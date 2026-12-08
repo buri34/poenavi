@@ -1,4 +1,5 @@
 from unittest.mock import Mock, patch
+from concurrent.futures import Future
 from dataclasses import replace
 from datetime import datetime, timezone
 import csv
@@ -10,7 +11,7 @@ from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QFontMetrics, QKeyEvent, QMouseEvent, QPalette, QPixmap, QWheelEvent
 from PySide6.QtNetwork import QNetworkReply
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QAbstractItemView, QCheckBox, QComboBox, QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton, QTreeWidgetItem, QWidget
+from PySide6.QtWidgets import QApplication, QAbstractItemView, QCheckBox, QComboBox, QHeaderView, QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QTreeWidgetItem, QWidget
 import pytest
 
 from src.poetore.ui import (
@@ -22,6 +23,8 @@ from src.poetore.ui import (
     show_poetore_window, _price_currency_icon_filename,
 )
 from src.utils.poe_version_data import POE1, POE2
+from src.poetore.trade import ListingItemDetail, ListingItemMod, PriceListing, PriceResult
+from src.poetore.exchange_icon_cache import IconResult
 
 
 def test_obs_streaming_mode_keeps_one_window_and_collapses_instead_of_closing(qapp):
@@ -191,8 +194,9 @@ def test_obs_streaming_mode_restores_saved_position_and_expanded_size(qapp):
         window.close()
 from src.poetore.window_position import PlacementContext, position_for_context
 from src.poetore.trade import (
-    PRESET_BASE, PRESET_FINISHED, PriceListing, PriceResult, TradeLeague, TradeStatFilter,
-    UniqueCandidate, available_trade_presets, build_search_query, resolve_trade_stat_filters,
+    PRESET_BASE, PRESET_FINISHED, PriceListing, PriceResult, TradeLeague,
+    TradeSearchCancelled, TradeStatFilter, UniqueCandidate, available_trade_presets,
+    build_search_query, resolve_trade_stat_filters,
 )
 from src.poetore.parser import parse_item_text
 from src.poetore.poe2.parser import parse_item_text as parse_poe2_item_text
@@ -546,7 +550,9 @@ def test_auto_hide_capture_remembers_mode_and_cursor_origin(qapp):
         controller = Mock()
         with patch("src.poetore.ui.capture_placement_context", return_value=context), patch(
             "pynput.keyboard.Controller", return_value=controller,
-        ), patch.object(QTimer, "singleShot") as single_shot:
+        ), patch.object(QTimer, "singleShot") as single_shot, patch(
+            "src.poetore.ui.get_foreground_window", return_value=42,
+        ), patch("src.poetore.ui.is_path_of_exile_window", return_value=True):
             window.capture_from_poe(
                 auto_hide=True, capture_hotkey="ctrl+d",
             )
@@ -578,7 +584,9 @@ def test_capture_copy_starts_as_soon_as_hotkey_is_fully_released(qapp):
     try:
         with patch("pynput.keyboard.Controller"), patch.object(
             QTimer, "singleShot",
-        ) as single_shot, patch.object(window, "_send_copy") as send_copy:
+        ) as single_shot, patch.object(window, "_send_copy") as send_copy, patch(
+            "src.poetore.ui.get_foreground_window", return_value=42,
+        ), patch("src.poetore.ui.is_path_of_exile_window", return_value=True):
             window.capture_from_poe()
             window.capture_hotkey_released()
 
@@ -594,7 +602,9 @@ def test_capture_copy_timeout_preserves_previous_250ms_fallback(qapp):
     try:
         with patch("pynput.keyboard.Controller"), patch.object(
             QTimer, "singleShot", side_effect=lambda delay, fn: scheduled.append((delay, fn)),
-        ), patch.object(window, "_send_copy") as send_copy:
+        ), patch.object(window, "_send_copy") as send_copy, patch(
+            "src.poetore.ui.get_foreground_window", return_value=42,
+        ), patch("src.poetore.ui.is_path_of_exile_window", return_value=True):
             window.capture_from_poe()
             assert scheduled[0][0] == 250
             scheduled[0][1]()
@@ -856,6 +866,8 @@ def test_search_does_not_reuse_item_parsed_for_another_mode(qapp):
 def test_new_capture_invalidates_older_search_before_parse_finishes(qapp):
     window = PoetoreWindow()
     window._search_generation = 8
+    cancel_event = threading.Event()
+    window._active_search_cancel_event = cancel_event
     window._parsed_item = Mock()
     window._parsed_item_source_text = "old"
     window._parsed_item_poe_version = "poe1"
@@ -871,6 +883,8 @@ def test_new_capture_invalidates_older_search_before_parse_finishes(qapp):
             window._capture_item_copy()
 
         assert window._search_generation == 9
+        assert cancel_event.is_set()
+        assert window._active_search_cancel_event is None
         assert window._parsed_item is None
         assert window._parsed_item_source_text is None
         assert window._parsed_item_poe_version is None
@@ -879,19 +893,23 @@ def test_new_capture_invalidates_older_search_before_parse_finishes(qapp):
 
 
 @pytest.mark.parametrize(
-    ("poe_version", "rarity", "category", "deferred"),
+    ("poe_version", "rarity", "category", "authenticated", "deferred"),
     [
-        ("poe2", "rare", "boots", True),
-        ("poe2", "レア", "amulet", True),
-        ("poe2", "unique", "belt", False),
-        ("poe2", "currency", "currency", False),
-        ("poe1", "rare", "boots", False),
+        ("poe2", "rare", "boots", False, True),
+        ("poe2", "レア", "amulet", False, True),
+        ("poe2", "rare", "boots", True, False),
+        ("poe2", "unique", "belt", False, False),
+        ("poe2", "currency", "currency", False, False),
+        ("poe1", "rare", "boots", False, False),
     ],
 )
-def test_only_poe2_rare_equipment_defers_hotkey_initial_search(
-    qapp, poe_version, rarity, category, deferred,
+def test_only_anonymous_poe2_rare_equipment_defers_hotkey_initial_search(
+    qapp, poe_version, rarity, category, authenticated, deferred,
 ):
-    window = PoetoreWindow(app_config={"poe_version": poe_version})
+    window = PoetoreWindow(app_config={
+        "poe_version": poe_version,
+        "poetore": {"authenticated_price_search": {"enabled": authenticated}},
+    })
     copied = "test item"
     item = ParsedItem(
         "Boots", rarity, "Test Item", "Test Base", category, raw_text=copied,
@@ -933,6 +951,56 @@ def test_only_poe2_rare_equipment_defers_hotkey_initial_search(
             else:
                 assert parse.call_args.kwargs["start_initial_trade_search"] is True
                 search.assert_not_called()
+    finally:
+        window.close()
+
+
+def test_authenticated_poe2_rare_capture_starts_one_trade_before_filter_ui_finishes(qapp):
+    copied = "アイテムクラス: ブーツ\nレアリティ: レア\n試験の靴\nメッシュブーツ\n"
+    item = ParsedItem(
+        "Boots", "Rare", "Test Boots", "Mesh Boots", "boots",
+        raw_text=copied,
+    )
+    window = PoetoreWindow(app_config={
+        "poe_version": "poe2",
+        "poetore": {"authenticated_price_search": {"enabled": True}},
+    })
+    window._placement_context = PlacementContext(
+        QRect(0, 0, 1920, 1080), QPoint(100, 100),
+    )
+    trade_started = threading.Event()
+    populate_finished = threading.Event()
+
+    def search_prices(*_args, **_kwargs):
+        trade_started.set()
+        assert not populate_finished.is_set()
+        return PriceResult("Mirage", "query", 0, ())
+
+    original_populate = window._populate_stat_filters
+
+    def populate(filters):
+        assert trade_started.wait(1.0)
+        original_populate(filters)
+        populate_finished.set()
+
+    try:
+        with patch(
+            "src.poetore.ui.read_item_clipboard", return_value=copied,
+        ), patch.object(
+            window, "_parse_item_text", return_value=item,
+        ), patch.object(
+            window, "_populate_stat_filters", side_effect=populate,
+        ) as populate_mock, patch(
+            "src.poetore.poe2.trade.search_prices_authenticated",
+            side_effect=search_prices,
+        ) as authenticated_search, patch.object(window, "show_at_context"):
+            window._capture_item_copy()
+
+        assert trade_started.is_set()
+        assert populate_finished.is_set()
+        qapp.processEvents()
+        assert authenticated_search.call_count == 1
+        assert populate_mock.call_count == 1
     finally:
         window.close()
 
@@ -1088,6 +1156,10 @@ def test_early_and_post_ui_poe2_search_send_identical_request(qapp):
     assert early_args == normal_args
     assert callable(early_kwargs.pop("partial_result_callback"))
     assert callable(normal_kwargs.pop("partial_result_callback"))
+    early_cancelled = early_kwargs.pop("cancelled")
+    normal_cancelled = normal_kwargs.pop("cancelled")
+    assert callable(early_cancelled) and not early_cancelled()
+    assert callable(normal_cancelled) and not normal_cancelled()
     assert early_kwargs == normal_kwargs
 
 
@@ -1353,6 +1425,42 @@ def test_poetore_close_shortcuts_apply_to_child_widgets(qapp, key, modifiers):
         window.show()
         window.input_edit.setFocus()
         QTest.keyClick(window.input_edit, key, modifiers)
+        qapp.processEvents()
+        assert not window.isVisible()
+    finally:
+        window.close()
+
+
+def test_poetore_configured_close_shortcut_applies_to_child_widgets(qapp):
+    window = PoetoreWindow(app_config={
+        "hotkeys": {"poetore_close": "Ctrl+Shift+Q"},
+    })
+    try:
+        window.show()
+        window.input_edit.setFocus()
+        QTest.keyClick(
+            window.input_edit,
+            Qt.Key_Q,
+            Qt.ControlModifier | Qt.ShiftModifier,
+        )
+        qapp.processEvents()
+        assert not window.isVisible()
+    finally:
+        window.close()
+
+
+def test_poetore_disabled_close_shortcut_keeps_escape_available(qapp):
+    window = PoetoreWindow(app_config={
+        "hotkeys": {"poetore_close": "none"},
+    })
+    try:
+        window.show()
+        window.input_edit.setFocus()
+        QTest.keyClick(window.input_edit, Qt.Key_W, Qt.AltModifier)
+        qapp.processEvents()
+        assert window.isVisible()
+
+        QTest.keyClick(window.input_edit, Qt.Key_Escape)
         qapp.processEvents()
         assert not window.isVisible()
     finally:
@@ -2675,6 +2783,14 @@ def test_poetore_search_range_is_persisted(qapp):
     saved = Mock()
     window = PoetoreWindow(app_config=config, save_config=saved)
     try:
+        assert [
+            window.search_range_combo.itemText(index)
+            for index in range(3)
+        ] == [
+            "Mod数値：完全一致",
+            "Mod数値：-5%まで許容",
+            "Mod数値：-10%まで許容",
+        ]
         assert window.search_range_combo.currentData() == 20
         assert window.search_range_combo.currentText() == "Mod数値：-20%まで許容"
         assert "読取値100・-10%まで許容 → 最小値90で検索" in (
@@ -2685,6 +2801,73 @@ def test_poetore_search_range_is_persisted(qapp):
         )
         assert config["poetore"]["search_stat_range"] == 5
         assert saved.called
+    finally:
+        window.close()
+
+
+def test_poe2_tier_minimum_shows_and_persists_fallback_control(qapp):
+    config = {
+        "poe_version": "poe2",
+        "poetore": {
+            "search_stat_range": "tier_minimum",
+            "search_stat_tier_fallback": 15,
+        },
+    }
+    saved = Mock()
+    window = PoetoreWindow(app_config=config, save_config=saved)
+    try:
+        assert [
+            window.search_range_combo.itemText(index)
+            for index in range(3)
+        ] == [
+            "Mod数値：完全一致",
+            "Mod数値：同Tier下限",
+            "Mod数値：-5%まで許容",
+        ]
+        assert window.search_range_combo.currentText() == "Mod数値：同Tier下限"
+        assert not window.tier_fallback_combo.isHidden()
+        assert (
+            window.tier_fallback_combo.currentText()
+            == "Tierなし：-15%"
+        )
+
+        window.tier_fallback_combo.setCurrentIndex(
+            window.tier_fallback_combo.findData(5)
+        )
+        assert config["poetore"]["search_stat_tier_fallback"] == 5
+
+        window.search_range_combo.setCurrentIndex(
+            window.search_range_combo.findData(10)
+        )
+        assert not window.tier_fallback_combo.isVisible()
+        assert config["poetore"]["search_stat_range"] == 10
+        assert saved.called
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("setting", ("small", "medium", "large"))
+def test_poe2_tier_minimum_controls_fit_top_row_at_every_display_size(
+    qapp, setting,
+):
+    window = PoetoreWindow(app_config={
+        "poe_version": "poe2",
+        "poetore": {
+            "result_font_size": setting,
+            "search_stat_range": "tier_minimum",
+        },
+    })
+    try:
+        window.show()
+        qapp.processEvents()
+
+        assert not window.tier_fallback_combo.isHidden()
+        assert window.search_range_combo.geometry().right() < window._panel.width()
+        assert window.tier_fallback_combo.geometry().right() < window._panel.width()
+        assert (
+            window.tier_fallback_combo.geometry().left()
+            > window.search_range_combo.geometry().right()
+        )
     finally:
         window.close()
 
@@ -3025,6 +3208,110 @@ def test_poetore_private_league_is_kept_and_ended_public_league_falls_back(qapp)
         ended.close()
 
 
+def test_price_result_reuses_unchanged_rows_when_partial_results_grow(qapp):
+    window = PoetoreWindow()
+    try:
+        first = PriceListing(4, "chaos")
+        second = PriceListing(8, "divine")
+        window._show_price_result(
+            PriceResult("Mirage", "q", 20, (first,)), partial=True,
+        )
+        row = window.price_list.topLevelItem(0)
+        price_widget = window.price_list.itemWidget(row, 0)
+        assert price_widget is not None
+
+        window._show_price_result(
+            PriceResult("Mirage", "q", 20, (first, second)),
+        )
+
+        assert window.price_list.topLevelItemCount() == 2
+        assert window.price_list.topLevelItem(0) is row
+        assert window.price_list.itemWidget(row, 0) is price_widget
+        assert "取得2件" in window.price_status.text()
+        assert window.price_list.topLevelItem(1).text(0) == "8 divine"
+
+        window._search_generation += 1
+        window._show_price_result(PriceResult("Mirage", "q", 4, (second,)))
+        assert window.price_list.topLevelItemCount() == 1
+        assert window.price_list.topLevelItem(0) is not row
+    finally:
+        window.close()
+
+
+def test_price_result_reuse_preserves_authenticated_mod_detail_widgets(qapp):
+    window = PoetoreWindow()
+    try:
+        detail = ListingItemDetail(name="Doom Sever", base_type="Reaver Sword")
+        first = PriceListing(4, "chaos", item_detail=detail)
+        second = PriceListing(8, "divine", item_detail=detail)
+        window._show_price_result(
+            PriceResult("Mirage", "q", 20, (first,), authenticated=True),
+            partial=True,
+        )
+        row = window.price_list.topLevelItem(0)
+        detail_column = window.price_list.columnCount() - 1
+        detail_button = window.price_list.itemWidget(row, detail_column)
+        assert detail_button is not None
+
+        window._show_price_result(PriceResult(
+            "Mirage", "q", 20, (first, second), authenticated=True,
+        ))
+
+        assert window.price_list.topLevelItem(0) is row
+        assert window.price_list.itemWidget(row, detail_column) is detail_button
+        assert window.price_list.itemWidget(
+            window.price_list.topLevelItem(1), detail_column,
+        ) is not None
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("auto_refresh", [False, True])
+def test_changed_trade_conditions_discard_pagination_from_previous_query(
+    qapp, auto_refresh,
+):
+    window = PoetoreWindow()
+    try:
+        window.poe_version = POE2
+        window._parsed_item = ParsedItem(
+            "剣", "レア", "Doom Sever", "Reaver Sword", "weapon",
+        )
+        window._has_searched_current_item = True
+        window._show_price_result(PriceResult(
+            "Sample", "old", 11, (PriceListing(4, "chaos"),),
+            next_result_ids=("old-listing",),
+        ))
+        assert not window.additional_results_button.isHidden()
+
+        if auto_refresh:
+            with patch("src.poetore.ui.QTimer.singleShot"):
+                window._auto_search_after_trade_option_change()
+        else:
+            window._mark_search_dirty()
+
+        assert window._last_price_result is None
+        assert window.additional_results_button.isHidden()
+        with patch("src.poetore.ui.threading.Thread") as thread:
+            window._fetch_additional_results()
+        thread.assert_not_called()
+    finally:
+        window.close()
+
+
+def test_price_result_empty_state_distinguishes_no_matches_from_unpriced(qapp):
+    window = PoetoreWindow()
+    try:
+        window._show_price_result(PriceResult("Mirage", "q", 0, ()))
+        assert "条件に一致する出品がありません" in window.price_status.text()
+        assert "検索条件を見直して" in window.price_status.text()
+
+        window._show_price_result(PriceResult("Mirage", "q", 12, ()))
+        assert "価格付き出品は取得できませんでした" in window.price_status.text()
+        assert "条件に一致する出品がありません" not in window.price_status.text()
+    finally:
+        window.close()
+
+
 def test_price_result_is_rendered_in_japanese(qapp):
     window = PoetoreWindow()
     window.trade_status_combo.setCurrentIndex(
@@ -3081,6 +3368,528 @@ def test_price_result_is_rendered_in_japanese(qapp):
     window.close()
 
 
+def test_mod_detail_button_is_available_only_for_authenticated_results(qapp):
+    detail = ListingItemDetail(
+        name="忠義者のレギンス",
+        base_type="レギンス",
+        frame_type=2,
+        properties=("アーマー: 280",),
+        mods=(ListingItemMod("移動スピードが35%増加する", "explicit", "S1"),),
+        states=("コラプト",),
+    )
+    listing = PriceListing(4, "divine", item_detail=detail)
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    try:
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "anonymous", 1, (listing,), authenticated=False,
+        ))
+        anonymous_headers = [
+            window.price_list.headerItem().text(index)
+            for index in range(window.price_list.columnCount())
+        ]
+        assert "Mod詳細" not in anonymous_headers
+        assert window.price_list.findChild(
+            QPushButton, "listingItemDetailButton",
+        ) is None
+
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "authenticated", 1, (listing,), authenticated=True,
+        ))
+        authenticated_headers = [
+            window.price_list.headerItem().text(index)
+            for index in range(window.price_list.columnCount())
+        ]
+        assert authenticated_headers[-1] == "Mod詳細"
+        detail_button = window.price_list.findChild(
+            QPushButton, "listingItemDetailButton",
+        )
+        assert detail_button is not None
+        assert detail_button.text() == "Mod詳細"
+        assert detail_button.accessibleName() == "Mod詳細"
+        assert "マウス" in detail_button.toolTip()
+        assert detail_button.width() >= detail_button.sizeHint().width()
+    finally:
+        window.close()
+
+
+def test_authenticated_mod_detail_opens_on_hover_and_closes_after_leaving(qapp):
+    detail = ListingItemDetail(
+        name="忠義者のレギンス",
+        base_type="レギンス",
+        frame_type=2,
+        icon_url="",
+        properties=("アーマー: 280",),
+        requirements=("レベル: 65",),
+        sockets=(("R", 0),),
+        mods=(ListingItemMod("移動スピードが35%増加する", "explicit", "S1"),),
+        states=("コラプト",),
+    )
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    try:
+        window.show()
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "authenticated", 1,
+            (PriceListing(4, "divine", item_detail=detail),),
+            authenticated=True,
+        ))
+        qapp.processEvents()
+        eye = window.price_list.findChild(
+            QPushButton, "listingItemDetailButton",
+        )
+        QApplication.sendEvent(eye, QEvent(QEvent.Enter))
+        qapp.processEvents()
+
+        card = window.findChild(QWidget, "listingItemDetailCard")
+        assert card is not None and card.isVisibleTo(window)
+        title = card.findChild(QLabel, "listingItemDetailTitle")
+        assert title.text() == "忠義者のレギンス\nレギンス"
+        card_text = "\n".join(label.text() for label in card.findChildren(QLabel))
+        assert "アーマー: 280" in card_text
+        assert "移動スピードが35%増加する" in card_text
+        assert "[S1]" in card_text
+
+        QApplication.sendEvent(eye, QEvent(QEvent.Leave))
+        QApplication.sendEvent(card, QEvent(QEvent.Enter))
+        QTest.qWait(180)
+        assert card.isVisibleTo(window)
+
+        QApplication.sendEvent(card, QEvent(QEvent.Leave))
+        QTest.qWait(180)
+        assert not card.isVisible()
+    finally:
+        window.close()
+
+
+def test_authenticated_mod_detail_click_pins_switches_scrolls_and_closes(qapp):
+    long_detail = ListingItemDetail(
+        name="長いModの靴",
+        base_type="レギンス",
+        frame_type=2,
+        mods=tuple(
+            ListingItemMod(f"テストMod {index} +{index}", "explicit", f"P{index}")
+            for index in range(1, 31)
+        ),
+    )
+    second_detail = ListingItemDetail(
+        name="切替先のベルト",
+        base_type="ヘビーベルト",
+        frame_type=3,
+        mods=(ListingItemMod("最大ライフ +40", "explicit"),),
+    )
+    listings = (
+        PriceListing(4, "divine", item_detail=long_detail),
+        PriceListing(5, "divine", item_detail=second_detail),
+    )
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+
+    def current_title(card):
+        return next(
+            card._layout.itemAt(index).widget().text()
+            for index in range(card._layout.count())
+            if isinstance(card._layout.itemAt(index).widget(), QLabel)
+            and card._layout.itemAt(index).widget().objectName()
+            == "listingItemDetailTitle"
+        )
+
+    try:
+        window.show()
+        window._show_price_result(PriceResult(
+            "固定テスト", "authenticated", 2, listings, authenticated=True,
+        ))
+        qapp.processEvents()
+        buttons = window.price_list.findChildren(
+            QPushButton, "listingItemDetailButton",
+        )
+
+        QApplication.sendEvent(buttons[0], QEvent(QEvent.Enter))
+        QTest.mouseClick(buttons[0], Qt.LeftButton)
+        QApplication.sendEvent(buttons[0], QEvent(QEvent.Leave))
+        QTest.qWait(180)
+
+        card = window.findChild(QWidget, "listingItemDetailCard")
+        assert card is not None and card.isVisibleTo(window)
+        assert buttons[0].isChecked()
+        assert "#257a64" in buttons[0].styleSheet().lower()
+        assert current_title(card).startswith("長いModの靴")
+        status = card.findChild(QLabel, "listingItemDetailPinnedStatus")
+        close_button = card.findChild(
+            QPushButton, "listingItemDetailCloseButton"
+        )
+        title = card.findChild(QLabel, "listingItemDetailTitle")
+        assert status.isVisibleTo(card)
+        assert close_button.isVisibleTo(card)
+        assert status.mapTo(card, status.rect().bottomLeft()).y() < (
+            title.mapTo(card, title.rect().topLeft()).y()
+        )
+        scroll = card.findChild(QScrollArea, "listingItemDetailScroll")
+        bar = scroll.verticalScrollBar()
+        assert bar.maximum() > 0
+        wheel = QWheelEvent(
+            QPointF(1, 1), QPointF(1, 1), QPoint(0, 0), QPoint(0, -120),
+            Qt.NoButton, Qt.NoModifier, Qt.ScrollUpdate, False,
+        )
+        QApplication.sendEvent(scroll.viewport(), wheel)
+        qapp.processEvents()
+        assert bar.value() > 0
+        assert card.isVisibleTo(window)
+
+        QApplication.sendEvent(buttons[1], QEvent(QEvent.Enter))
+        qapp.processEvents()
+        assert current_title(card).startswith("長いModの靴")
+        QTest.mouseClick(buttons[1], Qt.LeftButton)
+        qapp.processEvents()
+        assert not buttons[0].isChecked()
+        assert buttons[1].isChecked()
+        assert current_title(card).startswith("切替先のベルト")
+
+        QTest.mouseClick(buttons[1], Qt.LeftButton)
+        qapp.processEvents()
+        assert not card.isVisible()
+        assert not buttons[1].isChecked()
+
+        QApplication.sendEvent(buttons[0], QEvent(QEvent.Enter))
+        QTest.mouseClick(buttons[0], Qt.LeftButton)
+        QTest.mouseClick(close_button, Qt.LeftButton)
+        qapp.processEvents()
+        assert not card.isVisible()
+        assert not buttons[0].isChecked()
+        assert window.isVisible()
+
+        QApplication.sendEvent(buttons[0], QEvent(QEvent.Enter))
+        QTest.mouseClick(buttons[0], Qt.LeftButton)
+        assert window._listing_detail_pinned_key == id(listings[0])
+        assert card.isVisibleTo(window)
+        escape = QKeyEvent(QEvent.KeyPress, Qt.Key_Escape, Qt.NoModifier)
+        assert window.eventFilter(window, escape)
+        assert not card.isVisible()
+        assert window.isVisible()
+    finally:
+        window.close()
+
+
+def test_authenticated_mod_detail_compacts_requirements_and_aligns_tiers(qapp):
+    detail = ListingItemDetail(
+        name="賢の足跡",
+        base_type="謎のレギンス",
+        frame_type=2,
+        properties=("アーマー: 426", "エナジーシールド: 128"),
+        requirements=("レベル: 80", "筋力: 59", "知性: 59"),
+        mods=(
+            ListingItemMod(
+                "アーマーおよびエナジーシールドが106%増加する",
+                "explicit",
+                "P3 + P2",
+            ),
+            ListingItemMod("冷気耐性 +33%", "explicit", "S3"),
+        ),
+    )
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    try:
+        window.show()
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "authenticated", 1,
+            (PriceListing(4, "divine", item_detail=detail),),
+            authenticated=True,
+        ))
+        qapp.processEvents()
+        button = window.price_list.findChild(
+            QPushButton, "listingItemDetailButton",
+        )
+        QApplication.sendEvent(button, QEvent(QEvent.Enter))
+        qapp.processEvents()
+
+        card = window.findChild(QWidget, "listingItemDetailCard")
+        requirements = card.findChild(QLabel, "listingItemDetailRequirements")
+        mod_rows = card.findChildren(QWidget, "listingItemDetailModRow")
+        mod_text = card.findChildren(QLabel, "listingItemDetailModText")[0]
+        tier = card.findChildren(QLabel, "listingItemDetailModTier")[0]
+
+        assert card.width() >= 500
+        assert requirements.text() == "レベル: 80　　筋力: 59　　知性: 59"
+        assert not requirements.wordWrap()
+        assert requirements.height() < requirements.fontMetrics().height() * 2
+        assert len(mod_rows) == 2
+        assert mod_text.text() == "アーマーおよびエナジーシールドが106%増加する"
+        assert not mod_text.wordWrap()
+        assert tier.text() == "[P3 + P2]"
+        assert "#EC7676" in tier.styleSheet().upper()
+        assert tier.alignment() & Qt.AlignRight
+        suffix_tier = card.findChildren(QLabel, "listingItemDetailModTier")[1]
+        assert suffix_tier.text() == "[S3]"
+        assert "#7AAFF1" in suffix_tier.styleSheet().upper()
+        assert abs(
+            mod_text.mapTo(card, mod_text.rect().center()).x()
+            - card.rect().center().x()
+        ) <= 2
+        assert tier.mapTo(card, tier.rect().topRight()).x() < card.rect().right()
+        assert mod_text.mapTo(card, mod_text.rect().topRight()).x() < (
+            tier.mapTo(card, tier.rect().topLeft()).x()
+        )
+    finally:
+        window.close()
+
+
+def test_authenticated_mod_detail_handles_consecutive_unique_items_without_tiers(
+    qapp,
+):
+    rare_detail = ListingItemDetail(
+        name="賢の足跡",
+        base_type="謎のレギンス",
+        frame_type=2,
+        mods=(ListingItemMod("冷気耐性 +33%", "explicit", "S3"),),
+    )
+    staff_detail = ListingItemDetail(
+        name="二面性",
+        base_type="ルーンマスターの護りのクォータースタッフ",
+        frame_type=3,
+        mods=(
+            ListingItemMod("最大ルーンワード +50", "implicit"),
+            ListingItemMod("物理ダメージが289%増加する", "explicit"),
+            ListingItemMod("アタックスピードが21%増加する", "explicit"),
+            ListingItemMod("物理ダメージが20%増加する", "rune"),
+        ),
+    )
+    belt_detail = ListingItemDetail(
+        name="テスト用ユニークベルト",
+        base_type="ヘビーベルト",
+        frame_type=3,
+        mods=(ListingItemMod("最大ライフ +40", "explicit"),),
+    )
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    try:
+        window.show()
+        for detail in (rare_detail, staff_detail, belt_detail):
+            listing = PriceListing(4, "divine", item_detail=detail)
+            window._show_price_result(PriceResult(
+                detail.name, "authenticated", 1, (listing,), authenticated=True,
+            ))
+            qapp.processEvents()
+            button = window.price_list.findChild(
+                QPushButton, "listingItemDetailButton",
+            )
+            window._show_listing_item_detail(listing, button)
+            qapp.processEvents()
+
+        card = window.findChild(QWidget, "listingItemDetailCard")
+        assert card is not None and card.isVisibleTo(window)
+        current_rows = [
+            card._layout.itemAt(index).widget()
+            for index in range(card._layout.count())
+            if card._layout.itemAt(index).widget() is not None
+            and card._layout.itemAt(index).widget().objectName()
+            == "listingItemDetailModRow"
+        ]
+        assert [
+            row.findChild(QLabel, "listingItemDetailModTier").text()
+            for row in current_rows
+        ] == [""]
+        card_text = "\n".join(label.text() for label in card.findChildren(QLabel))
+        assert "テスト用ユニークベルト" in card_text
+        assert "最大ライフ +40" in card_text
+    finally:
+        window.close()
+
+
+def test_authenticated_mod_detail_loads_cached_item_image(qapp, tmp_path):
+    class FakeIconCache:
+        def __init__(self):
+            self.requests = []
+            self.future = Future()
+
+        def request(self, kind, url):
+            self.requests.append((kind, url))
+            return self.future
+
+    icon_url = "https://web.poecdn.com/item.png"
+    cache = FakeIconCache()
+    detail = ListingItemDetail(
+        name="賢の足跡",
+        base_type="謎のレギンス",
+        frame_type=2,
+        icon_url=icon_url,
+        requirements=("レベル: 80", "筋力: 59", "知性: 59"),
+        mods=(ListingItemMod("冷気耐性 +33%", "explicit", "S3"),),
+    )
+    window = PoetoreWindow(
+        app_config={"poe_version": POE2},
+        listing_detail_icon_cache=cache,
+    )
+    try:
+        window.show()
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "authenticated", 1,
+            (PriceListing(4, "divine", item_detail=detail),),
+            authenticated=True,
+        ))
+        qapp.processEvents()
+        button = window.price_list.findChild(
+            QPushButton, "listingItemDetailButton",
+        )
+        QApplication.sendEvent(button, QEvent(QEvent.Enter))
+        qapp.processEvents()
+
+        image = window.findChild(QLabel, "listingItemDetailImage")
+        assert image is not None and image.isVisibleTo(window)
+        assert image.property("iconUrl") == icon_url
+        assert cache.requests == [("remote", icon_url)]
+
+        icon_path = tmp_path / "item.img"
+        pixmap = QPixmap(40, 80)
+        pixmap.fill(Qt.GlobalColor.red)
+        assert pixmap.save(str(icon_path), "PNG")
+        cache.future.set_result(IconResult(icon_path, "network", "png"))
+        qapp.processEvents()
+
+        assert image.text() == ""
+        assert image.pixmap() is not None and not image.pixmap().isNull()
+        assert image.pixmap().height() > image.pixmap().width()
+    finally:
+        window.close()
+
+
+def test_authenticated_mod_detail_hides_missing_image_and_discards_stale_load(
+    qapp, tmp_path,
+):
+    class FakeIconCache:
+        def __init__(self):
+            self.futures = {}
+
+        def request(self, _kind, url):
+            future = Future()
+            self.futures[url] = future
+            return future
+
+    cache = FakeIconCache()
+    old_url = "https://web.poecdn.com/old.png"
+    new_url = "https://web.poecdn.com/new.png"
+    old_listing = PriceListing(
+        4, "divine",
+        item_detail=ListingItemDetail(name="旧", icon_url=old_url),
+    )
+    new_listing = PriceListing(
+        4, "divine",
+        item_detail=ListingItemDetail(name="新", icon_url=new_url),
+    )
+    no_image_listing = PriceListing(
+        4, "divine",
+        item_detail=ListingItemDetail(name="画像なし"),
+    )
+    window = PoetoreWindow(
+        app_config={"poe_version": POE2},
+        listing_detail_icon_cache=cache,
+    )
+    try:
+        window.show()
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "authenticated", 1, (old_listing,),
+            authenticated=True,
+        ))
+        qapp.processEvents()
+        button = window.price_list.findChild(
+            QPushButton, "listingItemDetailButton",
+        )
+        window._show_listing_item_detail(old_listing, button)
+        window._show_listing_item_detail(new_listing, button)
+        qapp.processEvents()
+
+        image = window.findChild(QLabel, "listingItemDetailImage")
+        assert image.property("iconUrl") == new_url
+        old_path = tmp_path / "old.img"
+        old_pixmap = QPixmap(20, 40)
+        old_pixmap.fill(Qt.GlobalColor.red)
+        assert old_pixmap.save(str(old_path), "PNG")
+        cache.futures[old_url].set_result(
+            IconResult(old_path, "network", "png"),
+        )
+        qapp.processEvents()
+        assert image.pixmap() is None or image.pixmap().isNull()
+
+        cache.futures[new_url].set_result(IconResult(
+            tmp_path / "missing.svg", "placeholder", "svg",
+        ))
+        qapp.processEvents()
+        assert not image.isVisible()
+
+        window._show_listing_item_detail(no_image_listing, button)
+        qapp.processEvents()
+        assert not image.isVisible()
+        assert set(cache.futures) == {old_url, new_url}
+    finally:
+        window.close()
+
+
+def test_listing_detail_position_prefers_left_and_falls_back_to_right():
+    from src.poetore.ui import _outside_listing_detail_position
+
+    available = QRect(0, 0, 1920, 1080)
+    card_size = QSize(620, 450)
+    left_owner = QRect(900, 100, 650, 800)
+    left = _outside_listing_detail_position(
+        owner_rect=left_owner,
+        anchor_y=300,
+        card_size=card_size,
+        available_rect=available,
+    )
+    assert left.x() + card_size.width() + 8 == left_owner.left()
+    assert left.y() == 300
+
+    right_owner = QRect(100, 100, 650, 800)
+    right = _outside_listing_detail_position(
+        owner_rect=right_owner,
+        anchor_y=900,
+        card_size=card_size,
+        available_rect=available,
+    )
+    assert right.x() == right_owner.right() + 1 + 8
+    assert right.y() + card_size.height() <= available.bottom() - 7
+
+
+def test_authenticated_mod_detail_opens_outside_result_window(qapp):
+    first_detail = ListingItemDetail(
+        name="恐怖の歩調",
+        base_type="謎のレギンス",
+        frame_type=2,
+        mods=(ListingItemMod("最大ライフ +61", "explicit", "P5"),),
+    )
+    second_detail = replace(first_detail, name="賢の足跡")
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    try:
+        window.move(700, 20)
+        window.show()
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "authenticated", 2,
+            (
+                PriceListing(4, "divine", item_detail=first_detail),
+                PriceListing(5, "divine", item_detail=second_detail),
+            ),
+            authenticated=True,
+        ))
+        qapp.processEvents()
+        buttons = window.price_list.findChildren(
+            QPushButton, "listingItemDetailButton",
+        )
+        QApplication.sendEvent(buttons[0], QEvent(QEvent.Enter))
+        qapp.processEvents()
+
+        card = window.findChild(QWidget, "listingItemDetailCard")
+        title = card.findChild(QLabel, "listingItemDetailTitle")
+        assert card.isWindow()
+        assert card.frameGeometry().right() < window.frameGeometry().left()
+        assert title.text().startswith("恐怖の歩調")
+        for button in buttons:
+            button_rect = QRect(button.mapToGlobal(QPoint(0, 0)), button.size())
+            assert not card.frameGeometry().intersects(button_rect)
+
+        QApplication.sendEvent(buttons[0], QEvent(QEvent.Leave))
+        QApplication.sendEvent(buttons[1], QEvent(QEvent.Enter))
+        qapp.processEvents()
+        title = card.findChild(QLabel, "listingItemDetailTitle")
+        assert title.text().startswith("賢の足跡")
+        assert card.frameGeometry().right() < window.frameGeometry().left()
+    finally:
+        window.close()
+
+
 def test_price_status_layout_keeps_trade_link_visible_and_defaults_to_guidance(qapp):
     window = PoetoreWindow()
     try:
@@ -3110,6 +3919,85 @@ def test_price_status_layout_keeps_trade_link_visible_and_defaults_to_guidance(q
         assert window.remember_trade_options_checkbox.isHidden()
         assert window.trade_action_layout.indexOf(window.trade_url_button) >= 0
         assert window.price_status_layout.indexOf(window.trade_url_button) < 0
+    finally:
+        window.close()
+
+
+def test_poe2_authenticated_search_status_precedes_dynamic_trade_link(qapp):
+    window = PoetoreWindow(app_config={
+        "poe_version": "poe2",
+        "poetore": {"authenticated_price_search": {"enabled": False}},
+    })
+    try:
+        assert window.auth_search_button.text() == "検索方式：匿名"
+        assert window.auth_search_button.property("authState") == "anonymous"
+        assert not window.auth_search_button.isHidden()
+        window._show_price_result(PriceResult(
+            "Standard", "q", 1, (PriceListing(4, "divine"),),
+        ))
+        assert window.price_status_layout.indexOf(window.auth_search_button) >= 0
+        assert (
+            window.price_status_layout.indexOf(window.auth_search_button)
+            < window.price_status_layout.indexOf(window.trade_url_button)
+        )
+
+        window._app_config["poetore"]["authenticated_price_search"]["enabled"] = True
+        window._refresh_authenticated_search_button()
+        assert window.auth_search_button.text() == "検索方式：認証済み"
+        assert window.auth_search_button.property("authState") == "authenticated"
+        window._auth_status_override = "login_required"
+        window._refresh_authenticated_search_button()
+        assert window.auth_search_button.text() == "検索方式：要ログイン"
+        assert window.auth_search_button.property("authState") == "login_required"
+        window._show_price_result(PriceResult(
+            "Standard", "q2", 0, (), authenticated=True,
+        ))
+        assert window.auth_search_button.text() == "検索方式：認証済み"
+    finally:
+        window.close()
+
+
+def test_poe1_search_screen_hides_authenticated_search_status(qapp):
+    window = PoetoreWindow(app_config={"poe_version": "poe1"})
+    try:
+        assert window.auth_search_button.isHidden()
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("size", ["small", "medium", "large"])
+@pytest.mark.parametrize(
+    ("state", "enabled"),
+    [("anonymous", False), ("authenticated", True), ("login_required", True)],
+)
+def test_poe2_authenticated_status_row_does_not_overlap_at_supported_sizes(
+    qapp, size, state, enabled,
+):
+    window = PoetoreWindow(app_config={
+        "poe_version": "poe2",
+        "poetore": {
+            "result_font_size": size,
+            "authenticated_price_search": {"enabled": enabled},
+        },
+    })
+    try:
+        window._show_price_result(PriceResult(
+            "Standard", "q", 1, (PriceListing(4, "divine"),),
+            authenticated=enabled,
+        ))
+        window._auth_status_override = state if state == "login_required" else None
+        window._refresh_authenticated_search_button()
+        window.show()
+        qapp.processEvents()
+        status = window.price_status.geometry()
+        auth = window.auth_search_button.geometry()
+        official = window.trade_url_button.geometry()
+        assert status.right() < auth.left()
+        assert auth.right() < official.left()
+        assert window.auth_search_button.property("authState") == state
+        assert window.auth_search_button.width() >= (
+            window.auth_search_button.sizeHint().width()
+        )
     finally:
         window.close()
 
@@ -3522,7 +4410,7 @@ def test_japanese_trade_url_button_opens_result_url(qapp):
         assert window.trade_url_button.isEnabled()
         assert window.price_status.text() == (
             "Standard: 検索候補0件 / キャッシュ。"
-            "価格付き出品は取得できませんでした。"
+            "条件に一致する出品がありません。検索条件を見直してください。"
         )
         with patch("src.poetore.ui.QDesktopServices.openUrl") as opened:
             window._open_trade_url()
@@ -4543,6 +5431,102 @@ def test_overflowing_mod_rows_reserve_real_action_area(qapp, monkeypatch):
         qapp.processEvents()
 
         assert layout_sizes.call_args.kwargs["profile_height"] > 900
+        tree_bottom = (
+            window.mod_filter_tree.mapTo(window, QPoint(0, 0)).y()
+            + window.mod_filter_tree.height()
+        )
+        actions_top = window.mod_conditions_toggle.mapTo(window, QPoint(0, 0)).y()
+        assert tree_bottom <= actions_top
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("listing_count", [0, 10])
+def test_price_result_reflows_overflowing_mod_rows_after_layout_change(
+    qapp, listing_count,
+):
+    window = PoetoreWindow()
+    try:
+        window.show()
+        filters = tuple(
+            TradeStatFilter(
+                f"explicit.stat_{index}", f"レア靴相当Mod {index}", index,
+                "prefix" if index < 6 else "suffix", True,
+            )
+            for index in range(12)
+        )
+        window._populate_stat_filters(filters)
+        listings = tuple(
+            PriceListing(
+                index + 1, "chaos", indexed="2026-12-01T00:00:00Z",
+                item_level=80 + index % 4,
+            )
+            for index in range(listing_count)
+        )
+
+        with patch.object(
+            window, "_adjust_window_height_to_mod_rows",
+            wraps=window._adjust_window_height_to_mod_rows,
+        ) as adjust_layout:
+            window._show_price_result(PriceResult(
+                "Forbidden Rites", "query-id", 100, listings,
+                fetched_count=listing_count,
+            ))
+        qapp.processEvents()
+
+        adjust_layout.assert_called_once_with()
+        assert window.price_list.topLevelItemCount() == listing_count
+        tree_bottom = (
+            window.mod_filter_tree.mapTo(window, QPoint(0, 0)).y()
+            + window.mod_filter_tree.height()
+        )
+        actions_top = window.mod_conditions_toggle.mapTo(window, QPoint(0, 0)).y()
+        assert tree_bottom <= actions_top
+    finally:
+        window.close()
+
+
+def test_augment_result_reflows_overflowing_mod_rows_after_panel_appears(qapp):
+    from src.poetore.poe2.augment_pricing import InstalledAugmentRecovery
+
+    window = PoetoreWindow(app_config={"poe_version": POE2, "poetore": {}})
+    try:
+        window._search_generation = 7
+        window.show()
+        window._populate_stat_filters(tuple(
+            TradeStatFilter(
+                f"explicit.stat_{index}", f"レア靴相当Mod {index}", index,
+                "prefix" if index < 6 else "suffix", True,
+            )
+            for index in range(12)
+        ))
+        listings = tuple(
+            PriceListing(
+                index + 1, "exalted", indexed="2026-12-01T00:00:00Z",
+                item_level=80 + index % 4,
+            )
+            for index in range(10)
+        )
+        window._show_price_result(PriceResult(
+            "Forbidden Rites", "query-id", 100, listings,
+            next_result_ids=tuple(f"listing-{index}" for index in range(10, 20)),
+            fetched_count=10,
+        ))
+
+        with patch.object(
+            window, "_adjust_window_height_to_mod_rows",
+            wraps=window._adjust_window_height_to_mod_rows,
+        ) as adjust_layout:
+            window._show_augment_values({
+                "recovery": InstalledAugmentRecovery(
+                    ("Adept Rune",), 96.2, 30, 66.2, 1,
+                ),
+            }, 7)
+        qapp.processEvents()
+
+        adjust_layout.assert_called_once_with()
+        assert not window.installed_augment_recovery_panel.isHidden()
+        assert not window.additional_results_button.isHidden()
         tree_bottom = (
             window.mod_filter_tree.mapTo(window, QPoint(0, 0)).y()
             + window.mod_filter_tree.height()
@@ -7502,6 +8486,152 @@ def test_poe2_shared_search_controls_reach_trade_adapter(qapp):
         window.close()
 
 
+def test_poe2_enabled_authenticated_search_uses_authenticated_adapter(qapp):
+    window = PoetoreWindow(app_config={
+        "poe_version": "poe2",
+        "poetore": {"authenticated_price_search": {"enabled": True}},
+    })
+    try:
+        text = (
+            Path(__file__).parent / "fixtures" / "poe2" / "phase45_gem_ja.txt"
+        ).read_text(encoding="utf-8")
+        window.input_edit.setPlainText(text)
+        result = PriceResult("Standard", "authenticated-query", 0, (), authenticated=True)
+        with (
+            patch(
+                "src.poetore.poe2.trade.search_prices_authenticated",
+                return_value=result,
+            ) as authenticated_search,
+            patch("src.poetore.poe2.trade.search_prices") as anonymous_search,
+        ):
+            window.search_current_item()
+            for _ in range(50):
+                qapp.processEvents()
+                if authenticated_search.called:
+                    break
+                QTest.qWait(10)
+
+        assert authenticated_search.called
+        anonymous_search.assert_not_called()
+        assert window.auth_search_button.text() == "検索方式：認証済み"
+    finally:
+        window.close()
+
+
+def test_poe2_new_search_cancels_old_worker_and_displays_latest_result(qapp):
+    window = PoetoreWindow(app_config={"poe_version": "poe2"})
+    first_started = threading.Event()
+    first_cancelled = threading.Event()
+    second_finished = threading.Event()
+    call_count = 0
+    call_lock = threading.Lock()
+
+    def search_prices(*_args, **kwargs):
+        nonlocal call_count
+        with call_lock:
+            call_count += 1
+            current_call = call_count
+        if current_call == 1:
+            first_started.set()
+            for _ in range(100):
+                if kwargs["cancelled"]():
+                    first_cancelled.set()
+                    raise TradeSearchCancelled
+                threading.Event().wait(0.01)
+            raise AssertionError("old search was not cancelled")
+        assert kwargs["cancelled"]() is False
+        second_finished.set()
+        return PriceResult("Standard", "latest-query", 0, ())
+
+    try:
+        text = (
+            Path(__file__).parent / "fixtures" / "poe2" / "mageblood_ja.txt"
+        ).read_text(encoding="utf-8")
+        window.input_edit.setPlainText(text)
+        window.parse_current_text()
+
+        with patch(
+            "src.poetore.poe2.trade.search_prices", side_effect=search_prices,
+        ):
+            window.search_current_item()
+            assert first_started.wait(1.0)
+            window.search_current_item()
+            assert first_cancelled.wait(1.0)
+            assert second_finished.wait(1.0)
+            for _ in range(100):
+                qapp.processEvents()
+                result = window._last_price_result
+                if (
+                    result is not None
+                    and result.query_id == "latest-query"
+                    and not window._search_performance_traces
+                ):
+                    break
+                QTest.qWait(10)
+
+        assert window._last_price_result.query_id == "latest-query"
+        assert window.price_button.isEnabled()
+        assert window._search_performance_traces == {}
+    finally:
+        window.close()
+
+
+def test_poe1_new_search_cancels_old_worker_and_displays_latest_result(qapp):
+    window = PoetoreWindow(app_config={"poe_version": "poe1"})
+    first_started = threading.Event()
+    first_cancelled = threading.Event()
+    second_finished = threading.Event()
+    call_count = 0
+    call_lock = threading.Lock()
+
+    def search_prices(*_args, **kwargs):
+        nonlocal call_count
+        with call_lock:
+            call_count += 1
+            current_call = call_count
+        if current_call == 1:
+            first_started.set()
+            for _ in range(100):
+                if kwargs["cancelled"]():
+                    first_cancelled.set()
+                    raise TradeSearchCancelled
+                threading.Event().wait(0.01)
+            raise AssertionError("old search was not cancelled")
+        assert kwargs["cancelled"]() is False
+        second_finished.set()
+        return PriceResult("Standard", "latest-poe1-query", 0, ())
+
+    try:
+        window._trade_base_type = "Reaver Sword"
+        window.input_edit.setPlainText("""アイテムクラス: 両手剣
+レアリティ: レア
+破滅の刃
+略奪者の剣
+--------
+アイテムレベル: 83
+""")
+        window.parse_current_text()
+
+        with patch("src.poetore.ui.search_prices", side_effect=search_prices):
+            window.search_current_item()
+            assert first_started.wait(1.0)
+            window.search_current_item()
+            assert first_cancelled.wait(1.0)
+            assert second_finished.wait(1.0)
+            for _ in range(100):
+                qapp.processEvents()
+                result = window._last_price_result
+                if result is not None and result.query_id == "latest-poe1-query":
+                    break
+                QTest.qWait(10)
+
+        assert window._last_price_result.query_id == "latest-poe1-query"
+        assert window.price_button.isEnabled()
+        assert window._search_performance_traces == {}
+    finally:
+        window.close()
+
+
 def test_related_items_panel_renders_materials_and_rewards(qapp):
     window = PoetoreWindow()
     try:
@@ -8473,6 +9603,9 @@ def test_poe2_phase45_properties_and_states_join_editable_trade_rows(qapp):
         assert any(row.stat_id.startswith("rune.") for row in filters)
         assert not window.virtual_augment_combo.isHidden()
         assert not window.virtual_augment_count_combo.isHidden()
+        assert window.virtual_augment_label.text() == "ルーン／ソウルコア構成:"
+        assert "Rune" not in window.virtual_augment_label.text()
+        assert "Soul Core" not in window.virtual_augment_label.text()
         assert window.virtual_augment_count_combo.itemText(0) == "空き1個に追加"
         assert window.virtual_augment_count_combo.itemText(1) == "全2個を置換"
         index = window.virtual_augment_combo.findData("Adept Rune")

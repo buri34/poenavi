@@ -1,5 +1,6 @@
 import json
 from dataclasses import replace
+import threading
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlsplit
@@ -11,8 +12,8 @@ from src.poetore.parser import parse_item_text
 from src.poetore.metadata import unique_fixed_stats
 from src.poetore.models import ItemModifier, ParsedItem
 from src.poetore.trade import (
-    PRESET_BASE, PRESET_FINISHED, PriceListing, PriceResult, TradeApiError, TradeStatFilter,
-    UniqueCandidate,
+    PRESET_BASE, PRESET_FINISHED, PriceListing, PriceResult, TradeApiError,
+    TradeSearchCancelled, TradeStatFilter, UniqueCandidate,
     active_pc_league, apply_search_range, available_pc_leagues, available_trade_presets, build_search_query,
     default_pc_league, elemental_dps, english_trade_identity,
     japanese_trade_item_label,
@@ -30,7 +31,8 @@ from src.poetore.trade import _awakened_tier_tags
 from src.poetore.trade import _apply_atzoatl_room_rules
 from src.poetore.trade import _group_price_listings
 from src.poetore.trade import (
-    _prevent_trade_queue, _trade2_rate_limiter, _trade_rate_limiter,
+    _prevent_trade_queue, _trade2_rate_limiter, _trade_http_request_lock,
+    _trade_rate_limiter,
 )
 from src.poetore.trade import (
     _divination_card_identities,
@@ -61,6 +63,42 @@ def test_value_for_template_uses_single_placeholder_not_fixed_number():
         "エンデュランスチャージ1個ごとに毎秒ライフの0.2%を自動回復する",
         "エンデュランスチャージ1個ごとに毎秒ライフの#%を自動回復する",
     ) == 0.2
+
+
+def test_trade_request_cancelled_while_waiting_for_lock_is_never_sent(monkeypatch):
+    cancelled = threading.Event()
+    worker_started = threading.Event()
+    worker_finished = threading.Event()
+    errors = []
+    request = MagicMock()
+    monkeypatch.setattr("src.poetore.trade._trade_http_pool.request", request)
+
+    def run():
+        worker_started.set()
+        try:
+            _request_json(
+                "https://example.test/data",
+                cancelled=cancelled.is_set,
+            )
+        except Exception as error:
+            errors.append(error)
+        finally:
+            worker_finished.set()
+
+    _trade_http_request_lock.acquire()
+    try:
+        thread = threading.Thread(target=run)
+        thread.start()
+        assert worker_started.wait(1.0)
+        cancelled.set()
+    finally:
+        _trade_http_request_lock.release()
+
+    assert worker_finished.wait(1.0)
+    thread.join(timeout=1.0)
+    assert len(errors) == 1
+    assert isinstance(errors[0], TradeSearchCancelled)
+    request.assert_not_called()
 
 
 def test_value_for_template_averages_added_damage_range_only():
@@ -4688,6 +4726,38 @@ def test_common_search_range_recalculates_from_read_value():
     assert apply_search_range((row,), 20)[0].min_value == 80
 
 
+def test_poe2_tier_minimum_uses_direct_mod_tier_and_fallback_for_aggregates():
+    direct = TradeStatFilter(
+        "explicit.fire", "+43% to Fire Resistance", 43, "explicit", True,
+        read_value=43, tier=3, roll_min=40, roll_max=49, better=1,
+    )
+    pseudo = TradeStatFilter(
+        "pseudo.elemental", "合計元素耐性 +75%", 75, "pseudo", True,
+        read_value=75, roll_min=70, roll_max=80, better=1,
+    )
+
+    direct_result, pseudo_result = apply_search_range(
+        (direct, pseudo), 10, poe2_rules=True, tier_minimum=True,
+    )
+
+    assert direct_result.min_value == 40
+    assert pseudo_result.min_value == 67
+
+
+def test_poe2_tier_minimum_uses_worst_same_tier_bound_for_lower_is_better():
+    row = TradeStatFilter(
+        "explicit.inverted", "効果時間が38%減少", None, "explicit", True,
+        max_value=38, read_value=38, tier=2, roll_min=33, roll_max=38,
+        better=-1, inverted=True,
+    )
+
+    result = apply_search_range(
+        (row,), 20, poe2_rules=True, tier_minimum=True,
+    )[0]
+
+    assert (result.min_value, result.max_value) == (None, 38)
+
+
 @pytest.mark.parametrize("rarity", ["rare", "レア", "magic", "マジック"])
 def test_non_unique_search_range_uses_current_value_not_tier_width(rarity):
     item = ParsedItem("Spear", rarity, "Test", "Test Spear", "weapon")
@@ -4887,6 +4957,89 @@ def test_search_prices_fetches_exactly_twenty_results():
     assert len(partial_results[0].listings) == 10
     assert partial_results[0].web_url == ""
     assert len(result.listings) == 20
+
+
+def test_poe1_search_cancelled_before_post_sends_no_request():
+    _trade_response_cache.clear()
+    cancelled = threading.Event()
+    cancelled.set()
+
+    with patch("src.poetore.trade._request_json") as request:
+        with pytest.raises(TradeSearchCancelled):
+            search_prices(
+                parse_item_text(ITEM), "Reaver Sword", "Mirage",
+                cancelled=cancelled.is_set,
+            )
+
+    request.assert_not_called()
+
+
+def test_poe1_search_cancelled_after_post_skips_fetch():
+    _trade_response_cache.clear()
+    cancelled = threading.Event()
+
+    def request(*_args, **_kwargs):
+        cancelled.set()
+        return {"id": "query1", "result": ["item1"]}, {}
+
+    with patch("src.poetore.trade._request_json", side_effect=request) as mocked:
+        with pytest.raises(TradeSearchCancelled):
+            search_prices(
+                parse_item_text(ITEM), "Reaver Sword", "Mirage",
+                cancelled=cancelled.is_set,
+            )
+
+    assert mocked.call_count == 1
+
+
+def test_poe1_search_cancelled_after_first_fetch_skips_second_fetch_and_partial_result():
+    _trade_response_cache.clear()
+    cancelled = threading.Event()
+    partial_results = []
+    search = ({"id": "query1", "result": [f"item{i}" for i in range(20)]}, {})
+    fetch = ({"result": []}, {})
+
+    def request(*_args, **_kwargs):
+        if request.calls == 0:
+            response = search
+        else:
+            cancelled.set()
+            response = fetch
+        request.calls += 1
+        return response
+
+    request.calls = 0
+    with patch("src.poetore.trade._request_json", side_effect=request) as mocked:
+        with pytest.raises(TradeSearchCancelled):
+            search_prices(
+                parse_item_text(ITEM), "Reaver Sword", "Mirage",
+                partial_result_callback=partial_results.append,
+                cancelled=cancelled.is_set,
+            )
+
+    assert mocked.call_count == 2
+    assert partial_results == []
+
+
+def test_poe1_single_search_with_cancellation_check_keeps_normal_request_count():
+    _trade_response_cache.clear()
+    search = ({"id": "query1", "result": [f"item{i}" for i in range(20)]}, {})
+    fetch = ({"result": []}, {})
+
+    with patch(
+        "src.poetore.trade._request_json", side_effect=[search, fetch, fetch],
+    ) as request, patch(
+        "src.poetore.trade._japanese_trade_item_type",
+        return_value="略奪者の剣",
+    ):
+        result = search_prices(
+            parse_item_text(ITEM), "Reaver Sword", "Mirage",
+            cancelled=lambda: False,
+        )
+
+    assert result.query_id == "query1"
+    assert request.call_count == 3
+    assert all(call.kwargs["cancelled"]() is False for call in request.call_args_list)
 
 
 def test_search_prices_stops_at_twenty_even_when_sellers_are_grouped():

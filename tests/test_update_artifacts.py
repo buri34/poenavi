@@ -26,7 +26,7 @@ def write_zip(path: Path, names: list[str]):
 
 def test_default_archive_limits_match_release_policy():
     assert MAX_ARCHIVE_ENTRIES == 5_000
-    assert MAX_TOTAL_UNCOMPRESSED_SIZE == 512 * 1024 * 1024
+    assert MAX_TOTAL_UNCOMPRESSED_SIZE == 768 * 1024 * 1024
     assert MAX_SINGLE_FILE_SIZE == 128 * 1024 * 1024
     assert MAX_COMPRESSION_RATIO == 100
 

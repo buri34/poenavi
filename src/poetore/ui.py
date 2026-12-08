@@ -25,9 +25,11 @@ from PySide6.QtWidgets import (
 )
 
 from src.ui.styles import Styles
+from src.ui.app_theme import poe_trade_tier_color
 from src.utils.window_focus import (
     focus_window, get_foreground_window, is_path_of_exile_window,
 )
+from src.utils.global_hotkeys import canonical_hotkey_name
 from src.utils.poe_version_data import POE1, POE2
 
 from .parser import ItemParseError, parse_item_text
@@ -45,7 +47,9 @@ from .window_position import (
     relative_panel_position,
 )
 from .trade import (
-    PRESET_BASE, PRESET_FINISHED, PriceResult, TradeApiError, TradeStatFilter,
+    PRESET_BASE, PRESET_FINISHED, ListingItemDetail, ListingItemMod, PriceResult,
+    TradeApiError,
+    TradeSearchCancelled, TradeStatFilter,
     available_pc_leagues, available_trade_presets, default_pc_league,
     apply_search_range, english_trade_identity, gem_metadata,
     elemental_dps, physical_dps_at_20_quality,
@@ -75,12 +79,29 @@ from .poe2.metadata import (
     related_item_group as poe2_related_item_group,
     resolve_identity as resolve_poe2_identity,
 )
+from .poe2.authenticated_search import (
+    AUTH_SETTING_KEY,
+    authenticated_search_enabled,
+)
 from .performance import SearchPerformanceTrace, start_search_trace
+from .exchange_icon_cache import ExchangeIconCache
 
 
 _MAX_UNIQUE_ICON_REQUESTS = 6
 DIVINE_RATE_TIMEOUT_MS = 45_000
 DIVINE_RATE_RETRY_SECONDS = 4 * 60
+TIER_MINIMUM_RANGE = "tier_minimum"
+
+
+def _key_event_matches_hotkey(event, configured_hotkey: str) -> bool:
+    """Compare one Qt key event with a saved portable hotkey string."""
+    configured = canonical_hotkey_name(configured_hotkey)
+    if not configured or configured == "none":
+        return False
+    sequence = QKeySequence(event.key() | event.modifiers().value).toString(
+        QKeySequence.PortableText
+    )
+    return canonical_hotkey_name(sequence) == configured
 
 
 def _compact_dust_amount(value: int) -> str:
@@ -95,6 +116,7 @@ def _compact_dust_amount(value: int) -> str:
 class _TradeSignals(QObject):
     completed = Signal(object, object, int)
     partial_completed = Signal(object, int)
+    cancelled = Signal(int)
     additional_completed = Signal(object, int)
     additional_failed = Signal(str, int)
     failed = Signal(str, int)
@@ -112,6 +134,7 @@ class _TradeSignals(QObject):
     augment_values_ready = Signal(object, int)
     global_mouse_pressed = Signal(int, int)
     global_mouse_moved = Signal(int, int)
+    listing_detail_icon_ready = Signal(int, str, object)
 
 
 _INFLUENCE_CHIPS = {
@@ -172,6 +195,12 @@ _UNIQUE_CANDIDATE_VIEWPORT_HEIGHT = (
 )
 _ACTION_CLUSTER_HORIZONTAL_GAP = 6
 _ACTION_CLUSTER_VERTICAL_GAP = 10
+_AUTH_SEARCH_LABELS = {
+    "anonymous": "検索方式：匿名",
+    "authenticated": "検索方式：認証済み",
+    "login_required": "検索方式：要ログイン",
+    "settings": "検索方式：設定",
+}
 _RELATED_ITEMS_TREE_HEIGHT = 180
 _RELATED_ITEMS_PRICE_HEIGHT_REDUCTION = 180
 _DISPLAY_SIZE_PROFILES = {
@@ -208,6 +237,350 @@ _DISPLAY_SIZE_PROFILES = {
 def normalize_result_font_size(value) -> str:
     normalized = str(value or "medium").casefold()
     return normalized if normalized in _DISPLAY_SIZE_PROFILES else "medium"
+
+
+def _outside_listing_detail_position(
+    *, owner_rect: QRect, anchor_y: int, card_size: QSize,
+    available_rect: QRect, gap: int = 8,
+) -> QPoint:
+    """Place a detail card outside its owner, preferring the left side."""
+    margin = 8
+    left_x = owner_rect.left() - card_size.width() - gap
+    right_x = owner_rect.right() + 1 + gap
+    left_fits = left_x >= available_rect.left() + margin
+    right_fits = (
+        right_x + card_size.width() - 1
+        <= available_rect.right() - margin
+    )
+    if left_fits:
+        x = left_x
+    elif right_fits:
+        x = right_x
+    else:
+        left_space = owner_rect.left() - available_rect.left()
+        right_space = available_rect.right() - owner_rect.right()
+        if left_space >= right_space:
+            x = max(available_rect.left() + margin, left_x)
+        else:
+            x = min(
+                right_x,
+                available_rect.right() - margin - card_size.width() + 1,
+            )
+    minimum_y = available_rect.top() + margin
+    maximum_y = max(
+        minimum_y,
+        available_rect.bottom() - margin - card_size.height() + 1,
+    )
+    return QPoint(x, max(minimum_y, min(int(anchor_y), maximum_y)))
+
+
+class _ListingDetailHoverButton(QPushButton):
+    hover_changed = Signal(bool)
+
+    def enterEvent(self, event):
+        self.hover_changed.emit(True)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self.hover_changed.emit(False)
+        super().leaveEvent(event)
+
+
+class _ListingItemDetailCard(QFrame):
+    """Interactive authenticated-listing detail owned by the result window."""
+
+    hover_changed = Signal(bool)
+    close_requested = Signal()
+
+    _RARITY_COLORS = {
+        0: "#C8C8C8", 1: "#8888FF", 2: "#FFFF77", 3: "#AF6025",
+        4: "#B0C8FF", 5: "#AA9E82", 6: "#FF6444", 7: "#FF6444",
+        9: "#36B3E2",
+    }
+    _MOD_COLORS = {
+        "enchant": "#B4B4FF", "implicit": "#8888FF",
+        "fractured": "#A29162", "explicit": "#8888FF",
+        "crafted": "#B4B4FF", "veiled": "#D7C7A3",
+        "rune": "#88CCFF", "desecrated": "#D36BFF",
+        "sanctified": "#FFD86B", "mutated": "#C58CFF",
+    }
+
+    def __init__(self, parent: QWidget):
+        super().__init__(
+            parent,
+            Qt.Tool | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus,
+        )
+        self.setAttribute(Qt.WA_ShowWithoutActivating, True)
+        owner = parent.window()
+        profile = _DISPLAY_SIZE_PROFILES[normalize_result_font_size(
+            getattr(owner, "_result_font_size", "medium")
+        )]
+        self._body_font_size = max(10, profile["font"] - 2)
+        self._title_font_size = self._body_font_size + 1
+        self.preferred_width = min(620, max(500, profile["width"] - 24))
+        self._image_box_width = max(92, min(120, profile["width"] // 6))
+        self.setObjectName("listingItemDetailCard")
+        self.setStyleSheet(
+            "QFrame#listingItemDetailCard { background: #090B0C; "
+            "border: 1px solid #5A5144; border-radius: 3px; }"
+            "QLabel { border: none; background: transparent; }"
+        )
+        self.setMinimumWidth(500)
+        self.setMaximumWidth(620)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(8, 8, 8, 8)
+        outer.setSpacing(0)
+        controls = QWidget(self)
+        controls.setObjectName("listingItemDetailControls")
+        controls.setFixedHeight(22)
+        controls.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        controls_layout = QHBoxLayout(controls)
+        controls_layout.setContentsMargins(0, 0, 0, 2)
+        controls_layout.setSpacing(4)
+        self._pin_status = QLabel("固定中", controls)
+        self._pin_status.setObjectName("listingItemDetailPinnedStatus")
+        self._pin_status.setStyleSheet(
+            f"color: #6EE7C8; font-size: {max(9, self._body_font_size - 1)}px;"
+        )
+        self._pin_status.hide()
+        controls_layout.addWidget(self._pin_status)
+        controls_layout.addStretch(1)
+        close_button = QPushButton("×", controls)
+        close_button.setObjectName("listingItemDetailCloseButton")
+        close_button.setAccessibleName("Mod詳細を閉じる")
+        close_button.setToolTip("Mod詳細を閉じる")
+        close_button.setFocusPolicy(Qt.NoFocus)
+        close_button.setFixedSize(22, 20)
+        close_button.setStyleSheet(
+            "QPushButton { color: #C8C8C8; background: #151A1C; "
+            "border: 1px solid #465054; border-radius: 2px; padding: 0; }"
+            "QPushButton:hover { color: #FFFFFF; border-color: #6EE7C8; }"
+        )
+        close_button.clicked.connect(self.close_requested.emit)
+        controls_layout.addWidget(close_button)
+        outer.addWidget(controls)
+        self._scroll = QScrollArea(self)
+        self._scroll.setObjectName("listingItemDetailScroll")
+        self._scroll.setFrameShape(QFrame.NoFrame)
+        self._scroll.setWidgetResizable(True)
+        self._content = QWidget()
+        self._content.setObjectName("listingItemDetailContent")
+        self._scroll.setStyleSheet(
+            "QScrollArea#listingItemDetailScroll, "
+            "QScrollArea#listingItemDetailScroll > QWidget > QWidget {"
+            " background: #090B0C; border: none; }"
+            "QWidget#listingItemDetailContent { background: #090B0C; }"
+            "QScrollBar:vertical { background: #111416; width: 10px; }"
+            "QScrollBar::handle:vertical { background: #49655C; min-height: 24px; }"
+        )
+        self._layout = QVBoxLayout(self._content)
+        self._layout.setContentsMargins(5, 4, 5, 4)
+        self._layout.setSpacing(5)
+        self._scroll.setWidget(self._content)
+        body = QWidget(self)
+        body.setObjectName("listingItemDetailBody")
+        body_layout = QHBoxLayout(body)
+        body_layout.setContentsMargins(0, 0, 0, 0)
+        body_layout.setSpacing(8)
+        self._image = QLabel(body)
+        self._image.setObjectName("listingItemDetailImage")
+        self._image.setFixedSize(
+            self._image_box_width,
+            round(self._image_box_width * 1.55),
+        )
+        self._image.setAlignment(Qt.AlignCenter)
+        self._image.setStyleSheet(
+            f"color: #98A39F; font-size: {max(9, self._body_font_size - 1)}px;"
+        )
+        self._image.hide()
+        body_layout.addWidget(self._image, 0, Qt.AlignVCenter)
+        body_layout.addWidget(self._scroll, 1)
+        outer.addWidget(body)
+        self.hide()
+
+    def set_pinned(self, pinned: bool):
+        self._pin_status.setVisible(bool(pinned))
+        self.layout().activate()
+
+    def enterEvent(self, event):
+        self.hover_changed.emit(True)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self.hover_changed.emit(False)
+        super().leaveEvent(event)
+
+    def set_detail(self, detail: ListingItemDetail, listed_times: int = 1):
+        self.set_image_pending("")
+        while self._layout.count():
+            child = self._layout.takeAt(0)
+            widget = child.widget()
+            if widget is not None:
+                widget.deleteLater()
+
+        title = QLabel("\n".join(
+            part for part in (detail.name, detail.base_type) if part
+        ))
+        title.setObjectName("listingItemDetailTitle")
+        title.setAlignment(Qt.AlignCenter)
+        title.setWordWrap(True)
+        title.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        title.setStyleSheet(
+            f"color: {self._RARITY_COLORS.get(detail.frame_type, '#C8C8C8')}; "
+            f"font-weight: 700; font-size: {self._title_font_size}px; "
+            "padding: 7px; border: 1px solid #5A5144;"
+        )
+        self._layout.addWidget(title)
+
+        if detail.sockets:
+            socket_text = " — ".join(
+                f"G{group + 1}:{colour or '?'}" for colour, group in detail.sockets
+            )
+            self._add_section("ソケット / リンク", (socket_text,), "#C8C8C8")
+        self._add_section("プロパティ", detail.properties, "#C8C8C8")
+        self._add_requirements_section(detail.requirements)
+        headings = {
+            "enchant": "エンチャント", "implicit": "暗黙",
+            "fractured": "フラクチャー", "explicit": "明示",
+            "crafted": "クラフト", "veiled": "ヴェール",
+            "rune": "ルーン", "desecrated": "冒涜",
+            "sanctified": "聖別", "mutated": "変異",
+        }
+        for kind, heading in headings.items():
+            mods = tuple(mod for mod in detail.mods if mod.kind == kind)
+            self._add_mod_section(
+                heading, mods, self._MOD_COLORS.get(kind, "#D5DDDA"),
+            )
+        self._add_section("状態", detail.states, "#D7C7A3")
+        if listed_times > 1:
+            note = QLabel(f"同条件の出品 ×{listed_times}（先頭1件を表示）")
+            note.setAlignment(Qt.AlignCenter)
+            note.setStyleSheet(
+                f"color: #98A39F; font-size: {max(9, self._body_font_size - 1)}px;"
+            )
+            self._layout.addWidget(note)
+        self._layout.addStretch(1)
+
+    def set_image_pending(self, icon_url: str):
+        icon_url = str(icon_url or "").strip()
+        self._image.clear()
+        self._image.setProperty("iconUrl", icon_url)
+        if not icon_url:
+            self._image.hide()
+            return
+        self._image.setText("画像読込中…")
+        self._image.show()
+
+    def apply_image(self, icon_url: str, result):
+        if self._image.property("iconUrl") != icon_url:
+            return
+        if result is None or getattr(result, "is_placeholder", False):
+            self.set_image_pending("")
+            return
+        try:
+            image_data = result.path.read_bytes()
+        except (AttributeError, OSError):
+            self.set_image_pending("")
+            return
+        pixmap = QPixmap()
+        if not pixmap.loadFromData(image_data):
+            self.set_image_pending("")
+            return
+        scaled = pixmap.scaled(
+            self._image.width() - 8,
+            self._image.height() - 8,
+            Qt.KeepAspectRatio,
+            Qt.SmoothTransformation,
+        )
+        self._image.clear()
+        self._image.setProperty("iconUrl", icon_url)
+        self._image.setPixmap(scaled)
+        self._image.show()
+
+    def _add_heading(self, heading: str):
+        heading_label = QLabel(heading)
+        heading_label.setAlignment(Qt.AlignCenter)
+        heading_label.setStyleSheet(
+            f"color: #98A39F; font-size: {max(9, self._body_font_size - 1)}px; "
+            "padding-top: 3px; border-top: 1px solid #403A34;"
+        )
+        self._layout.addWidget(heading_label)
+
+    def _add_section(self, heading: str, rows: tuple[str, ...], color: str):
+        if not rows:
+            return
+        self._add_heading(heading)
+        for row in rows:
+            label = QLabel(str(row))
+            label.setAlignment(Qt.AlignCenter)
+            label.setWordWrap(True)
+            label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            label.setStyleSheet(
+                f"color: {color}; font-size: {self._body_font_size}px;"
+            )
+            self._layout.addWidget(label)
+
+    def _add_requirements_section(self, rows: tuple[str, ...]):
+        if not rows:
+            return
+        self._add_heading("要求値")
+        label = QLabel("　　".join(str(row) for row in rows))
+        label.setObjectName("listingItemDetailRequirements")
+        label.setAlignment(Qt.AlignCenter)
+        label.setWordWrap(False)
+        label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        label.setStyleSheet(
+            f"color: #C8C8C8; font-size: {self._body_font_size}px;"
+        )
+        label.setFixedHeight(label.sizeHint().height())
+        self._layout.addWidget(label)
+
+    def _add_mod_section(
+        self, heading: str, mods: tuple[ListingItemMod, ...], color: str,
+    ):
+        if not mods:
+            return
+        self._add_heading(heading)
+        metrics = QFontMetrics(self.font())
+        tier_width = max(
+            54,
+            max((
+                metrics.horizontalAdvance(f"[{mod.tier}]") + 8
+                for mod in mods if mod.tier
+            ), default=0),
+        )
+        for mod in mods:
+            row = QWidget(self._content)
+            row.setObjectName("listingItemDetailModRow")
+            row.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            layout = QHBoxLayout(row)
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.setSpacing(6)
+            leading = QWidget(row)
+            leading.setFixedWidth(tier_width)
+            layout.addWidget(leading)
+            text = QLabel(mod.text, row)
+            text.setObjectName("listingItemDetailModText")
+            text.setAlignment(Qt.AlignCenter)
+            text.setWordWrap(False)
+            text.setMinimumWidth(0)
+            text.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            text.setToolTip(mod.text)
+            text.setStyleSheet(
+                f"color: {color}; font-size: {self._body_font_size}px;"
+            )
+            layout.addWidget(text, 1)
+            tier = QLabel(f"[{mod.tier}]" if mod.tier else "", row)
+            tier.setObjectName("listingItemDetailModTier")
+            tier.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            tier.setFixedWidth(tier_width)
+            tier.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            tier_color = poe_trade_tier_color(mod.tier, color)
+            tier.setStyleSheet(
+                f"color: {tier_color}; font-size: {self._body_font_size}px;"
+            )
+            layout.addWidget(tier)
+            self._layout.addWidget(row)
 
 
 def _auto_mod_layout_sizes(
@@ -376,12 +749,33 @@ class _UniqueRollSlider(QWidget):
         painter.setPen(QPen(QColor("#111111"), 2))
         painter.drawLine(roll_x, rect.top(), roll_x, rect.bottom())
 
-        painter.setPen(QColor("#c6cec1"))
-        painter.drawText(rect.adjusted(4, 0, -4, 0), Qt.AlignLeft | Qt.AlignVCenter, self._format(self._low))
-        painter.drawText(rect.adjusted(4, 0, -4, 0), Qt.AlignRight | Qt.AlignVCenter, self._format(self._high))
+        metrics = painter.fontMetrics()
+        low, high = self._format(self._low), self._format(self._high)
+        labels = [
+            (rect.left() + 1, low),
+            (rect.right() - metrics.horizontalAdvance(high) - 8, high),
+        ]
         if self._dragging and self._preview is not None:
-            painter.setPen(QColor("#ffffff"))
-            painter.drawText(rect, Qt.AlignCenter, self._format(self._preview))
+            preview = self._format(self._preview)
+            labels.append(
+                (
+                    rect.center().x()
+                    - (metrics.horizontalAdvance(preview) + 8) // 2,
+                    preview,
+                )
+            )
+        for left, text in labels:
+            box = QRect(
+                left,
+                rect.top() + 1,
+                metrics.horizontalAdvance(text) + 8,
+                rect.height() - 2,
+            )
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor("#151a19"))
+            painter.drawRoundedRect(box, 3, 3)
+            painter.setPen(QColor("#edf3ee"))
+            painter.drawText(box, Qt.AlignCenter, text)
 
 
 def _is_valdo_map(item) -> bool:
@@ -1070,7 +1464,10 @@ class _PoetoreTitleBar(QWidget):
 class PoetoreWindow(QWidget):
     """貼り付け解析だけを行う、Trade API未接続のローカル試作画面。"""
 
-    def __init__(self, parent=None, app_config=None, save_config=None):
+    def __init__(
+        self, parent=None, app_config=None, save_config=None,
+        listing_detail_icon_cache=None,
+    ):
         super().__init__(parent)
         self._app_config = app_config if isinstance(app_config, dict) else {}
         self.poe_version = str(self._app_config.get("poe_version", POE1))
@@ -1080,6 +1477,7 @@ class PoetoreWindow(QWidget):
         self._has_searched_current_item = False
         self._search_dirty = False
         self._search_generation = 0
+        self._active_search_cancel_event: threading.Event | None = None
         self._active_item_key: str | None = None
         self._auto_search_queued = False
         self._unique_icon_manager = QNetworkAccessManager(self)
@@ -1087,6 +1485,17 @@ class PoetoreWindow(QWidget):
         self._unique_icon_requests: dict[QNetworkReply, tuple[QPushButton, str]] = {}
         self._unique_icon_queue: deque[tuple[QPushButton, str]] = deque()
         self._unique_icon_cache: dict[str, QIcon] = {}
+        self._listing_detail_icon_cache = listing_detail_icon_cache
+        self._owns_listing_detail_icon_cache = listing_detail_icon_cache is None
+        self._listing_detail_card: _ListingItemDetailCard | None = None
+        self._listing_detail_trigger_hovered = False
+        self._listing_detail_card_hovered = False
+        self._listing_detail_pinned_key: int | None = None
+        self._listing_detail_pinned_button: QPushButton | None = None
+        self._listing_detail_focus_close_guard = False
+        self._listing_detail_hide_token = 0
+        self._listing_detail_active_key: int | None = None
+        self._listing_detail_image_token = 0
         self.setWindowFlags(Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
         # PoENavi本体には入力透過（クリックスルー）機能があるため、
         # ぽえとれ側では常にマウス入力を受け取れる状態を明示する。
@@ -1154,6 +1563,7 @@ class PoetoreWindow(QWidget):
         self._obs_streaming_mode = False
         self._obs_collapsed = False
         self._obs_transitioning = False
+        self._auth_status_override: str | None = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -1318,27 +1728,58 @@ class PoetoreWindow(QWidget):
         top_options.addStretch(1)
         self.search_range_combo = QComboBox()
         self.search_range_combo.setObjectName("filterControl")
-        for percent in (0, 5, 10, 15, 20, 30, 50):
-            label = (
-                "Mod数値：完全一致"
-                if percent == 0
-                else f"Mod数値：-{percent}%まで許容"
+        self.search_range_combo.addItem("Mod数値：完全一致", 0)
+        if self.poe_version == POE2:
+            self.search_range_combo.addItem(
+                "Mod数値：同Tier下限", TIER_MINIMUM_RANGE,
             )
-            self.search_range_combo.addItem(label, percent)
+        for percent in (5, 10, 15, 20, 30, 50):
+            self.search_range_combo.addItem(
+                f"Mod数値：-{percent}%まで許容", percent,
+            )
         saved_range = self._app_config.get("poetore", {}).get("search_stat_range", 10)
-        try:
-            saved_range = int(saved_range)
-        except (TypeError, ValueError):
-            saved_range = 10
+        if saved_range != TIER_MINIMUM_RANGE:
+            try:
+                saved_range = int(saved_range)
+            except (TypeError, ValueError):
+                saved_range = 10
         index = self.search_range_combo.findData(saved_range)
         self.search_range_combo.setCurrentIndex(index if index >= 0 else 2)
         self.search_range_combo.setToolTip(
             "各Modの読取値を基準に、どこまで低い数値を検索に含めるか設定します。\n"
             "例：読取値100・-10%まで許容 → 最小値90で検索\n"
+            "同Tierの最低値では直接Modを同一Tierの下限にし、集約条件は右の許容率を使います。\n"
             "ユニーク品はModの可変範囲を基準に調整します。"
         )
         self.search_range_combo.currentIndexChanged.connect(self._search_range_changed)
         top_options.addWidget(self.search_range_combo)
+        self.tier_fallback_combo = QComboBox()
+        self.tier_fallback_combo.setObjectName("filterControl")
+        for percent in (0, 5, 10, 15, 20, 30, 50):
+            self.tier_fallback_combo.addItem(
+                f"Tierなし：-{percent}%", percent,
+            )
+        saved_fallback = self._app_config.get("poetore", {}).get(
+            "search_stat_tier_fallback", 10,
+        )
+        try:
+            saved_fallback = int(saved_fallback)
+        except (TypeError, ValueError):
+            saved_fallback = 10
+        fallback_index = self.tier_fallback_combo.findData(saved_fallback)
+        self.tier_fallback_combo.setCurrentIndex(
+            fallback_index if fallback_index >= 0 else 2
+        )
+        self.tier_fallback_combo.setToolTip(
+            "Pseudo・DPS・防御値など、単一Tierを持たない条件に使う許容率です。"
+        )
+        self.tier_fallback_combo.currentIndexChanged.connect(
+            self._tier_fallback_changed
+        )
+        self.tier_fallback_combo.setVisible(
+            self.search_range_combo.currentData() == TIER_MINIMUM_RANGE
+        )
+        top_options.addWidget(self.tier_fallback_combo)
         self.magic_rarity_toggle = _BinaryToggle(
             ("非ユニーク", False), ("マジック完全一致", True),
         )
@@ -1445,7 +1886,7 @@ class PoetoreWindow(QWidget):
         self.unique_variant_combo.hide()
         variant_options.addWidget(self.unique_variant_label)
         variant_options.addWidget(self.unique_variant_combo)
-        self.virtual_augment_label = QLabel("Rune／Soul Core構成:")
+        self.virtual_augment_label = QLabel("ルーン／ソウルコア構成:")
         self.virtual_augment_count_combo = QComboBox()
         self.virtual_augment_count_combo.setObjectName("filterControl")
         self.virtual_augment_count_combo.setToolTip(
@@ -1929,6 +2370,14 @@ class PoetoreWindow(QWidget):
         status_row.setContentsMargins(0, 0, 0, 0)
         status_row.setSpacing(_ACTION_CLUSTER_HORIZONTAL_GAP)
         status_row.addWidget(self.price_status, stretch=1)
+        self.auth_search_button = QPushButton()
+        self.auth_search_button.setObjectName("filterActionButton")
+        self.auth_search_button.setProperty("compactAction", True)
+        self.auth_search_button.clicked.connect(
+            self._open_authenticated_search_settings
+        )
+        status_row.addWidget(self.auth_search_button)
+        self._refresh_authenticated_search_button()
         self.price_status_layout = status_row
         action_cluster = QVBoxLayout()
         action_cluster.setContentsMargins(0, 0, 0, 0)
@@ -2002,6 +2451,7 @@ class PoetoreWindow(QWidget):
         self._trade_signals = _TradeSignals(self)
         self._trade_signals.completed.connect(self._search_completed)
         self._trade_signals.partial_completed.connect(self._search_partially_completed)
+        self._trade_signals.cancelled.connect(self._search_cancelled)
         self._trade_signals.additional_completed.connect(self._additional_results_completed)
         self._trade_signals.additional_failed.connect(self._additional_results_failed)
         self._trade_signals.failed.connect(self._show_price_error)
@@ -2025,6 +2475,9 @@ class PoetoreWindow(QWidget):
         self._trade_signals.augment_values_ready.connect(self._show_augment_values)
         self._trade_signals.global_mouse_pressed.connect(self._handle_global_mouse_press)
         self._trade_signals.global_mouse_moved.connect(self._handle_global_mouse_move)
+        self._trade_signals.listing_detail_icon_ready.connect(
+            self._apply_listing_detail_icon
+        )
         self._trade_base_type = None
         self._trade_item_name = None
         self._parsed_item = None
@@ -2135,6 +2588,44 @@ class PoetoreWindow(QWidget):
         self.price_status.setText(text)
         self._set_price_status_layout(compact=compact)
 
+    def _refresh_authenticated_search_button(self):
+        if self.poe_version != POE2:
+            self.auth_search_button.hide()
+            return
+        self.auth_search_button.show()
+        enabled = authenticated_search_enabled(self._app_config)
+        state = self._auth_status_override or ("authenticated" if enabled else "anonymous")
+        visual_state = state if state in _AUTH_SEARCH_LABELS else "settings"
+        self.auth_search_button.setText(_AUTH_SEARCH_LABELS[visual_state])
+        self.auth_search_button.setProperty("authState", visual_state)
+        tooltips = {
+            "anonymous": "現在は匿名で価格検索します",
+            "authenticated": "現在は認証済み価格検索を使用します",
+            "login_required": "認証済み価格検索を使うには再ログインが必要です",
+            "settings": "価格検索の認証設定を確認します",
+        }
+        self.auth_search_button.setToolTip(
+            f"{tooltips[visual_state]}\nクリックして認証設定を開く"
+        )
+        self.auth_search_button.style().unpolish(self.auth_search_button)
+        self.auth_search_button.style().polish(self.auth_search_button)
+
+    def _open_authenticated_search_settings(self):
+        from src.ui.poetore_authenticated_search_dialog import (
+            AuthenticatedSearchDialog,
+        )
+
+        poetore = self._app_config.setdefault("poetore", {})
+        current = poetore.get(AUTH_SETTING_KEY)
+        dialog = AuthenticatedSearchDialog(self, settings=current)
+        dialog.exec()
+        poetore[AUTH_SETTING_KEY] = dialog.settings()
+        self._auth_status_override = None
+        if self._save_app_config is not None:
+            self._save_app_config(self._app_config)
+        self._refresh_authenticated_search_button()
+        self._fit_compact_action_widths()
+
     def _clear_price_status(self):
         """An empty row cannot collide, so retain access to the memory toggle."""
         self.price_status.clear()
@@ -2143,34 +2634,29 @@ class PoetoreWindow(QWidget):
     def _mark_search_dirty(self, *_args):
         if not self._has_searched_current_item or getattr(self, "_parsed_item", None) is None:
             return
-        self._search_generation += 1
+        self._invalidate_search_cycle()
         self._search_dirty = True
-        self.price_list.clear()
-        self._last_trade_url = ""
-        self.trade_url_button.setEnabled(False)
-        self._clear_price_status()
-        self._hide_augment_values()
+        self._clear_displayed_trade_result()
         self.price_button.setEnabled(True)
 
     def _clear_displayed_trade_result(self):
         """Remove result state that belongs to the previously captured item."""
         self.price_list.clear()
+        self._rendered_price_rows = None
         self._clear_price_status()
         self._last_price_result = None
         self._last_trade_url = ""
         self.trade_url_button.setEnabled(False)
+        self.additional_results_button.setEnabled(False)
         self.additional_results_button.hide()
         self._hide_augment_values()
 
     def _auto_search_after_trade_option_change(self, *_args):
         if not self._has_searched_current_item or getattr(self, "_parsed_item", None) is None:
             return
-        self._search_generation += 1
+        self._invalidate_search_cycle()
         self._search_dirty = False
-        self.price_list.clear()
-        self._last_trade_url = ""
-        self.trade_url_button.setEnabled(False)
-        self._hide_augment_values()
+        self._clear_displayed_trade_result()
         if self._auto_search_queued:
             return
         self._auto_search_queued = True
@@ -2474,6 +2960,15 @@ class PoetoreWindow(QWidget):
             QComboBox[mutedText="true"] {
                 color: #98A39F;
             }
+            QPushButton#filterActionButton[authState="anonymous"] {
+                color: #98A39F;
+            }
+            QPushButton#filterActionButton[authState="authenticated"] {
+                color: #65FFCA;
+            }
+            QPushButton#filterActionButton[authState="login_required"] {
+                color: #F6C85F;
+            }
             QComboBox::drop-down { border: none; width: 18px; }
             QComboBox QAbstractItemView {
                 background: #1b1b1b;
@@ -2600,17 +3095,18 @@ class PoetoreWindow(QWidget):
         return None
 
     def _fit_search_range_width(self):
-        """Mod数値コンボを全選択肢が収まる内容幅へ詰める。"""
+        """Mod数値とTierなしmod許容値を内容幅へ詰める。"""
         profile = _DISPLAY_SIZE_PROFILES[self._result_font_size]
-        font = self.search_range_combo.font()
-        font.setPixelSize(profile["font"])
-        metrics = QFontMetrics(font)
-        text_width = max(
-            (metrics.horizontalAdvance(self.search_range_combo.itemText(index))
-             for index in range(self.search_range_combo.count())),
-            default=0,
-        )
-        self.search_range_combo.setFixedWidth(text_width + 34)
+        for combo in (self.search_range_combo, self.tier_fallback_combo):
+            font = combo.font()
+            font.setPixelSize(profile["font"])
+            metrics = QFontMetrics(font)
+            text_width = max(
+                (metrics.horizontalAdvance(combo.itemText(index))
+                 for index in range(combo.count())),
+                default=0,
+            )
+            combo.setFixedWidth(text_width + 34)
 
     def _fit_compact_action_widths(self, *_args):
         """検索操作列を、現在表示中の文言に合う最小幅へ揃える。"""
@@ -2644,6 +3140,15 @@ class PoetoreWindow(QWidget):
         button_metrics = QFontMetrics(button_font)
         self.trade_url_button.setFixedWidth(
             button_metrics.horizontalAdvance(self.trade_url_button.text()) + 12
+        )
+        auth_font = self.auth_search_button.font()
+        auth_font.setPixelSize(profile["mod_value_font"])
+        auth_metrics = QFontMetrics(auth_font)
+        self.auth_search_button.setFixedWidth(
+            max(
+                auth_metrics.horizontalAdvance(label)
+                for label in _AUTH_SEARCH_LABELS.values()
+            ) + 20
         )
 
     def _update_trade_currency_tooltip(self, *_args):
@@ -2686,6 +3191,7 @@ class PoetoreWindow(QWidget):
             self._scaled_display_value(28), self._scaled_display_value(28)
         )
         self._fit_search_range_width()
+        self._refresh_authenticated_search_button()
         self._fit_compact_action_widths()
         self.mod_filter_tree.setColumnWidth(
             _MOD_COLUMN_CHECK, self._scaled_display_value(_MOD_CHECK_COLUMN_WIDTH)
@@ -3270,8 +3776,19 @@ class PoetoreWindow(QWidget):
             return True
         if event.type() == QEvent.KeyPress and self.isVisible():
             is_escape = event.key() == Qt.Key_Escape
-            is_alt_w = event.key() == Qt.Key_W and event.modifiers() == Qt.AltModifier
-            if is_escape or is_alt_w:
+            if (
+                is_escape
+                and self._listing_detail_pinned_key is not None
+                and self._listing_detail_card is not None
+                and self._listing_detail_card.isVisible()
+            ):
+                event.accept()
+                self._hide_listing_item_detail()
+                return True
+            close_hotkey = self._app_config.get("hotkeys", {}).get(
+                "poetore_close", "alt+w"
+            )
+            if is_escape or _key_event_matches_hotkey(event, close_hotkey):
                 event.accept()
                 self._close_and_return_to_poe()
                 return True
@@ -3319,6 +3836,8 @@ class PoetoreWindow(QWidget):
     def _close_when_focus_leaves_panel(self, old, new):
         if getattr(self, "_obs_transitioning", False):
             return
+        if self._listing_detail_interaction_is_protected():
+            return
         old_belongs = self._widget_belongs_to_panel(old)
         new_belongs = self._widget_belongs_to_panel(new)
         if new is None and self._widget_is_panel_popup(old):
@@ -3334,6 +3853,8 @@ class PoetoreWindow(QWidget):
     def _close_if_focus_is_still_outside(self):
         app = QApplication.instance()
         if getattr(self, "_obs_transitioning", False):
+            return
+        if self._listing_detail_interaction_is_protected():
             return
         if not self.isVisible():
             return
@@ -3355,6 +3876,17 @@ class PoetoreWindow(QWidget):
             visited.add(id(current))
             current = current.parentWidget()
         return False
+
+    def _listing_detail_interaction_is_protected(self) -> bool:
+        card = self._listing_detail_card
+        return bool(
+            self._listing_detail_focus_close_guard
+            or (
+                self._listing_detail_pinned_key is not None
+                and card is not None
+                and card.isVisible()
+            )
+        )
 
     def _widget_is_panel_popup(self, widget) -> bool:
         return bool(
@@ -3447,7 +3979,12 @@ class PoetoreWindow(QWidget):
         return str(poetore.get(key, "auto")).strip() or "auto"
 
     def _selected_search_range(self) -> int:
+        if self.search_range_combo.currentData() == TIER_MINIMUM_RANGE:
+            return int(self.tier_fallback_combo.currentData() or 0)
         return int(self.search_range_combo.currentData() or 0)
+
+    def _uses_tier_minimum(self) -> bool:
+        return self.search_range_combo.currentData() == TIER_MINIMUM_RANGE
 
     def _resolved_trade_filters(self, item, preset):
         if self.poe_version == POE2:
@@ -3466,6 +4003,7 @@ class PoetoreWindow(QWidget):
                 item,
                 poe2_rules=True,
                 preset=preset,
+                tier_minimum=self._uses_tier_minimum(),
             )
         resolved = apply_search_range(
             resolve_trade_stat_filters(
@@ -3500,10 +4038,25 @@ class PoetoreWindow(QWidget):
         return (*resolved, *generated)
 
     def _search_range_changed(self):
-        value = self._selected_search_range()
+        value = self.search_range_combo.currentData()
         self._app_config.setdefault("poetore", {})["search_stat_range"] = value
+        self.tier_fallback_combo.setVisible(value == TIER_MINIMUM_RANGE)
+        self._fit_search_range_width()
         if self._save_app_config is not None:
             self._save_app_config(self._app_config)
+        self._recalculate_search_range()
+
+    def _tier_fallback_changed(self):
+        value = int(self.tier_fallback_combo.currentData() or 0)
+        self._app_config.setdefault("poetore", {})[
+            "search_stat_tier_fallback"
+        ] = value
+        if self._save_app_config is not None:
+            self._save_app_config(self._app_config)
+        if self._uses_tier_minimum():
+            self._recalculate_search_range()
+
+    def _recalculate_search_range(self):
         item = getattr(self, "_parsed_item", None)
         if item is not None:
             previous_filters = self._selected_stat_filters()
@@ -4447,10 +5000,15 @@ class PoetoreWindow(QWidget):
         return super().event(event)
 
     def closeEvent(self, event):
+        self._hide_listing_item_detail()
         self._passive_hotkey_display = False
         self._auto_hide_interactive = False
         self._stop_outside_click_listener()
         self._cancel_unique_icon_requests()
+        cache = self._listing_detail_icon_cache
+        if cache is not None and self._owns_listing_detail_icon_cache:
+            cache.close(wait=False)
+            self._listing_detail_icon_cache = None
         if self._focus_signal_connected:
             QApplication.instance().focusChanged.disconnect(self._close_when_focus_leaves_panel)
             self._focus_signal_connected = False
@@ -4488,6 +5046,7 @@ class PoetoreWindow(QWidget):
             self.setWindowFlag(Qt.WindowTransparentForInput, False)
 
     def collapse_for_obs(self):
+        self._hide_listing_item_detail()
         if not getattr(self, "_obs_streaming_mode", False):
             self.close()
             return
@@ -4603,10 +5162,12 @@ class PoetoreWindow(QWidget):
         generation = getattr(self, "_capture_release_generation", 0) + 1
         self._capture_release_generation = generation
         self._capture_copy_started = False
+        self._capture_modifier_waits = 0
+        self._capture_modifier_retry_pending = False
         hold_modifier = next(
             (
                 token.strip().casefold()
-                for token in str(capture_hotkey or "").split("+")
+                for token in self._capture_hotkey.split("+")
                 if token.strip().casefold() in {"ctrl", "control", "alt"}
             ),
             None,
@@ -4615,7 +5176,11 @@ class PoetoreWindow(QWidget):
             ("c",) if auto_hide and hold_modifier in {"ctrl", "control"}
             else (Key.ctrl, "c")
         )
-        if auto_hide and self._release_auto_hide_trigger_key(capture_hotkey, Key):
+        if (
+            auto_hide
+            and self._capture_target_is_foreground()
+            and self._release_auto_hide_trigger_key(self._capture_hotkey, Key)
+        ):
             trace.mark("copy_scheduled", release_wait_timeout_ms=30)
             QTimer.singleShot(
                 30,
@@ -4643,7 +5208,8 @@ class PoetoreWindow(QWidget):
         from src.utils.internal_key_input import internal_key_input
 
         try:
-            with internal_key_input():
+            # Suppress only this synthetic release, not the user's following Ctrl-up.
+            with internal_key_input(cooldown_seconds=0):
                 self._capture_keyboard.release(key)
         except Exception:
             return False
@@ -4662,11 +5228,72 @@ class PoetoreWindow(QWidget):
             return
         if getattr(self, "_capture_copy_started", False):
             return
-        self._capture_copy_started = True
         trace = self._pending_performance_trace
+        if not self._capture_target_is_foreground():
+            self._capture_copy_started = True
+            if trace is not None:
+                trace.mark("copy_aborted", reason="foreground_changed")
+            self._pending_performance_trace = None
+            return
+        if (
+            not self._capture_auto_hide
+            and self._physical_capture_extra_modifier_down()
+        ):
+            if self._capture_modifier_retry_pending:
+                return
+            if self._capture_modifier_waits >= 75:
+                self._capture_copy_started = True
+                if trace is not None:
+                    trace.mark("copy_aborted", reason="modifier_still_held")
+                self._pending_performance_trace = None
+                return
+            self._capture_modifier_waits += 1
+            self._capture_modifier_retry_pending = True
+            QTimer.singleShot(
+                20,
+                lambda: self._retry_capture_after_modifier(generation),
+            )
+            return
+        self._capture_copy_started = True
+        keys = self._capture_copy_keys
+        if keys == ("c",) and not self._physical_capture_ctrl_down():
+            from pynput.keyboard import Key
+
+            keys = (Key.ctrl, "c")
         if trace is not None:
             trace.mark("copy_triggered", source=source)
-        self._send_copy(self._capture_copy_keys, self._capture_item_copy)
+        self._send_copy(keys, self._capture_item_copy)
+
+    def _retry_capture_after_modifier(self, generation: int):
+        if generation == self._capture_release_generation:
+            self._capture_modifier_retry_pending = False
+            self._start_capture_copy(generation, "modifier_wait")
+
+    @staticmethod
+    def _physical_capture_extra_modifier_down() -> bool:
+        if sys.platform == "win32":
+            import ctypes
+
+            get_state = ctypes.windll.user32.GetAsyncKeyState
+            return any(
+                get_state(key) & 0x8000 for key in (0x12, 0x10)
+            )  # Alt, Shift
+        return bool(
+            QApplication.queryKeyboardModifiers()
+            & (Qt.AltModifier | Qt.ShiftModifier)
+        )
+
+    def _capture_target_is_foreground(self) -> bool:
+        target = self._poe_window_hwnd
+        return target is not None and get_foreground_window() == target
+
+    @staticmethod
+    def _physical_capture_ctrl_down() -> bool:
+        if sys.platform == "win32":
+            import ctypes
+
+            return bool(ctypes.windll.user32.GetAsyncKeyState(0x11) & 0x8000)
+        return bool(QApplication.queryKeyboardModifiers() & Qt.ControlModifier)
 
     def _send_copy(self, keys, callback):
         from src.utils.internal_key_input import internal_key_input
@@ -4779,7 +5406,7 @@ class PoetoreWindow(QWidget):
         # Invalidate an older asynchronous search before parsing the new copy.
         # Otherwise an old result can arrive during a slower PoE2 parse and be
         # painted briefly for the newly captured item.
-        self._search_generation += 1
+        self._invalidate_search_cycle()
         self._parsed_item = None
         self._parsed_item_source_text = None
         self._parsed_item_poe_version = None
@@ -4860,7 +5487,7 @@ class PoetoreWindow(QWidget):
 
         item = match.item
         copied_text = curio_item_text(item)
-        self._search_generation += 1
+        self._invalidate_search_cycle()
         search = item.search
         self._placement_context = placement_context
         self._capture_auto_hide = False
@@ -4906,9 +5533,10 @@ class PoetoreWindow(QWidget):
         self.search_current_item()
 
     def _should_defer_initial_trade_search(self, item) -> bool:
-        """Match EE2's guarded first search for PoE2 rare equipment."""
+        """Guard anonymous PoE2 rare searches while auth mode runs immediately."""
         return (
             self.poe_version == POE2
+            and not authenticated_search_enabled(self._app_config)
             and item.rarity.casefold() in {"rare", "レア"}
             and is_equipment_category(item.category)
         )
@@ -5040,6 +5668,13 @@ class PoetoreWindow(QWidget):
     def _auto_hide_area_contains(self, point: QPoint) -> bool:
         if self.frameGeometry().contains(point):
             return True
+        card = self._listing_detail_card
+        if (
+            card is not None
+            and card.isVisible()
+            and card.frameGeometry().contains(point)
+        ):
+            return True
         popup = QApplication.instance().activePopupWidget()
         return bool(
             popup is not None
@@ -5083,7 +5718,7 @@ class PoetoreWindow(QWidget):
             self._has_searched_current_item = False
             self._search_dirty = False
             if not search_cycle_already_invalidated:
-                self._search_generation += 1
+                self._invalidate_search_cycle()
             if not self._remember_trade_options:
                 self._reset_trade_options_to_defaults()
         if item.raw_text != self._unique_selector_item_key:
@@ -5253,8 +5888,7 @@ class PoetoreWindow(QWidget):
         trace.mark("search_ui_prepared")
         self._has_searched_current_item = True
         self._search_dirty = False
-        self._search_generation += 1
-        search_generation = self._search_generation
+        search_generation = self._invalidate_search_cycle()
         self._search_performance_traces[search_generation] = trace
         self.price_button.setEnabled(False)
         self.trade_url_button.setEnabled(False)
@@ -5337,6 +5971,11 @@ class PoetoreWindow(QWidget):
         exact_base_type = self._searches_exact_base_type(item)
         chart_area_exact = self._searches_exact_chart_area(item)
         poe_version = self.poe_version
+        use_authenticated_search = (
+            poe_version == POE2 and authenticated_search_enabled(self._app_config)
+        )
+        search_cancel_event = threading.Event()
+        self._active_search_cancel_event = search_cancel_event
         trade_base_type = self._trade_base_type
         unique_variant_selector_visible = self.unique_variant_combo.isVisible()
         poe2_search_item = self._poe2_search_item(item) if poe_version == POE2 else None
@@ -5410,7 +6049,12 @@ class PoetoreWindow(QWidget):
                         )
                         return
                 if poe_version == POE2:
-                    from .poe2.trade import search_prices as search_poe2_prices
+                    if use_authenticated_search:
+                        from .poe2.trade import (
+                            search_prices_authenticated as search_poe2_prices,
+                        )
+                    else:
+                        from .poe2.trade import search_prices as search_poe2_prices
                     result = search_poe2_prices(
                         poe2_search_item, league,
                         status=trade_status,
@@ -5433,6 +6077,7 @@ class PoetoreWindow(QWidget):
                                 partial, search_generation,
                             )
                         ),
+                        cancelled=search_cancel_event.is_set,
                     )
                 else:
                     result = search_prices(
@@ -5464,7 +6109,11 @@ class PoetoreWindow(QWidget):
                                 partial, search_generation,
                             )
                         ),
+                        cancelled=search_cancel_event.is_set,
                     )
+            except TradeSearchCancelled:
+                trace.mark("stale_search_cancelled")
+                self._trade_signals.cancelled.emit(search_generation)
             except (TradeApiError, ValueError) as exc:
                 trace.mark("search_failed", error_type=type(exc).__name__)
                 self._trade_signals.failed.emit(str(exc), search_generation)
@@ -5481,6 +6130,14 @@ class PoetoreWindow(QWidget):
 
         threading.Thread(target=run, daemon=True).start()
         self._current_performance_trace = None
+
+    def _invalidate_search_cycle(self) -> int:
+        cancel_event = self._active_search_cancel_event
+        if cancel_event is not None:
+            cancel_event.set()
+            self._active_search_cancel_event = None
+        self._search_generation += 1
+        return self._search_generation
 
     def _configure_trade_presets(self, item):
         key = item.raw_text
@@ -6331,6 +6988,7 @@ class PoetoreWindow(QWidget):
             and search_generation != self._search_generation
         ):
             return
+        self._active_search_cancel_event = None
         self.price_button.setEnabled(True)
         self._reset_unique_candidates()
         for candidate in candidates:
@@ -6442,6 +7100,7 @@ class PoetoreWindow(QWidget):
             and search_generation != self._search_generation
         ):
             return
+        self._active_search_cancel_event = None
         self.price_button.setEnabled(True)
         self.unique_variant_combo.clear()
         for label, discriminator in variants:
@@ -6781,6 +7440,7 @@ class PoetoreWindow(QWidget):
             if trace is not None:
                 trace.mark("stale_search_result_discarded")
             return
+        self._active_search_cancel_event = None
         if initial_filters:
             self._populate_stat_filters(initial_filters)
         self._show_price_result(result)
@@ -6803,9 +7463,22 @@ class PoetoreWindow(QWidget):
                 "trade_partial_result_displayed", listings=len(result.listings),
             )
 
+    def _search_cancelled(self, search_generation: int):
+        trace = self._search_performance_traces.pop(search_generation, None)
+        if trace is not None:
+            trace.mark("search_cancelled_cleanup")
+        if search_generation == self._search_generation:
+            self._active_search_cancel_event = None
+            self.price_button.setEnabled(True)
+
     def _fetch_additional_results(self):
         result = getattr(self, "_last_price_result", None)
-        if self.poe_version != POE2 or result is None or not result.next_result_ids:
+        if (
+            self._search_dirty
+            or self.poe_version != POE2
+            or result is None
+            or not result.next_result_ids
+        ):
             return
         search_generation = self._search_generation
         self.additional_results_button.setEnabled(False)
@@ -6840,11 +7513,15 @@ class PoetoreWindow(QWidget):
         self._set_price_status(_user_facing_trade_error(message))
 
     def _show_price_result(self, result: PriceResult, partial: bool = False):
+        self._hide_listing_item_detail()
         if not partial:
             self.price_button.setEnabled(True)
             self._last_trade_url = result.web_url
             self.trade_url_button.setEnabled(bool(result.web_url))
             self._last_price_result = result
+            if result.authenticated:
+                self._auth_status_override = None
+                self._refresh_authenticated_search_button()
         show_additional = (
             not partial
             and self.poe_version == POE2
@@ -6853,13 +7530,19 @@ class PoetoreWindow(QWidget):
         self.additional_results_button.setText("次の10件を取得")
         self.additional_results_button.setEnabled(show_additional)
         self.additional_results_button.setVisible(show_additional)
-        self.price_list.clear()
         cache_note = " / キャッシュ" if result.cached else ""
         if not result.listings:
+            self.price_list.clear()
+            self._rendered_price_rows = None
+            if result.total == 0:
+                message = "条件に一致する出品がありません。検索条件を見直してください。"
+            else:
+                message = "価格付き出品は取得できませんでした。"
             self._set_price_status(
                 f"{result.league}: 検索候補{result.total}件{cache_note}。"
-                "価格付き出品は取得できませんでした。"
+                f"{message}"
             )
+            self._adjust_window_height_to_mod_rows()
             return
         progress_note = "取得中 / " if partial else ""
         fetched_count = result.fetched_count or len(result.listings)
@@ -6896,21 +7579,91 @@ class PoetoreWindow(QWidget):
         columns.append("出品日時")
         if show_pricing_method:
             columns.append("取引方式")
+        show_item_detail = bool(result.authenticated)
+        if show_item_detail:
+            columns.append("Mod詳細")
+        self._render_price_rows(
+            result,
+            columns,
+            show_stock=show_stock,
+            show_ilvl=show_ilvl,
+            show_gem=show_gem,
+            show_quality=show_quality,
+            show_pricing_method=show_pricing_method,
+            show_item_detail=show_item_detail,
+        )
+        self._adjust_window_height_to_mod_rows()
+
+    def _render_price_rows(
+        self,
+        result,
+        columns,
+        *,
+        show_stock,
+        show_ilvl,
+        show_gem,
+        show_quality,
+        show_pricing_method,
+        show_item_detail,
+    ):
+        """Reuse an unchanged result prefix and append only newly fetched rows."""
+        tree = self.price_list
+        key = (
+            self._search_generation,
+            self.poe_version,
+            result.league,
+            result.query_id,
+            tuple(columns),
+            bool(show_stock),
+            bool(show_ilvl),
+            bool(show_gem),
+            bool(show_quality),
+            bool(show_pricing_method),
+            bool(show_item_detail),
+        )
+        previous = getattr(self, "_rendered_price_rows", None)
+        count = tree.topLevelItemCount()
+        retained = 0
+        if (
+            previous is not None
+            and previous[0] == key
+            and count == len(previous[1])
+            and count <= len(result.listings)
+            and tuple(result.listings[:count]) == previous[1]
+        ):
+            retained = count
+
+        if not retained:
+            tree.clear()
+            tree.setColumnCount(len(columns))
+            tree.setHeaderLabels(columns)
+            header = tree.header()
+            for column in range(len(columns)):
+                header.setSectionResizeMode(
+                    column,
+                    QHeaderView.Fixed if columns[column] == "Mod詳細"
+                    else QHeaderView.Stretch if (
+                        column == len(columns) - 1
+                        or (show_item_detail and column == len(columns) - 2)
+                    ) else QHeaderView.ResizeToContents,
+                )
+            if show_item_detail:
+                tree.setColumnWidth(
+                    len(columns) - 1, self._scaled_display_value(74),
+                )
+        else:
+            time_column = columns.index("出品日時")
+            for index, listing in enumerate(result.listings[:retained]):
+                row = tree.topLevelItem(index)
+                relative_time = self._relative_listing_time(listing.indexed)
+                if row.text(time_column) != relative_time:
+                    row.setText(time_column, relative_time)
+
         # QTreeWidget#setHeaderLabels()は既存より列数が少ない場合に、
         # 余った末尾列を削除しない。Gem→武器などで固有列が減る時は
-        # 先に列数を確定し、前カテゴリのヘッダーを残さない。
-        self.price_list.setColumnCount(len(columns))
-        self.price_list.setHeaderLabels(columns)
-        header = self.price_list.header()
-        for column in range(len(columns)):
-            header.setSectionResizeMode(
-                column,
-                QHeaderView.Stretch
-                if column == len(columns) - 1
-                else QHeaderView.ResizeToContents,
-            )
-
-        for listing in result.listings:
+        # 先に列数を確定し、前カテゴリのヘッダーを残さない。上の再構築経路で
+        # 列構成が変わった場合だけ適用し、同一結果の追加描画では既存Widgetを守る。
+        for listing in result.listings[retained:]:
             price_text = (
                 "値段なし"
                 if listing.pricing_method == "unpriced"
@@ -6933,6 +7686,8 @@ class PoetoreWindow(QWidget):
                     "instant": "インスタント",
                     "unpriced": "値段なし",
                 }.get(listing.pricing_method, "対面"))
+            if show_item_detail:
+                values.append("")
             row = QTreeWidgetItem(self.price_list, values)
             price_widget = self._price_list_currency_widget(listing)
             if price_widget is not None:
@@ -6943,8 +7698,220 @@ class PoetoreWindow(QWidget):
                 price_width = math.ceil((widget_hint.width() + 20) * 1.3)
                 row.setSizeHint(0, QSize(price_width, widget_hint.height()))
                 self.price_list.setItemWidget(row, 0, price_widget)
+            if show_item_detail:
+                detail_column = len(columns) - 1
+                detail_button = _ListingDetailHoverButton("Mod詳細")
+                detail_button.setObjectName("listingItemDetailButton")
+                detail_button.setAccessibleName("Mod詳細")
+                detail_button.setToolTip(
+                    "マウスを重ねて表示。クリックすると固定できます"
+                )
+                detail_button.setCheckable(True)
+                detail_button.setStyleSheet(
+                    "QPushButton#listingItemDetailButton:checked {"
+                    " color: #FFFFFF; background: #257A64;"
+                    " border: 1px solid #65FFCA; }"
+                )
+                # 親のQTreeWidgetへ入れてからstyleを確定しないと、Windowsでは
+                # 親stylesheet適用後のsizeHintが初期値より広がり、固定幅だけが
+                # 古い値のまま残る。
+                self.price_list.setItemWidget(row, detail_column, detail_button)
+                detail_button.ensurePolished()
+                detail_button_hint = detail_button.sizeHint()
+                detail_button.setFixedSize(
+                    max(
+                        self._scaled_display_value(64),
+                        detail_button_hint.width(),
+                    ),
+                    max(
+                        self._scaled_display_value(24),
+                        detail_button_hint.height(),
+                    ),
+                )
+                tree.setColumnWidth(
+                    detail_column,
+                    max(
+                        tree.columnWidth(detail_column),
+                        detail_button.width() + self._scaled_display_value(8),
+                    ),
+                )
+                detail_button.setEnabled(listing.item_detail is not None)
+                if listing.item_detail is not None:
+                    detail_button.hover_changed.connect(
+                        lambda hovered, row_listing=listing, button=detail_button:
+                        self._listing_detail_trigger_hover_changed(
+                            hovered, row_listing, button,
+                        )
+                    )
+                    detail_button.clicked.connect(
+                        lambda _checked, row_listing=listing, button=detail_button:
+                        self._listing_detail_trigger_clicked(row_listing, button)
+                    )
+        self._rendered_price_rows = (key, tuple(result.listings))
 
-    def _hide_augment_values(self):
+    def _listing_detail_trigger_hover_changed(self, hovered, listing, button):
+        self._listing_detail_trigger_hovered = bool(hovered)
+        if hovered:
+            self._listing_detail_hide_token += 1
+            if self._listing_detail_pinned_key is None:
+                self._show_listing_item_detail(listing, button)
+        elif self._listing_detail_pinned_key is None:
+            self._schedule_listing_item_detail_hide()
+
+    def _listing_detail_trigger_clicked(self, listing, button):
+        listing_key = id(listing)
+        if self._listing_detail_pinned_key == listing_key:
+            self._hide_listing_item_detail()
+            return
+        self._clear_listing_detail_pin()
+        self._listing_detail_pinned_key = listing_key
+        self._listing_detail_pinned_button = button
+        button.setChecked(True)
+        self._listing_detail_hide_token += 1
+        card = self._listing_detail_card
+        if (
+            self._listing_detail_active_key == listing_key
+            and card is not None
+            and card.isVisible()
+        ):
+            card.set_pinned(True)
+            return
+        self._show_listing_item_detail(listing, button)
+
+    def _listing_detail_card_hover_changed(self, hovered):
+        self._listing_detail_card_hovered = bool(hovered)
+        if hovered:
+            self._listing_detail_hide_token += 1
+        elif self._listing_detail_pinned_key is None:
+            self._schedule_listing_item_detail_hide()
+
+    def _schedule_listing_item_detail_hide(self):
+        if self._listing_detail_pinned_key is not None:
+            return
+        self._listing_detail_hide_token += 1
+        token = self._listing_detail_hide_token
+        QTimer.singleShot(
+            120, lambda: self._hide_listing_item_detail_if_unhovered(token),
+        )
+
+    def _hide_listing_item_detail_if_unhovered(self, token):
+        if token != self._listing_detail_hide_token:
+            return
+        if self._listing_detail_pinned_key is not None:
+            return
+        if self._listing_detail_trigger_hovered or self._listing_detail_card_hovered:
+            return
+        self._hide_listing_item_detail()
+
+    def _show_listing_item_detail(self, listing, button):
+        detail = listing.item_detail
+        if detail is None:
+            return
+        card = self._listing_detail_card
+        if card is None:
+            card = _ListingItemDetailCard(self._panel)
+            card.hover_changed.connect(self._listing_detail_card_hover_changed)
+            card.close_requested.connect(self._hide_listing_item_detail)
+            self._listing_detail_card = card
+        card.set_detail(detail, listing.listed_times)
+        card.set_pinned(self._listing_detail_pinned_key == id(listing))
+        self._listing_detail_active_key = id(listing)
+        self._listing_detail_image_token += 1
+        image_token = self._listing_detail_image_token
+        icon_url = str(detail.icon_url or "").strip()
+        card.set_image_pending(icon_url)
+        card.setMaximumHeight(max(220, self._panel.height() - 24))
+        card.adjustSize()
+        available_width = max(500, self._panel.width() - 16)
+        card.resize(
+            min(card.preferred_width, available_width),
+            min(
+                max(card.sizeHint().height(), 220),
+                max(220, self._panel.height() - 24),
+            ),
+        )
+        panel_top_left = self._panel.mapToGlobal(QPoint(0, 0))
+        owner_rect = QRect(panel_top_left, self._panel.size())
+        button_top_left = button.mapToGlobal(QPoint(0, 0))
+        screen = button.screen() or self.screen() or QApplication.primaryScreen()
+        available_rect = (
+            screen.availableGeometry() if screen is not None else owner_rect
+        )
+        card.move(_outside_listing_detail_position(
+            owner_rect=owner_rect,
+            anchor_y=button_top_left.y(),
+            card_size=card.size(),
+            available_rect=available_rect,
+        ))
+        card.show()
+        card.raise_()
+        if icon_url:
+            self._request_listing_detail_icon(image_token, icon_url)
+
+    def _ensure_listing_detail_icon_cache(self):
+        if self._listing_detail_icon_cache is None:
+            self._listing_detail_icon_cache = ExchangeIconCache()
+        return self._listing_detail_icon_cache
+
+    def _request_listing_detail_icon(self, image_token: int, icon_url: str):
+        future = self._ensure_listing_detail_icon_cache().request(
+            "remote", icon_url,
+        )
+
+        def finished(completed):
+            try:
+                result = completed.result()
+            except Exception:  # noqa: BLE001 - a missing image hides its slot.
+                result = None
+            self._trade_signals.listing_detail_icon_ready.emit(
+                image_token, icon_url, result,
+            )
+
+        future.add_done_callback(finished)
+
+    def _apply_listing_detail_icon(self, image_token, icon_url, result):
+        if image_token != self._listing_detail_image_token:
+            return
+        card = self._listing_detail_card
+        if card is None or self._listing_detail_active_key is None:
+            return
+        card.apply_image(icon_url, result)
+
+    def _hide_listing_item_detail(self):
+        self._listing_detail_hide_token += 1
+        self._listing_detail_image_token += 1
+        self._listing_detail_trigger_hovered = False
+        self._listing_detail_card_hovered = False
+        card = self._listing_detail_card
+        if (
+            self._listing_detail_pinned_key is not None
+            and card is not None
+            and card.isVisible()
+        ):
+            self._listing_detail_focus_close_guard = True
+            QTimer.singleShot(
+                100, self._clear_listing_detail_focus_close_guard
+            )
+        self._clear_listing_detail_pin()
+        if card is not None:
+            card.set_pinned(False)
+            card.hide()
+        self._listing_detail_active_key = None
+
+    def _clear_listing_detail_focus_close_guard(self):
+        self._listing_detail_focus_close_guard = False
+
+    def _clear_listing_detail_pin(self):
+        button = self._listing_detail_pinned_button
+        if button is not None:
+            try:
+                button.setChecked(False)
+            except RuntimeError:
+                pass
+        self._listing_detail_pinned_key = None
+        self._listing_detail_pinned_button = None
+
+    def _hide_augment_values(self, *, reflow: bool = True):
         if not hasattr(self, "virtual_augment_cost_label"):
             return
         self.virtual_augment_cost_label.clear()
@@ -6953,6 +7920,8 @@ class PoetoreWindow(QWidget):
         self.installed_augment_recovery_comparison.clear()
         self.installed_augment_recovery_hint.hide()
         self.installed_augment_recovery_panel.hide()
+        if reflow:
+            self._adjust_window_height_to_mod_rows()
 
     def _queue_augment_values(self, result: PriceResult, search_generation: int):
         self._hide_augment_values()
@@ -7116,7 +8085,7 @@ class PoetoreWindow(QWidget):
             return
         from .poe2.augment_pricing import compact_exalted
 
-        self._hide_augment_values()
+        self._hide_augment_values(reflow=False)
         virtual = payload.get("virtual")
         if virtual is not None:
             self.virtual_augment_cost_label.setText(
@@ -7142,6 +8111,7 @@ class PoetoreWindow(QWidget):
                 recovery.extraction_may_be_worthwhile
             )
             self.installed_augment_recovery_panel.show()
+        self._adjust_window_height_to_mod_rows()
 
     def _price_list_currency_widget(self, listing) -> QWidget | None:
         """対応通貨の価格を数値 × 通貨アイコンで描画する。"""
@@ -7229,9 +8199,13 @@ class PoetoreWindow(QWidget):
             if trace is not None:
                 trace.mark("stale_search_error_discarded")
             return
+        self._active_search_cancel_event = None
         self.price_button.setEnabled(True)
         self.price_list.clear()
         self._set_price_status(_user_facing_trade_error(message))
+        if "ログイン" in str(message) and authenticated_search_enabled(self._app_config):
+            self._auth_status_override = "login_required"
+            self._refresh_authenticated_search_button()
         if trace is not None:
             trace.mark("search_error_displayed")
 
@@ -7240,7 +8214,7 @@ class PoetoreWindow(QWidget):
             QDesktopServices.openUrl(QUrl(self._last_trade_url))
 
 
-def prepare_poetore_window(owner):
+def prepare_poetore_window(owner, *, prewarm=True):
     """Create the reusable poetore window without showing it or making API calls."""
     window = getattr(owner, "_poetore_window", None)
     if window is None:
@@ -7263,14 +8237,15 @@ def prepare_poetore_window(owner):
             owner._poetore_result_hwnd = int(window.winId())
         except (RuntimeError, TypeError, ValueError):
             owner._poetore_result_hwnd = None
-    from src.poetore.prewarm import start_search_metadata_prewarm
+    if prewarm:
+        from src.poetore.prewarm import start_search_metadata_prewarm
 
-    app_config = getattr(owner, "config", None)
-    preferred_version = (
-        str(app_config.get("poe_version", POE1))
-        if isinstance(app_config, dict) else POE1
-    )
-    start_search_metadata_prewarm(preferred_version)
+        app_config = getattr(owner, "config", None)
+        preferred_version = (
+            str(app_config.get("poe_version", POE1))
+            if isinstance(app_config, dict) else POE1
+        )
+        start_search_metadata_prewarm(preferred_version)
     return window
 
 

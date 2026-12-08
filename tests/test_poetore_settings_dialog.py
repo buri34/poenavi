@@ -95,6 +95,34 @@ def test_poe2_enables_poetore_startup_choices():
     dialog.close()
 
 
+def test_price_search_settings_show_authenticated_option_only_for_poe2():
+    QApplication.instance() or QApplication([])
+    dialog = PoetoreSettingsDialog(current_config={
+        "poe_version": POE2,
+        "poetore": {"authenticated_price_search": {"enabled": True}},
+    })
+    try:
+        assert dialog.trade_group.title() == "価格検索"
+        assert dialog.auth_search_header.isVisibleTo(dialog)
+        assert dialog.auth_search_separator.isVisibleTo(dialog)
+        assert dialog.auth_search_top_divider.property("uiRole") == "sectionDivider"
+        assert dialog.auth_search_accent.property("uiRole") == "sectionAccent"
+        assert dialog.auth_search_separator.property("uiRole") == "subsection"
+        assert dialog.auth_search_top_divider.height() == 1
+        assert dialog.auth_search_accent.width() == 3
+        assert dialog.auth_search_status_label.text().startswith("有効")
+        assert dialog.get_settings()["poetore"]["authenticated_price_search"] == {
+            "enabled": True,
+        }
+
+        dialog.poe_version_radios[POE1].setChecked(True)
+        assert not dialog.auth_search_header.isVisibleTo(dialog)
+        assert not dialog.auth_search_separator.isVisibleTo(dialog)
+        assert not dialog.auth_search_settings_button.isVisibleTo(dialog)
+    finally:
+        dialog.close()
+
+
 def test_hideout_notification_controls_load_and_save_seconds_and_volume():
     QApplication.instance() or QApplication([])
     dialog = PoetoreSettingsDialog(current_config={
@@ -321,12 +349,13 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
                 "monastery": "F12",
                 "poetore_capture": "alt+d",
                 "poetore_auto_hide": "ctrl+d",
+                "poetore_close": "alt+w",
             },
             "poetore": {"league": "auto"},
             "window_opacity": 80,
             "text_opacity": 70,
             "window_locked": True,
-            "always_on_top": False,
+            "topmost_mode": "never",
             "snap_to_right_edge": True,
             "stash_tab_scroll_enabled": True,
         }
@@ -347,6 +376,8 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
     assert not hasattr(dialog, "timer_size_combo")
     labels = [label.text() for label in dialog.findChildren(QLabel)]
     assert "修道院へ移動（/monastery）:" in labels
+    assert "ぽえとれを閉じる:" in labels
+    assert "条件を指定して検索:" not in labels
     assert all("（仮）修道院" not in label for label in labels)
     assert dialog.app_mode_radios["poetore"].isChecked()
     assert not dialog.skip_startup_selector_checkbox.isChecked()
@@ -358,6 +389,7 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
     assert settings["hotkeys"]["monastery"] == "F12"
     assert settings["hotkeys"]["poetore_capture"] == "alt+d"
     assert settings["hotkeys"]["poetore_auto_hide"] == "ctrl+d"
+    assert settings["hotkeys"]["poetore_close"] == "alt+w"
     assert settings["stash_tab_scroll_enabled"] is True
     assert dialog.stash_tab_scroll_cb.text() == (
         "Ctrl＋マウスホイールでスタッシュタブを切り替える"
@@ -375,10 +407,21 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
     assert dialog.auto_hide_hotkey.ctrl_button.width() == 48
     assert dialog.auto_hide_hotkey.alt_button.width() == 48
     assert dialog.auto_hide_hotkey.ctrl_button.styleSheet() == ""
+    assert isinstance(dialog.close_hotkey, HotkeyButton)
+    assert dialog.close_hotkey.key_text == "alt+w"
     assert settings["window_opacity"] == 80
     assert settings["text_opacity"] == 70
     assert settings["window_locked"] is True
-    assert settings["always_on_top"] is False
+    assert [
+        dialog.topmost_mode_combo.itemData(index)
+        for index in range(dialog.topmost_mode_combo.count())
+    ] == ["poe_only", "always", "never"]
+    assert dialog.topmost_mode_combo.currentData() == "never"
+    dialog.topmost_mode_combo.setCurrentIndex(
+        dialog.topmost_mode_combo.findData("poe_only")
+    )
+    assert dialog.get_settings()["topmost_mode"] == "poe_only"
+    assert "always_on_top" not in settings
     assert settings["snap_to_right_edge"] is True
     assert not dialog.capture_error_notification_cb.isChecked()
     assert dialog.capture_error_notification_cb.text() == (
@@ -808,6 +851,29 @@ def test_poetore_settings_rejects_duplicate_common_hotkeys():
     assert dialog.result() != QDialog.Accepted
     warning.assert_called_once()
     assert "f5" in warning.call_args.args[2].casefold()
+    dialog.close()
+
+
+def test_poetore_settings_rejects_close_hotkey_duplicate():
+    QApplication.instance() or QApplication([])
+    dialog = PoetoreSettingsDialog(
+        current_config={
+            "hotkeys": {
+                "poetore_capture": "alt+d",
+                "poetore_auto_hide": "ctrl+d",
+                "poetore_close": "alt+d",
+            }
+        }
+    )
+
+    with patch(
+        "src.ui.poetore_settings_dialog.QMessageBox.warning"
+    ) as warning:
+        dialog.accept()
+
+    assert dialog.result() != QDialog.Accepted
+    warning.assert_called_once()
+    assert "alt+d" in warning.call_args.args[2].casefold()
     dialog.close()
 
 

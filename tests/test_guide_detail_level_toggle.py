@@ -169,7 +169,7 @@ class GuideDetailLevelToggleTest(unittest.TestCase):
         window._update_guide_and_map("クリアフェル", "poe2_act1_area02", 1, zone_changed=True)
         window._speak_poe2_guide.assert_not_called()
 
-    def test_poe2_voice_key_allows_changed_guide_and_combat_area_round_trip(self):
+    def test_poe2_voice_reads_changed_guide_but_skips_combat_area_revisit(self):
         window = MainWindow.__new__(MainWindow)
         window.poe_version = POE2
         window.config = {"voicevox": {"enabled": True}}
@@ -194,9 +194,9 @@ class GuideDetailLevelToggleTest(unittest.TestCase):
         window.guide_data["area_a"]["mini_navi"]["voice_text"] = "更新後の案内"
         window._update_guide_and_map("エリアA", "area_a", 1, voice_text_changed=True)
         window._update_guide_and_map("エリアB", "area_b", 1, zone_changed=True)
-        window._update_guide_and_map("エリアA", "area_a", 1, zone_changed=True)
+        window._update_guide_and_map("エリアA", "area_a", 2, zone_changed=True)
 
-        self.assertEqual(window._speak_poe2_guide.call_count, 4)
+        self.assertEqual(window._speak_poe2_guide.call_count, 3)
 
     def test_progress_flag_reads_only_when_selected_voice_text_changes(self):
         window = MainWindow.__new__(MainWindow)

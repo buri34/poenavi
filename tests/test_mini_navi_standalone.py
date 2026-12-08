@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon, QWidget
 
 from src.ui.main_window import MainWindow, MiniNaviOverlay
@@ -269,6 +269,45 @@ class MiniNaviStandaloneTest(unittest.TestCase):
         finally:
             self._dispose_overlay(overlay, main)
 
+    def test_apply_settings_does_not_restore_lock_button_while_obs_waiting(self):
+        main = QWidget()
+        main.config = {
+            "mini_guide_overlay": {
+                "enabled": True,
+                "show_lock_button": True,
+            }
+        }
+        overlay = MiniNaviOverlay(main)
+        try:
+            overlay.apply_settings(refresh_window_flags=False)
+            self.app.processEvents()
+
+            self.assertTrue(overlay._obs_waiting)
+            self.assertFalse(overlay.outer.isVisible())
+            self.assertFalse(overlay.lock_button_window.isVisible())
+        finally:
+            self._dispose_overlay(overlay, main)
+
+    def test_offscreen_saved_position_is_restored_inside_primary_screen(self):
+        main = QWidget()
+        main.config = {
+            "mini_guide_overlay": {
+                "enabled": True,
+                "position": {"x": 999999, "y": 999999},
+                "width": 640,
+                "height": 120,
+            }
+        }
+        overlay = MiniNaviOverlay(main)
+        try:
+            overlay.update_content({"text": "次のエリアへ進む", "direction": "e"})
+            self.app.processEvents()
+            available = QApplication.primaryScreen().availableGeometry()
+
+            self.assertTrue(available.contains(overlay.geometry()))
+        finally:
+            self._dispose_overlay(overlay, main)
+
     def test_obs_window_keeps_native_id_when_content_expands_and_collapses(self):
         main = QWidget()
         main.config = {
@@ -356,7 +395,8 @@ class MiniNaviStandaloneTest(unittest.TestCase):
         overlay = MiniNaviOverlay(main)
         try:
             overlay.update_content({"text": "次のエリアへ進む", "direction": "e"})
-            self.assertEqual(overlay.width(), 390)
+            self.assertLess(overlay.width(), 390)
+            self.assertEqual(overlay.pos(), QPoint(20, 30))
             overlay.setGeometry(40, 50, 420, 140)
             overlay._remember_current_geometry_to_config()
 
@@ -376,7 +416,7 @@ class MiniNaviStandaloneTest(unittest.TestCase):
 
             self.assertEqual(MiniNaviOverlay.COMPACT_DEFAULT_WIDTH, 600)
             self.assertEqual(MiniNaviOverlay.COMPACT_DEFAULT_HEIGHT, 110)
-            self.assertEqual(overlay.width(), min(MiniNaviOverlay.COMPACT_DEFAULT_WIDTH, available.width()))
+            self.assertLess(overlay.width(), min(MiniNaviOverlay.COMPACT_DEFAULT_WIDTH, available.width()))
             self.assertGreaterEqual(overlay.height(), overlay.minimumHeight())
             self.assertLessEqual(overlay.height(), min(MiniNaviOverlay.COMPACT_DEFAULT_HEIGHT, available.height()))
             self.assertEqual(overlay.geometry().center().x(), available.center().x())
@@ -412,7 +452,7 @@ class MiniNaviStandaloneTest(unittest.TestCase):
         finally:
             self._dispose_overlay(overlay, main)
 
-    def test_minimize_hides_only_main_when_mini_navi_is_visible(self):
+    def test_minimize_uses_normal_minimize_when_mini_navi_is_visible(self):
         window = MainWindow.__new__(MainWindow)
         window._hidden_for_mini_navi = False
         window._tray_notification_shown = False
@@ -423,18 +463,16 @@ class MiniNaviStandaloneTest(unittest.TestCase):
         window.mini_navi_overlay = Mock()
         window.mini_navi_overlay.isVisible.return_value = True
 
-        with patch.object(QSystemTrayIcon, "isSystemTrayAvailable", return_value=True):
-            MainWindow.minimize_main_window(window)
+        MainWindow.minimize_main_window(window)
 
-        self.assertTrue(window._hidden_for_mini_navi)
-        window.hide.assert_called_once_with()
-        window.showMinimized.assert_not_called()
-        window.tray_icon.show.assert_called_once_with()
-        window.tray_icon.showMessage.assert_called_once()
-        window.mini_navi_overlay.show.assert_called_once_with()
-        window.mini_navi_overlay._sync_lock_button.assert_called_once_with()
+        self.assertFalse(window._hidden_for_mini_navi)
+        window.showMinimized.assert_called_once_with()
+        window.hide.assert_not_called()
+        window.tray_icon.show.assert_not_called()
+        window.mini_navi_overlay.show.assert_not_called()
+        window.mini_navi_overlay._sync_lock_button.assert_not_called()
 
-    def test_minimize_hides_to_tray_without_visible_mini_navi(self):
+    def test_minimize_uses_normal_minimize_without_visible_mini_navi(self):
         window = MainWindow.__new__(MainWindow)
         window._tray_notification_shown = True
         window.hide = Mock()
@@ -444,21 +482,21 @@ class MiniNaviStandaloneTest(unittest.TestCase):
         window.mini_navi_overlay = Mock()
         window.mini_navi_overlay.isVisible.return_value = False
 
-        with patch.object(QSystemTrayIcon, "isSystemTrayAvailable", return_value=True):
-            MainWindow.minimize_main_window(window)
+        MainWindow.minimize_main_window(window)
 
-        window.hide.assert_called_once_with()
-        window.showMinimized.assert_not_called()
-        window.tray_icon.show.assert_called_once_with()
+        window.showMinimized.assert_called_once_with()
+        window.hide.assert_not_called()
+        window.tray_icon.show.assert_not_called()
         window.tray_icon.showMessage.assert_not_called()
 
-    def test_minimize_uses_normal_minimize_when_tray_is_unavailable(self):
+    def test_minimize_does_not_depend_on_system_tray_availability(self):
         window = Mock()
-        with patch.object(QSystemTrayIcon, "isSystemTrayAvailable", return_value=False):
+        with patch.object(QSystemTrayIcon, "isSystemTrayAvailable") as available:
             MainWindow.minimize_main_window(window)
 
         window.showMinimized.assert_called_once_with()
         window.hide.assert_not_called()
+        available.assert_not_called()
 
     def test_tray_activation_restores_hidden_main_window(self):
         window = Mock()

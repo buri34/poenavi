@@ -1,0 +1,133 @@
+from unittest.mock import Mock
+
+import pytest
+
+from src.ui.main_window import MainWindow
+from src.utils.poe2_act2_levels import resolve_poe2_act2_area_level
+from src.utils.poe_version_data import POE1, POE2
+
+ROUTE_CASES = {
+    "keth": {
+        "zones": {
+            "poe2_act2_area06": (21, 22, 25),
+            "poe2_act2_area07": (22, 23, 26),
+            "poe2_act2_area08": (23, 24, 27),
+        },
+        "other_completion_zones": ("poe2_act2_area11", "poe2_act2_area14"),
+        "own_completion_zone": "poe2_act2_area08",
+    },
+    "mastodon": {
+        "zones": {
+            "poe2_act2_area10": (21, 25, 26),
+            "poe2_act2_area11": (22, 26, 27),
+        },
+        "other_completion_zones": ("poe2_act2_area08", "poe2_act2_area14"),
+        "own_completion_zone": "poe2_act2_area11",
+    },
+    "titan": {
+        "zones": {
+            "poe2_act2_area13": (21, 24, 26),
+            "poe2_act2_area14": (22, 25, 27),
+        },
+        "other_completion_zones": ("poe2_act2_area08", "poe2_act2_area11"),
+        "own_completion_zone": "poe2_act2_area14",
+    },
+}
+
+
+@pytest.mark.parametrize("route", ROUTE_CASES)
+def test_route_levels_follow_completed_other_routes(route):
+    case = ROUTE_CASES[route]
+    first_other, second_other = case["other_completion_zones"]
+    visit_states = (
+        ({}, 0),
+        ({first_other: 1}, 1),
+        ({second_other: 1}, 1),
+        ({first_other: 1, second_other: 1}, 2),
+    )
+
+    for zone_id, expected_levels in case["zones"].items():
+        for visits, expected_stage in visit_states:
+            assert resolve_poe2_act2_area_level(zone_id, visits) == expected_levels[expected_stage]
+
+
+@pytest.mark.parametrize("route", ROUTE_CASES)
+def test_own_route_completion_does_not_raise_its_levels(route):
+    case = ROUTE_CASES[route]
+    visits = {case["own_completion_zone"]: 1}
+
+    for zone_id, expected_levels in case["zones"].items():
+        assert resolve_poe2_act2_area_level(zone_id, visits) == expected_levels[0]
+
+
+@pytest.mark.parametrize("visit_counts", (None, {}, {"poe2_act2_area08": "1"}, {"poe2_act2_area08": True}))
+def test_non_numeric_or_missing_visit_counts_are_not_completed(visit_counts):
+    assert resolve_poe2_act2_area_level("poe2_act2_area10", visit_counts) == 21
+
+
+def test_non_branch_area_uses_normal_level_resolution():
+    assert resolve_poe2_act2_area_level("poe2_act2_area12", {"poe2_act2_area08": 1}) is None
+    assert resolve_poe2_act2_area_level(None, {}) is None
+
+
+def test_main_window_resolves_dynamic_level_for_display_and_exp_guidance():
+    window = MainWindow.__new__(MainWindow)
+    window.poe_version = POE2
+    window.zone_visit_counts = {"poe2_act2_area11": 1}
+
+    assert window._resolve_campaign_zone_level("poe2_act2_area06", 21) == 22
+    assert window._resolve_campaign_zone_level("poe2_act2_area12", 22) == 22
+
+
+def test_poe1_level_resolution_is_unchanged():
+    window = MainWindow.__new__(MainWindow)
+    window.poe_version = POE1
+    window.zone_visit_counts = {
+        "poe2_act2_area08": 1,
+        "poe2_act2_area11": 1,
+        "poe2_act2_area14": 1,
+    }
+
+    assert window._resolve_campaign_zone_level("poe2_act2_area06", 99) == 99
+
+
+def test_dynamic_level_is_passed_to_mini_navi_exp_guidance():
+    window = MainWindow.__new__(MainWindow)
+    window.poe_version = POE2
+    window.zone_visit_counts = {"poe2_act2_area11": 1}
+    window.zone_data = {
+        "Act 2": [
+            {
+                "id": "poe2_act2_area06",
+                "zone": "ケス",
+                "zone_en": "Keth",
+                "level": 21,
+            }
+        ]
+    }
+    window.guide_data = {
+        "poe2_act2_area06": {
+            "objective": "ケスを攻略する",
+            "mini_navi": {"text": "ケスを攻略する"},
+        }
+    }
+    window.config = {"mini_guide_overlay": {"enabled": True, "display_mode": "standard"}}
+    window.progress_flags = set()
+    window.visit_override = None
+    window.part2_mode = False
+    window.guide_font_size = 18
+    window.player_level = 21
+    window.monster_levels = {}
+    window._restoring = False
+    window._current_area_note = ""
+    window.guide_text_label = Mock()
+    window.mini_navi_overlay = Mock()
+    window.map_thumbnail = Mock()
+    window._update_area_note = Mock()
+    window._update_poelab_link_visibility = Mock()
+    window._is_mini_navi_available = Mock(return_value=True)
+
+    window._update_guide_and_map("ケス", "poe2_act2_area06", 1)
+
+    exp_guide = window.mini_navi_overlay.update_content.call_args.args[1]
+    assert exp_guide["enemy_level"] == 22

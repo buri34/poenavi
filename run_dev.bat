@@ -38,6 +38,10 @@ if errorlevel 1 goto dependency_error
 copy /y "%~dp0requirements.txt" "%POENAVI_DEV_REQUIREMENTS%" >nul
 
 :launch
+echo Preparing WebView2 trade helper...
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\build_webview2_trade_helper.ps1"
+if errorlevel 1 goto helper_error
+set "POENAVI_WEBVIEW2_HELPER=%~dp0build\webview2-trade-helper\PoENaviWebView2LoginPoc.exe"
 "%POENAVI_DEV_PYTHON%" -B main.py
 goto finished
 
@@ -49,6 +53,11 @@ goto failed
 :dependency_error
 echo.
 echo ERROR: Failed to install PoENavi runtime dependencies.
+goto failed
+
+:helper_error
+echo.
+echo ERROR: Failed to prepare the WebView2 trade helper.
 
 :failed
 echo Close this window and run run_dev.bat again after checking the network connection.

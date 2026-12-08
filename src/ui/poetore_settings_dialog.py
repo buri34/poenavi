@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -42,6 +43,10 @@ from src.poetore.notification_audio import (
     copy_custom_audio,
     custom_audio_path,
 )
+from src.poetore.poe2.authenticated_search import (
+    AUTH_SETTING_KEY,
+    normalized_authenticated_search_settings,
+)
 from src.poetore.trade import (
     available_pc_leagues,
     default_pc_league,
@@ -54,6 +59,12 @@ from src.ui.dialog_theme import (
     build_dialog_stylesheet,
 )
 from src.ui.settings_dialog import AutoHideHotkeyWidget, HotkeyButton
+from src.ui.window_flags import (
+    TOPMOST_ALWAYS,
+    TOPMOST_NEVER,
+    TOPMOST_POE_ONLY,
+    topmost_mode_from_config,
+)
 from src.utils.feature_support import POETORE, is_feature_supported
 from src.utils.global_hotkeys import find_duplicate_hotkeys
 from src.utils.poe_version_data import POE1, POE2, POE_VERSION_ORDER, get_poe_label
@@ -104,6 +115,11 @@ class PoetoreSettingsDialog(QDialog):
             configured_log_paths if isinstance(configured_log_paths, dict) else {}
         )
         self.update_check_callback = update_check_callback
+        poetore_config = self.current_config.get("poetore")
+        poetore_config = poetore_config if isinstance(poetore_config, dict) else {}
+        self._authenticated_search_settings = normalized_authenticated_search_settings(
+            poetore_config.get(AUTH_SETTING_KEY)
+        )
         self._league_refresh_started = False
         self._league_signals = _LeagueSignals(self)
         self._league_signals.ready.connect(self._show_trade_leagues)
@@ -203,6 +219,7 @@ class PoetoreSettingsDialog(QDialog):
         self.auto_hide_hotkey = AutoHideHotkeyWidget(
             hotkeys.get("poetore_auto_hide", "ctrl+d"), theme=self.theme
         )
+        self.close_hotkey = HotkeyButton(hotkeys.get("poetore_close", "alt+w"))
         self.map_check_hotkey = HotkeyButton(hotkeys.get("map_check", "alt+f"))
         self._heist_curio_hotkey = str(
             hotkeys.get("heist_curio_ocr", "alt+e")
@@ -218,6 +235,7 @@ class PoetoreSettingsDialog(QDialog):
         )
         for button in (
             self.exit_hotkey, self.monastery_hotkey,
+            self.close_hotkey,
             self.map_check_hotkey, self.cheat_hotkey,
         ):
             # ぽえとれ画面の親スタイルを使い、操作だけぽえなびと共通化する。
@@ -229,6 +247,7 @@ class PoetoreSettingsDialog(QDialog):
         hotkey_form.addRow(self.monastery_label, self.monastery_hotkey)
         hotkey_form.addRow("ぽえとれ検索（操作モード）:", self.capture_hotkey)
         hotkey_form.addRow("ぽえとれ検索（AUTO-HIDE）:", self.auto_hide_hotkey)
+        hotkey_form.addRow("ぽえとれを閉じる:", self.close_hotkey)
         self.map_check_label = QLabel("Map Modチェック:")
         hotkey_form.addRow(self.map_check_label, self.map_check_hotkey)
         hotkey_form.addRow("Cheat sheets表示:", self.cheat_hotkey)
@@ -370,7 +389,8 @@ class PoetoreSettingsDialog(QDialog):
         self._hideout_preview_player = None
         basic_layout.addWidget(hideout_group)
 
-        trade_group = QGroupBox("価格データ")
+        trade_group = QGroupBox("価格検索")
+        self.trade_group = trade_group
         trade_layout = QVBoxLayout(trade_group)
         trade_form = QFormLayout()
         self.league_combo = QComboBox()
@@ -417,7 +437,47 @@ class PoetoreSettingsDialog(QDialog):
         league_note.setProperty("uiRole", "muted")
         league_note.setWordWrap(True)
         trade_layout.addWidget(league_note)
+        self.auth_search_header = QWidget()
+        self.auth_search_header.setObjectName("authenticatedSearchHeader")
+        auth_header_layout = QVBoxLayout(self.auth_search_header)
+        auth_header_layout.setContentsMargins(0, 8, 0, 0)
+        auth_header_layout.setSpacing(8)
+        self.auth_search_top_divider = QFrame()
+        self.auth_search_top_divider.setProperty("uiRole", "sectionDivider")
+        self.auth_search_top_divider.setFixedHeight(1)
+        auth_header_layout.addWidget(self.auth_search_top_divider)
+        auth_heading_row = QHBoxLayout()
+        auth_heading_row.setContentsMargins(0, 0, 0, 0)
+        auth_heading_row.setSpacing(8)
+        self.auth_search_accent = QFrame()
+        self.auth_search_accent.setProperty("uiRole", "sectionAccent")
+        self.auth_search_accent.setFixedSize(3, 18)
+        auth_heading_row.addWidget(self.auth_search_accent)
+        self.auth_search_separator = QLabel("認証済み価格検索（PoE2）")
+        self.auth_search_separator.setProperty("uiRole", "subsection")
+        auth_heading_row.addWidget(self.auth_search_separator, 1)
+        auth_header_layout.addLayout(auth_heading_row)
+        trade_layout.addWidget(self.auth_search_header)
+        auth_row = QHBoxLayout()
+        self.auth_search_status_label = QLabel()
+        self.auth_search_status_label.setWordWrap(True)
+        auth_row.addWidget(self.auth_search_status_label, 1)
+        self.auth_search_settings_button = QPushButton("設定")
+        self.auth_search_settings_button.clicked.connect(
+            self._open_authenticated_search_settings
+        )
+        auth_row.addWidget(self.auth_search_settings_button)
+        trade_layout.addLayout(auth_row)
+        self.auth_search_note = QLabel(
+            "初期状態は匿名検索です。有効化にはリスク説明への同意と、"
+            "公式サイトへのログインが必要です。"
+        )
+        self.auth_search_note.setProperty("uiRole", "muted")
+        self.auth_search_note.setWordWrap(True)
+        trade_layout.addWidget(self.auth_search_note)
+        self._refresh_authenticated_search_status()
         basic_layout.addWidget(trade_group)
+        self._refresh_version_specific_controls()
 
         display_group = QGroupBox("検索結果・マップチェック画面")
         display_form = QFormLayout(display_group)
@@ -504,9 +564,22 @@ class PoetoreSettingsDialog(QDialog):
         self.window_lock_check = QCheckBox("ウィンドウの移動・リサイズを禁止する")
         self.window_lock_check.setChecked(self.current_config.get("window_locked", False))
         window_layout.addWidget(self.window_lock_check)
-        self.always_on_top_check = QCheckBox("常に最前面に表示する")
-        self.always_on_top_check.setChecked(self.current_config.get("always_on_top", True))
-        window_layout.addWidget(self.always_on_top_check)
+        topmost_row = QHBoxLayout()
+        topmost_row.addWidget(QLabel("前面表示:"))
+        self.topmost_mode_combo = QComboBox()
+        self.topmost_mode_combo.addItem(
+            "PoEがアクティブな時だけ最前面", TOPMOST_POE_ONLY
+        )
+        self.topmost_mode_combo.addItem("常に最前面", TOPMOST_ALWAYS)
+        self.topmost_mode_combo.addItem("最前面にしない", TOPMOST_NEVER)
+        current_topmost_index = self.topmost_mode_combo.findData(
+            topmost_mode_from_config(self.current_config)
+        )
+        self.topmost_mode_combo.setCurrentIndex(max(0, current_topmost_index))
+        self.topmost_mode_combo.setFixedWidth(250)
+        topmost_row.addWidget(self.topmost_mode_combo)
+        topmost_row.addStretch()
+        window_layout.addLayout(topmost_row)
         self.snap_right_edge_cb = QCheckBox("起動時にモニター右端に配置")
         self.snap_right_edge_cb.setChecked(
             self.current_config.get("snap_to_right_edge", False)
@@ -702,6 +775,34 @@ class PoetoreSettingsDialog(QDialog):
         self.monastery_hotkey.setVisible(monastery_visible)
         self.map_check_label.setVisible(monastery_visible)
         self.map_check_hotkey.setVisible(monastery_visible)
+        if hasattr(self, "auth_search_separator"):
+            auth_visible = self.poe_version == POE2
+            for widget in (
+                self.auth_search_header,
+                self.auth_search_status_label,
+                self.auth_search_settings_button,
+                self.auth_search_note,
+            ):
+                widget.setVisible(auth_visible)
+
+    def _refresh_authenticated_search_status(self):
+        enabled = bool(self._authenticated_search_settings.get("enabled", False))
+        self.auth_search_status_label.setText(
+            "有効（ログイン状態は検索時にも確認）"
+            if enabled else "無効（匿名検索）"
+        )
+
+    def _open_authenticated_search_settings(self):
+        from src.ui.poetore_authenticated_search_dialog import (
+            AuthenticatedSearchDialog,
+        )
+
+        dialog = AuthenticatedSearchDialog(
+            self, settings=self._authenticated_search_settings,
+        )
+        dialog.exec()
+        self._authenticated_search_settings = dialog.settings()
+        self._refresh_authenticated_search_status()
 
     def _refresh_app_mode_availability(self):
         supported = is_feature_supported(POETORE, self.poe_version)
@@ -746,6 +847,7 @@ class PoetoreSettingsDialog(QDialog):
                 "monastery": self.monastery_hotkey.key_text,
                 "poetore_capture": self.capture_hotkey.key_text,
                 "poetore_auto_hide": self.auto_hide_hotkey.key_text,
+                "poetore_close": self.close_hotkey.key_text,
                 "expedition_reward_ocr": self._expedition_hotkey,
                 "desecration_tier_ocr": self._desecration_hotkey,
                 "map_check": self.map_check_hotkey.key_text,
@@ -755,6 +857,7 @@ class PoetoreSettingsDialog(QDialog):
         poetore = dict(self.current_config.get("poetore", {}))
         league_key = "league_poe2" if self.poe_version == POE2 else "league"
         poetore[league_key] = self._league_selection_value()
+        poetore[AUTH_SETTING_KEY] = dict(self._authenticated_search_settings)
         poetore["result_font_size"] = (
             self.result_font_size_combo.currentData() or "medium"
         )
@@ -794,7 +897,7 @@ class PoetoreSettingsDialog(QDialog):
             "window_opacity": self.opacity_slider.value(),
             "text_opacity": self.text_opacity_slider.value(),
             "window_locked": self.window_lock_check.isChecked(),
-            "always_on_top": self.always_on_top_check.isChecked(),
+            "topmost_mode": self.topmost_mode_combo.currentData(),
             "display_monitor": self.monitor_combo.currentData(),
             "snap_to_right_edge": self.snap_right_edge_cb.isChecked(),
         }
@@ -985,6 +1088,7 @@ class PoetoreSettingsDialog(QDialog):
             "monastery": self.monastery_hotkey.key_text,
             "poetore_capture": self.capture_hotkey.key_text,
             "poetore_auto_hide": self.auto_hide_hotkey.key_text,
+            "poetore_close": self.close_hotkey.key_text,
             "expedition_reward_ocr": self._expedition_hotkey,
             "desecration_tier_ocr": self._desecration_hotkey,
             "heist_curio_ocr": self._heist_curio_hotkey,
@@ -1006,6 +1110,7 @@ class PoetoreSettingsDialog(QDialog):
                 "monastery": "修道院へ移動",
                 "poetore_capture": "ぽえとれ検索（操作モード）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
+                "poetore_close": "ぽえとれを閉じる",
                 "expedition_reward_ocr": "エクスペディション報酬読取",
                 "desecration_tier_ocr": "アビス冒涜Modティア読取",
                 "heist_curio_ocr": "ハイスト報酬読取",

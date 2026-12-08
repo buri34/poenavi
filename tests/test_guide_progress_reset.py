@@ -402,6 +402,9 @@ class GuideProgressResetTest(unittest.TestCase):
             window.zone_visit_counts = {"poe2_act2_area06": 2}
             window._last_visit_key = "poe2_act2_area06"
             window._visited_town = True
+            window._last_voicevox_guide_key = (
+                POE2, "poe2_act2_area06", "読み上げ済み",
+            )
             window._last_log_zone = "オガムの農地"
             window.act4_checklist_state = Act4ChecklistState(
                 checked_zone_ids={"poe2_act4_area01", "poe2_act4_area02"},
@@ -438,6 +441,7 @@ class GuideProgressResetTest(unittest.TestCase):
             self.assertEqual(restored.zone_visit_counts, {"poe2_act2_area06": 2})
             self.assertEqual(restored._last_visit_key, "poe2_act2_area06")
             self.assertTrue(restored._visited_town)
+            self.assertIsNone(restored._last_voicevox_guide_key)
             self.assertEqual(restored._last_log_zone, "オガムの農地")
             self.assertEqual(restored.act4_checklist_state, window.act4_checklist_state)
 
@@ -458,6 +462,7 @@ class GuideProgressResetTest(unittest.TestCase):
             self.assertEqual(window.zone_visit_counts, {})
             self.assertIsNone(window._last_visit_key)
             self.assertFalse(window._visited_town)
+            self.assertIsNone(window._last_voicevox_guide_key)
             self.assertIsNone(window._last_log_zone)
 
     def test_clearing_poe2_progress_also_clears_visit_state(self):
@@ -470,6 +475,9 @@ class GuideProgressResetTest(unittest.TestCase):
             window.zone_visit_counts = {"poe2_act2_area06": 2}
             window._last_visit_key = "poe2_act2_area06"
             window._visited_town = True
+            window._last_voicevox_guide_key = (
+                POE2, "poe2_act2_area06", "読み上げ済み",
+            )
             window._last_log_zone = "オガムの農地"
             window._progress_flags_path = Mock(return_value=str(progress_path))
 
@@ -479,6 +487,7 @@ class GuideProgressResetTest(unittest.TestCase):
             self.assertEqual(window.zone_visit_counts, {})
             self.assertIsNone(window._last_visit_key)
             self.assertFalse(window._visited_town)
+            self.assertIsNone(window._last_voicevox_guide_key)
             self.assertEqual(
                 json.loads(progress_path.read_text(encoding="utf-8")),
                 {

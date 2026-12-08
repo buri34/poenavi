@@ -157,8 +157,9 @@ class DetachedPanelWindow(QWidget):
             self.header.setGraphicsEffect(None)
         self.content.setGraphicsEffect(None)
         self.resize_grip.setVisible(not self.window_locked)
+        from src.ui.window_flags import TOPMOST_ALWAYS, topmost_mode_from_config
         flags = Qt.Tool | Qt.FramelessWindowHint
-        if config.get("always_on_top", True):
+        if topmost_mode_from_config(config) == TOPMOST_ALWAYS:
             flags |= Qt.WindowStaysOnTopHint
         was_visible = self.isVisible()
         self.setWindowFlags(flags)

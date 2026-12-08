@@ -35,7 +35,11 @@ from src.ui.window_flags import (
     MINI_TOPMOST_ALWAYS,
     MINI_TOPMOST_NEVER,
     MINI_TOPMOST_POE_ONLY,
+    TOPMOST_ALWAYS,
+    TOPMOST_NEVER,
+    TOPMOST_POE_ONLY,
     mini_topmost_mode_from_config,
+    topmost_mode_from_config,
 )
 
 from src.app_mode import POENAVI_MODE, POETORE_MODE, normalize_app_mode
@@ -1973,6 +1977,7 @@ class SettingsDialog(QDialog):
             "search_string_test": "F4",
             "poetore_capture": "alt+d",
             "poetore_auto_hide": "ctrl+d",
+            "poetore_close": "alt+w",
             "map_check": "alt+f",
             "gem_shop_search": "F2",
             "cheat_sheets_toggle": "shift+space",
@@ -2194,6 +2199,14 @@ class SettingsDialog(QDialog):
         )
         poetore_auto_hide_layout.addWidget(self.poetore_auto_hide_btn)
         group_layout.addLayout(poetore_auto_hide_layout)
+
+        poetore_close_layout = QHBoxLayout()
+        poetore_close_layout.addWidget(QLabel("ぽえとれを閉じる:"))
+        self.poetore_close_btn = HotkeyButton(
+            self.hotkeys.get("poetore_close", "alt+w")
+        )
+        poetore_close_layout.addWidget(self.poetore_close_btn)
+        group_layout.addLayout(poetore_close_layout)
 
         self.map_check_row = QWidget()
         map_check_layout = QHBoxLayout(self.map_check_row)
@@ -2510,11 +2523,25 @@ class SettingsDialog(QDialog):
         self.window_lock_check.setChecked(self.current_config.get("window_locked", False))
         window_layout.addWidget(self.window_lock_check)
 
-        # 常に最前面表示
-        self.always_on_top_check = QCheckBox("常に最前面に表示する")
-        Styles.apply_checkbox_style(self.always_on_top_check)
-        self.always_on_top_check.setChecked(self.current_config.get("always_on_top", True))
-        window_layout.addWidget(self.always_on_top_check)
+        topmost_row = QHBoxLayout()
+        topmost_label = QLabel("前面表示:")
+        topmost_label.setStyleSheet(f"color: {theme.text}; font-size: 12px;")
+        topmost_row.addWidget(topmost_label)
+        self.topmost_mode_combo = QComboBox()
+        self.topmost_mode_combo.addItem(
+            "PoEがアクティブな時だけ最前面", TOPMOST_POE_ONLY
+        )
+        self.topmost_mode_combo.addItem("常に最前面", TOPMOST_ALWAYS)
+        self.topmost_mode_combo.addItem("最前面にしない", TOPMOST_NEVER)
+        current_topmost_index = self.topmost_mode_combo.findData(
+            topmost_mode_from_config(self.current_config)
+        )
+        self.topmost_mode_combo.setCurrentIndex(max(0, current_topmost_index))
+        self.topmost_mode_combo.setFixedWidth(250)
+        self.topmost_mode_combo.setStyleSheet(combo_style)
+        topmost_row.addWidget(self.topmost_mode_combo)
+        topmost_row.addStretch()
+        window_layout.addLayout(topmost_row)
         
         # 右端配置チェックボックス
         self.snap_right_edge_cb = QCheckBox("起動時にモニター右端に配置")
@@ -2599,6 +2626,24 @@ class SettingsDialog(QDialog):
         mini_navi_display_mode_row.addWidget(self.mini_navi_display_mode_combo)
         mini_navi_display_mode_row.addStretch()
         mini_navi_window_layout.addLayout(mini_navi_display_mode_row)
+
+        self._reset_mini_navi_position = False
+        mini_navi_position_row = QHBoxLayout()
+        self.reset_mini_navi_position_button = QPushButton("みになび位置をリセット")
+        self.reset_mini_navi_position_button.setToolTip(
+            "標準・コンパクト両方の保存位置を消し、次回表示時に既定位置へ戻します"
+        )
+        self.reset_mini_navi_position_button.clicked.connect(
+            self._mark_mini_navi_position_for_reset
+        )
+        self.mini_navi_position_reset_note = QLabel("")
+        self.mini_navi_position_reset_note.setStyleSheet(
+            f"color: {theme.muted_text}; font-size: 12px;"
+        )
+        mini_navi_position_row.addWidget(self.reset_mini_navi_position_button)
+        mini_navi_position_row.addWidget(self.mini_navi_position_reset_note)
+        mini_navi_position_row.addStretch()
+        mini_navi_window_layout.addLayout(mini_navi_position_row)
 
         mini_navi_font_size = int(mini_navi_config.get("font_size", 15)) if isinstance(mini_navi_config, dict) else 15
         mini_navi_font_row = QHBoxLayout()
@@ -3453,6 +3498,7 @@ class SettingsDialog(QDialog):
             "search_string_test": self.search_string_test_btn.key_text,
             "poetore_capture": self.poetore_capture_btn.key_text,
             "poetore_auto_hide": self.poetore_auto_hide_btn.key_text,
+            "poetore_close": self.poetore_close_btn.key_text,
             "map_check": self.map_check_btn.key_text,
             "gem_shop_search": self.gem_shop_search_btn.key_text,
             "cheat_sheets_toggle": self.cheat_sheets_toggle_btn.key_text,
@@ -3476,6 +3522,7 @@ class SettingsDialog(QDialog):
                 "search_string_test": "検索文字列の貼り付け",
                 "poetore_capture": "ぽえとれ検索（操作モード）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
+                "poetore_close": "ぽえとれを閉じる",
                 "map_check": "Map Modチェック",
                 "gem_shop_search": "ジェムショップ検索",
                 "cheat_sheets_toggle": "Cheat sheets表示",
@@ -3487,6 +3534,11 @@ class SettingsDialog(QDialog):
             QMessageBox.warning(self, "ホットキー重複", f"同じキーが複数の操作に設定されています。\n\n{details}")
             return
         super().accept()
+
+    def _mark_mini_navi_position_for_reset(self):
+        self._reset_mini_navi_position = True
+        self.mini_navi_position_reset_note.setText("保存時にリセットします")
+        self.reset_mini_navi_position_button.setEnabled(False)
 
     def get_settings(self):
         self._save_current_zone_ui_to_memory()
@@ -3515,6 +3567,9 @@ class SettingsDialog(QDialog):
         mini_navi_overlay_config["topmost_mode"] = self.mini_navi_topmost_mode_combo.currentData()
         mini_navi_overlay_config.pop("always_on_top", None)
         mini_navi_overlay_config["fade_enabled"] = self.mini_navi_fade_enabled_cb.isChecked()
+        if self._reset_mini_navi_position:
+            mini_navi_overlay_config.pop("position", None)
+            mini_navi_overlay_config.pop("compact_geometry", None)
         startup_config = self.current_config.get("startup")
         startup_config = dict(startup_config) if isinstance(startup_config, dict) else {}
         selected_app_mode = next(
@@ -3557,6 +3612,7 @@ class SettingsDialog(QDialog):
                 "search_string_test": self.search_string_test_btn.key_text,
                 "poetore_capture": self.poetore_capture_btn.key_text,
                 "poetore_auto_hide": self.poetore_auto_hide_btn.key_text,
+                "poetore_close": self.poetore_close_btn.key_text,
                 "map_check": self.map_check_btn.key_text,
                 "gem_shop_search": self.gem_shop_search_btn.key_text,
                 "cheat_sheets_toggle": self.cheat_sheets_toggle_btn.key_text,
@@ -3581,7 +3637,7 @@ class SettingsDialog(QDialog):
             "window_opacity": self.opacity_slider.value(),
             "text_opacity": self.text_opacity_slider.value(),
             "window_locked": self.window_lock_check.isChecked(),
-            "always_on_top": self.always_on_top_check.isChecked(),
+            "topmost_mode": self.topmost_mode_combo.currentData(),
             "display_monitor": self.monitor_combo.currentData(),
             "snap_to_right_edge": self.snap_right_edge_cb.isChecked(),
             "reset_window_position_on_startup": (

@@ -12,16 +12,17 @@ from urllib.request import Request, urlopen
 from ..models import ParsedItem
 from ..trade import (
     LISTED_WITHIN_OPTIONS, PRESET_BASE, PRESET_FINISHED,
-    PriceListing, PriceResult, TradeApiError, TradeLeague, TradeStatFilter, _cached_request_json,
-    _request_json,
+    PriceListing, PriceResult, TradeApiError, TradeLeague, TradeSearchCancelled,
+    TradeStatFilter, _cached_request_json, _request_json,
     _defence_at_20_quality, _group_price_listings, _property_value,
-    physical_dps_at_20_quality,
+    listing_item_detail_from_trade_item, physical_dps_at_20_quality,
 )
 from .metadata import augment_entries, explicit_variant_id, resolve_identity
 from .parser import TRADE_CATEGORY_BY_CATEGORY
 
 
 API_ROOT = "https://www.pathofexile.com/api/trade2"
+JP_API_ROOT = "https://jp.pathofexile.com/api/trade2"
 USER_AGENT = "PoENavi/poetore-poe2-development (github.com/buri34/poenavi)"
 LEAGUES_URL = f"{API_ROOT}/data/leagues?realm=poe2"
 ALTERNATE_LEAGUES_URL = f"{API_ROOT}/data/leagues"
@@ -36,6 +37,20 @@ FALLBACK_LEAGUES = (
 _BASE_LEAGUE_IDS = {"Standard", "Hardcore"}
 _last_known_good_leagues = FALLBACK_LEAGUES
 _league_cache_lock = threading.Lock()
+
+
+def _trade_search_url(league: str) -> str:
+    return f"{API_ROOT}/search/poe2/{quote(str(league), safe='')}"
+
+
+def _trade_fetch_url(
+    listing_ids: str, query_id: str, *, localized: bool = False,
+) -> str:
+    api_root = JP_API_ROOT if localized else API_ROOT
+    return (
+        f"{api_root}/fetch/{listing_ids}?query={quote(str(query_id), safe='')}"
+        "&realm=poe2"
+    )
 
 
 def _parse_pc_leagues(data: dict) -> tuple[TradeLeague, ...]:
@@ -1294,7 +1309,7 @@ def search_items(
 ) -> dict:
     body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     request = Request(
-        f"{API_ROOT}/search/{quote(league, safe='')}",
+        _trade_search_url(league),
         data=body,
         method="POST",
         headers={"User-Agent": USER_AGENT, "Content-Type": "application/json"},
@@ -1315,9 +1330,8 @@ def _property_number(item: dict, *names: str) -> int | None:
     return None
 
 
-def search_prices(
+def _price_search_payload(
     item: ParsedItem,
-    league: str,
     *,
     status: str = "online",
     stat_filters: tuple | None = None,
@@ -1334,9 +1348,7 @@ def search_prices(
     include_corrupted=None,
     include_mirrored: bool | None = None,
     include_sanctified=None,
-    partial_result_callback: Callable[[PriceResult], None] | None = None,
-) -> PriceResult:
-    """Search Trade2 and adapt its rows to the existing shared price UI model."""
+) -> dict:
     payload = build_search_query(
         item, status=status, quality_min=quality_min, stat_filters=stat_filters,
         item_level_min=item_level_min, item_level_max=item_level_max,
@@ -1359,10 +1371,82 @@ def search_prices(
         misc["sanctified"] = {"option": "false"}
     if not misc:
         payload["query"]["filters"].pop("misc_filters", None)
-    search_url = f"{API_ROOT}/search/{quote(league, safe='')}"
-    search, headers, search_cached = _cached_request_json(
-        search_url, payload, prevent_queue=True,
+    return payload
+
+
+def _price_listing_from_row(
+    row: dict, *, retain_item_detail: bool = False,
+) -> PriceListing:
+    listing = row.get("listing") or {}
+    fetched_item = row.get("item") or {}
+    price = listing.get("price") or {}
+    has_price = price.get("amount") is not None and bool(price.get("currency"))
+    return PriceListing(
+        float(price["amount"]) if has_price else 0.0,
+        str(price["currency"]) if has_price else "",
+        str((listing.get("account") or {}).get("name", "")),
+        str(fetched_item.get("name", "")),
+        str(fetched_item.get("baseType", "")),
+        str(listing.get("indexed", "")),
+        int(fetched_item["ilvl"]) if fetched_item.get("ilvl") is not None else None,
+        _property_number(fetched_item, "Level", "レベル", "Gem Level", "ジェムレベル"),
+        _property_number(fetched_item, "Quality", "品質"),
+        int(fetched_item["stackSize"]) if fetched_item.get("stackSize") is not None else None,
+        pricing_method=(
+            "instant" if listing.get("instant") or listing.get("fee") is not None
+            else "face_to_face" if has_price or fetched_item.get("note") is not None
+            else "unpriced"
+        ),
+        item_detail=(
+            listing_item_detail_from_trade_item(fetched_item)
+            if retain_item_detail else None
+        ),
     )
+
+
+def search_prices(
+    item: ParsedItem,
+    league: str,
+    *,
+    status: str = "online",
+    stat_filters: tuple | None = None,
+    quality_min: int | None = None,
+    item_level_min: int | None = None,
+    item_level_max: int | None = None,
+    gem_level_min: int | None = None,
+    gem_sockets_min: int | None = None,
+    exact_base_type: bool = True,
+    magic_exact: bool | None = None,
+    rarity_override: str | None = None,
+    trade_currency: str = "any",
+    listed_within: str = "any",
+    include_corrupted=None,
+    include_mirrored: bool | None = None,
+    include_sanctified=None,
+    partial_result_callback: Callable[[PriceResult], None] | None = None,
+    cancelled: Callable[[], bool] | None = None,
+) -> PriceResult:
+    """Search Trade2 and adapt its rows to the existing shared price UI model."""
+    payload = _price_search_payload(
+        item, status=status, stat_filters=stat_filters, quality_min=quality_min,
+        item_level_min=item_level_min, item_level_max=item_level_max,
+        gem_level_min=gem_level_min, gem_sockets_min=gem_sockets_min,
+        exact_base_type=exact_base_type, magic_exact=magic_exact,
+        rarity_override=rarity_override, trade_currency=trade_currency,
+        listed_within=listed_within, include_corrupted=include_corrupted,
+        include_mirrored=include_mirrored, include_sanctified=include_sanctified,
+    )
+    if cancelled is not None and cancelled():
+        raise TradeSearchCancelled
+    search_url = _trade_search_url(league)
+    request_options = {"prevent_queue": True}
+    if cancelled is not None:
+        request_options["cancelled"] = cancelled
+    search, headers, search_cached = _cached_request_json(
+        search_url, payload, **request_options,
+    )
+    if cancelled is not None and cancelled():
+        raise TradeSearchCancelled
     query_id = str(search.get("id", ""))
     ids = list(search.get("result", ()))
     if not query_id:
@@ -1373,33 +1457,16 @@ def search_prices(
     fetch_cached = False
     fetched_count = 0
     while fetched_count < min(len(ids), 10):
+        if cancelled is not None and cancelled():
+            raise TradeSearchCancelled
         fetch_ids = ",".join(ids[fetched_count:fetched_count + 10])
+        fetch_options = {"cancelled": cancelled} if cancelled is not None else {}
         fetched, _, block_cached = _cached_request_json(
-            f"{API_ROOT}/fetch/{fetch_ids}?query={quote(query_id)}"
+            _trade_fetch_url(fetch_ids, query_id),
+            **fetch_options,
         )
         fetch_cached = fetch_cached or block_cached
-        for row in fetched.get("result", ()):
-            listing = row.get("listing") or {}
-            fetched_item = row.get("item") or {}
-            price = listing.get("price") or {}
-            has_price = price.get("amount") is not None and bool(price.get("currency"))
-            raw.append(PriceListing(
-                float(price["amount"]) if has_price else 0.0,
-                str(price["currency"]) if has_price else "",
-                str((listing.get("account") or {}).get("name", "")),
-                str(fetched_item.get("name", "")),
-                str(fetched_item.get("baseType", "")),
-                str(listing.get("indexed", "")),
-                int(fetched_item["ilvl"]) if fetched_item.get("ilvl") is not None else None,
-                _property_number(fetched_item, "Level", "レベル", "Gem Level", "ジェムレベル"),
-                _property_number(fetched_item, "Quality", "品質"),
-                int(fetched_item["stackSize"]) if fetched_item.get("stackSize") is not None else None,
-                pricing_method=(
-                    "instant" if listing.get("fee") is not None
-                    else "face_to_face" if has_price or fetched_item.get("note") is not None
-                    else "unpriced"
-                ),
-            ))
+        raw.extend(_price_listing_from_row(row) for row in fetched.get("result", ()))
         fetched_count += 10
     return PriceResult(
         league, query_id, len(ids), _group_price_listings(raw),
@@ -1411,13 +1478,72 @@ def search_prices(
     )
 
 
+def search_prices_authenticated(
+    item: ParsedItem,
+    league: str,
+    *,
+    browser_request=None,
+    cancelled: Callable[[], bool] | None = None,
+    **options,
+) -> PriceResult:
+    """Run the same read-only search/fetch through the WebView2 session."""
+    from .authenticated_search import (
+        require_successful_trade_result,
+        run_browser_request,
+    )
+
+    payload = _price_search_payload(item, **{
+        key: value for key, value in options.items()
+        if key not in {"partial_result_callback"}
+    })
+    request = browser_request or run_browser_request
+    response = require_successful_trade_result(request(
+        "search", league=league, payload=payload, limit=10,
+        cancelled=cancelled,
+    ))
+    query_id = str(response.get("queryId", ""))
+    ids = tuple(str(value) for value in response.get("resultIds", ()))
+    if not query_id:
+        raise TradeApiError("認証済み価格検索から検索IDを取得できませんでした。")
+    rows = tuple(response.get("rows", ()))
+    return PriceResult(
+        league, query_id, int(response.get("total", len(ids)) or 0),
+        _group_price_listings([
+            _price_listing_from_row(row, retain_item_detail=True) for row in rows
+        ]),
+        str(response.get("rateLimit", "")),
+        build_web_trade_url(item, league, payload, query_id),
+        False, tuple(ids[10:20]), len(rows), True,
+    )
+
+
 def fetch_additional_prices(result: PriceResult) -> PriceResult:
     """Fetch candidates 11-20 for an existing PoE2 result and merge them."""
     ids = tuple(result.next_result_ids[:10])
     if not ids:
         return result
+    if result.authenticated:
+        from .authenticated_search import (
+            require_successful_trade_result,
+            run_browser_request,
+        )
+
+        response = require_successful_trade_result(run_browser_request(
+            "fetch", queryId=result.query_id, resultIds=list(ids),
+        ))
+        raw = [*result.listings]
+        raw.extend(
+            _price_listing_from_row(row, retain_item_detail=True)
+            for row in response.get("rows", ())
+        )
+        return PriceResult(
+            result.league, result.query_id, result.total,
+            _group_price_listings(raw),
+            str(response.get("rateLimit", result.rate_limit)), result.web_url,
+            False, (), result.fetched_count + len(response.get("rows", ())), True,
+        )
     fetched, _, cached = _cached_request_json(
-        f"{API_ROOT}/fetch/{','.join(ids)}?query={quote(result.query_id)}"
+        _trade_fetch_url(",".join(ids), result.query_id)
     )
     raw = list(result.listings)
     for row in fetched.get("result", ()):
@@ -1456,7 +1582,7 @@ def fetch_listings(
 ) -> dict:
     ids = ",".join(result_ids[:10])
     request = Request(
-        f"{API_ROOT}/fetch/{ids}?query={quote(query_id, safe='')}",
+        _trade_fetch_url(ids, query_id),
         headers={"User-Agent": USER_AGENT},
     )
     return request_json(request)

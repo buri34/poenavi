@@ -18,6 +18,32 @@ class PoetoreLazyLaunchTest(unittest.TestCase):
         ]
         self.assertEqual(top_level_imports, [])
 
+    def test_main_window_startup_prepares_poetore_without_prewarming(self):
+        source = Path("src/ui/main_window.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        main_window = next(
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "MainWindow"
+        )
+        initializer = next(
+            node for node in main_window.body
+            if isinstance(node, ast.FunctionDef) and node.name == "__init__"
+        )
+        prepare_calls = [
+            node for node in ast.walk(initializer)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "_prepare_poetore_window"
+        ]
+
+        self.assertEqual(len(prepare_calls), 1)
+        prewarm = next(
+            keyword.value for keyword in prepare_calls[0].keywords
+            if keyword.arg == "prewarm"
+        )
+        self.assertIsInstance(prewarm, ast.Constant)
+        self.assertIs(prewarm.value, False)
+
     def test_open_poetore_delegates_to_lazy_entrypoint(self):
         window = MainWindow.__new__(MainWindow)
         with patch("src.poetore.ui.show_poetore_window") as show_window:
@@ -76,11 +102,11 @@ class PoetoreLazyLaunchTest(unittest.TestCase):
             "src.poetore.ui.prepare_poetore_window"
         ) as prepare_window:
             MainWindow.open_poetore(window)
-            MainWindow._prepare_poetore_window(window)
+            MainWindow._prepare_poetore_window(window, prewarm=False)
             MainWindow.capture_poetore_item(window)
 
         self.assertEqual(show_window.call_count, 2)
-        prepare_window.assert_called_once_with(window)
+        prepare_window.assert_called_once_with(window, prewarm=False)
 
 
 if __name__ == "__main__":

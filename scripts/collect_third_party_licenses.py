@@ -27,6 +27,16 @@ STATIC_LICENSES = (
         PROJECT_ROOT / "assets" / "licenses" / "dotnet-runtime-LICENSE.txt",
         "LICENSE.txt",
     ),
+    (
+        "Microsoft WebView2 SDK 1.0.4370.26",
+        PROJECT_ROOT / "assets" / "licenses" / "webview2-LICENSE.txt",
+        "LICENSE.txt",
+    ),
+    (
+        "Microsoft WebView2 SDK NOTICE 1.0.4370.26",
+        PROJECT_ROOT / "assets" / "licenses" / "webview2-NOTICE.txt",
+        "NOTICE.txt",
+    ),
 )
 LICENSE_BASENAME = re.compile(
     r"^(?:licen[cs]e|copying|notice|authors?)(?:[._-].*)?$", re.IGNORECASE

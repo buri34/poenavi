@@ -27,6 +27,13 @@ Invoke-Python -m pip install -r requirements-build.txt
 Remove-Item -Recurse -Force build, dist -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Path build -Force | Out-Null
 
+& "$PSScriptRoot\build_webview2_trade_helper.ps1" `
+    -OutputPath "build\webview2-trade-helper" `
+    -Force
+if (-not (Test-Path build\webview2-trade-helper\PoENaviWebView2LoginPoc.exe)) {
+    throw "WebView2 trade helper was not published"
+}
+
 dotnet publish tools\ExpeditionWindowsOcr\ExpeditionWindowsOcr.csproj `
     --configuration Release `
     --runtime win-x64 `
@@ -78,6 +85,7 @@ $appArgs = @(
     "--add-data", "THIRD_PARTY_NOTICES.md;.",
     "--add-data", "build\third-party-licenses;THIRD_PARTY_LICENSES",
     "--add-data", "build\expedition-windows-ocr;tools\ExpeditionWindowsOcr",
+    "--add-data", "build\webview2-trade-helper;tools\PoENaviWebView2LoginPoc",
     "--add-data", "data;data",
     "--add-data", "assets;assets",
     "--add-data", "maps;maps",
@@ -187,6 +195,7 @@ try {
         "THIRD_PARTY_LICENSES/README.md",
         "THIRD_PARTY_LICENSES/Python-LICENSE.txt",
         "ExpeditionWindowsOcr.exe",
+        "PoENaviWebView2LoginPoc.exe",
         "expedition_region_example.png",
         "desecration_region_example.png",
         "heist_curio_manual_selection_example.png",
@@ -246,8 +255,10 @@ try {
         throw "Release audit failed: diagnostic marker leaked into normal release"
     }
     $totalUncompressed = ($archive.Entries | Measure-Object -Property Length -Sum).Sum
-    if ($totalUncompressed -gt 512MB) {
-        throw "Release audit failed: updater-compatible archive exceeds 512 MiB after extraction"
+    $maxTotalUncompressed = 768MB
+    Write-Output "Release archive uncompressed size: $totalUncompressed bytes"
+    if ($totalUncompressed -gt $maxTotalUncompressed) {
+        throw "Release audit failed: updater-compatible archive exceeds 768 MiB after extraction"
     }
     if ($entryNames | Where-Object { $_ -match "(^|/)(PoENaviNdlOcr\.exe|.+\.onnx)$" }) {
         throw "Release audit failed: high-accuracy OCR runtime leaked into PoENavi.zip"

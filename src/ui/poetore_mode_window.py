@@ -62,6 +62,11 @@ from src.utils.global_hotkeys import (
 from src.utils.log_path_detector import fill_missing_client_log_paths
 from src.utils.poe_version_data import POE1, POE2
 from src.utils.stash_tab_scroll import StashTabScrollController
+from src.utils.window_focus import get_next_visible_window_after
+from src.ui.window_flags import (
+    TopmostModeController,
+    _with_optional_always_on_top,
+)
 from src.version import APP_VERSION
 
 POETORE_ACCENT = POETORE_THEME.accent
@@ -356,7 +361,7 @@ class _PoetoreModeTitleBar(QWidget):
         self.minimize_button.setFixedSize(30, 22)
         self.minimize_button.setStyleSheet(button_style)
         self.minimize_button.setToolTip("最小化")
-        self.minimize_button.clicked.connect(window.minimize_to_tray)
+        self.minimize_button.clicked.connect(window.minimize_window)
         layout.addWidget(self.minimize_button)
 
         self.close_button = QPushButton("✕")
@@ -459,6 +464,7 @@ class PoetoreModeWindow(QMainWindow):
         self.focus_button.setText("隠れ家滞在通知\nOFF")
         self._apply_rate_panel_height()
         self._build_tray_icon()
+        self._topmost_controller = TopmostModeController(self)
         self._apply_window_settings()
         QTimer.singleShot(0, self._apply_startup_position)
 
@@ -476,8 +482,25 @@ class PoetoreModeWindow(QMainWindow):
             self._ensure_heist_curio_controller().warm_up()
 
         QTimer.singleShot(0, self.refresh_currency_rate)
-        self._prepare_poetore_window()
+        self._prepare_poetore_window(prewarm=False)
         self._apply_obs_streaming_mode()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        controller = getattr(self, "_topmost_controller", None)
+        if controller is not None:
+            controller.configure()
+        if getattr(self, "_metadata_prewarm_scheduled", False):
+            return
+        self._metadata_prewarm_scheduled = True
+        QTimer.singleShot(250, self, self._start_metadata_prewarm)
+
+    def _start_metadata_prewarm(self):
+        if getattr(self, "_closed_for_shutdown", False):
+            return
+        from src.poetore.prewarm import start_search_metadata_prewarm
+
+        start_search_metadata_prewarm(self.poe_version)
 
     @staticmethod
     def _asset_path(filename):
@@ -511,21 +534,9 @@ class PoetoreModeWindow(QMainWindow):
         self.tray_icon.setContextMenu(menu)
         self._tray_notification_shown = False
 
-    def minimize_to_tray(self):
-        """トレイ非対応環境では、従来どおりタスクバーへ最小化する。"""
-        if not QSystemTrayIcon.isSystemTrayAvailable():
-            self.showMinimized()
-            return
-        self.tray_icon.show()
-        self.hide()
-        if not self._tray_notification_shown:
-            self.tray_icon.showMessage(
-                "ぽえとれ",
-                "タスクトレイに格納しました。",
-                QSystemTrayIcon.Information,
-                3000,
-            )
-            self._tray_notification_shown = True
+    def minimize_window(self):
+        """本体をWindows標準のタスクバー最小化状態にする。"""
+        self.showMinimized()
 
     def restore_from_tray(self):
         self.showNormal()
@@ -615,12 +626,14 @@ class PoetoreModeWindow(QMainWindow):
         body.setObjectName("poetoreModeBody")
         body.setStyleSheet("QWidget#poetoreModeBody { border: none; background: transparent; }")
         body_layout = QVBoxLayout(body)
-        body_layout.setContentsMargins(24, 8, 24, 18)
-        body_layout.setSpacing(16)
+        body_layout.setContentsMargins(24, 2, 24, 12)
+        body_layout.setSpacing(7)
 
         header = QHBoxLayout()
         header.setSpacing(3)
-        title_box = QVBoxLayout()
+        title_box_widget = QWidget(body)
+        title_box = QVBoxLayout(title_box_widget)
+        title_box.setContentsMargins(0, 0, 0, 0)
         title_box.setSpacing(1)
         title_row = QHBoxLayout()
         title_row.setContentsMargins(0, 0, 0, 0)
@@ -644,8 +657,6 @@ class PoetoreModeWindow(QMainWindow):
         )
         title_box.addLayout(title_row)
         title_box.addWidget(subtitle)
-        header.addLayout(title_box)
-        header.addStretch()
 
         self.focus_button = QPushButton("隠れ家滞在通知\nOFF")
         self.focus_button.setObjectName("poetoreFocusButton")
@@ -653,7 +664,6 @@ class PoetoreModeWindow(QMainWindow):
         self.focus_button.setToolTip("隠れ家滞在通知の集中モードを切り替える")
         self.focus_button.setFixedSize(108, 35)
         self.focus_button.clicked.connect(self.toggle_focus_mode)
-        header.addWidget(self.focus_button)
 
         self.memo_button = self._header_button("", "共通メモを開く")
         self.memo_button.setIcon(_memo_icon())
@@ -719,6 +729,9 @@ class PoetoreModeWindow(QMainWindow):
             self.cheat_sheets_button,
             self.settings_button,
         )
+        header.addWidget(title_box_widget)
+        header.addStretch()
+        header.addWidget(self.focus_button)
         for button in self.header_action_buttons:
             header.addWidget(button)
         body_layout.addLayout(header)
@@ -749,20 +762,21 @@ class PoetoreModeWindow(QMainWindow):
             on_rows_changed=self._apply_rate_panel_height,
             refresh_callback=self.refresh_currency_rate,
         )
-        body_layout.addWidget(self.rate_panel)
         self.rate_status = self.rate_panel.status_label
         self.rate_refresh_button = self.rate_panel.refresh_button
         self.divine_rate_value = self.rate_panel.findChild(QLabel, "customRateValue0")
-        body_layout.addStretch()
 
         self.capture_hint = QLabel()
         self.capture_hint.setObjectName("poetoreCaptureHint")
-        self.capture_hint.setAlignment(Qt.AlignCenter)
+        self.capture_hint.setAlignment(Qt.AlignLeft)
         self.capture_hint.setWordWrap(True)
         self.capture_hint.setStyleSheet(
-            f"color: {POETORE_THEME.muted_text}; font-size: 12px;"
+            f"color: {POETORE_TEXT}; font-size: 12px; padding: 6px 8px;"
+            " background: #1a2220; border-radius: 5px;"
         )
         body_layout.addWidget(self.capture_hint)
+        body_layout.addWidget(self.rate_panel)
+        body_layout.addStretch()
 
         self.update_button = QPushButton()
         self.update_button.setObjectName("poetoreUpdateButton")
@@ -782,13 +796,17 @@ class PoetoreModeWindow(QMainWindow):
         self.setWindowOpacity(
             max(0.05, min(1.0, int(self.config.get("window_opacity", 100)) / 100))
         )
-        flags = Qt.Window | Qt.FramelessWindowHint
-        if self.config.get("always_on_top", True):
-            flags |= Qt.WindowStaysOnTopHint
+        flags = _with_optional_always_on_top(
+            Qt.Window | Qt.FramelessWindowHint,
+            self,
+        )
         was_visible = self.isVisible()
         self.setWindowFlags(flags)
         if was_visible:
             self.show()
+        controller = getattr(self, "_topmost_controller", None)
+        if controller is not None:
+            controller.configure()
         if self._memo_dialog is not None:
             self._memo_dialog.apply_opacity(
                 self.config.get("window_opacity", 100),
@@ -959,7 +977,15 @@ class PoetoreModeWindow(QMainWindow):
 
     def _poetore_poe_target(self):
         window = getattr(self, "_poetore_window", None)
-        return getattr(window, "_poe_window_hwnd", None) if window is not None else None
+        saved = getattr(window, "_poe_window_hwnd", None) if window is not None else None
+        if saved:
+            return saved
+        result_hwnd = getattr(self, "_poetore_result_hwnd", None)
+        if result_hwnd:
+            return get_next_visible_window_after(
+                result_hwnd, skip_current_process=True,
+            )
+        return None
 
     @staticmethod
     def _display_hotkey(hotkey):
@@ -979,15 +1005,18 @@ class PoetoreModeWindow(QMainWindow):
         )
         modes = []
         if interactive:
-            modes.append(f"{interactive} 操作モード")
+            modes.append(f"{interactive}：結果を開く")
         if auto_hide:
-            modes.append(f"{auto_hide} AUTO-HIDE")
+            modes.append(f"{auto_hide}：一時表示")
         if modes:
             self.capture_hint.setText(
-                "アイテムにマウスオーバーして " + " / ".join(modes)
+                "ゲーム内でアイテムにカーソルを合わせて価格チェック\n"
+                + "  /  ".join(modes)
             )
         else:
-            self.capture_hint.setText("価格チェックのホットキーが設定されていません。")
+            self.capture_hint.setText(
+                "価格チェックのキーが未設定です。右上の設定から登録できます。"
+            )
 
     @property
     def active_service_names(self):
@@ -1070,6 +1099,26 @@ class PoetoreModeWindow(QMainWindow):
         )
         self._apply_rate_panel_height()
 
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit_rate_card()
+
+    def _fit_rate_card(self):
+        panel = getattr(self, "rate_panel", None)
+        if panel is None:
+            return
+        short = self.height() <= 305 and len(panel.row_widgets) == 1
+        if len(panel.row_widgets) == 1:
+            value = panel.row_widgets[0].findChild(QLabel, "customRateValue0")
+            if value is not None:
+                value.setWordWrap(short and not value.text().startswith("1 ＝"))
+        panel.rows_layout.setContentsMargins(
+            10, 4 if short else 8, 10, 4 if short else 8
+        )
+        add_button = getattr(panel, "add_button", None)
+        if add_button is not None and len(panel.row_widgets) == 1:
+            add_button.setVisible(not short)
+
     def _apply_rate_panel_height(self):
         if not hasattr(self, "rate_panel"):
             return
@@ -1078,6 +1127,7 @@ class PoetoreModeWindow(QMainWindow):
         if row_count == 0:
             target_height = 330
         self.resize(self.width(), target_height)
+        self._fit_rate_card()
         screen = QApplication.screenAt(self.frameGeometry().center())
         if screen is None:
             screen = self.screen()
@@ -1327,7 +1377,7 @@ class PoetoreModeWindow(QMainWindow):
         if self._map_check_window is not None:
             self._map_check_window.reload_config(self.config.get("map_check", {}))
 
-    def _prepare_poetore_window(self):
+    def _prepare_poetore_window(self, *, prewarm=True):
         """Build the search panel after startup without issuing Trade requests."""
         if not is_feature_supported(
             POETORE, self.poe_version,
@@ -1335,7 +1385,7 @@ class PoetoreModeWindow(QMainWindow):
             return None
         from src.poetore.ui import prepare_poetore_window
 
-        return prepare_poetore_window(self)
+        return prepare_poetore_window(self, prewarm=prewarm)
 
     def _apply_obs_streaming_mode(self):
         window = getattr(self, "_poetore_window", None)
@@ -1383,6 +1433,9 @@ class PoetoreModeWindow(QMainWindow):
             for name, default in PoetoreModeWindow.MODE_ACTION_DEFAULTS.items()
             if is_feature_hotkey_supported(name, self.poe_version)
         }
+        active_hotkeys["poetore_close"] = configured_hotkeys.get(
+            "poetore_close", "alt+w"
+        )
         active_hotkeys[action] = hotkey
         active_hotkeys.update(custom_command_hotkeys(self.config.get("custom_commands", [])))
         duplicate = next(
@@ -1395,6 +1448,7 @@ class PoetoreModeWindow(QMainWindow):
                 "exit": "キャラクター選択へ戻る", "monastery": "修道院へ移動",
                 "poetore_capture": "ぽえとれ検索（操作モード）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
+                "poetore_close": "ぽえとれを閉じる",
                 "expedition_reward_ocr": "エクスペ報酬チェック",
                 "desecration_tier_ocr": "アビス冒涜Modティアチェック",
                 "map_check": "Map Modチェック", "cheat_sheets_toggle": "Cheat sheets表示",
@@ -1478,6 +1532,9 @@ class PoetoreModeWindow(QMainWindow):
             for name, default in self.MODE_ACTION_DEFAULTS.items()
             if is_feature_hotkey_supported(name, self.poe_version)
         }
+        active_hotkeys["poetore_close"] = configured_hotkeys.get(
+            "poetore_close", "alt+w"
+        )
         active_hotkeys["heist_curio_ocr"] = hotkey
         active_hotkeys.update(
             custom_command_hotkeys(self.config.get("custom_commands", []))
@@ -1497,6 +1554,7 @@ class PoetoreModeWindow(QMainWindow):
                 "monastery": "修道院へ移動",
                 "poetore_capture": "ぽえとれ検索（操作モード）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
+                "poetore_close": "ぽえとれを閉じる",
                 "heist_curio_ocr": "ハイスト報酬OCR",
                 "map_check": "Map Modチェック",
                 "cheat_sheets_toggle": "Cheat sheets表示",
@@ -1716,6 +1774,10 @@ class PoetoreModeWindow(QMainWindow):
         send_chat_command(command)
 
     def closeEvent(self, event):
+        self._closed_for_shutdown = True
+        controller = getattr(self, "_topmost_controller", None)
+        if controller is not None:
+            controller.stop()
         self._update_check_timer.stop()
         self.tray_icon.hide()
         if self._hideout_notification is not None:

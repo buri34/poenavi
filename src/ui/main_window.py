@@ -46,6 +46,7 @@ from src.ui.custom_command_settings import custom_command_hotkeys, normalized_cu
 from src.utils.log_path_detector import fill_missing_client_log_paths
 from src.utils.performance_metrics import measure
 from src.utils.zone_lookup import get_zone_info, get_level_advice
+from src.utils.poe2_act2_levels import resolve_poe2_act2_area_level
 from src.utils.guide_data import load_guide_data, get_zone_guide, get_zone_guide_level, format_guide_html, get_mini_navi_content
 from src.utils.poe_version_data import POE1, POE2, get_lap_labels, get_poe_label, get_timer_filename, get_progress_flags_filename
 from src.utils.feature_support import (
@@ -90,11 +91,10 @@ from src.ui.act4_checklist import (
 )
 from src.ui.search_paste_dialog import SearchStringPasteTestDialog
 from src.ui.window_flags import (
-    _is_always_on_top_enabled,
-    _is_mini_always_on_top_enabled,
+    TopmostModeController,
     _with_optional_always_on_top,
-    _with_optional_mini_always_on_top,
     mini_topmost_mode_from_config,
+    topmost_mode_from_config,
 )
 from src.ui.window_geometry import (
     fit_saved_window_geometry,
@@ -513,6 +513,7 @@ class MainWindow(QMainWindow):
         if os.path.exists(icon_path):
             self.setWindowIcon(QIcon(icon_path))
         
+        self._topmost_controller = TopmostModeController(self)
         self._apply_window_flags()
         self.setAttribute(Qt.WA_TranslucentBackground)
         
@@ -713,6 +714,7 @@ class MainWindow(QMainWindow):
         self.log_watcher.set_poe_version(self.poe_version)
         self._normal_log_poll_interval_ms = self.log_watcher.poll_interval_ms
         self.log_watcher.actual_zone_entered.connect(self._on_actual_zone_entered_for_auto_start)
+        self.log_watcher.scene_source_entered.connect(self._on_scene_source_for_auto_start)
         self.log_watcher.zone_entered.connect(self.on_zone_entered)
         self.log_watcher.level_up.connect(self.on_level_up)
         self.log_watcher.kitava_defeated.connect(self.on_kitava_defeated)
@@ -756,7 +758,9 @@ class MainWindow(QMainWindow):
         self._ef_resize_start_geo = None
         self._ef_resize_start_pos = None
         self._main_window_initialized = True
-        self._prepare_poetore_window()
+        # 初回利用時にウィンドウ構築まで重ならないよう窓だけ準備し、
+        # 検索データの先読みはぽえとれを初めて使う時まで遅らせる。
+        self._prepare_poetore_window(prewarm=False)
 
     def _connect_update_controller(self):
         """Connect handlers used after the startup update gate."""
@@ -1268,7 +1272,7 @@ class MainWindow(QMainWindow):
         minimize_btn = QPushButton("─")
         minimize_btn.setFixedSize(30, 22)
         minimize_btn.setStyleSheet(btn_style)
-        minimize_btn.setToolTip("最小化（みになび表示中は本体だけ隠します）")
+        minimize_btn.setToolTip("最小化")
         minimize_btn.clicked.connect(self.minimize_main_window)
         title_bar.addWidget(minimize_btn)
         
@@ -2815,7 +2819,7 @@ class MainWindow(QMainWindow):
     def _can_set_timer_ready(self):
         watcher = getattr(self, "log_watcher", None)
         return (
-            self.poe_version == POE1
+            self.poe_version in (POE1, POE2)
             and not self.is_running
             and not self._has_timer_record()
             and watcher is not None
@@ -2826,7 +2830,7 @@ class MainWindow(QMainWindow):
         """Ready開始または既存記録の注意表示を行えるか。"""
         watcher = getattr(self, "log_watcher", None)
         return (
-            self.poe_version == POE1
+            self.poe_version in (POE1, POE2)
             and not self.is_running
             and watcher is not None
             and watcher.is_active
@@ -2854,9 +2858,8 @@ class MainWindow(QMainWindow):
         self.ready_btn.setStyleSheet(self._ready_button_style())
         self.ready_btn.setEnabled(self.timer_ready or self._can_use_ready_button())
         if self.timer_ready:
-            tooltip = "黄昏の岸辺への入場を待機中（クリックで解除）"
-        elif self.poe_version != POE1:
-            tooltip = "Ready自動開始はPoE1専用です"
+            target = "川岸への移動" if self.poe_version == POE2 else "黄昏の岸辺への入場"
+            tooltip = f"{target}を待機中（クリックで解除）"
         elif self.is_running or self._has_timer_record():
             tooltip = "ReadyにするにはタイマーをResetしてください"
         else:
@@ -2887,17 +2890,28 @@ class MainWindow(QMainWindow):
 
     def _on_actual_zone_entered_for_auto_start(self, zone_name: str):
         """LiveSplit準拠: 明示的な黄昏の岸辺入場ログで一度だけ開始する。"""
-        if not self.timer_ready:
+        if not self.timer_ready or self.poe_version != POE1:
             return
+        self._start_timer_from_ready_zone(
+            zone_name,
+            {"黄昏の岸辺", "The Twilight Strand"},
+        )
+
+    def _on_scene_source_for_auto_start(self, zone_name: str):
+        """PoE2: 川岸のSet Sourceログで一度だけ開始する。"""
+        if not self.timer_ready or self.poe_version != POE2:
+            return
+        self._start_timer_from_ready_zone(zone_name, {"川岸", "The Riverbank"})
+
+    def _start_timer_from_ready_zone(self, zone_name: str, target_zones: set[str]):
         if (
             self._restoring
-            or self.poe_version != POE1
             or self.is_running
             or self._has_timer_record()
         ):
             self._set_timer_ready(False)
             return
-        if zone_name not in ("黄昏の岸辺", "The Twilight Strand"):
+        if zone_name not in target_zones:
             return
         # zone_enteredの通常処理より先に呼ばれるため、開始区間を前エリアにしない。
         self.current_zone = zone_name
@@ -2915,6 +2929,7 @@ class MainWindow(QMainWindow):
         self._set_part2(False)
         # 訪問回数リセット
         self.zone_visit_counts = {}
+        self._last_voicevox_guide_key = None
         self.visit_override = None
         self._update_visit_btn()
         # マップクリア
@@ -3382,13 +3397,6 @@ class MainWindow(QMainWindow):
                 key_name = _hotkey_key_name(key)
                 if key_name is None:
                     return
-                if is_internal_key_input():
-                    triggered_combos.clear()
-                    return
-                if _gem_shop_hotkey_matches(self._gem_shop_search_key, key_name):
-                    if gem_shop_press_accepted:
-                        self.hotkey_signal.emit("gem_shop_search_released")
-                        gem_shop_press_accepted = False
                 if key_name in {"alt", "alt_l", "alt_r", "alt_gr"}:
                     pressed_modifiers.discard("alt")
                     normalized_key = "alt"
@@ -3401,6 +3409,13 @@ class MainWindow(QMainWindow):
                 else:
                     normalized_key = key_name
                 pressed_keys.discard(normalized_key)
+                if is_internal_key_input():
+                    triggered_combos.clear()
+                    return
+                if _gem_shop_hotkey_matches(self._gem_shop_search_key, key_name):
+                    if gem_shop_press_accepted:
+                        self.hotkey_signal.emit("gem_shop_search_released")
+                        gem_shop_press_accepted = False
                 for combo, pending in tuple(pending_poetore_releases.items()):
                     required_keys, action = pending
                     hold_key_released = (
@@ -3430,7 +3445,15 @@ class MainWindow(QMainWindow):
 
     def _poetore_poe_target(self):
         window = getattr(self, "_poetore_window", None)
-        return getattr(window, "_poe_window_hwnd", None) if window is not None else None
+        saved = getattr(window, "_poe_window_hwnd", None) if window is not None else None
+        if saved:
+            return saved
+        result_hwnd = getattr(self, "_poetore_result_hwnd", None)
+        if result_hwnd:
+            return get_next_visible_window_after(
+                result_hwnd, skip_current_process=True,
+            )
+        return None
 
     def handle_hotkey(self, command):
         print(f"[HOTKEY DEBUG] handle command={command} search_in_progress={getattr(self, '_search_paste_in_progress', False)}")
@@ -4315,8 +4338,11 @@ class MainWindow(QMainWindow):
                 # ガイドデータにレベル上書きがある場合はそちらを優先
                 monster_lv = guide_level
         
-        # 表示用レベル決定: monster_levels優先、なければzone_data
-        display_lv = monster_lv if monster_lv else zone_level
+        # 表示用レベル決定: Act2動的レベル → monster_levels → zone_data
+        display_lv = self._resolve_campaign_zone_level(
+            zone_id,
+            monster_lv if monster_lv else zone_level,
+        )
         is_town_zone = self._is_town_zone(zone_name)
         
         if is_town_zone:
@@ -4357,6 +4383,17 @@ class MainWindow(QMainWindow):
         else:
             status = "🟡 ペナなし"
         return {"player_level": player_level, "enemy_level": int(enemy_level), "status": status}
+
+    def _resolve_campaign_zone_level(self, zone_id: str | None, fallback_level: int | None) -> int | None:
+        """キャンペーン進行で変動するレベルを解決し、対象外では既定値を返す。"""
+        if self.poe_version == POE2:
+            dynamic_level = resolve_poe2_act2_area_level(
+                zone_id,
+                getattr(self, "zone_visit_counts", {}),
+            )
+            if dynamic_level is not None:
+                return dynamic_level
+        return fallback_level
 
     def _voicevox_config(self) -> dict:
         config = self.config.get("voicevox", {})
@@ -4429,6 +4466,7 @@ class MainWindow(QMainWindow):
                 guide_level = get_zone_guide_level(self.guide_data, zone_id, visit=effective_visit, config=self.config)
                 if guide_level:
                     exp_level = guide_level
+            exp_level = self._resolve_campaign_zone_level(zone_id, exp_level)
         if zone_id:
             guide = get_zone_guide(self.guide_data, zone_id, visit=effective_visit, config=self.config, active_flags=self.progress_flags)
         else:
@@ -4449,10 +4487,12 @@ class MainWindow(QMainWindow):
             )
             self.guide_text_label.setText(html)
             self.guide_text_label.setStyleSheet(f"color: #dddddd; font-size: {self.guide_font_size}px; background: transparent;")
+            # 通常の再訪では同じ案内を繰り返さず、進行で本文が変わった時だけ読む。
             if (
                 not self._restoring
                 and (zone_changed or voice_text_changed)
                 and voicevox_key != previous_voicevox_key
+                and (effective_visit <= 1 or voice_text_changed)
             ):
                 self._speak_poe2_guide(guide)
             if hasattr(self, "mini_navi_overlay"):
@@ -4526,7 +4566,7 @@ class MainWindow(QMainWindow):
         zone_id = "act10_area11"
         self.current_zone = zone_name
         self.zone_label.setText("📍 Act 10 — 渇望の祭壇")
-        self.advice_label.setText("🎉 Act10クリア — クリア後ガイドを表示中")
+        self.advice_label.setText("🎉 Act10クリア！おつかれさまでした")
         self.advice_label.setStyleSheet("color: #ffd700; font-size: 12px;")
         self._update_guide_and_map(zone_name, zone_id, 1, zone_changed=True)
 
@@ -4565,6 +4605,7 @@ class MainWindow(QMainWindow):
         self.zone_visit_counts = {}
         self._last_visit_key = None
         self._visited_town = False
+        self._last_voicevox_guide_key = None
         self.act4_checklist_state = Act4ChecklistState()
         checklist = getattr(self, "act4_checklist_window", None)
         if checklist is not None:
@@ -4577,6 +4618,7 @@ class MainWindow(QMainWindow):
         self._last_visit_key = None
         self._visited_town = False
         self._last_log_zone = None
+        self._last_voicevox_guide_key = None
         self.act4_checklist_state = Act4ChecklistState()
         path = self._progress_flags_path()
         if not path or not os.path.exists(path):
@@ -4843,13 +4885,13 @@ class MainWindow(QMainWindow):
 
         return show_poetore_window(self)
 
-    def _prepare_poetore_window(self):
-        """Build poetore after startup without showing it or accessing Trade API."""
+    def _prepare_poetore_window(self, *, prewarm=True):
+        """Build poetore without showing it or accessing Trade API."""
         if not self._is_poetore_available():
             return None
         from src.poetore.ui import prepare_poetore_window
 
-        return prepare_poetore_window(self)
+        return prepare_poetore_window(self, prewarm=prewarm)
 
     def capture_poetore_item(self, auto_hide=False):
         """設定済みホットキーからぽえとれを開き、PoE上のアイテムを自動取得する。"""
@@ -4975,7 +5017,7 @@ class MainWindow(QMainWindow):
             # 設定保存
             previous_config = deepcopy(self.config)
             previous_timer_size_setting = self.config.get("timer_size", "large")
-            previous_always_on_top = self.config.get("always_on_top", True)
+            previous_topmost_mode = topmost_mode_from_config(self.config)
             previous_mini_topmost_mode = mini_topmost_mode_from_config(self.config)
             new_settings = dialog.get_settings()
             self.config.update(new_settings)
@@ -5034,7 +5076,7 @@ class MainWindow(QMainWindow):
             ):
                 return
             self._refresh_gem_shop_search_preview()
-            if self.config.get("always_on_top", True) != previous_always_on_top:
+            if topmost_mode_from_config(self.config) != previous_topmost_mode:
                 self._apply_window_flags()
             
             hotkey_settings_changed = (
@@ -5174,7 +5216,7 @@ class MainWindow(QMainWindow):
                 window_locked_changed
                 or window_opacity_changed
                 or text_opacity_changed
-                or self.config.get("always_on_top", True) != previous_always_on_top
+                or topmost_mode_from_config(self.config) != previous_topmost_mode
             ):
                 self._apply_detached_panel_window_settings()
             # メモダイアログにも透過率を反映
@@ -5315,25 +5357,8 @@ class MainWindow(QMainWindow):
         self._tray_notification_shown = False
 
     def minimize_main_window(self):
-        """本体をタスクトレイへ格納し、みになびの表示は維持する。"""
-        if not QSystemTrayIcon.isSystemTrayAvailable():
-            self.showMinimized()
-            return
-
-        overlay = getattr(self, "mini_navi_overlay", None)
-        if overlay is not None and self._is_mini_navi_available() and overlay.isVisible():
-            self.hide_for_mini_navi()
-        else:
-            self.hide()
-        self.tray_icon.show()
-        if not self._tray_notification_shown:
-            self.tray_icon.showMessage(
-                "ぽえなび",
-                "タスクトレイに格納しました。",
-                QSystemTrayIcon.Information,
-                3000,
-            )
-            self._tray_notification_shown = True
+        """本体をWindows標準のタスクバー最小化状態にする。"""
+        self.showMinimized()
 
     def restore_from_tray(self):
         if getattr(self, "_hidden_for_mini_navi", False):
@@ -5379,9 +5404,15 @@ class MainWindow(QMainWindow):
         self.setWindowFlags(self._main_window_flags())
         if was_visible:
             self.show()
+        controller = getattr(self, "_topmost_controller", None)
+        if controller is not None:
+            controller.configure()
             
     def showEvent(self, event):
         super().showEvent(event)
+        controller = getattr(self, "_topmost_controller", None)
+        if controller is not None:
+            controller.configure()
         if not getattr(self, "_main_window_initialized", False):
             return
         if not getattr(self, "_initial_positioned", False):
@@ -5514,6 +5545,9 @@ class MainWindow(QMainWindow):
         return frozenset(names)
 
     def closeEvent(self, event):
+        controller = getattr(self, "_topmost_controller", None)
+        if controller is not None:
+            controller.stop()
         # 起動時アップデートでは、保存済みジオメトリを復元する前の仮サイズ
         # (420x1200) のまま終了する。初期化・初期配置が完了した通常終了時だけ
         # 位置とサイズを保存し、ユーザー設定を仮サイズで上書きしない。

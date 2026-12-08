@@ -12,9 +12,14 @@ from src.qt_platform import configure_qt_platform
 # PySide6を読み込む前に設定する必要がある。
 configure_qt_platform()
 
-from src.app_mode import POENAVI_MODE, POETORE_MODE, save_startup_preferences, startup_preferences
-from src.utils.feature_support import POETORE, is_feature_supported
+from src.app_mode import (
+    POENAVI_MODE,
+    POETORE_MODE,
+    save_startup_preferences,
+    startup_preferences,
+)
 from src.utils.config_manager import ConfigManager
+from src.utils.feature_support import POETORE, is_feature_supported
 from src.utils.poe_version_data import POE1, POE2
 from src.version import APP_VERSION
 
@@ -24,12 +29,12 @@ AUDIO_SMOKE_RESULT_ENV = "POENAVI_AUDIO_SMOKE_RESULT"
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
 
+from src.app_font import apply_bundled_ui_font
 from src.single_instance import (
     SingleInstanceGuard,
     consume_restart_pid,
     wait_for_previous_instance,
 )
-from src.app_font import apply_bundled_ui_font
 from src.windows_autostart import (
     consume_windows_startup_poetore_argument,
     sync_windows_poetore_autostart_with_error,
@@ -166,12 +171,26 @@ def run():
     config, app_mode = startup_selection
     app.setProperty("startupPoeVersionSelected", True)
 
+    poe_version = config.get("poe_version", POE1)
+
     from src.app_composition import create_mode_window
 
     app.setProperty("appMode", app_mode)
-    window = create_mode_window(app_mode, config.get("poe_version", POE1))
+    window = create_mode_window(app_mode, poe_version)
     single_instance.set_window(window)
     window.show()
+
+    if app_mode == POETORE_MODE and poe_version == POE2:
+        from src.poetore.poe2.authenticated_search import authenticated_search_enabled
+
+        if authenticated_search_enabled(config):
+            from src.poetore.poe2.webview2_login_poc import (
+                close_webview2_resident,
+                start_webview2_resident_prewarm,
+            )
+
+            app.aboutToQuit.connect(close_webview2_resident)
+            start_webview2_resident_prewarm()
 
     def report_runtime():
         from src.utils.runtime_diagnostics import (

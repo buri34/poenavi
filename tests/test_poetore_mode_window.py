@@ -52,6 +52,123 @@ def test_main_header_shows_short_poe_version_four_pixels_smaller_than_title():
         app.processEvents()
 
 
+def test_compact_home_puts_hotkey_guide_before_exchange_rate():
+    app = QApplication.instance() or QApplication([])
+    config = {
+        "poe_version": POE1,
+        "hotkeys": {
+            "poetore_capture": "alt+d",
+            "poetore_auto_hide": "ctrl+d",
+        },
+    }
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value=config,
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService",
+    ), patch.object(PoetoreModeWindow, "refresh_currency_rate"):
+        window = PoetoreModeWindow()
+
+    try:
+        window.resize(500, 300)
+        window.show()
+        app.processEvents()
+        assert window.capture_hint.y() < window.rate_panel.y()
+        assert window.capture_hint.text() == (
+            "ゲーム内でアイテムにカーソルを合わせて価格チェック\n"
+            "Alt + D：結果を開く  /  Ctrl + D：一時表示"
+        )
+        assert "background: #1a2220" in window.capture_hint.styleSheet()
+        if len(window.rate_panel.row_widgets) == 1:
+            assert window.rate_panel.add_button.isHidden()
+            window.resize(558, 360)
+            app.processEvents()
+            assert window.rate_panel.add_button.isVisible()
+    finally:
+        window.close()
+        app.processEvents()
+
+
+def test_poe2_header_omits_shelved_market_search_entry():
+    app = QApplication.instance() or QApplication([])
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value={"poe_version": POE2, "hotkeys": {}},
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService",
+    ), patch.object(PoetoreModeWindow, "refresh_currency_rate"):
+        window = PoetoreModeWindow()
+
+    try:
+        window.show()
+        app.processEvents()
+        assert not hasattr(window, "market_search_button")
+        assert window.findChild(QLabel, "poetoreMarketSearchHint") is None
+        assert window.height() == 338
+        assert window.rate_panel.height() >= window.rate_panel.minimumSizeHint().height()
+    finally:
+        window.close()
+        app.processEvents()
+
+
+def test_poe2_market_header_keeps_four_rate_rows_visible():
+    app = QApplication.instance() or QApplication([])
+    catalog_ids = list(exchange_catalog_by_id(POE2))
+    pairs = [
+        {
+            "left_item_id": catalog_ids[index],
+            "right_item_id": catalog_ids[index + 4],
+        }
+        for index in range(4)
+    ]
+    config = {
+        "poe_version": POE2,
+        "hotkeys": {},
+        "poetore": {"exchange_rate_pairs": {POE1: [], POE2: pairs}},
+    }
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value=config,
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService",
+    ), patch.object(PoetoreModeWindow, "refresh_currency_rate"):
+        window = PoetoreModeWindow()
+
+    try:
+        window.show()
+        app.processEvents()
+        assert len(window.rate_panel.row_widgets) == 4
+        assert window.height() == 482
+        assert window.rate_panel.height() >= window.rate_panel.minimumSizeHint().height()
+        assert all(row.isVisibleTo(window) for row in window.rate_panel.row_widgets)
+    finally:
+        window.close()
+        app.processEvents()
+
+
+def test_exchange_rate_manage_button_sits_immediately_after_heading():
+    app = QApplication.instance() or QApplication([])
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value={"poe_version": POE2, "hotkeys": {}},
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService",
+    ), patch.object(PoetoreModeWindow, "refresh_currency_rate"):
+        window = PoetoreModeWindow()
+
+    try:
+        window.show()
+        app.processEvents()
+        heading = window.rate_panel.title_label
+        manage = window.rate_panel.manage_button
+        gap = manage.geometry().left() - heading.geometry().right() - 1
+        assert 0 <= gap <= 12
+        assert manage.geometry().right() < window.rate_panel.width() // 2
+    finally:
+        window.close()
+        app.processEvents()
+
+
 def test_poetore_update_banner_uses_notified_version_and_hourly_check():
     app = QApplication.instance() or QApplication([])
     config = {
@@ -229,8 +346,8 @@ def test_poetore_mode_starts_only_common_and_poetore_services():
     assert window.width() == 558
     assert window.windowFlags() & Qt.FramelessWindowHint
     assert window.capture_hint.text() == (
-        "アイテムにマウスオーバーして Alt + D 操作モード / "
-        "Ctrl + D AUTO-HIDE"
+        "ゲーム内でアイテムにカーソルを合わせて価格チェック\n"
+        "Alt + D：結果を開く  /  Ctrl + D：一時表示"
     )
     minimize_button = window.findChild(QPushButton, "poetoreMinimizeButton")
     close_button = window.findChild(QPushButton, "poetoreCloseButton")
@@ -349,7 +466,7 @@ def test_poetore_mode_starts_capture_and_stash_scroll_services_for_poe2():
     assert "map_check" not in supplied_hotkeys
     assert not window.map_mods_button.isVisibleTo(window)
     stash_class.assert_called_once_with(enabled=True)
-    prepare_window.assert_called_once_with(window)
+    prepare_window.assert_called_once_with(window, prewarm=False)
     assert window.rate_panel.title_label.text() == "カレンシー交換レート"
     assert len(window.rate_panel.row_widgets) == 1
     window.close()
@@ -900,7 +1017,7 @@ def test_poetore_mode_starts_obs_window_collapsed_when_enabled():
     app.processEvents()
 
 
-def test_poetore_mode_minimize_hides_to_tray_and_notifies_once():
+def test_poetore_mode_minimize_button_uses_normal_taskbar_minimize():
     app = QApplication.instance() or QApplication([])
     with patch(
         "src.ui.poetore_mode_window.ConfigManager.load_config",
@@ -909,32 +1026,29 @@ def test_poetore_mode_minimize_hides_to_tray_and_notifies_once():
         "src.ui.poetore_mode_window.GlobalHotkeyService"
     ), patch.object(
         PoetoreModeWindow, "refresh_currency_rate"
-    ), patch.object(
-        QSystemTrayIcon, "isSystemTrayAvailable", return_value=True
     ):
         window = PoetoreModeWindow()
         window.show()
         app.processEvents()
-        with patch.object(window.tray_icon, "show") as show_tray, patch.object(
-            window.tray_icon, "showMessage"
-        ) as show_message:
+        with patch.object(window, "showMinimized") as show_minimized, patch.object(
+            window.tray_icon, "show"
+        ) as show_tray:
             window.title_bar.minimize_button.click()
-            window.minimize_to_tray()
 
-    assert not window.isVisible()
-    assert show_tray.call_count == 2
-    show_message.assert_called_once()
+    show_minimized.assert_called_once_with()
+    show_tray.assert_not_called()
     window.close()
     app.processEvents()
 
 
-def test_poetore_mode_minimize_falls_back_when_tray_is_unavailable():
+def test_poetore_mode_minimize_does_not_depend_on_system_tray_availability():
     window = MagicMock()
-    with patch.object(QSystemTrayIcon, "isSystemTrayAvailable", return_value=False):
-        PoetoreModeWindow.minimize_to_tray(window)
+    with patch.object(QSystemTrayIcon, "isSystemTrayAvailable") as available:
+        PoetoreModeWindow.minimize_window(window)
 
     window.showMinimized.assert_called_once_with()
     window.hide.assert_not_called()
+    available.assert_not_called()
 
 
 def test_poetore_mode_tray_settings_restores_before_opening_dialog():
@@ -1024,13 +1138,15 @@ def test_poetore_mode_capture_hint_uses_configured_hotkey():
         window = PoetoreModeWindow()
 
     assert window.capture_hint.text() == (
-        "アイテムにマウスオーバーして Ctrl + Shift + P 操作モード / "
-        "Alt + Q AUTO-HIDE"
+        "ゲーム内でアイテムにカーソルを合わせて価格チェック\n"
+        "Ctrl + Shift + P：結果を開く  /  Alt + Q：一時表示"
     )
     window.config["hotkeys"]["poetore_capture"] = "none"
     window.config["hotkeys"]["poetore_auto_hide"] = "none"
     window._update_capture_hint()
-    assert window.capture_hint.text() == "価格チェックのホットキーが設定されていません。"
+    assert window.capture_hint.text() == (
+        "価格チェックのキーが未設定です。右上の設定から登録できます。"
+    )
     window.close()
     app.processEvents()
 

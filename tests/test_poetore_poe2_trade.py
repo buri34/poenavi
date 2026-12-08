@@ -14,13 +14,14 @@ from src.poetore.poe2.trade import (
     _stat_groups_from_filters, available_pc_leagues, build_web_trade_url,
     augment_socket_edit_counts, available_virtual_augments, default_pc_league,
     empty_augment_socket_count,
-    poe2_search_filters, poe2_trade_filters, search_prices, trade_stat_value,
+    poe2_search_filters, poe2_trade_filters, search_prices,
+    search_prices_authenticated, trade_stat_value,
     virtual_augment_choice_label, virtual_augment_filters,
 )
 from src.poetore.models import ItemModifier, ParsedItem
 from src.poetore.trade import (
-    PRESET_BASE, PRESET_FINISHED, TradeStatFilter, apply_search_range,
-    unresolved_modifier_warnings,
+    PRESET_BASE, PRESET_FINISHED, TradeSearchCancelled, TradeStatFilter,
+    apply_search_range, unresolved_modifier_warnings,
 )
 
 
@@ -209,6 +210,28 @@ def test_ee2_base_range_intentionally_keeps_full_user_tolerance():
     )
 
     assert ranged[0].min_value == 80
+
+
+def test_tier_minimum_uses_detailed_copy_roll_floor_end_to_end():
+    item = parse_item_text(
+        (Path(__file__).parent / "fixtures" / "poe2" / "rare_body_armour_ja.txt")
+        .read_text(encoding="utf-8")
+    )
+    ranged = apply_search_range(
+        poe2_trade_filters(item, preset=PRESET_FINISHED),
+        10,
+        item,
+        poe2_rules=True,
+        preset=PRESET_FINISHED,
+        tier_minimum=True,
+    )
+    chaos_resistance = next(
+        row for row in ranged if row.stat_id == "explicit.stat_2923486259"
+    )
+
+    assert chaos_resistance.read_value == 21
+    assert (chaos_resistance.tier, chaos_resistance.roll_min) == (2, 20)
+    assert chaos_resistance.min_value == 20
 
 
 def _unique_fixture():
@@ -780,8 +803,11 @@ def test_mock_search_and_fetch_complete_the_minimal_vertical_slice():
     listings = fetch_listings(search["id"], search["result"], request_json=fake_request)
     assert listings["result"][0]["item"]["name"] == "The Eternal Spark"
     assert len(seen) == 2
-    assert "/api/trade2/search/Standard" in seen[0].full_url
-    assert "/api/trade2/fetch/listing-id?query=query-id" in seen[1].full_url
+    assert "/api/trade2/search/poe2/Standard" in seen[0].full_url
+    assert (
+        "/api/trade2/fetch/listing-id?query=query-id&realm=poe2"
+        in seen[1].full_url
+    )
 
 
 def test_poe2_web_trade_localizes_unique_identity_and_keeps_option_stat_ids():
@@ -856,7 +882,7 @@ def test_poe2_price_result_exposes_japanese_web_trade_url(monkeypatch):
     item = parse_item_text(text)
 
     def fake_cached_request(url, payload=None, **kwargs):
-        assert "/api/trade2/search/Runes%20of%20Aldur" in url
+        assert "/api/trade2/search/poe2/Runes%20of%20Aldur" in url
         assert payload["query"]["name"] == "Mageblood"
         assert kwargs == {"prevent_queue": True}
         return {"id": "english-query-id", "result": []}, {}, False
@@ -880,7 +906,7 @@ def test_phase45_search_prices_omits_mod_provenance_state_filters(monkeypatch):
     )
 
     def fake_cached_request(url, payload=None, **kwargs):
-        assert "/api/trade2/search/Standard" in url
+        assert "/api/trade2/search/poe2/Standard" in url
         assert kwargs == {"prevent_queue": True}
         misc = payload["query"]["filters"]["misc_filters"]["filters"]
         assert "desecrated" not in misc
@@ -966,6 +992,275 @@ def test_poe2_price_search_fetches_ten_then_fetches_next_ten_on_demand(monkeypat
     assert expanded.listings[0].listed_times == 20
     assert expanded.next_result_ids == ()
     assert expanded.fetched_count == 20
+
+
+def test_authenticated_price_search_uses_read_only_browser_bridge():
+    item = parse_item_text(_unique_fixture()["text"])
+    calls = []
+
+    def fake_browser_request(operation, **values):
+        calls.append((operation, values))
+        return {
+            "status": "success",
+            "queryId": "authenticated-query",
+            "total": 12,
+            "resultIds": [f"listing-{index}" for index in range(12)],
+            "rows": [{
+                "listing": {
+                    "account": {"name": "seller"},
+                    "price": {"amount": 4, "currency": "divine"},
+                    "indexed": "2026-12-02T12:00:00Z",
+                    "instant": True,
+                },
+                "item": {"baseType": "Focus", "ilvl": 82},
+            }],
+            "rateLimit": "1:5:10",
+        }
+
+    result = search_prices_authenticated(
+        item, "Standard", browser_request=fake_browser_request,
+    )
+
+    assert calls[0][0] == "search"
+    assert calls[0][1]["league"] == "Standard"
+    assert calls[0][1]["limit"] == 10
+    assert calls[0][1]["payload"]["query"]["status"] == {"option": "online"}
+    assert result.authenticated is True
+    assert result.query_id == "authenticated-query"
+    assert result.total == 12
+    assert result.next_result_ids == ("listing-10", "listing-11")
+    assert result.listings[0].pricing_method == "instant"
+    assert result.listings[0].account == "seller"
+
+
+def test_authenticated_price_search_fetches_next_page_through_browser(monkeypatch):
+    initial = poe2_trade.PriceResult(
+        "Standard", "authenticated-query", 12,
+        (poe2_trade.PriceListing(4, "divine", "first"),),
+        next_result_ids=("listing-10", "listing-11"),
+        fetched_count=10,
+        authenticated=True,
+    )
+    calls = []
+
+    def fake_browser_request(operation, **values):
+        calls.append((operation, values))
+        return {
+            "status": "success",
+            "rows": [{
+                "listing": {
+                    "account": {"name": "second"},
+                    "price": {"amount": 5, "currency": "divine"},
+                },
+                "item": {"baseType": "Focus"},
+            }],
+        }
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.authenticated_search.run_browser_request",
+        fake_browser_request,
+    )
+
+    expanded = fetch_additional_prices(initial)
+
+    assert calls == [("fetch", {
+        "queryId": "authenticated-query",
+        "resultIds": ["listing-10", "listing-11"],
+    })]
+    assert expanded.authenticated is True
+    assert expanded.next_result_ids == ()
+    assert expanded.fetched_count == 11
+    assert {listing.account for listing in expanded.listings} == {"first", "second"}
+
+
+def test_authenticated_price_search_retains_localized_item_details_only():
+    item = parse_item_text(_unique_fixture()["text"])
+
+    def fake_browser_request(operation, **_values):
+        assert operation == "search"
+        return {
+            "status": "success",
+            "queryId": "authenticated-query",
+            "total": 1,
+            "resultIds": ["listing-1"],
+            "rows": [{
+                "listing": {
+                    "account": {"name": "seller"},
+                    "price": {"amount": 4, "currency": "divine"},
+                },
+                "item": {
+                    "name": "忠義者のレギンス",
+                    "baseType": "レギンス",
+                    "frameType": 2,
+                    "icon": "https://web.poecdn.com/item.png",
+                    "properties": [{
+                        "name": "[Quality|品質]", "values": [["+6%", 1]],
+                    }, {
+                        "name": "[Armour|アーマー]", "values": [["280", 1]],
+                    }, {
+                        "name": "[EnergyShield|エナジーシールド]",
+                        "values": [["110", 1]],
+                    }],
+                    "requirements": [{
+                        "name": "[Strength|筋力]", "values": [["65", 0]],
+                    }, {
+                        "name": "[Intelligence|知性]", "values": [["59", 0]],
+                    }],
+                    "sockets": [{"sColour": "R", "group": 0}],
+                    "explicitMods": [{
+                        "description": "[Armour|アーマー] +77",
+                        "mods": [{"tier": "P1", "name": "強固な"}],
+                    }, {
+                        "description": "最大[EnergyShield|エナジーシールド] +25",
+                        "mods": [{"tier": "P1", "name": "輝く"}],
+                    }, {
+                        "description": (
+                            "[Armour|アーマー]および"
+                            "[EnergyShield|エナジーシールド]が85%増加する"
+                        ),
+                        "mods": [{"tier": "P4", "name": "防護の"}],
+                    }, {
+                        "description": (
+                            "見つかる[ItemRarity|アイテムのレアリティ]が16%増加する"
+                        ),
+                        "mods": [{"tier": "S1", "name": "収集の"}],
+                    }, {
+                        "description": "[Resistances|耐性] +32%",
+                        "mods": [{"tier": "S1", "name": "快速の"}],
+                    }, {
+                        "description": (
+                            "受ける[Freeze|凍結]の持続時間が60%減少する"
+                        ),
+                        "mods": [{"tier": "S1", "name": "解凍の"}],
+                    }],
+                    "corrupted": True,
+                },
+            }],
+        }
+
+    result = search_prices_authenticated(
+        item, "Standard", browser_request=fake_browser_request,
+    )
+
+    detail = result.listings[0].item_detail
+    assert result.authenticated is True
+    assert detail is not None
+    assert detail.name == "忠義者のレギンス"
+    assert detail.icon_url == "https://web.poecdn.com/item.png"
+    assert detail.properties == (
+        "品質: +6%", "アーマー: 280", "エナジーシールド: 110",
+    )
+    assert detail.requirements == ("筋力: 65", "知性: 59")
+    assert detail.sockets == (("R", 0),)
+    assert [(mod.text, mod.kind, mod.tier) for mod in detail.mods] == [
+        ("アーマー +77", "explicit", "P1"),
+        ("最大エナジーシールド +25", "explicit", "P1"),
+        ("アーマーおよびエナジーシールドが85%増加する", "explicit", "P4"),
+        ("見つかるアイテムのレアリティが16%増加する", "explicit", "S1"),
+        ("耐性 +32%", "explicit", "S1"),
+        ("受ける凍結の持続時間が60%減少する", "explicit", "S1"),
+    ]
+    assert not any(
+        "[" in text or "|" in text
+        for text in (*detail.properties, *detail.requirements,
+                     *(mod.text for mod in detail.mods))
+    )
+    assert detail.states == ("コラプト",)
+
+
+def test_anonymous_price_search_drops_item_details(monkeypatch):
+    item = parse_item_text(_unique_fixture()["text"])
+    calls = []
+
+    def fake_cached_request(url, payload=None, **_options):
+        calls.append((url, payload))
+        if "/search/" in url:
+            return ({"id": "query", "result": ["listing-1"], "total": 1}, {}, False)
+        return ({"result": [{
+            "listing": {"price": {"amount": 4, "currency": "divine"}},
+            "item": {
+                "name": "English Item",
+                "baseType": "English Base",
+                "explicitMods": [{"description": "English modifier"}],
+            },
+        }]}, {}, False)
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.trade._cached_request_json", fake_cached_request,
+    )
+
+    result = search_prices(item, "Standard")
+
+    assert result.authenticated is False
+    assert result.listings[0].item_detail is None
+    assert len(calls) == 2
+
+
+def test_poe2_price_search_cancelled_before_post_sends_no_request(monkeypatch):
+    item = parse_item_text(_unique_fixture()["text"])
+    cached_request = []
+
+    def fake_cached_request(*args, **kwargs):
+        cached_request.append((args, kwargs))
+        raise AssertionError("cancelled search must not send POST")
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.trade._cached_request_json", fake_cached_request,
+    )
+    with pytest.raises(TradeSearchCancelled):
+        search_prices(item, "Standard", cancelled=lambda: True)
+
+    assert cached_request == []
+
+
+def test_poe2_price_search_cancelled_after_post_skips_fetch(monkeypatch):
+    item = parse_item_text(_unique_fixture()["text"])
+    cancelled = False
+    calls = []
+
+    def fake_cached_request(url, payload=None, **kwargs):
+        nonlocal cancelled
+        calls.append((url, payload, kwargs))
+        assert "/search/" in url
+        cancelled = True
+        return {
+            "id": "stale-query",
+            "result": ["listing-1"],
+        }, {}, False
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.trade._cached_request_json", fake_cached_request,
+    )
+    with pytest.raises(TradeSearchCancelled):
+        search_prices(item, "Standard", cancelled=lambda: cancelled)
+
+    assert len(calls) == 1
+    assert calls[0][2]["prevent_queue"] is True
+
+
+def test_poe2_single_search_with_cancellation_check_keeps_normal_request_count(
+    monkeypatch,
+):
+    item = parse_item_text(_unique_fixture()["text"])
+    calls = []
+
+    def fake_cached_request(url, payload=None, **kwargs):
+        calls.append((url, kwargs))
+        assert kwargs["cancelled"]() is False
+        if "/search/" in url:
+            assert kwargs["prevent_queue"] is True
+            return {"id": "current-query", "result": ["listing-1"]}, {}, False
+        return {"result": []}, {}, False
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.trade._cached_request_json", fake_cached_request,
+    )
+    result = search_prices(item, "Standard", cancelled=lambda: False)
+
+    assert result.query_id == "current-query"
+    assert len(calls) == 2
+    assert sum("/search/" in url for url, _kwargs in calls) == 1
+    assert sum("/fetch/" in url for url, _kwargs in calls) == 1
 
 
 def test_poe2_leagues_use_realm_specific_endpoint_and_auto_select_current_softcore(
