@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
@@ -19,6 +20,10 @@ from PySide6.QtWidgets import (
 
 from src.poetore.poe2.authenticated_search import (
     normalized_authenticated_search_settings,
+)
+from src.poetore.poe2.webview2_helper_pack import (
+    HelperPackStatus,
+    WebView2HelperPackController,
 )
 from src.poetore.poe2.webview2_login_poc import (
     is_webview2_login_poc_available,
@@ -126,7 +131,15 @@ class AuthenticatedSearchConsentDialog(QDialog):
 
 
 class AuthenticatedSearchDialog(QDialog):
-    def __init__(self, parent=None, *, settings=None, launcher=None, prewarm=None):
+    def __init__(
+        self,
+        parent=None,
+        *,
+        settings=None,
+        launcher=None,
+        prewarm=None,
+        helper_pack_controller=None,
+    ):
         super().__init__(parent)
         self._settings = normalized_authenticated_search_settings(settings)
         self._launcher = launcher or launch_webview2_browser_request
@@ -135,7 +148,17 @@ class AuthenticatedSearchDialog(QDialog):
         )
         self._launch = None
         self._pending_enable = False
+        self._pending_operation = None
+        self._consent_granted = False
         self._login_state = "unchecked"
+        self._helper_pack_controller = (
+            helper_pack_controller
+            if helper_pack_controller is not None
+            else WebView2HelperPackController(self)
+        )
+        self._helper_pack_controller.status_changed.connect(
+            self._on_helper_pack_status
+        )
         self.setWindowTitle("認証済み価格検索")
         self.setMinimumWidth(550)
         apply_dialog_theme(self, POETORE_DIALOG_THEME)
@@ -195,6 +218,8 @@ class AuthenticatedSearchDialog(QDialog):
                     path.unlink(missing_ok=True)
                 except OSError:
                     pass
+        self._pending_operation = None
+        self._helper_pack_controller.close()
         super().closeEvent(event)
 
     def settings(self) -> dict:
@@ -222,22 +247,67 @@ class AuthenticatedSearchDialog(QDialog):
         self.login_status_label.setVisible(enabled)
         self.login_status_label.style().unpolish(self.login_status_label)
         self.login_status_label.style().polish(self.login_status_label)
-        self.enable_button.setText("ログインし直す" if enabled else "有効にする")
+        pack_status = self._helper_pack_controller.status
+        installing = pack_status.state in {"checking", "downloading", "installing"}
+        self.enable_button.setText(
+            "取得中…"
+            if installing
+            else ("ログインし直す" if enabled else "有効にする")
+        )
         self.check_button.setVisible(enabled)
         self.clear_button.setVisible(enabled)
-        available = is_webview2_login_poc_available() or self._launcher is not launch_webview2_browser_request
+        custom_launcher = self._launcher is not launch_webview2_browser_request
+        supported = sys.platform == "win32" or custom_launcher
         for button in (self.enable_button, self.check_button, self.clear_button):
-            button.setEnabled(available and self._launch is None)
-        if not available:
+            button.setEnabled(supported and self._launch is None and not installing)
+        if not supported:
             self.message_label.setText("認証済み価格検索はWindows版で利用できます。")
+        elif (
+            not custom_launcher
+            and not is_webview2_login_poc_available()
+            and pack_status.state == "idle"
+            and not self.message_label.text()
+        ):
+            self.message_label.setText(
+                "初回のみ、「有効にする」から必要なWebView2ヘルパーを取得します。"
+            )
 
     def _enable_or_login(self):
-        if not self._settings["enabled"]:
+        if not self._settings["enabled"] and not self._consent_granted:
             consent = AuthenticatedSearchConsentDialog(self)
             if not consent.exec():
                 return
+            self._consent_granted = True
             self._pending_enable = True
         self._start("login")
+
+    def _on_helper_pack_status(self, status: HelperPackStatus):
+        if status.state == "checking":
+            self.message_label.setText("WebView2ヘルパーの公開ハッシュを確認しています…")
+        elif status.state == "downloading":
+            if status.total > 0:
+                done_mb = status.done / (1024 * 1024)
+                total_mb = status.total / (1024 * 1024)
+                self.message_label.setText(
+                    f"WebView2ヘルパーを取得しています… {done_mb:.1f}/{total_mb:.1f} MiB"
+                )
+            else:
+                self.message_label.setText("WebView2ヘルパーを取得しています…")
+        elif status.state == "installing":
+            self.message_label.setText("WebView2ヘルパーを安全に導入しています…")
+        elif status.state == "error":
+            self.message_label.setText(
+                f"WebView2ヘルパーを取得できませんでした: {status.detail}。"
+                "「有効にする」から再試行できます。"
+            )
+        elif status.state == "ready" and self._pending_operation is not None:
+            operation = self._pending_operation
+            self._pending_operation = None
+            self.message_label.setText("WebView2ヘルパーの導入が完了しました。")
+            self._refresh()
+            self._start(operation)
+            return
+        self._refresh()
 
     def _build_clear_confirmation(self) -> QMessageBox:
         message = QMessageBox(self)
@@ -265,6 +335,17 @@ class AuthenticatedSearchDialog(QDialog):
 
     def _start(self, operation: str):
         if self._launch is not None:
+            return
+        if (
+            self._launcher is launch_webview2_browser_request
+            and not is_webview2_login_poc_available()
+        ):
+            if sys.platform != "win32":
+                self.message_label.setText("認証済み価格検索はWindows版で利用できます。")
+                return
+            self._pending_operation = operation
+            self._helper_pack_controller.ensure_started()
+            self._refresh()
             return
         try:
             self._launch = self._launcher(operation)

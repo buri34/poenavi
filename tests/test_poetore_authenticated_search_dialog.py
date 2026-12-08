@@ -2,8 +2,9 @@ import json
 from types import SimpleNamespace
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QDialog, QMessageBox
 
+from src.poetore.poe2.webview2_helper_pack import HelperPackStatus
 from src.ui.dialog_theme import POETORE_DIALOG_THEME
 from src.ui.poetore_authenticated_search_dialog import (
     CONSENT_HTML,
@@ -31,6 +32,36 @@ class _ExitedProcess(_Process):
 
     def poll(self):
         return self.exit_code
+
+
+class _Signal:
+    def __init__(self):
+        self._callbacks = []
+
+    def connect(self, callback):
+        self._callbacks.append(callback)
+
+    def emit(self, value):
+        for callback in tuple(self._callbacks):
+            callback(value)
+
+
+class _HelperPackController:
+    def __init__(self, state="idle"):
+        self.status = HelperPackStatus(state)
+        self.status_changed = _Signal()
+        self.started = 0
+        self.closed = False
+
+    def ensure_started(self):
+        self.started += 1
+
+    def publish(self, state, detail="", done=0, total=0):
+        self.status = HelperPackStatus(state, detail, done, total)
+        self.status_changed.emit(self.status)
+
+    def close(self):
+        self.closed = True
 
 
 def test_consent_requires_explicit_checkbox(qapp):
@@ -95,6 +126,111 @@ def test_consent_requires_explicit_checkbox(qapp):
     assert CONSENT_HTML.count(
         f'color: {POETORE_DIALOG_THEME.accent}; font-weight: 700;'
     ) == 4
+
+
+def test_helper_download_starts_only_after_explicit_consent_button(
+    qapp, monkeypatch,
+):
+    from src.ui import poetore_authenticated_search_dialog as dialog_module
+
+    controller = _HelperPackController()
+    launches = []
+    available = {"value": False}
+
+    def launcher(operation):
+        launches.append(operation)
+
+    monkeypatch.setattr(dialog_module.sys, "platform", "win32")
+    monkeypatch.setattr(dialog_module, "launch_webview2_browser_request", launcher)
+    monkeypatch.setattr(
+        dialog_module,
+        "is_webview2_login_poc_available",
+        lambda: available["value"],
+    )
+    consent_calls = []
+    monkeypatch.setattr(
+        dialog_module.AuthenticatedSearchConsentDialog,
+        "exec",
+        lambda self: consent_calls.append("accepted") or QDialog.Accepted,
+    )
+    dialog = AuthenticatedSearchDialog(
+        settings={"enabled": False}, helper_pack_controller=controller,
+    )
+
+    assert controller.started == 0
+    assert launches == []
+    dialog._enable_or_login()
+
+    assert consent_calls == ["accepted"]
+    assert controller.started == 1
+    assert launches == []
+    assert dialog._pending_operation == "login"
+
+    available["value"] = True
+    controller.publish("ready")
+
+    assert launches == ["login"]
+    assert dialog._pending_operation is None
+    dialog.close()
+
+
+def test_helper_download_error_can_retry_without_repeating_consent(
+    qapp, monkeypatch,
+):
+    from src.ui import poetore_authenticated_search_dialog as dialog_module
+
+    controller = _HelperPackController()
+    monkeypatch.setattr(dialog_module.sys, "platform", "win32")
+    monkeypatch.setattr(
+        dialog_module, "is_webview2_login_poc_available", lambda: False
+    )
+    consent_calls = []
+    monkeypatch.setattr(
+        dialog_module.AuthenticatedSearchConsentDialog,
+        "exec",
+        lambda self: consent_calls.append("accepted") or QDialog.Accepted,
+    )
+    dialog = AuthenticatedSearchDialog(
+        settings={"enabled": False}, helper_pack_controller=controller,
+    )
+
+    dialog._enable_or_login()
+    controller.publish("error", "network disconnected")
+    dialog._enable_or_login()
+
+    assert consent_calls == ["accepted"]
+    assert controller.started == 2
+    assert "再試行" in dialog.message_label.text()
+    dialog.close()
+
+
+def test_installed_helper_skips_download_and_opens_login(qapp, monkeypatch):
+    from src.ui import poetore_authenticated_search_dialog as dialog_module
+
+    controller = _HelperPackController("ready")
+    launches = []
+    monkeypatch.setattr(dialog_module.sys, "platform", "win32")
+    monkeypatch.setattr(
+        dialog_module, "is_webview2_login_poc_available", lambda: True
+    )
+    monkeypatch.setattr(
+        dialog_module.AuthenticatedSearchConsentDialog,
+        "exec",
+        lambda self: QDialog.Accepted,
+    )
+
+    def launcher(operation):
+        launches.append(operation)
+
+    monkeypatch.setattr(dialog_module, "launch_webview2_browser_request", launcher)
+    dialog = AuthenticatedSearchDialog(
+        settings={"enabled": False}, helper_pack_controller=controller,
+    )
+    dialog._enable_or_login()
+
+    assert controller.started == 0
+    assert launches == ["login"]
+    dialog.close()
 
 
 def test_auth_dialog_enables_only_after_login_result(qapp, tmp_path):
