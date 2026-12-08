@@ -79,6 +79,8 @@ def test_release_build_includes_legal_notices_but_not_development_fixtures():
     assert '"--add-data", "build\\expedition-windows-ocr;tools\\ExpeditionWindowsOcr"' in script
     assert "build_webview2_trade_helper.ps1" in script
     assert '"--add-data", "build\\webview2-trade-helper;tools\\PoENaviWebView2LoginPoc"' in script
+    assert '"--hidden-import", "PySide6.QtWebEngineCore"' not in script
+    assert '"--hidden-import", "PySide6.QtWebEngineWidgets"' not in script
     assert '"--add-data", "build\\ndlocr-dist\\PoENaviNdlOcr;tools\\NDLOcrLite"' not in script
     assert "PoENavi-HighAccuracyOCR" not in script
     assert "requirements-ndlocr.txt" not in script
@@ -124,8 +126,6 @@ def test_release_build_includes_legal_notices_but_not_development_fixtures():
     assert '"--version-file", "build\\version\\PoENavi-version.txt"' in script
     assert '"--version-file", "build\\version\\PoENaviUpdater-version.txt"' in script
     assert '"--hidden-import", "keyboard"' not in script
-    assert '"--hidden-import", "PySide6.QtWebEngineCore"' in script
-    assert '"--hidden-import", "PySide6.QtWebEngineWidgets"' in script
 
 
 def test_recent_poetore_releases_use_poetore_scoped_tests():
