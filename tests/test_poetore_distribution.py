@@ -88,7 +88,9 @@ def test_release_build_includes_legal_notices_but_not_development_fixtures():
     assert '$ocrPackArgs = @("-c", $ocrPackCode)' in ocr_script
     assert "Invoke-Python @ocrPackArgs" in ocr_script
     assert "Invoke-Python -c $ocrPackCode" not in ocr_script
-    assert "updater-compatible archive exceeds 512 MiB" in script
+    assert "$maxTotalUncompressed = 768MB" in script
+    assert "Release archive uncompressed size: $totalUncompressed bytes" in script
+    assert "updater-compatible archive exceeds 768 MiB" in script
     assert "high-accuracy OCR runtime leaked into PoENavi.zip" in script
     assert "ExpeditionWindowsOcr.exe" in script
     assert "PoENaviWebView2LoginPoc.exe" in script

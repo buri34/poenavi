@@ -255,8 +255,10 @@ try {
         throw "Release audit failed: diagnostic marker leaked into normal release"
     }
     $totalUncompressed = ($archive.Entries | Measure-Object -Property Length -Sum).Sum
-    if ($totalUncompressed -gt 512MB) {
-        throw "Release audit failed: updater-compatible archive exceeds 512 MiB after extraction"
+    $maxTotalUncompressed = 768MB
+    Write-Output "Release archive uncompressed size: $totalUncompressed bytes"
+    if ($totalUncompressed -gt $maxTotalUncompressed) {
+        throw "Release audit failed: updater-compatible archive exceeds 768 MiB after extraction"
     }
     if ($entryNames | Where-Object { $_ -match "(^|/)(PoENaviNdlOcr\.exe|.+\.onnx)$" }) {
         throw "Release audit failed: high-accuracy OCR runtime leaked into PoENavi.zip"
