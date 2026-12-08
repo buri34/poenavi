@@ -231,10 +231,12 @@ def get_mini_navi_content(guide: dict | None, max_lines: int | None = 4) -> dict
 
     mini_navi = guide.get("mini_navi")
     direction = guide.get("direction", "none") or "none"
+    exp_farm = False
     raw_lines: list[str] = []
 
     if isinstance(mini_navi, dict):
         direction = mini_navi.get("direction", direction) or "none"
+        exp_farm = mini_navi.get("exp_farm") is True
         text = mini_navi.get("text")
         if isinstance(text, str) and text.strip():
             raw_lines = text.splitlines()
@@ -258,13 +260,19 @@ def get_mini_navi_content(guide: dict | None, max_lines: int | None = 4) -> dict
         return None
 
     if max_lines is None:
-        return {"text": "\n".join(lines), "direction": direction}
+        result = {"text": "\n".join(lines), "direction": direction}
+        if exp_farm:
+            result["exp_farm"] = True
+        return result
 
     max_lines = max(4, min(int(max_lines or 4), 6))
     clipped = lines[:max_lines]
     if len(lines) > max_lines and clipped:
         clipped[-1] = clipped[-1].rstrip("…") + "…"
-    return {"text": "\n".join(clipped), "direction": direction}
+    result = {"text": "\n".join(clipped), "direction": direction}
+    if exp_farm:
+        result["exp_farm"] = True
+    return result
 
 
 def _collect_visit_entries(entry: dict, visit: int) -> list[dict]:
@@ -336,6 +344,24 @@ def _base_direction_from_entry(entry: dict) -> str | None:
         return default.get("direction") if isinstance(default, dict) else None
     return entry.get("direction")
 
+
+def _inherit_zone_mini_navi_metadata(guide: dict, base_entry: dict | None) -> dict:
+    """訪問回数・ルート・フラグに依存しない、エリア単位のみになび設定を継承する。"""
+    if not isinstance(base_entry, dict):
+        return guide
+    zone_mini_navi = base_entry.get("mini_navi")
+    guide_mini_navi = guide.get("mini_navi")
+    if not isinstance(zone_mini_navi, dict) or not isinstance(guide_mini_navi, dict):
+        return guide
+    inherited = {
+        key: value
+        for key, value in zone_mini_navi.items()
+        if key not in guide_mini_navi
+    }
+    if not inherited:
+        return guide
+    return {**guide, "mini_navi": {**inherited, **guide_mini_navi}}
+
 def get_zone_guide(guide_data: dict, zone_id: str, visit: int = 1, config: dict | None = None, active_flags: set[str] | None = None) -> dict | None:
     """
     ゾーンIDからガイドを検索（ルート対応版 + visits構造 + 構造化フラグ対応）
@@ -370,7 +396,7 @@ def get_zone_guide(guide_data: dict, zone_id: str, visit: int = 1, config: dict 
                 if guide:
                     if "direction" not in guide and base_direction:
                         guide = {**guide, "direction": base_direction}
-                    return guide
+                    return _inherit_zone_mini_navi_metadata(guide, base_entry)
 
         # ルート側が空な場合は標準ガイドへフォールバックするが、
         # 標準ルート専用のフラグ分岐は適用しない。
@@ -387,7 +413,7 @@ def get_zone_guide(guide_data: dict, zone_id: str, visit: int = 1, config: dict 
             # directionが未設定なら1回目/defaultから継承
             if "direction" not in guide and base_direction:
                 guide = {**guide, "direction": base_direction}
-            return guide
+            return _inherit_zone_mini_navi_metadata(guide, base_entry)
 
     return None
 

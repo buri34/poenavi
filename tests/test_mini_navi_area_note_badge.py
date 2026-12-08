@@ -50,6 +50,57 @@ class MiniNaviAreaNoteBadgeTest(unittest.TestCase):
         self.assertFalse(overlay.area_note_badge.isVisible())
         overlay.close()
 
+    def test_poe1_exp_farm_uses_compact_plain_label(self):
+        overlay = self.make_overlay()
+        overlay.update_content(
+            {"text": "みになび本文", "direction": "nw", "exp_farm": True},
+            exp_guide={"text": "info"},
+            zone_id="act2_area1",
+        )
+
+        self.assertTrue(overlay.exp_farm_badge.isVisible())
+        self.assertEqual(overlay.exp_farm_badge.text(), "★ EXP稼ぎ")
+        self.assertEqual(overlay.exp_farm_badge.height(), 17)
+        self.assertIn("border: none", overlay.exp_farm_badge.styleSheet())
+        overlay.close()
+
+    def test_poe2_exp_farm_uses_framed_badge(self):
+        overlay = self.make_overlay()
+        overlay.update_content(
+            {"text": "みになび本文", "direction": "none", "exp_farm": True},
+            exp_guide={"text": "info"},
+            zone_id="poe2_act2_area13",
+        )
+
+        self.assertTrue(overlay.exp_farm_badge.isVisible())
+        self.assertEqual(overlay.exp_farm_badge.height(), 22)
+        self.assertIn("border: 1px solid #ffd54f", overlay.exp_farm_badge.styleSheet())
+        self.assertIn("background: rgba(98, 67, 0, 220)", overlay.exp_farm_badge.styleSheet())
+        overlay.close()
+
+    def test_exp_farm_badge_is_hidden_without_flag_and_in_compact_mode(self):
+        overlay = self.make_overlay()
+        overlay.update_content(
+            {"text": "みになび本文", "direction": "none"},
+            zone_id="poe2_act2_area13",
+        )
+        self.assertFalse(overlay.exp_farm_badge.isVisible())
+        overlay.close()
+
+        compact = self.make_overlay()
+        compact.config = lambda: {
+            **MiniNaviOverlay.DEFAULT_CONFIG,
+            "enabled": True,
+            "fade_enabled": False,
+            "display_mode": "compact",
+        }
+        compact.update_content(
+            {"text": "みになび本文", "direction": "none", "exp_farm": True},
+            zone_id="poe2_act2_area13",
+        )
+        self.assertFalse(compact.exp_farm_badge.isVisible())
+        compact.close()
+
 
 if __name__ == "__main__":
     unittest.main()
