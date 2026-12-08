@@ -224,7 +224,7 @@
       "summary": "<span style='color:#ffffff'>・ボス「ラスブレイカー」を倒す</span>\n<span style='color:#ffffff'>・街へ戻る</span>\n<span style='color:#ffffff'>・ザーカにクエストを提出する</span>\n<span style='color:#ffffff'>・「アードゥラのキャラバン」へ行く</span>\n\n<span style='color:#ffffff'>（街）</span>\n<span style='color:#ffffff'>・セケマのアサラと話す</span>\n<span style='color:#ffffff'>・「砂漠の地図」を使って、「マウドゥンの採石場」へ移動する</span>\n<span style='color:#ffffff'>・マウドゥンの採石場へ行く</span>\n\n<span style='color:#ffffff'>エリア内で近くにチェックポイントのあるレアチェスト（壊滅したキャンプ内）から</span><span style='color:#dddd44'>サポートジェムLv2</span>",
       "mini_navi": {
         "text": "<span style='color:#ffffff'>▸壁沿いの、チェックポイントが近くにあるレアチェストからサポートジェムlvl2</span>\n<span style='color:#ffffff'>▸</span><span style='color:#ff8800'>槍が地面に5-10本刺さっているのが目印</span><span style='color:#ffffff'>。その槍が伸びる方向にボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボスを倒し、エリアの開始地点へ戻って、ザーカに話して[town]</span><span style='color:#dddd44'>街</span><span style='color:#ffffff'>へ</span>\n<span style='color:#ffffff'>▸【街】セケマのアサラと話し、「砂漠の地図」でマウドゥンの採石場へ移動→[move]</span><span style='color:#dddd44'>マウドゥンの採石場</span>",
-        "voice_text": "このエリアには壁沿いを辿ると、チェックポイントが近くにあるレアチェストから、レベル2のサポートジェムが入手できます。\n奥へ進んでボスを倒したら、エリアの開始地点へ戻り、ザーカに話して街へ戻ります。\n街では、セケマのアサラと話します。\nその後、砂漠の地図を使ってマウドゥンの採石場へ移動します。"
+        "voice_text": "このエリアには壁沿いを辿ると、チェックポイントが近くにあるレアチェストから、レベル2のサポートジェムが入手できますボスエリアの目印は、地面に刺さる槍です。何カ所か、槍が５本から10本刺さってるところがあり、その槍が伸びる方向にいくとボスエリアにつきます奥へ進んでボスを倒したら、エリアの開始地点へ戻り、ザーカに話して街へ戻ります。街では、セケマのアサラと話します。\nその後、砂漠の地図を使ってマウドゥンの採石場へ移動します。"
       }
     },
     "flags": {}
@@ -378,7 +378,7 @@
       "summary": "<span style=\" color:#ffffff;\">・ボス「死の王、イクタブ」と「古代の戦象、エクバブ」を倒す。\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「ケス」へ行く</span>\n\n<span style='color:#ffffff'>ボス部屋は、入り口からほぼ直線の位置にあり。</span>\n<span style='color:#ffffff'>開始地点の骨のアーチをくぐったら、アーチをくぐった時の進行方向を維持して直進し、ボス部屋への入り口を探す</span>\n\n<span style='color:#ffffff'>ここまでに、敵（狼のmob）からのドロップである</span><span style='color:#dddd44'>「太陽の部族の遺物」を拾っておく</span><span style='color:#ffffff'>こと。</span>",
       "mini_navi": {
         "text": "<span style='color:#ffffff'>▸ボスエリアは、侵入してきた方向とは反対側の方向にある</span>\n<span style='color:#ffffff'>▸[boss]ボスを倒し、[town]</span><span style='color:#dddd44'>街</span><span style='color:#ffffff'>へ戻る。</span><span style='color:#ff8800'>人型ボスから先に倒す</span><span style='color:#ffffff'>と早い</span>\n<span style='color:#ffffff'>（ここまでに、敵（狼のmob）から</span><span style='color:#dddd44'>「太陽の部族の遺物」を拾っておく</span><span style=\" color:#ffffff;\">こと）\n▸【街】[quest]ザーカにクエストを提出し、砂漠の地図を操作し[move]</span><span style='color:#dddd44'>ケス</span><span style='color:#ffffff'>へ</span>",
-        "voice_text": "ここでは、最奥にいるボスを倒して、ポータルで街へ戻ります。\nこのエリアまでに、狼のモンスターから「太陽の部族の遺物」を拾っておきます。\n街では、ザーカにクエストを提出します。\nその後、砂漠の地図を操作してケスへ行きます。"
+        "voice_text": "ここでは、最奥にいるボスを倒して、ポータルで街へ戻ります。ボスは象型のボスよりも先に人型のボスを倒すと、ドロップが早く落ちてストレスがありません。このエリアまでに、狼のモンスターから「太陽の部族の遺物」を拾っておきます。街では、ザーカにクエストを提出して、その後、砂漠の地図を操作してケスへ行きます。"
       }
     },
     "flags": {}
@@ -681,7 +681,7 @@
       "summary": "<span style=\" color:#ffffff;\">・ボス「太陽の大祭司、ケツーリ」を倒す\n・アルヴァに話しかけてプラットフォームを起動する\n・ポータルで街へ\n\n（街）\n過去のジッグラトを経由して、「ウトザール」へ行く</span>\n\n<span style='color:#ffffff'>1階は、角を順番にチェックするしかない</span>\n<span style='color:#ffffff'>2階は、通れない亀裂がある場合、ボスへの入り口は亀裂を越えた先にある。亀裂がなければ残りの角をチェック。</span>\n<span style='color:#ffffff'>なお、亀裂は「パウンス」や「リープスラム」で飛び越えることが可能</span>",
       "mini_navi": {
         "text": "<span style='color:#ff8800'>▸1階のエリアの中央の部分を1周回ると、中心から外に伸びる亀裂が必ず1カ所見つかる。その方向に2階への階段</span><span style='color:#ffffff'>がある。</span>\n<span style='color:#ffffff'>▸[boss]ボスを倒し、NPCに話しかけてオブジェクトを起動。[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ\n▸【街】過去のジッグラトを経由し、[move]</span><span style='color:#dddd44'>ウトザール</span><span style='color:#ffffff'>へ行く</span>",
-        "voice_text": "最奥にいる、ボスを倒しましょう。\nボスを倒したら、アルヴァに話しかけてプラットフォームを起動します。\n終わったら、ポータルで街へ戻ります。\n街では、過去のジッグラトを経由し、ウトザールへ行きます。"
+        "voice_text": "このエリアは、まずエリアの中央１周して目印をみつけましょう。中心から外に伸びる亀裂が必ず１カ所みつかるので、その方向に２階への階段があります。さらに進んで３階に進んで、最奥にいる、ボスを倒しましょう。\nボスを倒したら、アルヴァに話しかけてプラットフォームを起動します。\n終わったら、ポータルで街へ戻ります。\n街では、過去のジッグラトを経由し、ウトザールへ行きます。"
       }
     },
     "flags": {}
