@@ -292,6 +292,9 @@
     }
   },
   "act2_area1": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "visits": {
       "1": {
         "objective": "左上へ進み、「森の野営地」に入る\n\n（街）\n右上から、「荒廃農地」へ",
@@ -604,6 +607,9 @@
     }
   },
   "act2_area16": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "visits": {
       "1": {
         "objective": "左上に進み、「大洞窟」へ行く",
@@ -805,6 +811,9 @@
     }
   },
   "act3_area8": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "visits": {
       "1": {
         "objective": "・補給品箱から「魔術燃料」を入手する\n・街へ戻る\n\n（街）\n・WPから、再び「戦場」へ",
@@ -1218,6 +1227,9 @@
     }
   },
   "act4_area10": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "visits": {
       "1": {
         "objective": "・クラフトレシピを取る\n・奥へ進み、ボスを倒す\n・街へ戻る\n\n（街）\nWPから、再び「水晶鉱脈」へ",
@@ -1385,6 +1397,9 @@
     }
   },
   "act5_area5": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "visits": {
       "1": {
         "objective": "左上から反時計回りで進み、、クラフトレシピを入手し、「イノセンスの聖域」へ行く\n\n（イノセンスの聖域）\n・ボスを倒す\n・街へ戻る\n\n（街）\n・NPC２人にクエストを提出する（フラスコおよびパッシブポイント）\n・WPから「イノセンスの間」へ行く",
@@ -1733,6 +1748,9 @@
     }
   },
   "act6_area12": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "visits": {
       "1": {
         "objective": "奥へ進み、「怒りの洞窟」へ行く",
@@ -2168,6 +2186,9 @@
     }
   },
   "act8_area3": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "visits": {
       "1": {
         "objective": "奥へ進み、「ドードリの汚水槽」へ行く",
@@ -2448,6 +2469,9 @@
     }
   },
   "act8_area13": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "visits": {
       "1": {
         "objective": "まっすぐ左下へ進み、「ルナリスの中央広場」へ",
@@ -2637,6 +2661,9 @@
     }
   },
   "act8_area17": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "visits": {
       "1": {
         "objective": "奥へ進み、「ハイゲート」へ行く\n\n（街）\nWPから「ルナリスの中央広場」へ行く",

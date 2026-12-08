@@ -384,6 +384,9 @@
     "flags": {}
   },
   "poe2_act2_area13": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "default": {
       "objective": "・アムリットの供物クエストでチャーム関連の永続バフを獲得する\n・「タイタンの洞窟」へ行く",
       "layout": "<span style='color:#ffffff'>・ここでは3つの「古代の封印」を見つけて「タイタンの洞窟」への道を開く必要がある。封印はマップの外周を壁沿いに進めば見つかるが、稀にアクセスできない峡谷の内側に配置されることもある。</span>\n\n<span style='color:#ffffff'>・タイタンの谷は、全部で12パターンの固定されたレイアウト。</span>\n<span style='color:#ffffff'>  どの位置に入口があり、どの位置にタイタンの洞窟があるかで、３つの古代の封印と遺物をはめるオブジェクトの位置がわかる。</span>\n<span style='color:#ffffff'>  マップ画像２枚目（作：Crimson先生）の凡例は以下のとおり。</span>\n<span style='color:#ffffff'>  －矢印：入口からタイタンの洞窟までの方向</span>\n<span style='color:#ffffff'>  －</span><span style='color:#4488ff'>青い四角</span><span style='color:#ffffff'>：タイタンの洞窟</span>\n<span style='color:#ffffff'>  －</span><span style='color:#dddd44'>黄土色の四角</span><span style='color:#ffffff'>：３つの古代の封印</span>\n<span style='color:#ffffff'>  －</span><span style='color:#dd66ff'>紫の三角</span><span style='color:#ffffff'>：遺物をはめるオブジェクト</span>\n\n・なお、３つの封印それぞれの近くに巨象の顔のオブジェクトがあり、さらに３つ揃えると、次のタイタンの洞窟の入口近くにワープできるようになる",
@@ -410,6 +413,9 @@
     "flags": {}
   },
   "poe2_act2_area15": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "default": {
       "objective": "・死したデカーラから「遺書」を獲得する。\n・「哀悼者の道」へ行く。",
       "layout": "<span style=\" color:#ffffff;\">・非常に広いエリア。2つの正方形セクションに分かれていて、前半は砂漠、後半は大きな建物が並ぶエリア。\n・建物が並ぶエリアにある多角形の建物の根元に「死したデカーラ」があるので、クエストアイテム（遺書）を回収する。（</span><span style='color:#dddd44'>スキルポイント+2</span><span style=\" color:#ffffff;\">）\n\n・</span><span style='color:#dddd44'>基本的に入口からの進行方向を維持して進めばOK</span>\n\n・出口が近くなると、ボロボロのレンガの道が見えるので地面を良く見ること。",
@@ -436,6 +442,9 @@
     "flags": {}
   },
   "poe2_act2_area17": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "default": {
       "objective": "・ボス「冒涜者、トール・ガル」を倒す\n・ポータルで街へ戻る\n\n（街）\n・シャンブリンにクエストを提出する\n・砂漠の地図を操作して、「ドレッドノート」へ行く",
       "layout": "<span style='color:#ffffff'>・ボスは入口からほぼ一直線上（反対側）にいる。</span>\n<span style='color:#ffffff'>・道中にあるガルカーンの姉妹達で、</span><span style='color:#dddd44'>永続の雷耐性+10%バフ</span><span style='color:#ffffff'>を獲得できる。</span>\n<span style='color:#ffffff'>  エリアの形状は、「G字型」のタイル。下と右から橋が伸び、左上にプラットフォームがある形状。</span>\n<span style='color:#ffffff'>  このエリアは、入口とボスを直線で結んだときに入口に設置されてるチェックポイント側に配置されやすいので、</span><span style='color:#dddd44'>チェックポイントが上下左右のどちらにあるかを確認し、途中の分かれ道はその向きの道を選択する</span><span style='color:#ffffff'>と見つけやすい。</span>",
@@ -536,6 +545,9 @@
     "flags": {}
   },
   "poe2_act3_area05": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "default": {
       "objective": "・ボス「沼地の魔女、イグナグドゥク」を倒す\n・ポータルで街へ戻る\n\n（街）\n・セルヴィにクエストを提出する\n・WPから「マトラン水路」へ行く",
       "layout": "<span style='color:#ffffff'>・エリア全体を巨大な正方形とイメージして、上下左右で分けた４つのエリアだと考えたときに、ボスエリアは入口から一番遠い区画内にある。</span>\n\n<span style='color:#ffffff'>フレイムスキンの儀式を完了すると、かがり火の火の粉がボスエリア方向を示す</span>",
@@ -688,6 +700,9 @@
     "flags": {}
   },
   "poe2_act3_area15": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "default": {
       "objective": "・「黒の間」へ行く",
       "layout": "<span style='color:#ffffff'>・礼拝の台座の前と後で、２つのセクションがある。</span>\n<span style='color:#ffffff'>  －セクション1：</span>\n<span style='color:#ffffff'>    「血の川」が流れる巨大な直線道路。これをひたすら直進する。</span>\n<span style='color:#ffffff'>    台座が近くなると、「アッツィリ、アッツィリ」という声が聞こえてくる。</span>\n<span style='color:#ffffff'>  －セクション2：</span>\n<span style='color:#ffffff'>    チェックポイントを越えた後、ループ状に進んで黒の間を目指す。</span>\n<span style='color:#ffffff'>    台座に心臓をささげて</span><span style='color:#dddd44'>スキルポイント+2</span><span style='color:#ffffff'>を獲得。</span>",
@@ -714,6 +729,9 @@
     "flags": {}
   },
   "poe2_act4_area01": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "default": {
       "objective": "・ボス「盲目の獣」を倒す\n・「火山地帯」へ行く",
       "layout": "<span style='color:#ffffff'>・エリアの上部に出口と「原始の闘技場」あり。</span>\n\n<span style='color:#ffffff'>・原始の闘技場にいるボス「盲目の獣」を倒すと、空白のルーン（グレーター）を獲得</span>\n\n・エリア内に「破れた地図の切れ端」を落とすオブジェクトあり。（エクスペディションのルーン解放のクエストアイテム）",

@@ -48,6 +48,24 @@ class MiniNaviSpacePreservationTest(unittest.TestCase):
 
         self.assertEqual(result["text"].splitlines(), ["一行目", "二行目", "三行目", "四行目", "五行目"])
 
+    def test_get_mini_navi_content_preserves_exp_farm_flag(self):
+        guide = {
+            "mini_navi": {
+                "text": "経験値を稼ぐ",
+                "direction": "none",
+                "exp_farm": True,
+            }
+        }
+
+        result = get_mini_navi_content(guide)
+
+        self.assertIs(result["exp_farm"], True)
+
+    def test_get_mini_navi_content_defaults_exp_farm_to_false(self):
+        result = get_mini_navi_content({"mini_navi": {"text": "先へ進む"}})
+
+        self.assertNotIn("exp_farm", result)
+
     @unittest.skipIf(MiniNaviOverlay is None, f"GUI dependencies unavailable: {IMPORT_ERROR}")
     def test_render_line_preserves_spaces_without_breaking_span_tags(self):
         overlay = MiniNaviOverlay.__new__(MiniNaviOverlay)

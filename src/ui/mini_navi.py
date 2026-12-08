@@ -298,6 +298,13 @@ class MiniNaviOverlay(QWidget):
         self.exp_label.setWordWrap(False)
         self.exp_label.installEventFilter(self)
         left_column.addWidget(self.exp_label, stretch=0)
+
+        self.exp_farm_badge = QLabel("★ EXP稼ぎ")
+        self.exp_farm_badge.setAlignment(Qt.AlignCenter)
+        self.exp_farm_badge.setFixedWidth(112)
+        self.exp_farm_badge.installEventFilter(self)
+        self.exp_farm_badge.hide()
+        left_column.addWidget(self.exp_farm_badge, stretch=0, alignment=Qt.AlignHCenter)
         left_column.addStretch(1)
         layout.addLayout(left_column)
 
@@ -390,6 +397,7 @@ class MiniNaviOverlay(QWidget):
             self.exp_label.setFixedWidth(40)
             self.arrow_label.setStyleSheet("color: #FF69B4; font-size: 24px; font-weight: bold; line-height: 100%; background: transparent;")
             self.exp_label.setStyleSheet("color: #ffffff; font-size: 10px; line-height: 110%; background: transparent;")
+            self.exp_farm_badge.hide()
         else:
             if self.text_scroll.widget() is not None:
                 self.text_label.hide()
@@ -405,6 +413,7 @@ class MiniNaviOverlay(QWidget):
             self.exp_label.setFixedWidth(118)
             self.arrow_label.setStyleSheet("color: #FF69B4; font-size: 36px; font-weight: bold; line-height: 100%; background: transparent;")
             self.exp_label.setStyleSheet("color: #ffffff; font-size: 15px; line-height: 110%; background: transparent;")
+            self._style_exp_farm_badge()
         text_color = "#999999" if self._muted_content else "#ffffff"
         self.text_label.setStyleSheet(f"color: {text_color}; font-size: {font_size}px; line-height: 120%; background: transparent;")
         self._apply_text_opacity(int(cfg.get("text_opacity", 100)))
@@ -422,10 +431,32 @@ class MiniNaviOverlay(QWidget):
         """みになび本文・矢印・経験値表示の文字透過率を適用。"""
         from PySide6.QtWidgets import QGraphicsOpacityEffect
         opacity = max(0.0, min(int(opacity_pct) / 100.0, 1.0))
-        for widget in (self.arrow_label, self.exp_label, self.text_label, self.area_note_badge):
+        for widget in (
+            self.arrow_label,
+            self.exp_label,
+            self.exp_farm_badge,
+            self.text_label,
+            self.area_note_badge,
+        ):
             effect = QGraphicsOpacityEffect(widget)
             effect.setOpacity(opacity)
             widget.setGraphicsEffect(effect)
+
+    def _style_exp_farm_badge(self):
+        """PoE1は省スペース、PoE2は強調枠付きで経験値ファームを示す。"""
+        if str(self._current_zone_id or "").startswith("poe2_"):
+            self.exp_farm_badge.setFixedHeight(22)
+            self.exp_farm_badge.setStyleSheet(
+                "color: #fff3b0; background: rgba(98, 67, 0, 220); "
+                "border: 1px solid #ffd54f; border-radius: 4px; "
+                "font-size: 12px; font-weight: bold; padding: 1px 4px;"
+            )
+            return
+        self.exp_farm_badge.setFixedHeight(17)
+        self.exp_farm_badge.setStyleSheet(
+            "color: #ffd54f; background: transparent; border: none; "
+            "font-size: 12px; font-weight: bold; padding: 0;"
+        )
 
     def update_content(
         self,
@@ -469,6 +500,9 @@ class MiniNaviOverlay(QWidget):
         self.arrow_label.setVisible(bool(arrow))
         self.exp_label.setText(self._render_exp_guide(exp_guide))
         self.exp_label.setVisible(bool(exp_guide) and not self.is_compact_mode())
+        show_exp_farm = mini_navi.get("exp_farm") is True and not muted and not self.is_compact_mode()
+        self.exp_farm_badge.setVisible(show_exp_farm)
+        self._style_exp_farm_badge()
         self.text_label.setAlignment(Qt.AlignCenter if muted else Qt.AlignVCenter | Qt.AlignLeft)
         self.text_label.setText("<br>".join(self._render_line(line) for line in lines))
         self.area_note_badge.setVisible(bool(has_area_note) and not muted)
@@ -650,6 +684,7 @@ class MiniNaviOverlay(QWidget):
                 getattr(self, "outer", None),
                 getattr(self, "arrow_label", None),
                 getattr(self, "exp_label", None),
+                getattr(self, "exp_farm_badge", None),
                 getattr(self, "text_label", None),
                 getattr(self, "area_note_badge", None),
                 self.text_scroll.viewport() if hasattr(self, "text_scroll") else None,
