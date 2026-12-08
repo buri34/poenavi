@@ -2828,7 +2828,7 @@ def test_poe2_tier_minimum_shows_and_persists_fallback_control(qapp):
         assert not window.tier_fallback_combo.isHidden()
         assert (
             window.tier_fallback_combo.currentText()
-            == "Tierなしmodの許容値：-15%"
+            == "TierなしMod：-15%"
         )
 
         window.tier_fallback_combo.setCurrentIndex(

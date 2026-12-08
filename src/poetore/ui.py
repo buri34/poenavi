@@ -1757,7 +1757,7 @@ class PoetoreWindow(QWidget):
         self.tier_fallback_combo.setObjectName("filterControl")
         for percent in (0, 5, 10, 15, 20, 30, 50):
             self.tier_fallback_combo.addItem(
-                f"Tierなしmodの許容値：-{percent}%", percent,
+                f"TierなしMod：-{percent}%", percent,
             )
         saved_fallback = self._app_config.get("poetore", {}).get(
             "search_stat_tier_fallback", 10,
@@ -7712,6 +7712,11 @@ class PoetoreWindow(QWidget):
                     " color: #FFFFFF; background: #257A64;"
                     " border: 1px solid #65FFCA; }"
                 )
+                # 親のQTreeWidgetへ入れてからstyleを確定しないと、Windowsでは
+                # 親stylesheet適用後のsizeHintが初期値より広がり、固定幅だけが
+                # 古い値のまま残る。
+                self.price_list.setItemWidget(row, detail_column, detail_button)
+                detail_button.ensurePolished()
                 detail_button_hint = detail_button.sizeHint()
                 detail_button.setFixedSize(
                     max(
@@ -7721,6 +7726,13 @@ class PoetoreWindow(QWidget):
                     max(
                         self._scaled_display_value(24),
                         detail_button_hint.height(),
+                    ),
+                )
+                tree.setColumnWidth(
+                    detail_column,
+                    max(
+                        tree.columnWidth(detail_column),
+                        detail_button.width() + self._scaled_display_value(8),
                     ),
                 )
                 detail_button.setEnabled(listing.item_detail is not None)
@@ -7735,7 +7747,6 @@ class PoetoreWindow(QWidget):
                         lambda _checked, row_listing=listing, button=detail_button:
                         self._listing_detail_trigger_clicked(row_listing, button)
                     )
-                self.price_list.setItemWidget(row, detail_column, detail_button)
         self._rendered_price_rows = (key, tuple(result.listings))
 
     def _listing_detail_trigger_hover_changed(self, hovered, listing, button):
