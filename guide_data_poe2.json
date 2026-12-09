@@ -912,13 +912,16 @@
     "flags": {}
   },
   "poe2_act4_area14": {
+    "mini_navi": {
+      "exp_farm": true
+    },
     "default": {
       "objective": "・ボス「ユートピアの第一の使者、ベネディクタス」を倒す\n・最奥でクエストを進める\n・ポータルで街へ戻る\n\n（街）\nロードリに話して、船で「ナカヌ」へ行く",
       "layout": "<span style='color:#ffffff'>・ほとんどの場合に、ボス部屋はエリアの上部に存在する。</span>\n\n・<span style='color:#ffffff'>推奨の進め方は、</span>\n<span style='color:#ffffff'>  －</span><span style='color:#dddd44'>スタート地点で、「左」または「上」に進める場合は、必ずそちらへ進む</span><span style='color:#ffffff'>。</span>\n<span style='color:#ffffff'>    もしマップの構造上、スタートで強制的に「右」に行かされる場合、</span>\n<span style='color:#ffffff'>    その後のひし形の分岐点を抜けた後は、ほぼ間違いなく「左/上」に進むことになる。</span>\n<span style='color:#ffffff'>  －ほとんどのレイアウトにおいて、ボス部屋はひし形のエリアの上の方向に位置している。</span>\n<span style='color:#ffffff'>    そのため、ひし形エリアから抜ける方向は、ほぼ常に入ってきた方向と逆になる。</span>\n<span style='color:#ffffff'>    ・右からひし形エリアに入った場合 → 左/上 へ出る</span>\n<span style='color:#ffffff'>    ・左からひし形エリアに入った場合 → 右/上 へ出る</span>",
-      "tips": "<span style='color:#ffffff'>ボス戦の初回時の長い会話は、チェックポイントからリスポンでスキップ可能。（だいたいボス部屋の中央くらいまで進んで画面下部にクエストログがでたらOK）</span>\n\n<span style='color:#ffffff'>ボス戦後のイベントは、奥に進んで、画面全体がまぶしい光が覆われる瞬間、「フードをかぶった者に話しかけろ」が表示されたら、チェックポイントからリスポンでスキップ可能。</span>\n\n<span style=\" color:#ffffff;\">【ボス情報】\nユートピアの第一の使者、ベネディクタス\n属性：物理、雷\n耐性：雷\n弱点：－</span>",
+      "tips": "<span style='color:#ffffff'>・発掘現場は、</span><span style='color:#dddd44'>モブの密度が高く、倒しやすい敵が多いため、経験値稼ぎに最適</span><span style='color:#ffffff'>。</span>\n\n<span style='color:#ffffff'>・ボス戦の初回時の長い会話は、チェックポイントからリスポンでスキップ可能。（だいたいボス部屋の中央くらいまで進んで画面下部にクエストログがでたらOK）</span>\n\n・<span style='color:#ffffff'>ボス戦後のイベントは、奥に進んで、画面全体がまぶしい光が覆われる瞬間、「フードをかぶった者に話しかけろ」が表示されたら、チェックポイントからリスポンでスキップ可能。</span>\n\n<span style=\" color:#ffffff;\">【ボス情報】\nユートピアの第一の使者、ベネディクタス\n属性：物理、雷\n耐性：雷\n弱点：－</span>",
       "summary": "<span style=\" color:#ffffff;\">・ボス「ユートピアの第一の使者、ベネディクタス」を倒す\n・最奥でクエストを進める\n・ポータルで街へ戻る\n\n（街）\nロードリに話して、船で「ナカヌ」へ行く\n\n基本、ボス部屋はエリアの上部に配置\n\n①スタート地点で、「左」または「上」に進める場合は、必ずそちらへ進む。\n②もしマップの構造上、スタートで強制的に「右」に行かされる場合、\n  その後のひし形の分岐点を抜けた後、「左/上」に進む</span>\n\n<span style='color:#ffffff'>ボス戦の初回時の長い会話は、チェックポイントからリスポンでスキップ可能。（だいたいボス部屋の中央くらいまで進んで画面下部にクエストログがでたらOK）</span>\n\n<span style='color:#ffffff'>ボス戦後のイベントは、奥に進んで、画面全体がまぶしい光が覆われる瞬間、「フードをかぶった者に話しかけろ」が表示されたら、チェックポイントからリスポンでスキップ可能。</span>",
       "mini_navi": {
-        "text": "<span style=\" color:#ffffff;\">▸[boss]ボス「ユートピアの第一の使者、ベネディクタス」を倒す\n▸最奥でクエストを進める\n▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻る\n▸【街】ロードリに話して、船で[move]</span><span style='color:#dddd44'>ナカヌ</span><span style='color:#ffffff'>へ行く</span>",
+        "text": "<span style=\" color:#ffffff;\">▸[boss]ボス「ユートピアの第一の使者、ベネディクタス」を倒す\n▸最奥でクエストを進め、ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻る\n▸【街】ロードリに話して、船で[move]</span><span style='color:#dddd44'>ナカヌ</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ff8800'>※発掘現場はエリア全体で敵密度が高いので経験値稼ぎに最適</span>",
         "voice_text": "最奥にいるボスを倒しましょう。\nそのまま奥でクエストを進めます。\nクエストが完了したら、ポータルで街へ戻ります。\n街では、ロードリに話して、船でナカヌへ行きます。"
       }
     },

@@ -24,6 +24,7 @@ POE2_EXP_FARM_ZONES = {
     "poe2_act3_area05",
     "poe2_act3_area15",
     "poe2_act4_area01",
+    "poe2_act4_area14",
 }
 
 
