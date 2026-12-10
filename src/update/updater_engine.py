@@ -21,6 +21,10 @@ class UpdateApplyError(RuntimeError):
         return f"{self}\n\n対象フォルダ:\n{self.backup}"
 
 
+class StaleFailedUpdateError(UpdateApplyError):
+    """前回失敗した更新フォルダが残り、安全停止したことを表す。"""
+
+
 def retry_transient_file_operation(
     operation: Callable[[], object],
     attempts: int = 10,
@@ -94,6 +98,44 @@ def _next_stale_backup_path(backup: Path, timestamp: str) -> Path:
     return candidate
 
 
+def _next_stale_failed_path(failed: Path, timestamp: str) -> Path:
+    base = failed.with_name(f"{failed.name}-old-{timestamp}")
+    candidate = base
+    suffix = 2
+    while candidate.exists():
+        candidate = failed.with_name(f"{base.name}-{suffix}")
+        suffix += 1
+    return candidate
+
+
+def archive_failed_update_directory(
+    failed: Path,
+    timestamp: Callable[[], str] = lambda: time.strftime("%Y%m%d-%H%M%S"),
+) -> Path:
+    """失敗した更新フォルダを削除せず日時付きの名前へ退避する。"""
+    # resolve()でsymlink/junctionの参照先へ踏み込まず、検出した項目そのものを退避する。
+    failed = failed.absolute()
+    if not failed.exists() and not failed.is_symlink():
+        raise UpdateApplyError(
+            "前回の失敗フォルダが見つからないため、再試行を中止しました。",
+            failed,
+        )
+    archived = _next_stale_failed_path(failed, timestamp())
+    try:
+        retry_transient_file_operation(lambda: failed.rename(archived))
+    except Exception as exc:
+        raise UpdateApplyError(
+            "前回の失敗フォルダを安全に退避できなかったため、"
+            "再試行を中止しました。"
+            f"\n（Windowsからの詳細: {exc}）\n\n"
+            "OneDriveの同期やセキュリティソフトの確認処理が終わってから、"
+            "もう一度お試しください。\n\n"
+            "フォルダの削除や変更は行っていません。",
+            failed,
+        ) from exc
+    return archived
+
+
 def apply_update(
     archive: Path,
     install_dir: Path,
@@ -113,7 +155,7 @@ def apply_update(
     shutil.rmtree(stage, ignore_errors=True)
     _validate_install_directory(install_dir, "現在のインストール先")
     if failed.exists():
-        raise UpdateApplyError(
+        raise StaleFailedUpdateError(
             "前回のアップデートで作成された失敗フォルダが残っているため、"
             "アップデートを中止しました。\n\n"
             "対処方法:\n"
