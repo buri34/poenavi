@@ -176,6 +176,29 @@ def test_settings_shows_act5_unknown_start_editors_in_poe2_dev_mode(
     dialog.close()
 
 
+def test_act5_unknown_preview_button_closes_settings_and_calls_main_preview(
+    monkeypatch, qapp,
+):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    calls = []
+    dialog = SettingsDialog(
+        current_config={"poe_version": POE2},
+        guide_preview_callback=lambda *args: calls.append(args),
+    )
+
+    button = dialog.findChild(QPushButton, "act5UnknownGuidePreviewButton")
+    assert button is not None
+    assert button.isEnabled()
+    button.click()
+
+    assert calls == [(
+        POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+        "Act 5開始（プレビュー）",
+    )]
+    assert not dialog.isVisible()
+    dialog.close()
+
+
 def test_act5_unknown_start_guide_editor_saves_reserved_guide(
     monkeypatch, qapp,
 ):

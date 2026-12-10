@@ -2239,6 +2239,7 @@ class SettingsDialog(QDialog):
         current_config=None,
         update_check_callback=None,
         guide_progress_reset_callback=None,
+        guide_preview_callback=None,
     ):
         super().__init__(parent)
         self.setWindowTitle("設定")
@@ -2250,6 +2251,7 @@ class SettingsDialog(QDialog):
         self.current_config = current_config or {}
         self.update_check_callback = update_check_callback
         self.guide_progress_reset_callback = guide_progress_reset_callback
+        self.guide_preview_callback = guide_preview_callback
         self.hotkeys = self.current_config.get("hotkeys", {
             "start_stop": "F7",
             "reset": "F8",
@@ -3726,6 +3728,17 @@ class SettingsDialog(QDialog):
                 )
             )
             special_row.addWidget(mini_navi_button)
+
+            preview_button = QPushButton("本体でプレビュー")
+            preview_button.setObjectName("act5UnknownGuidePreviewButton")
+            preview_button.setToolTip(
+                "設定画面を閉じ、ぽえなび本体へ一時表示します"
+            )
+            preview_button.setFixedWidth(125)
+            preview_button.setStyleSheet(Styles.BUTTON)
+            preview_button.setEnabled(callable(self.guide_preview_callback))
+            preview_button.clicked.connect(self._preview_act5_unknown_guide)
+            special_row.addWidget(preview_button)
             special_row.addStretch()
             special_layout.addLayout(special_row)
             self.zone_scroll_inner.addWidget(special_group)
@@ -3867,6 +3880,17 @@ class SettingsDialog(QDialog):
         self.zone_scroll_inner.addStretch()
         if hasattr(self, "theme"):
             self._clear_legacy_control_styles(self.zone_scroll_widget)
+
+    def _preview_act5_unknown_guide(self):
+        """開発用の暫定ガイドを、本体へ進行非保存で一時表示する。"""
+        callback = self.guide_preview_callback
+        if not callable(callback):
+            return
+        self.reject()
+        callback(
+            POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+            "Act 5開始（プレビュー）",
+        )
 
     def _open_area_note_editor(self, zone_id: str, zone_name: str):
         """設定画面から任意エリアのエリアメモを編集して即時保存する。"""

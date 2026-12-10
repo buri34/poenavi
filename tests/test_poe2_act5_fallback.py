@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from unittest.mock import Mock
 
 from src.ui.act4_checklist import Act4ChecklistState
@@ -93,3 +94,14 @@ def test_main_window_restores_captured_zone(tmp_path):
     window._restore_progress_flags()
 
     assert window._poe2_act5_unknown_start_zone == "未知の入口"
+
+
+def test_authored_act5_unknown_start_guide_is_bundled():
+    guide_path = Path(__file__).resolve().parents[1] / "guide_data_poe2.json"
+    guide_data = json.loads(guide_path.read_text(encoding="utf-8"))
+
+    guide = guide_data["poe2_special_act5_unknown_start"]["default"]
+    assert "Act攻略の心得" in guide["objective"]
+    assert guide["mini_navi"]["voice_text"].startswith(
+        "ここからは今期実装の新エリアです。"
+    )

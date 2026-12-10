@@ -661,6 +661,7 @@ class MainWindow(QMainWindow):
         self.current_zone = ""
         self._current_zone_id = None
         self._current_zone_name = ""
+        self._active_guide_preview_id = None
         self._current_area_note = ""
         self._current_poelab_type = None
         with measure("startup data load"):
@@ -4092,6 +4093,8 @@ class MainWindow(QMainWindow):
         self._refresh_gem_shop_search_preview()
 
     def on_zone_entered(self, zone_name: str, actual_entry: bool = True):
+        if actual_entry:
+            self._active_guide_preview_id = None
         with measure("zone update"):
             return self._handle_zone_entered(zone_name, actual_entry)
 
@@ -4524,7 +4527,11 @@ class MainWindow(QMainWindow):
                 active_flags=self.progress_flags,
                 act2_next_route=act2_next_route,
             )
-        elif self._uses_poe2_act5_unknown_start_guide(zone_name, zone_id):
+        elif (
+            self._uses_poe2_act5_unknown_start_guide(zone_name, zone_id)
+            or getattr(self, "_active_guide_preview_id", None)
+            == POE2_ACT5_UNKNOWN_START_GUIDE_ID
+        ):
             guide = get_zone_guide(
                 self.guide_data,
                 POE2_ACT5_UNKNOWN_START_GUIDE_ID,
@@ -5093,6 +5100,7 @@ class MainWindow(QMainWindow):
                 dialog
             ),
             guide_progress_reset_callback=self._reset_guide_progress_from_settings,
+            guide_preview_callback=self._preview_guide_from_settings,
         )
         settings_accepted = dialog.exec()
         if settings_accepted:
@@ -5325,6 +5333,36 @@ class MainWindow(QMainWindow):
             zone_id = self._get_zone_id(self.current_zone)
             visit_num = self.zone_visit_counts.get(self.current_zone, 1)
             self._update_guide_and_map(self.current_zone, zone_id, visit_num)
+
+    def _preview_guide_from_settings(
+        self, guide_id: str, display_name: str
+    ) -> None:
+        """設定で編集したガイドを進行状態へ保存せず本体に表示する。"""
+        if (
+            self.poe_version != POE2
+            or guide_id != POE2_ACT5_UNKNOWN_START_GUIDE_ID
+        ):
+            return
+        self.guide_data = load_guide_data(self.poe_version)
+        self._active_guide_preview_id = guide_id
+        self.zone_label.setText(f"📍 {display_name}")
+        self.advice_label.setText("プレビュー表示 — ゲーム進行には影響しません")
+        self.advice_label.setStyleSheet(
+            "color: #ffc832; font-size: 12px;"
+        )
+        if not self.guide_expanded:
+            self.guide_expanded = True
+            self._apply_guide_visibility()
+            self._refresh_mini_navi_toggle()
+        self._update_guide_and_map(
+            display_name,
+            None,
+            1,
+            zone_changed=False,
+        )
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
 
     def _apply_mini_navi_related_settings(self, previous_topmost_mode: str):
         """みになび系の設定を、必要な時だけネイティブ再生成して反映する。"""
