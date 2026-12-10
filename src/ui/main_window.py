@@ -55,6 +55,7 @@ from src.utils.poe2_act5_fallback import (
     POE2_ACT5_UNKNOWN_START_GUIDE_ID,
     POE2_ACT5_UNKNOWN_START_OBJECTIVE_TITLE,
     should_capture_act5_unknown_start,
+    should_use_act5_unknown_guide,
 )
 from src.utils.poe_version_data import POE1, POE2, get_lap_labels, get_poe_label, get_timer_filename, get_progress_flags_filename
 from src.utils.feature_support import (
@@ -4004,11 +4005,21 @@ class MainWindow(QMainWindow):
     def _uses_poe2_act5_unknown_start_guide(
         self, zone_name: str, zone_id: str | None
     ) -> bool:
-        return bool(
-            self.poe_version == POE2
-            and zone_id is None
-            and zone_name
-            == getattr(self, "_poe2_act5_unknown_start_zone", None)
+        captured_zone_name = getattr(
+            self, "_poe2_act5_unknown_start_zone", None
+        )
+        if (
+            self.poe_version != POE2
+            or zone_id is not None
+            or not captured_zone_name
+        ):
+            return False
+        return should_use_act5_unknown_guide(
+            poe_version=self.poe_version,
+            zone_name=zone_name,
+            zone_id=zone_id,
+            is_town=self._is_town_zone(zone_name),
+            captured_zone_name=captured_zone_name,
         )
 
     def _handle_historical_progress_check_result(self, payload):
@@ -4544,7 +4555,14 @@ class MainWindow(QMainWindow):
         else:
             guide = None
 
-        voicevox_key = self._poe2_voicevox_guide_key(zone_name, zone_id, guide)
+        voicevox_zone_id = (
+            POE2_ACT5_UNKNOWN_START_GUIDE_ID
+            if uses_act5_unknown_guide
+            else zone_id
+        )
+        voicevox_key = self._poe2_voicevox_guide_key(
+            zone_name, voicevox_zone_id, guide
+        )
         previous_voicevox_key = getattr(self, "_last_voicevox_guide_key", None)
         should_process_voicevox = self._restoring or zone_changed or voice_text_changed
         if should_process_voicevox:

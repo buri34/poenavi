@@ -3757,7 +3757,7 @@ class SettingsDialog(QDialog):
             special_name.setReadOnly(True)
             special_name.setFixedWidth(260)
             special_name.setToolTip(
-                "Act4クリア後に最初に検知した対象未登録エリアへ表示します"
+                "Act4クリア後に開始候補を検知し、以後の未登録Act5/6エリアへ表示します"
             )
             special_row.addWidget(special_name)
 

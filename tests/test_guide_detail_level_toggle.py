@@ -109,6 +109,7 @@ class GuideDetailLevelToggleTest(unittest.TestCase):
         window._update_area_note = Mock()
         window._update_poelab_link_visibility = Mock()
         window._speak_poe2_guide = Mock()
+        window._is_town_zone = Mock(return_value=False)
 
         window._update_guide_and_map(
             "未知のAct5エリア", None, 1, zone_changed=True
@@ -124,6 +125,19 @@ class GuideDetailLevelToggleTest(unittest.TestCase):
             has_area_note=False,
         )
         window._speak_poe2_guide.assert_called_once()
+
+        window.guide_text_label.reset_mock()
+        window.mini_navi_overlay.reset_mock()
+        window._speak_poe2_guide.reset_mock()
+        window._update_guide_and_map(
+            "次の未登録Act6エリア", None, 1, zone_changed=True
+        )
+
+        later_html = window.guide_text_label.setText.call_args.args[0]
+        self.assertIn("📋 Act攻略の心得", later_html)
+        self.assertIn("Act 5の暫定ガイド", later_html)
+        window.mini_navi_overlay.update_content.assert_called_once()
+        window._speak_poe2_guide.assert_not_called()
 
         window._poe2_act5_unknown_start_zone = None
         window._active_guide_preview_id = POE2_ACT5_UNKNOWN_START_GUIDE_ID

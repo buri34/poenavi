@@ -9,6 +9,7 @@ from src.utils.poe2_act5_fallback import (
     POE2_ACT5_UNKNOWN_START_OBJECTIVE_TITLE,
     is_hideout_zone_name,
     should_capture_act5_unknown_start,
+    should_use_act5_unknown_guide,
 )
 from src.utils.poe_version_data import POE1, POE2
 
@@ -53,6 +54,46 @@ def test_hideout_name_detection_is_case_insensitive_for_english():
     assert is_hideout_zone_name("翡翠の隠れ家")
     assert is_hideout_zone_name("Forgotten HIDEOUT")
     assert not is_hideout_zone_name("Unknown Campaign Area")
+
+
+def test_uses_guide_for_later_unknown_campaign_areas_after_capture():
+    common = {
+        "poe_version": POE2,
+        "zone_id": None,
+        "is_town": False,
+        "captured_zone_name": "Act 5の最初のエリア",
+    }
+
+    assert should_use_act5_unknown_guide(
+        zone_name="Act 5の最初のエリア", **common
+    )
+    assert should_use_act5_unknown_guide(
+        zone_name="Act 6の後続未登録エリア", **common
+    )
+
+
+def test_later_unknown_guide_keeps_registered_town_hideout_and_version_guards():
+    common = {
+        "poe_version": POE2,
+        "zone_name": "Act 6の後続未登録エリア",
+        "zone_id": None,
+        "is_town": False,
+        "captured_zone_name": "Act 5の最初のエリア",
+    }
+
+    assert not should_use_act5_unknown_guide(
+        **{**common, "captured_zone_name": None}
+    )
+    assert not should_use_act5_unknown_guide(
+        **{**common, "zone_id": "poe2_act6_area01"}
+    )
+    assert not should_use_act5_unknown_guide(**{**common, "is_town": True})
+    assert not should_use_act5_unknown_guide(
+        **{**common, "zone_name": "鰤の隠れ家"}
+    )
+    assert not should_use_act5_unknown_guide(
+        **{**common, "poe_version": POE1}
+    )
 
 
 def test_main_window_captures_once_and_persists(tmp_path):

@@ -35,3 +35,22 @@ def should_capture_act5_unknown_start(
         and last_known_zone_id.startswith("poe2_act4_")
         and not captured_zone_name
     )
+
+
+def should_use_act5_unknown_guide(
+    *,
+    poe_version: str,
+    zone_name: str,
+    zone_id: str | None,
+    is_town: bool,
+    captured_zone_name: str | None,
+) -> bool:
+    """開始候補確定後の未登録Act 5/6エリアへ心得を表示する。"""
+    return bool(
+        poe_version == POE2
+        and captured_zone_name
+        and zone_name.strip()
+        and zone_id is None
+        and not is_town
+        and not is_hideout_zone_name(zone_name)
+    )
