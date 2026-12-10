@@ -2,11 +2,14 @@ import json
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton
+from PySide6.QtGui import QTextCursor
+from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton, QTextEdit
 
 from src.ui.settings_dialog import (
     Act2RouteGuideEditorDialog,
+    GuideEditorDialog,
     LeagueBonusRewardEditorDialog,
+    RichTextEdit,
     SettingsDialog,
     _act1_guide_dev_editor_enabled,
     _guide_dev_editor_enabled,
@@ -236,6 +239,47 @@ def test_act5_unknown_start_guide_editor_saves_reserved_guide(
     assert entry["default"]["objective"] == "Act攻略の基本ポイント"
     assert dialog.guide_data_changed is True
     dialog.close()
+
+
+def test_only_act5_unknown_objective_supports_partial_text_colors(qapp):
+    special = GuideEditorDialog(
+        None,
+        "Act5開始",
+        {"objective": "重要な心得"},
+        zone_id=POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+    )
+    assert isinstance(special.objective_edit, RichTextEdit)
+    cursor = special.objective_edit.textCursor()
+    cursor.setPosition(0)
+    cursor.setPosition(2, QTextCursor.MoveMode.KeepAnchor)
+    special.objective_edit.setTextCursor(cursor)
+    special._apply_color_to(special.objective_edit, "#ff6666")
+
+    saved = special.get_guide()["objective"]
+    assert "<span style='color:#ff6666'>重要</span>" in saved
+    special.close()
+
+    reopened = GuideEditorDialog(
+        None,
+        "Act5開始",
+        {"objective": saved},
+        zone_id=POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+    )
+    assert "<span style='color:#ff6666'>重要</span>" in (
+        reopened.get_guide()["objective"]
+    )
+    reopened.close()
+
+    normal = GuideEditorDialog(
+        None,
+        "通常エリア",
+        {"objective": "通常目標"},
+        zone_id="poe2_act1_area01",
+    )
+    assert type(normal.objective_edit) is QTextEdit
+    assert normal.get_guide()["objective"] == "通常目標"
+    assert normal.findChild(QPushButton, "act5ObjectiveColorResetButton") is None
+    normal.close()
 
 
 def test_act2_route_guide_editor_exposes_three_patterns_for_each_endpoint(qapp):

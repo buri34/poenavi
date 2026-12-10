@@ -115,6 +115,7 @@ class GuideDetailLevelToggleTest(unittest.TestCase):
         )
 
         rendered_html = window.guide_text_label.setText.call_args.args[0]
+        self.assertIn("📋 Act攻略の心得", rendered_html)
         self.assertIn("Act 5の暫定ガイド", rendered_html)
         window.mini_navi_overlay.update_content.assert_called_once_with(
             {"text": "まず周辺を確認", "direction": "none"},
@@ -135,6 +136,7 @@ class GuideDetailLevelToggleTest(unittest.TestCase):
         )
 
         preview_html = window.guide_text_label.setText.call_args.args[0]
+        self.assertIn("📋 Act攻略の心得", preview_html)
         self.assertIn("Act 5の暫定ガイド", preview_html)
         window.mini_navi_overlay.update_content.assert_called_once()
         window._speak_poe2_guide.assert_not_called()

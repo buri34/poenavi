@@ -4,6 +4,7 @@ from src.utils.poe_version_data import POE2
 
 
 POE2_ACT5_UNKNOWN_START_GUIDE_ID = "poe2_special_act5_unknown_start"
+POE2_ACT5_UNKNOWN_START_OBJECTIVE_TITLE = "Act攻略の心得"
 
 
 def is_hideout_zone_name(zone_name: str) -> bool:
@@ -34,4 +35,3 @@ def should_capture_act5_unknown_start(
         and last_known_zone_id.startswith("poe2_act4_")
         and not captured_zone_name
     )
-

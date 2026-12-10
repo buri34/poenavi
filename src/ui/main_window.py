@@ -53,6 +53,7 @@ from src.utils.poe2_act2_levels import (
 from src.utils.guide_data import load_guide_data, get_zone_guide, get_zone_guide_level, format_guide_html, get_mini_navi_content
 from src.utils.poe2_act5_fallback import (
     POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+    POE2_ACT5_UNKNOWN_START_OBJECTIVE_TITLE,
     should_capture_act5_unknown_start,
 )
 from src.utils.poe_version_data import POE1, POE2, get_lap_labels, get_poe_label, get_timer_filename, get_progress_flags_filename
@@ -4515,6 +4516,11 @@ class MainWindow(QMainWindow):
                 if guide_level:
                     exp_level = guide_level
             exp_level = self._resolve_campaign_zone_level(zone_id, exp_level)
+        uses_act5_unknown_guide = not zone_id and (
+            self._uses_poe2_act5_unknown_start_guide(zone_name, zone_id)
+            or getattr(self, "_active_guide_preview_id", None)
+            == POE2_ACT5_UNKNOWN_START_GUIDE_ID
+        )
         if zone_id:
             act2_next_route = resolve_poe2_act2_next_route(
                 zone_id, getattr(self, "zone_visit_counts", {}),
@@ -4527,11 +4533,7 @@ class MainWindow(QMainWindow):
                 active_flags=self.progress_flags,
                 act2_next_route=act2_next_route,
             )
-        elif (
-            self._uses_poe2_act5_unknown_start_guide(zone_name, zone_id)
-            or getattr(self, "_active_guide_preview_id", None)
-            == POE2_ACT5_UNKNOWN_START_GUIDE_ID
-        ):
+        elif uses_act5_unknown_guide:
             guide = get_zone_guide(
                 self.guide_data,
                 POE2_ACT5_UNKNOWN_START_GUIDE_ID,
@@ -4554,6 +4556,11 @@ class MainWindow(QMainWindow):
                 guide,
                 font_size=self.guide_font_size,
                 show_direction=(self.poe_version == POE1),
+                objective_title=(
+                    POE2_ACT5_UNKNOWN_START_OBJECTIVE_TITLE
+                    if uses_act5_unknown_guide
+                    else "目標"
+                ),
             )
             self.guide_text_label.setText(html)
             self.guide_text_label.setStyleSheet(f"color: #dddddd; font-size: {self.guide_font_size}px; background: transparent;")

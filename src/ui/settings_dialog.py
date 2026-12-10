@@ -35,7 +35,10 @@ from src.utils.poe2_act2_levels import (
     ACT2_ROUTE_LABELS,
     act2_route_guide_options,
 )
-from src.utils.poe2_act5_fallback import POE2_ACT5_UNKNOWN_START_GUIDE_ID
+from src.utils.poe2_act5_fallback import (
+    POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+    POE2_ACT5_UNKNOWN_START_OBJECTIVE_TITLE,
+)
 from src.utils.poe_version_data import POE1, POE2, POE_VERSION_ORDER, get_act_list, get_poe_label, get_town_zones
 from src.utils.zone_master_data import load_zone_master_data, save_zone_master_data
 from src.utils.config_manager import ConfigManager
@@ -664,12 +667,67 @@ class GuideEditorDialog(QDialog):
             
             layout.addWidget(dir_group_box)
         
-        # 目標
-        layout.addWidget(QLabel("📋 目標 / やること"))
+        # 目標。Act5未登録ガイドだけは長文の心得を部分着色できる。
+        self.objective_supports_colors = (
+            self.zone_id == POE2_ACT5_UNKNOWN_START_GUIDE_ID
+        )
+        objective_label = (
+            f"📋 {POE2_ACT5_UNKNOWN_START_OBJECTIVE_TITLE}"
+            if self.objective_supports_colors
+            else "📋 目標 / やること"
+        )
+        layout.addWidget(QLabel(objective_label))
         layout.itemAt(layout.count()-1).widget().setStyleSheet(label_style)
-        self.objective_edit = QTextEdit()
-        self.objective_edit.setPlainText(guide.get("objective", ""))
-        self.objective_edit.setFixedHeight(50)
+        if self.objective_supports_colors:
+            objective_toolbar = QHBoxLayout()
+            objective_toolbar.setSpacing(4)
+            for color_code, color_name in self.COLORS:
+                color_button = QPushButton()
+                color_button.setObjectName(
+                    f"act5ObjectiveColorButton_{color_code[1:]}"
+                )
+                color_button.setFixedSize(22, 22)
+                color_button.setToolTip(f"{color_name} ({color_code})")
+                color_button.setStyleSheet(f"""
+                    QPushButton {{
+                        background: {color_code};
+                        border: 2px solid rgba(255,255,255,0.3);
+                        border-radius: 3px;
+                    }}
+                    QPushButton:hover {{ border: 2px solid #ffffff; }}
+                """)
+                color_button.clicked.connect(
+                    lambda checked=False, color=color_code:
+                    self._apply_color_to(self.objective_edit, color)
+                )
+                objective_toolbar.addWidget(color_button)
+            reset_objective_color = QPushButton("✕")
+            reset_objective_color.setObjectName("act5ObjectiveColorResetButton")
+            reset_objective_color.setFixedSize(22, 22)
+            reset_objective_color.setToolTip("色をリセット")
+            reset_objective_color.setStyleSheet(f"""
+                QPushButton {{
+                    background: rgba(40,40,40,200); color: #888;
+                    border: 1px solid rgba(176,255,123,0.3);
+                    border-radius: 3px; font-size: 11px;
+                }}
+                QPushButton:hover {{ background: rgba(80,80,80,200); }}
+            """)
+            reset_objective_color.clicked.connect(
+                lambda checked=False:
+                self._apply_color_to(self.objective_edit, "#ffffff")
+            )
+            objective_toolbar.addWidget(reset_objective_color)
+            objective_toolbar.addStretch()
+            layout.addLayout(objective_toolbar)
+
+            self.objective_edit = RichTextEdit()
+            self.objective_edit.set_from_html(guide.get("objective", ""))
+            self.objective_edit.setFixedHeight(300)
+        else:
+            self.objective_edit = QTextEdit()
+            self.objective_edit.setPlainText(guide.get("objective", ""))
+            self.objective_edit.setFixedHeight(50)
         self.objective_edit.setStyleSheet(text_style)
         layout.addWidget(self.objective_edit)
         
@@ -1253,7 +1311,11 @@ class GuideEditorDialog(QDialog):
     
     def get_guide(self) -> dict:
         result = {
-            "objective": self.objective_edit.toPlainText().strip(),
+            "objective": (
+                self.objective_edit.to_storage_html()
+                if self.objective_supports_colors
+                else self.objective_edit.toPlainText().strip()
+            ),
             "layout": self.layout_edit.to_storage_html(),
             "tips": self.tips_edit.to_storage_html(),
         }

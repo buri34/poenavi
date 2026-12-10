@@ -631,7 +631,12 @@ def _safe_html(text: str) -> str:
     return escaped
 
 
-def format_guide_html(guide: dict, font_size: int = 12, show_direction: bool = True) -> str:
+def format_guide_html(
+    guide: dict,
+    font_size: int = 12,
+    show_direction: bool = True,
+    objective_title: str = "目標",
+) -> str:
     """ガイドデータをHTML形式にフォーマット"""
     if not guide:
         return ""
@@ -666,7 +671,8 @@ def format_guide_html(guide: dict, font_size: int = 12, show_direction: bool = T
         obj_html = obj_html.replace("  ", "&nbsp;&nbsp;")
         parts.append(
             f"<p style='margin:0;'>"
-            f"<b style='color:#b0ff7b; font-size:{font_size}px;'>📋 目標</b><br>"
+            f"<b style='color:#b0ff7b; font-size:{font_size}px;'>"
+            f"📋 {html.escape(objective_title)}</b><br>"
             f"<span style='color:#ffffff;'>{obj_html}</span>"
             f"</p>"
         )
