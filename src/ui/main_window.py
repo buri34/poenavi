@@ -51,6 +51,10 @@ from src.utils.poe2_act2_levels import (
     resolve_poe2_act2_next_route,
 )
 from src.utils.guide_data import load_guide_data, get_zone_guide, get_zone_guide_level, format_guide_html, get_mini_navi_content
+from src.utils.poe2_act5_fallback import (
+    POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+    should_capture_act5_unknown_start,
+)
 from src.utils.poe_version_data import POE1, POE2, get_lap_labels, get_poe_label, get_timer_filename, get_progress_flags_filename
 from src.utils.feature_support import (
     GEM_SHOP_SEARCH,
@@ -3946,6 +3950,7 @@ class MainWindow(QMainWindow):
             self.progress_flags
             or self.zone_visit_counts
             or getattr(self, "_last_visit_key", None)
+            or getattr(self, "_poe2_act5_unknown_start_zone", None)
             or getattr(self, "_in_act10", False)
             or getattr(self, "part2_mode", False)
         )
@@ -3970,6 +3975,39 @@ class MainWindow(QMainWindow):
             return
         self._last_log_zone = zone_name
         self._save_progress_flags()
+
+    def _capture_poe2_act5_unknown_start(
+        self, zone_name: str, zone_id: str | None
+    ) -> bool:
+        """Act 4直後の最初の対象未登録エリアを1回だけ保存する。"""
+        anchor_name = getattr(self, "_last_log_zone", None)
+        anchor_zone_id = self._get_zone_id(anchor_name) if anchor_name else None
+        if not should_capture_act5_unknown_start(
+            poe_version=self.poe_version,
+            zone_name=zone_name,
+            zone_id=zone_id,
+            is_town=self._is_town_zone(zone_name),
+            act4_cleared="act4_tavakai_dead" in self.progress_flags,
+            last_known_zone_id=anchor_zone_id,
+            captured_zone_name=getattr(
+                self, "_poe2_act5_unknown_start_zone", None
+            ),
+        ):
+            return False
+        self._poe2_act5_unknown_start_zone = zone_name
+        self._save_progress_flags()
+        print(f"[INFO] PoE2 Act5開始候補を確定: {zone_name}")
+        return True
+
+    def _uses_poe2_act5_unknown_start_guide(
+        self, zone_name: str, zone_id: str | None
+    ) -> bool:
+        return bool(
+            self.poe_version == POE2
+            and zone_id is None
+            and zone_name
+            == getattr(self, "_poe2_act5_unknown_start_zone", None)
+        )
 
     def _handle_historical_progress_check_result(self, payload):
         inspected_version, anchor_zone, result = payload
@@ -4145,6 +4183,8 @@ class MainWindow(QMainWindow):
         
         # zone_id検索
         zone_id = self._get_zone_id(zone_name)
+        if actual_entry:
+            self._capture_poe2_act5_unknown_start(zone_name, zone_id)
 
         # Lab処理: 志す者の広場に入場 → Labフラグ設定
         _lab_zone_ids = {"act4_area3", "act8_area2", "act10_area8"}
@@ -4363,6 +4403,8 @@ class MainWindow(QMainWindow):
             self.zone_label.setText(f"📍 {display_zone_name}")
             if act_name:
                 self.advice_label.setText("（エリアレベルは攻略順で変動するため固定表示なし）")
+            elif self._uses_poe2_act5_unknown_start_guide(zone_name, zone_id):
+                self.advice_label.setText("Act 5開始候補 — 暫定ガイド")
             else:
                 self.advice_label.setText("（適正レベル未登録エリア）")
             self.advice_label.setStyleSheet("color: #888888; font-size: 12px;")
@@ -4481,6 +4523,14 @@ class MainWindow(QMainWindow):
                 config=self.config,
                 active_flags=self.progress_flags,
                 act2_next_route=act2_next_route,
+            )
+        elif self._uses_poe2_act5_unknown_start_guide(zone_name, zone_id):
+            guide = get_zone_guide(
+                self.guide_data,
+                POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+                visit=1,
+                config=self.config,
+                active_flags=self.progress_flags,
             )
         else:
             guide = None
@@ -4607,6 +4657,11 @@ class MainWindow(QMainWindow):
         }
         data["last_log_zone"] = getattr(self, "_last_log_zone", None)
         if self.poe_version == POE2:
+            act5_start_zone = getattr(
+                self, "_poe2_act5_unknown_start_zone", None
+            )
+            if act5_start_zone:
+                data["act5_unknown_start_zone"] = act5_start_zone
             state = getattr(self, "act4_checklist_state", Act4ChecklistState())
             data["act4_checklist"] = state.to_dict()
         with open(path, 'w', encoding='utf-8') as f:
@@ -4619,6 +4674,7 @@ class MainWindow(QMainWindow):
         self._last_visit_key = None
         self._visited_town = False
         self._last_voicevox_guide_key = None
+        self._poe2_act5_unknown_start_zone = None
         self.act4_checklist_state = Act4ChecklistState()
         checklist = getattr(self, "act4_checklist_window", None)
         if checklist is not None:
@@ -4632,6 +4688,7 @@ class MainWindow(QMainWindow):
         self._visited_town = False
         self._last_log_zone = None
         self._last_voicevox_guide_key = None
+        self._poe2_act5_unknown_start_zone = None
         self.act4_checklist_state = Act4ChecklistState()
         path = self._progress_flags_path()
         if not path or not os.path.exists(path):
@@ -4647,6 +4704,12 @@ class MainWindow(QMainWindow):
             last_log_zone = data.get('last_log_zone')
             self._last_log_zone = last_log_zone if isinstance(last_log_zone, str) else None
             if self.poe_version == POE2:
+                act5_start_zone = data.get("act5_unknown_start_zone")
+                self._poe2_act5_unknown_start_zone = (
+                    act5_start_zone
+                    if isinstance(act5_start_zone, str) and act5_start_zone.strip()
+                    else None
+                )
                 self.act4_checklist_state = Act4ChecklistState.from_dict(
                     data.get("act4_checklist")
                 )
@@ -4657,6 +4720,7 @@ class MainWindow(QMainWindow):
             self._last_visit_key = None
             self._visited_town = False
             self._last_log_zone = None
+            self._poe2_act5_unknown_start_zone = None
             self.act4_checklist_state = Act4ChecklistState()
 
     def set_progress_flag(self, flag_name: str, enabled: bool = True):

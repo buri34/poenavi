@@ -11,10 +11,69 @@ else:
     IMPORT_ERROR = None
 
 from src.utils.poe_version_data import POE1, POE2
+from src.utils.poe2_act5_fallback import POE2_ACT5_UNKNOWN_START_GUIDE_ID
 
 
 @unittest.skipIf(MainWindow is None, f"GUI dependencies unavailable: {IMPORT_ERROR}")
 class GuideDetailLevelToggleTest(unittest.TestCase):
+    def test_act5_unknown_start_zone_uses_reserved_guide(self):
+        window = MainWindow.__new__(MainWindow)
+        window.poe_version = POE2
+        window.config = {
+            "mini_guide_overlay": {"enabled": True, "display_mode": "standard"},
+        }
+        window.guide_data = {
+            POE2_ACT5_UNKNOWN_START_GUIDE_ID: {
+                "default": {
+                    "objective": "Act 5の暫定ガイド",
+                    "mini_navi": {"text": "まず周辺を確認"},
+                },
+                "flags": {},
+            }
+        }
+        window._poe2_act5_unknown_start_zone = "未知のAct5エリア"
+        window.progress_flags = {"act4_tavakai_dead"}
+        window.visit_override = None
+        window.zone_data = {}
+        window.part2_mode = False
+        window.guide_font_size = 18
+        window.player_level = 1
+        window.monster_levels = {}
+        window._restoring = False
+        window.guide_text_label = Mock()
+        window.mini_navi_overlay = Mock()
+        window.map_thumbnail = Mock()
+        window._current_area_note = ""
+        window._last_voicevox_guide_key = None
+        window._update_area_note = Mock()
+        window._update_poelab_link_visibility = Mock()
+        window._speak_poe2_guide = Mock()
+
+        window._update_guide_and_map(
+            "未知のAct5エリア", None, 1, zone_changed=True
+        )
+
+        rendered_html = window.guide_text_label.setText.call_args.args[0]
+        self.assertIn("Act 5の暫定ガイド", rendered_html)
+        window.mini_navi_overlay.update_content.assert_called_once_with(
+            {"text": "まず周辺を確認", "direction": "none"},
+            None,
+            zone_id=None,
+            has_area_note=False,
+        )
+        window._speak_poe2_guide.assert_called_once()
+
+    def test_registered_zone_does_not_use_act5_unknown_start_guide(self):
+        window = MainWindow.__new__(MainWindow)
+        window.poe_version = POE2
+        window._poe2_act5_unknown_start_zone = "登録済みになったエリア"
+
+        self.assertFalse(
+            window._uses_poe2_act5_unknown_start_guide(
+                "登録済みになったエリア", "poe2_act5_area01"
+            )
+        )
+
     def test_mini_navi_toggle_is_visible_in_poe2_when_guide_expanded(self):
         window = MainWindow.__new__(MainWindow)
         window.config = {"mini_guide_overlay": {"enabled": False}}

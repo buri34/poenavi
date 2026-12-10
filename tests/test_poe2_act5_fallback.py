@@ -1,0 +1,95 @@
+import json
+from unittest.mock import Mock
+
+from src.ui.act4_checklist import Act4ChecklistState
+from src.ui.main_window import MainWindow
+from src.utils.poe2_act5_fallback import (
+    is_hideout_zone_name,
+    should_capture_act5_unknown_start,
+)
+from src.utils.poe_version_data import POE1, POE2
+
+
+def _should_capture(**overrides):
+    values = {
+        "poe_version": POE2,
+        "zone_name": "Act 5の最初のエリア",
+        "zone_id": None,
+        "is_town": False,
+        "act4_cleared": True,
+        "last_known_zone_id": "poe2_act4_area16",
+        "captured_zone_name": None,
+    }
+    values.update(overrides)
+    return should_capture_act5_unknown_start(**values)
+
+
+def test_captures_first_unknown_non_town_after_act4():
+    assert _should_capture()
+
+
+def test_rejects_town_hideout_and_registered_zones():
+    assert not _should_capture(is_town=True)
+    assert not _should_capture(zone_name="鰤の隠れ家")
+    assert not _should_capture(zone_name="Buri's Hideout")
+    assert not _should_capture(zone_id="poe2_act5_area01")
+
+
+def test_requires_act4_completion_and_act4_anchor():
+    assert not _should_capture(act4_cleared=False)
+    assert not _should_capture(last_known_zone_id="poe2_act3_area16")
+    assert not _should_capture(last_known_zone_id=None)
+    assert not _should_capture(poe_version=POE1)
+
+
+def test_does_not_replace_a_captured_zone():
+    assert not _should_capture(captured_zone_name="最初に確定したエリア")
+
+
+def test_hideout_name_detection_is_case_insensitive_for_english():
+    assert is_hideout_zone_name("翡翠の隠れ家")
+    assert is_hideout_zone_name("Forgotten HIDEOUT")
+    assert not is_hideout_zone_name("Unknown Campaign Area")
+
+
+def test_main_window_captures_once_and_persists(tmp_path):
+    progress_path = tmp_path / "progress_flags_poe2.json"
+    window = MainWindow.__new__(MainWindow)
+    window.poe_version = POE2
+    window.progress_flags = {"act4_tavakai_dead"}
+    window.zone_visit_counts = {}
+    window._last_visit_key = None
+    window._visited_town = False
+    window._last_log_zone = "部族の中心"
+    window._poe2_act5_unknown_start_zone = None
+    window.act4_checklist_state = Act4ChecklistState()
+    window._progress_flags_path = Mock(return_value=str(progress_path))
+    window._is_town_zone = Mock(return_value=False)
+    window._get_zone_id = Mock(return_value="poe2_act4_area16")
+
+    assert window._capture_poe2_act5_unknown_start("未知の入口", None)
+    assert not window._capture_poe2_act5_unknown_start("次の未知エリア", None)
+    assert window._poe2_act5_unknown_start_zone == "未知の入口"
+    saved = json.loads(progress_path.read_text(encoding="utf-8"))
+    assert saved["act5_unknown_start_zone"] == "未知の入口"
+
+
+def test_main_window_restores_captured_zone(tmp_path):
+    progress_path = tmp_path / "progress_flags_poe2.json"
+    progress_path.write_text(
+        json.dumps(
+            {
+                "active_flags": ["act4_tavakai_dead"],
+                "act5_unknown_start_zone": "未知の入口",
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    window = MainWindow.__new__(MainWindow)
+    window.poe_version = POE2
+    window._progress_flags_path = Mock(return_value=str(progress_path))
+
+    window._restore_progress_flags()
+
+    assert window._poe2_act5_unknown_start_zone == "未知の入口"

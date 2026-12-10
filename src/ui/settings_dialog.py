@@ -35,6 +35,7 @@ from src.utils.poe2_act2_levels import (
     ACT2_ROUTE_LABELS,
     act2_route_guide_options,
 )
+from src.utils.poe2_act5_fallback import POE2_ACT5_UNKNOWN_START_GUIDE_ID
 from src.utils.poe_version_data import POE1, POE2, POE_VERSION_ORDER, get_act_list, get_poe_label, get_town_zones
 from src.utils.zone_master_data import load_zone_master_data, save_zone_master_data
 from src.utils.config_manager import ConfigManager
@@ -1806,13 +1807,22 @@ class MiniNaviEditorDialog(QDialog):
 
     COLORS = GuideEditorDialog.COLORS
 
-    def __init__(self, parent, zone_name: str, sections: list[dict], *, show_direction: bool = True):
+    def __init__(
+        self,
+        parent,
+        zone_name: str,
+        sections: list[dict],
+        *,
+        show_direction: bool = True,
+        show_voice_text: bool = False,
+    ):
         super().__init__(parent)
         self.setWindowTitle(f"みになび編集 — {zone_name}")
         self.resize(520, 560)
         self.setStyleSheet(Styles.MAIN_WINDOW)
         self.sections = sections
         self.show_direction = show_direction
+        self.show_voice_text = show_voice_text
         self.section_editors = []
 
         main_layout = QVBoxLayout(self)
@@ -1925,11 +1935,23 @@ class MiniNaviEditorDialog(QDialog):
             layout.addWidget(editor)
             self._update_count(editor, count_label)
 
+            voice_editor = None
+            if self.show_voice_text:
+                voice_label = QLabel("読み上げ文")
+                voice_label.setStyleSheet(label_style)
+                layout.addWidget(voice_label)
+                voice_editor = QTextEdit()
+                voice_editor.setPlainText(mini.get("voice_text", ""))
+                voice_editor.setFixedHeight(75)
+                voice_editor.setStyleSheet(text_style)
+                layout.addWidget(voice_editor)
+
             body_layout.addWidget(box)
             self.section_editors.append({
                 "section": section,
                 "editor": editor,
                 "direction": direction_group,
+                "voice_editor": voice_editor,
             })
 
         body_layout.addStretch()
@@ -2010,15 +2032,23 @@ class MiniNaviEditorDialog(QDialog):
                 continue
             text = item["editor"].to_storage_html()
             existing_mini = guide.get("mini_navi")
+            voice_editor = item.get("voice_editor")
+            replaced_keys = {"text", "direction"}
+            if voice_editor is not None:
+                replaced_keys.add("voice_text")
             preserved_mini = (
                 {
                     key: value
                     for key, value in existing_mini.items()
-                    if key not in {"text", "direction"}
+                    if key not in replaced_keys
                 }
                 if isinstance(existing_mini, dict)
                 else {}
             )
+            if voice_editor is not None:
+                voice_text = voice_editor.toPlainText().strip()
+                if voice_text:
+                    preserved_mini["voice_text"] = voice_text
             if item["direction"] is None:
                 if text:
                     preserved_mini["text"] = text
@@ -3264,7 +3294,11 @@ class SettingsDialog(QDialog):
                     })
 
             dialog = MiniNaviEditorDialog(
-                self, f"{zone_name} ({zone_id})", sections, show_direction=False,
+                self,
+                f"{zone_name} ({zone_id})",
+                sections,
+                show_direction=False,
+                show_voice_text=True,
             )
             if dialog.exec():
                 dialog.apply_to_sections()
@@ -3646,6 +3680,56 @@ class SettingsDialog(QDialog):
                         child.widget().deleteLater()
 
         self.zone_spinboxes = {}
+        if self.poe_version == POE2 and _guide_dev_editor_enabled(
+            self.poe_version, POE2_ACT5_UNKNOWN_START_GUIDE_ID
+        ):
+            special_group = QGroupBox("Act 5（未登録エリア用）")
+            special_layout = QVBoxLayout(special_group)
+            special_layout.setSpacing(2)
+            special_row = QHBoxLayout()
+            special_row.setSpacing(5)
+
+            special_name = QLineEdit("Act5開始（最初の未登録エリア）")
+            special_name.setReadOnly(True)
+            special_name.setFixedWidth(260)
+            special_name.setToolTip(
+                "Act4クリア後に最初に検知した対象未登録エリアへ表示します"
+            )
+            special_row.addWidget(special_name)
+
+            guide_button = QPushButton("ガイド編集")
+            guide_button.setObjectName(
+                f"guideEditButton_{POE2_ACT5_UNKNOWN_START_GUIDE_ID}"
+            )
+            guide_button.setToolTip("Act5開始時の暫定ガイドを編集")
+            guide_button.setFixedWidth(90)
+            guide_button.setStyleSheet(Styles.BUTTON)
+            guide_button.clicked.connect(
+                lambda checked=False, editor=special_name:
+                self._open_guide_editor(
+                    editor, POE2_ACT5_UNKNOWN_START_GUIDE_ID
+                )
+            )
+            special_row.addWidget(guide_button)
+
+            mini_navi_button = QPushButton("みになび編集")
+            mini_navi_button.setObjectName(
+                f"miniNaviEditButton_{POE2_ACT5_UNKNOWN_START_GUIDE_ID}"
+            )
+            mini_navi_button.setToolTip("Act5開始時のみになび・読み上げを編集")
+            mini_navi_button.setFixedWidth(100)
+            mini_navi_button.setStyleSheet(Styles.BUTTON)
+            mini_navi_button.clicked.connect(
+                lambda checked=False, editor=special_name:
+                self._open_mini_navi_editor(
+                    editor, POE2_ACT5_UNKNOWN_START_GUIDE_ID
+                )
+            )
+            special_row.addWidget(mini_navi_button)
+            special_row.addStretch()
+            special_layout.addLayout(special_row)
+            self.zone_scroll_inner.addWidget(special_group)
+
         for act_name in get_act_list(self.poe_version):
             if self.poe_version == POE2 and act_name == "クリア":
                 continue

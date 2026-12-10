@@ -13,6 +13,7 @@ from src.ui.settings_dialog import (
 )
 from src.utils import guide_data
 from src.utils.poe_version_data import POE1, POE2
+from src.utils.poe2_act5_fallback import POE2_ACT5_UNKNOWN_START_GUIDE_ID
 
 
 @pytest.fixture(scope="module")
@@ -155,6 +156,62 @@ def test_settings_shows_poe2_guide_editor_in_dev_mode(monkeypatch, qapp):
         "act2RouteGuideButton_poe2_act2_area11",
         "act2RouteGuideButton_poe2_act2_area14",
     }
+    dialog.close()
+
+
+def test_settings_shows_act5_unknown_start_editors_in_poe2_dev_mode(
+    monkeypatch, qapp,
+):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    dialog = SettingsDialog(current_config={"poe_version": POE2})
+
+    assert dialog.findChild(
+        QPushButton,
+        f"guideEditButton_{POE2_ACT5_UNKNOWN_START_GUIDE_ID}",
+    ) is not None
+    assert dialog.findChild(
+        QPushButton,
+        f"miniNaviEditButton_{POE2_ACT5_UNKNOWN_START_GUIDE_ID}",
+    ) is not None
+    dialog.close()
+
+
+def test_act5_unknown_start_guide_editor_saves_reserved_guide(
+    monkeypatch, qapp,
+):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    dialog = SettingsDialog(current_config={"poe_version": POE2})
+    dialog.guide_data = {}
+
+    class FakeGuideEditor:
+        primary_flag_key = None
+
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def exec(self):
+            return True
+
+        def get_guide(self):
+            return {"objective": "Act攻略の基本ポイント"}
+
+        def get_guide_v2(self):
+            return {}
+
+        def get_route_guides(self):
+            return {}
+
+    monkeypatch.setattr("src.ui.settings_dialog.GuideEditorDialog", FakeGuideEditor)
+    monkeypatch.setattr("src.ui.settings_dialog.save_guide_data", lambda *_args: None)
+
+    dialog._open_guide_editor(
+        QLineEdit("Act5開始（最初の未登録エリア）"),
+        POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+    )
+
+    entry = dialog.guide_data[POE2_ACT5_UNKNOWN_START_GUIDE_ID]
+    assert entry["default"]["objective"] == "Act攻略の基本ポイント"
+    assert dialog.guide_data_changed is True
     dialog.close()
 
 
@@ -400,9 +457,13 @@ def test_poe2_mini_navi_editor_updates_default_and_flag_sections(monkeypatch, qa
     captured = {}
 
     class FakeMiniEditor:
-        def __init__(self, _parent, _title, sections, *, show_direction=True):
+        def __init__(
+            self, _parent, _title, sections, *,
+            show_direction=True, show_voice_text=False,
+        ):
             captured["sections"] = sections
             captured["show_direction"] = show_direction
+            captured["show_voice_text"] = show_voice_text
 
         def exec(self):
             return True
@@ -428,6 +489,7 @@ def test_poe2_mini_navi_editor_updates_default_and_flag_sections(monkeypatch, qa
     assert entry["flags"]["boss_done"]["mini_navi"]["text"] == "フラグ進行後: boss_done"
     assert len(captured["sections"]) == 2
     assert captured["show_direction"] is False
+    assert captured["show_voice_text"] is True
     dialog.close()
 
 
