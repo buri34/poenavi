@@ -20,7 +20,15 @@ from src.ui.dialog_theme import (
     build_dialog_stylesheet,
 )
 from src.utils.zone_data_poe2 import DEFAULT_ZONE_DATA_POE2
-from src.utils.guide_data import load_guide_data, save_guide_data, get_visit_guide_for_edit, set_visit_guide_for_edit
+from src.utils.guide_data import (
+    LEAGUE_BONUS_REWARD_LABEL,
+    get_visit_guide_for_edit,
+    load_guide_data,
+    normalize_league_bonus_reward,
+    save_guide_data,
+    set_visit_guide_for_edit,
+    set_zone_league_bonus_reward,
+)
 from src.utils.poe_version_data import POE1, POE2, POE_VERSION_ORDER, get_act_list, get_poe_label, get_town_zones
 from src.utils.zone_master_data import load_zone_master_data, save_zone_master_data
 from src.utils.config_manager import ConfigManager
@@ -1544,6 +1552,51 @@ class GuideSummaryEditorDialog(QDialog):
             else:
                 result["flags"][flag_key].pop("summary", None)
         return result
+
+
+class LeagueBonusRewardEditorDialog(QDialog):
+    """PoE2エリア単位のリーグ固定報酬を編集する。"""
+
+    def __init__(self, parent, zone_name: str, current_reward):
+        super().__init__(parent)
+        self.setWindowTitle(f"固定報酬編集 — {zone_name}")
+        self.resize(520, 190)
+        self.setStyleSheet(Styles.MAIN_WINDOW)
+
+        layout = QVBoxLayout(self)
+        title = QLabel(LEAGUE_BONUS_REWARD_LABEL)
+        title.setStyleSheet(
+            "color:#8ff0b4; font-size:13px; font-weight:bold;"
+        )
+        layout.addWidget(title)
+
+        note = QLabel(
+            "パッチ0.5.4の実績を参考表示します。空欄で保存すると、このエリアでは非表示になります。"
+        )
+        note.setWordWrap(True)
+        note.setStyleSheet("color:#aaaaaa; font-size:11px;")
+        layout.addWidget(note)
+
+        reward = normalize_league_bonus_reward(current_reward)
+        self.reward_edit = QLineEdit(reward["text"] if reward else "")
+        self.reward_edit.setObjectName("leagueBonusRewardEdit")
+        self.reward_edit.setPlaceholderText("例: 変成のオーブ")
+        layout.addWidget(self.reward_edit)
+
+        buttons = QHBoxLayout()
+        buttons.addStretch()
+        cancel_button = QPushButton("キャンセル")
+        cancel_button.clicked.connect(self.reject)
+        save_button = QPushButton("保存")
+        save_button.setProperty("buttonRole", "primary")
+        save_button.clicked.connect(self.accept)
+        buttons.addWidget(cancel_button)
+        buttons.addWidget(save_button)
+        layout.addLayout(buttons)
+        apply_dialog_theme(self, POENAVI_DIALOG_THEME)
+
+    def reward_text(self) -> str:
+        return self.reward_edit.text().strip()
 
 
 class MiniNaviEditorDialog(QDialog):
@@ -3133,6 +3186,30 @@ class SettingsDialog(QDialog):
                     )
             self._save_edited_guide_data()
 
+    def _open_league_bonus_reward_editor(
+        self, name_edit: QLineEdit, zone_id: str = ""
+    ):
+        """PoE2のエリア単位固定報酬だけを編集して即時保存する。"""
+        zone_name = name_edit.text().strip()
+        if (
+            self.poe_version != POE2
+            or not zone_name
+            or not zone_id.startswith("poe2_")
+        ):
+            return
+        entry = self.guide_data.get(zone_id, {})
+        current_reward = (
+            entry.get("league_bonus_reward") if isinstance(entry, dict) else None
+        )
+        dialog = LeagueBonusRewardEditorDialog(
+            self, f"{zone_name} ({zone_id})", current_reward,
+        )
+        if dialog.exec():
+            set_zone_league_bonus_reward(
+                self.guide_data, zone_id, dialog.reward_text(),
+            )
+            self._save_edited_guide_data()
+
     def _add_zone_row(self, act_name, act_layout, act_widgets):
         """エリア行を動的追加"""
         # 自動発番: act{N}_area_new_{連番}
@@ -3257,7 +3334,12 @@ class SettingsDialog(QDialog):
             guide_v2 = dialog.get_guide_v2()
             if is_poe2_zone:
                 if any(v for v in guide.values()) or guide_v2:
-                    entry = {"default": guide, "flags": {}}
+                    entry = {
+                        key: deepcopy(value)
+                        for key, value in raw_entry.items()
+                        if key not in {"default", "flags"}
+                    }
+                    entry.update({"default": guide, "flags": {}})
                     for existing_flag_key, existing_flag_guide in flag_guides.items():
                         entry["flags"][existing_flag_key] = existing_flag_guide
                     if dialog.primary_flag_key:
@@ -3413,6 +3495,20 @@ class SettingsDialog(QDialog):
                         self._open_mini_navi_editor(editor, zid)
                     )
                     row.addWidget(mini_navi_button)
+
+                    if self.poe_version == POE2:
+                        reward_button = QPushButton("固定報酬")
+                        reward_button.setObjectName(
+                            f"leagueBonusRewardButton_{zone_id}"
+                        )
+                        reward_button.setToolTip("リーグ固定報酬を編集")
+                        reward_button.setFixedWidth(85)
+                        reward_button.setStyleSheet(Styles.BUTTON)
+                        reward_button.clicked.connect(
+                            lambda checked=False, editor=name_edit, zid=zone_id:
+                            self._open_league_bonus_reward_editor(editor, zid)
+                        )
+                        row.addWidget(reward_button)
 
                 row.addStretch()
                 act_layout.addLayout(row)

@@ -5,7 +5,7 @@ import sys
 import time
 
 from PySide6.QtCore import QEvent, QPoint, QRect, Qt, QTimer
-from PySide6.QtGui import QCursor, QMouseEvent, QTextDocument
+from PySide6.QtGui import QCursor, QFontMetrics, QMouseEvent, QTextDocument
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -31,6 +31,7 @@ from src.ui.window_flags import (
 )
 from src.ui.window_geometry import fit_saved_window_geometry
 from src.utils.config_manager import ConfigManager
+from src.utils.guide_data import LEAGUE_BONUS_REWARD_LABEL
 from src.utils.window_focus import (
     get_foreground_window,
     get_next_visible_window_after,
@@ -312,6 +313,27 @@ class MiniNaviOverlay(QWidget):
         right_column.setContentsMargins(0, 0, 0, 0)
         right_column.setSpacing(5)
 
+        self.metadata_row_widget = QWidget()
+        self.metadata_row_widget.setFixedHeight(22)
+        self.metadata_row_widget.setStyleSheet("background: transparent;")
+        metadata_row = QHBoxLayout(self.metadata_row_widget)
+        metadata_row.setContentsMargins(0, 0, 0, 0)
+        metadata_row.setSpacing(6)
+
+        self.league_reward_badge = QLabel("")
+        self.league_reward_badge.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        self.league_reward_badge.setFixedHeight(22)
+        self.league_reward_badge.setStyleSheet(
+            "color: #d9ffe8; background: rgba(18, 61, 43, 220); "
+            "border: 1px solid #57c98b; border-radius: 4px; "
+            "font-size: 12px; font-weight: bold; padding: 1px 6px;"
+        )
+        self.league_reward_badge.installEventFilter(self)
+        self.league_reward_badge.hide()
+        metadata_row.addWidget(
+            self.league_reward_badge, stretch=1, alignment=Qt.AlignLeft,
+        )
+
         self.area_note_badge = QLabel("エリアメモあり")
         self.area_note_badge.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.area_note_badge.setStyleSheet(
@@ -320,7 +342,10 @@ class MiniNaviOverlay(QWidget):
         )
         self.area_note_badge.installEventFilter(self)
         self.area_note_badge.hide()
-        right_column.addWidget(self.area_note_badge, stretch=0, alignment=Qt.AlignRight)
+        metadata_row.addWidget(self.area_note_badge, stretch=0, alignment=Qt.AlignRight)
+        self.metadata_row_widget.installEventFilter(self)
+        self.metadata_row_widget.hide()
+        right_column.addWidget(self.metadata_row_widget, stretch=0)
 
         self.text_label = QLabel("")
         self.text_label.setTextFormat(Qt.RichText)
@@ -385,6 +410,7 @@ class MiniNaviOverlay(QWidget):
             }}
         """)
         if self.is_compact_mode():
+            self.metadata_row_widget.setFixedHeight(17)
             if self.text_scroll.widget() is None:
                 self._text_column.removeWidget(self.text_label)
                 self.text_label.setMinimumSize(0, 0)
@@ -399,6 +425,7 @@ class MiniNaviOverlay(QWidget):
             self.exp_label.setStyleSheet("color: #ffffff; font-size: 10px; line-height: 110%; background: transparent;")
             self.exp_farm_badge.hide()
         else:
+            self.metadata_row_widget.setFixedHeight(22)
             if self.text_scroll.widget() is not None:
                 self.text_label.hide()
                 self.text_scroll.takeWidget()
@@ -407,7 +434,10 @@ class MiniNaviOverlay(QWidget):
                 self._text_column.addWidget(self.text_label, stretch=1)
                 self.text_label.show()
             self.text_scroll.hide()
-            self.outer.layout().setContentsMargins(10, 8, 12, 8)
+            vertical_margin = 3 if not self.metadata_row_widget.isHidden() else 8
+            self.outer.layout().setContentsMargins(
+                10, vertical_margin, 12, vertical_margin,
+            )
             self.outer.layout().setSpacing(8)
             self.arrow_label.setFixedSize(118, 30)
             self.exp_label.setFixedWidth(118)
@@ -436,6 +466,7 @@ class MiniNaviOverlay(QWidget):
             self.exp_label,
             self.exp_farm_badge,
             self.text_label,
+            self.league_reward_badge,
             self.area_note_badge,
         ):
             effect = QGraphicsOpacityEffect(widget)
@@ -457,6 +488,29 @@ class MiniNaviOverlay(QWidget):
             "color: #ffd54f; background: transparent; border: none; "
             "font-size: 12px; font-weight: bold; padding: 0;"
         )
+
+    def _update_league_reward_badge(self, mini_navi: dict, muted: bool) -> None:
+        reward = mini_navi.get("league_bonus_reward")
+        text = reward.get("text", "").strip() if isinstance(reward, dict) else ""
+        show = bool(text) and not muted and not self.is_compact_mode()
+        self.league_reward_badge.setVisible(show)
+        if show:
+            full_text = f"◆ {LEAGUE_BONUS_REWARD_LABEL}: {text}"
+            note_width = (
+                self.area_note_badge.sizeHint().width()
+                if not self.area_note_badge.isHidden()
+                else 0
+            )
+            available = max(120, self.width() - 118 - 72 - note_width)
+            rendered = QFontMetrics(self.league_reward_badge.font()).elidedText(
+                full_text, Qt.ElideRight, available - 14,
+            )
+            self.league_reward_badge.setMaximumWidth(available)
+            self.league_reward_badge.setText(rendered)
+            self.league_reward_badge.setToolTip(full_text)
+        else:
+            self.league_reward_badge.clear()
+            self.league_reward_badge.setToolTip("")
 
     def update_content(
         self,
@@ -506,8 +560,14 @@ class MiniNaviOverlay(QWidget):
         self.text_label.setAlignment(Qt.AlignCenter if muted else Qt.AlignVCenter | Qt.AlignLeft)
         self.text_label.setText("<br>".join(self._render_line(line) for line in lines))
         self.area_note_badge.setVisible(bool(has_area_note) and not muted)
+        self._update_league_reward_badge(mini_navi, muted)
+        self.metadata_row_widget.setVisible(
+            not self.area_note_badge.isHidden() or not self.league_reward_badge.isHidden()
+        )
         self.expand_from_obs()
         self.apply_settings(refresh_window_flags=False)
+        # apply_settingsで保存済み幅へ戻した後の実幅を使って省略位置を確定する。
+        self._update_league_reward_badge(mini_navi, muted)
         if new_text:
             self.text_scroll.verticalScrollBar().setValue(0)
         # 8px待機状態の上限を解除した直後に、Qtの大きなsizeHintが一瞬
@@ -686,6 +746,8 @@ class MiniNaviOverlay(QWidget):
                 getattr(self, "exp_label", None),
                 getattr(self, "exp_farm_badge", None),
                 getattr(self, "text_label", None),
+                getattr(self, "metadata_row_widget", None),
+                getattr(self, "league_reward_badge", None),
                 getattr(self, "area_note_badge", None),
                 self.text_scroll.viewport() if hasattr(self, "text_scroll") else None,
             ) if widget is not None
