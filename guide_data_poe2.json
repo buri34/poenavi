@@ -334,22 +334,22 @@
     }
   },
   "poe2_act2_area03": {
-    "default": {
-      "objective": "「マウドゥン鉱山」へ行く",
-      "layout": "<span style='color:#ffffff'>・比較的単純なレイアウトで、形状は「S字パターン」（マップ画像の左）、「ループパターン」（画像の右）または「Z字パターン」になる。</span>\n\n<span style='color:#ffffff'>・より具体的には、</span><span style='color:#dddd44'>俯瞰の視点で考えて、マップ全体が巨大な正方形になるように進めば出口にたどり着きやすい</span><span style='color:#ffffff'>。例えば、マップの上側と左側をすでに通ってきたなら、マップ全体を正方形にするためには、「埋まっていない空間」を目指して下側や右側の方へ進む。</span>\n\n<span style='color:#ffffff'>・全体は橋で隔てられた2つの大きな広場で構成されている。</span>\n\n・途中で行き止まりにつながる橋などの小さなひっかけもある。見分け方は、橋の手前にチェックポイントがあるかないか。<span style='color:#dddd44'>正解の橋はチェックポイントがある</span>",
-      "tips": "",
-      "summary": "<span style='color:#ffffff'>・「マウドゥン鉱山」へ行く</span>\n\n<span style='color:#ffffff'>俯瞰の視点で考えて、</span><span style='color:#dddd44'>マップ全体が巨大な正方形になるように進めば出口にたどり着きやすい</span><span style='color:#ffffff'>。例えば、マップの上側と左側をすでに通ってきたなら、マップ全体を正方形にするためには、「埋まっていない空間」を目指して下側や右側の方へ進む。</span>",
-      "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>マウドゥン鉱山</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（俯瞰の視点で考えて、マップ全体が巨大な正方形になるように進めば出口にたどり着きやすい）</span>",
-        "voice_text": "この場所では、マウドゥン鉱山へ進みます。\n基本的なレイアウトとしては、マップ全体が大きな正方形になることを意識して進むと、出口を見つけやすいです。"
-      }
-    },
-    "flags": {},
     "league_bonus_reward": {
       "text": "スピリットジェムの原石Lv5",
       "patch": "0.5.4",
       "status": "reference"
-    }
+    },
+    "default": {
+      "objective": "「マウドゥン鉱山」へ行く",
+      "layout": "<span style='color:#ffffff'>・比較的単純なレイアウトで、形状は「S字パターン」（マップ画像の左）、「ループパターン」（画像の右）または「Z字パターン」になる。</span>\n<span style='color:#ffffff'>・全体は橋で隔てられた2つの大きな広場で構成されている。</span>\n\n<span style='color:#ffffff'>・より具体的には、</span><span style='color:#dddd44'>俯瞰の視点で考えて、マップ全体が巨大な正方形になるように進めば出口にたどり着きやすい</span><span style='color:#ffffff'>。例えば、マップの上側と左側をすでに通ってきたなら、マップ全体を正方形にするためには、「埋まっていない空間」を目指して下側や右側の方へ進む。</span>\n・2回、開けた広場から次の広場へ移動することになるが、途中は橋には行き止まりにつながる小さなひっかけもある。見分け方は、橋の手前にチェックポイントがあるかないか。<span style='color:#dddd44'>正解の橋はチェックポイントがある</span>",
+      "tips": "",
+      "summary": "<span style='color:#ffffff'>・「マウドゥン鉱山」へ行く</span>\n\n<span style='color:#ffffff'>俯瞰の視点で考えて、</span><span style='color:#dddd44'>マップ全体が巨大な正方形になるように進めば出口にたどり着きやすい</span><span style='color:#ffffff'>。例えば、マップの上側と左側をすでに通ってきたなら、マップ全体を正方形にするためには、「埋まっていない空間」を目指して下側や右側の方へ進む。</span>",
+      "mini_navi": {
+        "voice_text": "この場所では、マウドゥン鉱山へ進みます。\n基本的なレイアウトとしては、マップ全体が大きな正方形になることを意識して進むと、出口を見つけやすいです。",
+        "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>マウドゥン鉱山</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（俯瞰の視点で考えて、マップ全体が巨大な正方形になるように進めば出口にたどり着きやすい。</span>\n<span style='color:#ffffff'>2回、開けた広場から次の広場へ移動があるが、どちらも</span><span style='color:#ff8800'>手前にチェックポイントがある橋が正解</span><span style='color:#ffffff'>。外れは行き止まりにつながる）</span>"
+      }
+    },
+    "flags": {}
   },
   "poe2_act2_area04": {
     "default": {
@@ -439,6 +439,23 @@
       "text": "宝飾職人のオーブ (見習い)",
       "patch": "0.5.4",
       "status": "reference"
+    },
+    "act2_route_guides": {
+      "mastodon": {
+        "objective": "・「ケスの中心」へ行く\n\n（ケスの中心）\n・ボス「見捨てられた息子、アザリアン」を倒す\n・「水の精髄」を手に入れる\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「マストドンの不毛地帯」へ行く",
+        "mini_navi": {
+          "text": "<span style=\" color:#ffffff;\">▸「ケスの中心」へ行き、[boss]ボスを倒し、「水の精髄」を手に入れる\n▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻る\n▸【街】ザーカにクエストを提出する\n▸【街】砂漠の地図を操作して、[move]</span><span style='color:#dddd44'>マストドンの不毛地帯</span><span style='color:#ffffff'>へ行く</span>",
+          "voice_text": "奥へ進んで、ケスの中心へ行きます。そこにいるボスを倒します。\nその後、水の精髄を手に入れます。\n終わったら、ポータルで街へ戻りましょう。\n街では、ザーカにクエストを提出します。\n最後に、砂漠の地図を操作して、マストドンの不毛地帯へ行きます。"
+        }
+      },
+      "onward": {
+        "objective": "・「ケスの中心」へ行く\n\n（ケスの中心）\n・ボス「見捨てられた息子、アザリアン」を倒す\n・「水の精髄」を手に入れる\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「裏切り者の通路」へ行く\n・船頭で角笛を使用する\n・砂漠の地図を操作して、「デシャール」へ行く",
+        "summary": "<span style=\" color:#ffffff;\">・「ケスの中心」へ行き、ボスを倒し、「水の精髄」を手に入れる\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「デシャール」へ行く</span>\n\n<span style='color:#ffffff'>ミニマップ上で「怪しげな石棺」と表示されたエリア（大量の兵士の像あり）の石棺から</span><span style='color:#dddd44'>サポートジェムの原石Lv2</span>\n\n<span style='color:#ffffff'>道中、本のアイコンとチェックポイントがある部屋（元素の供物）で</span><span style='color:#dddd44'>マジックの元素耐性指輪</span>",
+        "mini_navi": {
+          "text": "<span style=\" color:#ffffff;\">▸「ケスの中心」へ行き、[boss]ボスを倒し、「水の精髄」を手に入れる\n▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻る\n▸【街】ザーカにクエストを提出する\n▸【街】砂漠の地図を操作して、[move]</span><span style='color:#dddd44'>デシャール</span><span style='color:#ffffff'>へ行く</span>",
+          "voice_text": "奥へ進んで、ケスの中心へ行きます。そこにいるボスを倒します。\nその後、水の精髄を手に入れます。\n終わったら、ポータルで街へ戻りましょう。\n街では、ザーカにクエストを提出します。その後、砂漠の地図を操作して、「裏切り者の通路」へ行き、船頭で角笛を使用します。\n最後に、砂漠の地図を操作して、デシャールへ行きます。"
+        }
+      }
     }
   },
   "poe2_act2_area09": {
@@ -501,6 +518,23 @@
       "text": "高貴のオーブ",
       "patch": "0.5.4",
       "status": "reference"
+    },
+    "act2_route_guides": {
+      "titan": {
+        "objective": "・ボス「死の王、イクタブ」と「古代の戦象、エクバブ」を倒す。\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「タイタンの谷」へ行く",
+        "summary": "<span style=\" color:#ffffff;\">・ボス「死の王、イクタブ」と「古代の戦象、エクバブ」を倒す。\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「タイタンの谷」へ行く</span>\n\n<span style='color:#ffffff'>ボス部屋は、入り口からほぼ直線の位置にあり。</span>\n<span style='color:#ffffff'>開始地点の骨のアーチをくぐったら、アーチをくぐった時の進行方向を維持して直進し、ボス部屋への入り口を探す</span>\n\n<span style='color:#ffffff'>ここまでに、敵（狼のmob）からのドロップである</span><span style='color:#dddd44'>「太陽の部族の遺物」を拾っておく</span><span style='color:#ffffff'>こと。</span>",
+        "mini_navi": {
+          "text": "<span style='color:#ffffff'>▸ボスエリアは、侵入してきた方向とは反対側の方向にある</span>\n<span style='color:#ffffff'>▸[boss]ボスを倒し、[town]</span><span style='color:#dddd44'>街</span><span style='color:#ffffff'>へ戻る。</span><span style='color:#ff8800'>人型ボスから先に倒す</span><span style='color:#ffffff'>と早い</span>\n<span style='color:#ffffff'>（ここまでに、敵（狼のmob）から</span><span style='color:#dddd44'>「太陽の部族の遺物」を拾っておく</span><span style=\" color:#ffffff;\">こと）\n▸【街】[quest]ザーカにクエストを提出し、砂漠の地図を操作し[move]</span><span style='color:#dddd44'>タイタンの谷</span><span style='color:#ffffff'>へ</span>",
+          "voice_text": "ここでは、最奥にいるボスを倒して、ポータルで街へ戻ります。ボスは象型のボスよりも先に人型のボスを倒すと、ドロップが早く落ちてストレスがありません。このエリアまでに、狼のモンスターから「太陽の部族の遺物」を拾っておきます。街では、ザーカにクエストを提出して、その後、砂漠の地図を操作してタイタンの谷へ行きます。"
+        }
+      },
+      "onward": {
+        "objective": "・ボス「死の王、イクタブ」と「古代の戦象、エクバブ」を倒す。\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「裏切り者の通路」へ行く\n・船頭で角笛を使用する\n・砂漠の地図を操作して、「デシャール」へ行く",
+        "mini_navi": {
+          "text": "<span style='color:#ffffff'>▸ボスエリアは、侵入してきた方向とは反対側の方向にある</span>\n<span style='color:#ffffff'>▸[boss]ボスを倒し、[town]</span><span style='color:#dddd44'>街</span><span style='color:#ffffff'>へ戻る。</span><span style='color:#ff8800'>人型ボスから先に倒す</span><span style='color:#ffffff'>と早い</span>\n<span style='color:#ffffff'>（ここまでに、敵（狼のmob）から</span><span style='color:#dddd44'>「太陽の部族の遺物」を拾っておく</span><span style=\" color:#ffffff;\">こと）\n▸【街】[quest]ザーカにクエストを提出し、砂漠の地図を操作し[move]</span><span style='color:#dddd44'>デシャール</span><span style='color:#ffffff'>へ</span>",
+          "voice_text": "ここでは、最奥にいるボスを倒して、ポータルで街へ戻ります。ボスは象型のボスよりも先に人型のボスを倒すと、ドロップが早く落ちてストレスがありません。このエリアまでに、狼のモンスターから「太陽の部族の遺物」を拾っておきます。街では、ザーカにクエストを提出して、その後、砂漠の地図を操作して、「裏切り者の通路」へ行き、船頭で角笛を使用します。\n最後に、砂漠の地図を操作して、デシャールへ行きます。"
+        }
+      }
     }
   },
   "poe2_act2_area13": {
@@ -540,6 +574,23 @@
       "text": "可能性のシャード",
       "patch": "0.5.4",
       "status": "reference"
+    },
+    "act2_route_guides": {
+      "mastodon": {
+        "objective": "・ボス「巨像、ザルマラス」を倒す\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「マストドンの不毛地帯」へ行く",
+        "mini_navi": {
+          "text": "<span style='color:#ffffff'>▸[boss]ボス「巨像、ザルマラス」を倒し、ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻る\n▸【街】[quest]ザーカにクエストを提出する\n▸【街】砂漠の地図を操作して、[move]</span><span style='color:#dddd44'>マストドンの不毛地帯</span><span style='color:#ffffff'>へ行く</span>",
+          "voice_text": "ここでは、最奥にいるボスを倒しましょう。\nボスを倒したら、ポータルで街へ戻ります。\n街では、ザーカにクエストを提出します。\nその後、砂漠の地図を操作して、マストドンの不毛地帯へ行きます。"
+        }
+      },
+      "keth": {
+        "objective": "・ボス「巨像、ザルマラス」を倒す\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「ケス」へ行く",
+        "summary": "<span style=\" color:#ffffff;\">・ボス「巨像、ザルマラス」を倒す\n・ポータルで街へ戻る\n\n（街）\n・ザーカにクエストを提出する\n・砂漠の地図を操作して、「裏切り者の通路」へ行く\n・船頭で角笛を使用する\n・砂漠の地図を操作して、「ケス」へ行く</span>\n\n<span style='color:#dddd44'>エリアの中間にチェックポイントがあるが、チェックポイントがある廊下の向きが、このエリアの長辺の向き</span><span style='color:#ffffff'>（長く伸びている方向）を示している。これを見つけたら、</span><span style='color:#dddd44'>その方向に進めばボス</span><span style='color:#ffffff'>がいる。</span>",
+        "mini_navi": {
+          "text": "<span style='color:#ffffff'>▸[boss]ボス「巨像、ザルマラス」を倒し、ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻る\n▸【街】[quest]ザーカにクエストを提出する\n▸【街】砂漠の地図を操作して、[move]</span><span style='color:#dddd44'>ケス</span><span style='color:#ffffff'>へ行く</span>",
+          "voice_text": "ここでは、最奥にいるボスを倒しましょう。\nボスを倒したら、ポータルで街へ戻ります。\n街では、ザーカにクエストを提出します。\nその後、砂漠の地図を操作して、ケスへ行きます。"
+        }
+      }
     }
   },
   "poe2_act2_area15": {
