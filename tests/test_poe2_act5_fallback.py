@@ -4,7 +4,9 @@ from unittest.mock import Mock
 
 from src.ui.act4_checklist import Act4ChecklistState
 from src.ui.main_window import MainWindow
+from src.utils.guide_data import format_guide_html
 from src.utils.poe2_act5_fallback import (
+    POE2_ACT5_UNKNOWN_START_OBJECTIVE_TITLE,
     is_hideout_zone_name,
     should_capture_act5_unknown_start,
 )
@@ -102,6 +104,36 @@ def test_authored_act5_unknown_start_guide_is_bundled():
 
     guide = guide_data["poe2_special_act5_unknown_start"]["default"]
     assert "Act攻略の心得" in guide["objective"]
+    assert "<span style='color:#dddd44'>道に迷ったときは" in guide["objective"]
+    rendered = format_guide_html(
+        guide,
+        objective_title=POE2_ACT5_UNKNOWN_START_OBJECTIVE_TITLE,
+    )
+    assert "📋 Act攻略の心得" in rendered
+    assert "<span style='color:#dddd44'>道に迷ったときは" in rendered
     assert guide["mini_navi"]["voice_text"].startswith(
         "ここからは今期実装の新エリアです。"
+    )
+
+
+def test_authored_act4_completion_guide_points_to_act5():
+    guide_path = Path(__file__).resolve().parents[1] / "guide_data_poe2.json"
+    guide_data = json.loads(guide_path.read_text(encoding="utf-8"))
+
+    guide = guide_data["poe2_act4_area16"]["flags"]["act4_tavakai_dead"]
+    assert guide["objective"].endswith("フードをかぶった者に話して、Act5へ行く")
+    assert "ヴァスティリ" not in guide["objective"]
+    assert "Act5" in guide["mini_navi"]["text"]
+    assert guide["mini_navi"]["voice_text"].endswith("Act5へ行きます。")
+    assert guide["tips"] == ""
+    assert guide["summary"] == guide["objective"]
+    assert all(
+        "幕間" not in text
+        for text in (
+            guide["objective"],
+            guide["tips"],
+            guide["summary"],
+            guide["mini_navi"]["text"],
+            guide["mini_navi"]["voice_text"],
+        )
     )
