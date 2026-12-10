@@ -46,7 +46,10 @@ from src.ui.custom_command_settings import custom_command_hotkeys, normalized_cu
 from src.utils.log_path_detector import fill_missing_client_log_paths
 from src.utils.performance_metrics import measure
 from src.utils.zone_lookup import get_zone_info, get_level_advice
-from src.utils.poe2_act2_levels import resolve_poe2_act2_area_level
+from src.utils.poe2_act2_levels import (
+    resolve_poe2_act2_area_level,
+    resolve_poe2_act2_next_route,
+)
 from src.utils.guide_data import load_guide_data, get_zone_guide, get_zone_guide_level, format_guide_html, get_mini_navi_content
 from src.utils.poe_version_data import POE1, POE2, get_lap_labels, get_poe_label, get_timer_filename, get_progress_flags_filename
 from src.utils.feature_support import (
@@ -4468,7 +4471,17 @@ class MainWindow(QMainWindow):
                     exp_level = guide_level
             exp_level = self._resolve_campaign_zone_level(zone_id, exp_level)
         if zone_id:
-            guide = get_zone_guide(self.guide_data, zone_id, visit=effective_visit, config=self.config, active_flags=self.progress_flags)
+            act2_next_route = resolve_poe2_act2_next_route(
+                zone_id, getattr(self, "zone_visit_counts", {}),
+            )
+            guide = get_zone_guide(
+                self.guide_data,
+                zone_id,
+                visit=effective_visit,
+                config=self.config,
+                active_flags=self.progress_flags,
+                act2_next_route=act2_next_route,
+            )
         else:
             guide = None
 
@@ -4653,6 +4666,9 @@ class MainWindow(QMainWindow):
         previous_guide = get_zone_guide(
             self.guide_data, zone_id, visit=visit_num,
             config=self.config, active_flags=self.progress_flags,
+            act2_next_route=resolve_poe2_act2_next_route(
+                zone_id, getattr(self, "zone_visit_counts", {}),
+            ),
         ) if zone_id else None
         previous_voice_text = guide_to_speech_text(previous_guide)
         changed = False
@@ -4670,6 +4686,9 @@ class MainWindow(QMainWindow):
             next_guide = get_zone_guide(
                 self.guide_data, zone_id, visit=visit_num,
                 config=self.config, active_flags=self.progress_flags,
+                act2_next_route=resolve_poe2_act2_next_route(
+                    zone_id, getattr(self, "zone_visit_counts", {}),
+                ),
             ) if zone_id else None
             next_voice_text = guide_to_speech_text(next_guide)
             self._update_guide_and_map(

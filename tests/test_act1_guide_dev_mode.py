@@ -5,6 +5,7 @@ import pytest
 from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton
 
 from src.ui.settings_dialog import (
+    Act2RouteGuideEditorDialog,
     LeagueBonusRewardEditorDialog,
     SettingsDialog,
     _act1_guide_dev_editor_enabled,
@@ -145,6 +146,80 @@ def test_settings_shows_poe2_guide_editor_in_dev_mode(monkeypatch, qapp):
     assert "みになびを編集" in tooltips
     assert "みになび編集" in texts
     assert "固定報酬" in texts
+    route_buttons = [
+        button for button in dialog.findChildren(QPushButton)
+        if button.objectName().startswith("act2RouteGuideButton_")
+    ]
+    assert {button.objectName() for button in route_buttons} == {
+        "act2RouteGuideButton_poe2_act2_area08",
+        "act2RouteGuideButton_poe2_act2_area11",
+        "act2RouteGuideButton_poe2_act2_area14",
+    }
+    dialog.close()
+
+
+def test_act2_route_guide_editor_exposes_three_patterns_for_each_endpoint(qapp):
+    dialog = Act2RouteGuideEditorDialog(
+        None,
+        "骨の穴",
+        "poe2_act2_area11",
+        {
+            "objective": "通常本文",
+            "layout": "通常レイアウト",
+            "tips": "通常Tips",
+            "summary": "通常要約",
+            "mini_navi": {
+                "text": "通常みにナビ",
+                "voice_text": "通常読み上げ",
+            },
+        },
+        {},
+    )
+
+    assert dialog.tabs.count() == 3
+    assert set(dialog.pattern_editors) == {"keth", "titan", "onward"}
+    dialog.pattern_editors["titan"]["objective"].setPlainText("タイタンへ")
+    dialog.pattern_editors["titan"]["voice_text"].setPlainText(
+        "タイタンへ向かいます",
+    )
+    variants = dialog.route_guides()
+    assert variants["titan"]["objective"] == "タイタンへ"
+    assert variants["titan"]["mini_navi"]["voice_text"] == "タイタンへ向かいます"
+    dialog.close()
+
+    reopened = Act2RouteGuideEditorDialog(
+        None,
+        "骨の穴",
+        "poe2_act2_area11",
+        {"objective": "通常本文", "mini_navi": {"voice_text": "通常読み上げ"}},
+        variants,
+    )
+    assert (
+        reopened.pattern_editors["titan"]["objective"].toPlainText()
+        == "タイタンへ"
+    )
+    assert (
+        reopened.pattern_editors["titan"]["voice_text"].toPlainText()
+        == "タイタンへ向かいます"
+    )
+    reopened.close()
+
+
+def test_poe2_route_guide_button_opens_editor_for_its_endpoint(monkeypatch, qapp):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    opened = []
+    monkeypatch.setattr(
+        SettingsDialog,
+        "_open_act2_route_guide_editor",
+        lambda _self, editor, zone_id: opened.append((editor.text(), zone_id)),
+    )
+    dialog = SettingsDialog(current_config={"poe_version": POE2})
+
+    dialog.findChild(
+        QPushButton, "act2RouteGuideButton_poe2_act2_area11",
+    ).click()
+
+    assert opened and opened[0][1] == "poe2_act2_area11"
     dialog.close()
 
 
@@ -155,6 +230,7 @@ def test_poe2_guide_editor_preserves_zone_level_metadata(monkeypatch, qapp):
         "poe2_act4_area14": {
             "default": {"objective": "編集前"},
             "flags": {},
+            "act2_route_guides": {"onward": {"objective": "分岐本文"}},
             "mini_navi": {"exp_farm": True},
             "league_bonus_reward": {
                 "text": "変成のオーブ", "patch": "0.5.4", "status": "reference",
@@ -188,7 +264,57 @@ def test_poe2_guide_editor_preserves_zone_level_metadata(monkeypatch, qapp):
     entry = dialog.guide_data["poe2_act4_area14"]
     assert entry["default"]["objective"] == "編集後"
     assert entry["mini_navi"] == {"exp_farm": True}
+    assert entry["act2_route_guides"] == {
+        "onward": {"objective": "分岐本文"},
+    }
     assert entry["league_bonus_reward"]["text"] == "変成のオーブ"
+    dialog.close()
+
+
+def test_act2_route_guide_editor_saves_variants_and_preserves_metadata(
+    monkeypatch, qapp,
+):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    dialog = SettingsDialog(current_config={"poe_version": POE2})
+    dialog.guide_data = {
+        "poe2_act2_area11": {
+            "default": {"objective": "通常本文"},
+            "flags": {},
+            "league_bonus_reward": {"text": "高貴のオーブ"},
+        }
+    }
+
+    class FakeRouteEditor:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def exec(self):
+            return True
+
+        def route_guides(self):
+            return {
+                "keth": {"objective": "ケスへ"},
+                "titan": {"objective": "タイタンへ"},
+                "onward": {"objective": "先へ"},
+            }
+
+    saved = []
+    monkeypatch.setattr(
+        "src.ui.settings_dialog.Act2RouteGuideEditorDialog", FakeRouteEditor,
+    )
+    monkeypatch.setattr(
+        "src.ui.settings_dialog.save_guide_data",
+        lambda data, version: saved.append((data, version)),
+    )
+
+    dialog._open_act2_route_guide_editor(
+        QLineEdit("骨の穴"), "poe2_act2_area11",
+    )
+
+    entry = dialog.guide_data["poe2_act2_area11"]
+    assert set(entry["act2_route_guides"]) == {"keth", "titan", "onward"}
+    assert entry["league_bonus_reward"]["text"] == "高貴のオーブ"
+    assert saved and saved[0][1] == POE2
     dialog.close()
 
 
