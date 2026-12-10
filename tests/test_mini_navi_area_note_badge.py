@@ -101,6 +101,58 @@ class MiniNaviAreaNoteBadgeTest(unittest.TestCase):
         self.assertFalse(compact.exp_farm_badge.isVisible())
         compact.close()
 
+    def test_league_reward_shares_top_row_without_growing_default_height(self):
+        overlay = self.make_overlay()
+        overlay.update_content(
+            {
+                "text": "1行目\n2行目\n3行目\n4行目",
+                "direction": "none",
+                "exp_farm": True,
+                "league_bonus_reward": {
+                    "text": "とても長い固定報酬名を表示幅に合わせて省略するためのテスト",
+                },
+            },
+            exp_guide={"player_level": 40, "enemy_level": 41, "status": "適正"},
+            zone_id="poe2_act4_area14",
+            has_area_note=True,
+        )
+
+        self.assertTrue(overlay.league_reward_badge.isVisible())
+        self.assertTrue(overlay.area_note_badge.isVisible())
+        self.assertTrue(overlay.metadata_row_widget.isVisible())
+        self.assertEqual(overlay.metadata_row_widget.height(), 22)
+        self.assertEqual(overlay.height(), 130)
+        self.assertIn("border: 1px solid #57c98b", overlay.league_reward_badge.styleSheet())
+        self.assertIn("リーグ固定報酬（0.5参考）", overlay.league_reward_badge.toolTip())
+        overlay.close()
+
+    def test_league_reward_is_hidden_when_absent_muted_or_compact(self):
+        overlay = self.make_overlay()
+        overlay.update_content(
+            {"text": "本文", "direction": "none"},
+            zone_id="poe2_act1_area02",
+        )
+        self.assertFalse(overlay.league_reward_badge.isVisible())
+        overlay.close()
+
+        compact = self.make_overlay()
+        compact.config = lambda: {
+            **MiniNaviOverlay.DEFAULT_CONFIG,
+            "enabled": True,
+            "fade_enabled": False,
+            "display_mode": "compact",
+        }
+        compact.update_content(
+            {
+                "text": "本文",
+                "direction": "none",
+                "league_bonus_reward": {"text": "変成のオーブ"},
+            },
+            zone_id="poe2_act1_area02",
+        )
+        self.assertFalse(compact.league_reward_badge.isVisible())
+        compact.close()
+
 
 if __name__ == "__main__":
     unittest.main()

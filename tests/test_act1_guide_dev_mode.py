@@ -5,6 +5,7 @@ import pytest
 from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton
 
 from src.ui.settings_dialog import (
+    LeagueBonusRewardEditorDialog,
     SettingsDialog,
     _act1_guide_dev_editor_enabled,
     _guide_dev_editor_enabled,
@@ -143,6 +144,64 @@ def test_settings_shows_poe2_guide_editor_in_dev_mode(monkeypatch, qapp):
     assert "要約版ガイドを編集" not in tooltips
     assert "みになびを編集" in tooltips
     assert "みになび編集" in texts
+    assert "固定報酬" in texts
+    dialog.close()
+
+
+def test_poe2_guide_editor_preserves_zone_level_metadata(monkeypatch, qapp):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    dialog = SettingsDialog(current_config={"poe_version": POE2})
+    dialog.guide_data = {
+        "poe2_act4_area14": {
+            "default": {"objective": "編集前"},
+            "flags": {},
+            "mini_navi": {"exp_farm": True},
+            "league_bonus_reward": {
+                "text": "変成のオーブ", "patch": "0.5.4", "status": "reference",
+            },
+        }
+    }
+
+    class FakeGuideEditor:
+        primary_flag_key = None
+
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def exec(self):
+            return True
+
+        def get_guide(self):
+            return {"objective": "編集後"}
+
+        def get_guide_v2(self):
+            return {}
+
+        def get_route_guides(self):
+            return {}
+
+    monkeypatch.setattr("src.ui.settings_dialog.GuideEditorDialog", FakeGuideEditor)
+    monkeypatch.setattr("src.ui.settings_dialog.save_guide_data", lambda *_args: None)
+
+    dialog._open_guide_editor(QLineEdit("発掘現場"), "poe2_act4_area14")
+
+    entry = dialog.guide_data["poe2_act4_area14"]
+    assert entry["default"]["objective"] == "編集後"
+    assert entry["mini_navi"] == {"exp_farm": True}
+    assert entry["league_bonus_reward"]["text"] == "変成のオーブ"
+    dialog.close()
+
+
+def test_league_bonus_reward_editor_loads_and_returns_text(qapp):
+    dialog = LeagueBonusRewardEditorDialog(
+        None,
+        "発掘現場",
+        {"text": "レアアミュレット", "patch": "0.5.4", "status": "reference"},
+    )
+
+    assert dialog.reward_edit.text() == "レアアミュレット"
+    dialog.reward_edit.setText("  混沌のオーブ  ")
+    assert dialog.reward_text() == "混沌のオーブ"
     dialog.close()
 
 
@@ -199,6 +258,7 @@ def test_settings_hides_poe2_guide_editors_outside_dev_mode(monkeypatch, qapp):
     assert "詳細版ガイドを編集" not in tooltips
     assert "要約版ガイドを編集" not in tooltips
     assert "みになびを編集" not in tooltips
+    assert "固定報酬" not in texts
     dialog.close()
 
 

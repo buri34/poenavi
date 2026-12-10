@@ -29,6 +29,52 @@ DEFAULT_GUIDE = {
 
 _GUIDE_DATA_CACHE: dict[str, tuple[int, dict]] = {}
 
+LEAGUE_BONUS_REWARD_LABEL = "リーグ固定報酬（0.5参考）"
+LEAGUE_BONUS_REWARD_PATCH = "0.5.4"
+LEAGUE_BONUS_REWARD_STATUS = "reference"
+
+
+def normalize_league_bonus_reward(value) -> dict | None:
+    """固定報酬データを表示用の安全な形へ正規化する。"""
+    if isinstance(value, str):
+        text = value.strip()
+        return {"text": text} if text else None
+    if not isinstance(value, dict):
+        return None
+    text = value.get("text")
+    if not isinstance(text, str) or not text.strip():
+        return None
+    result = {"text": text.strip()}
+    for key in ("patch", "status"):
+        item = value.get(key)
+        if isinstance(item, str) and item.strip():
+            result[key] = item.strip()
+    return result
+
+
+def set_zone_league_bonus_reward(
+    guide_data: dict,
+    zone_id: str,
+    text: str,
+    *,
+    patch: str = LEAGUE_BONUS_REWARD_PATCH,
+    status: str = LEAGUE_BONUS_REWARD_STATUS,
+) -> None:
+    """指定エリアの固定報酬だけを更新し、他のルート属性を保持する。"""
+    entry = guide_data.get(zone_id)
+    if not isinstance(entry, dict):
+        entry = {}
+        guide_data[zone_id] = entry
+    reward_text = (text or "").strip()
+    if not reward_text:
+        entry.pop("league_bonus_reward", None)
+        return
+    entry["league_bonus_reward"] = {
+        "text": reward_text,
+        "patch": patch,
+        "status": status,
+    }
+
 
 def get_guide_dir():
     """ガイドデータファイルのディレクトリ（exeフォルダ優先 → _MEIPASS）"""
@@ -232,6 +278,9 @@ def get_mini_navi_content(guide: dict | None, max_lines: int | None = 4) -> dict
     mini_navi = guide.get("mini_navi")
     direction = guide.get("direction", "none") or "none"
     exp_farm = False
+    league_bonus_reward = normalize_league_bonus_reward(
+        guide.get("league_bonus_reward")
+    )
     raw_lines: list[str] = []
 
     if isinstance(mini_navi, dict):
@@ -263,6 +312,8 @@ def get_mini_navi_content(guide: dict | None, max_lines: int | None = 4) -> dict
         result = {"text": "\n".join(lines), "direction": direction}
         if exp_farm:
             result["exp_farm"] = True
+        if league_bonus_reward:
+            result["league_bonus_reward"] = league_bonus_reward
         return result
 
     max_lines = max(4, min(int(max_lines or 4), 6))
@@ -272,6 +323,8 @@ def get_mini_navi_content(guide: dict | None, max_lines: int | None = 4) -> dict
     result = {"text": "\n".join(clipped), "direction": direction}
     if exp_farm:
         result["exp_farm"] = True
+    if league_bonus_reward:
+        result["league_bonus_reward"] = league_bonus_reward
     return result
 
 
@@ -345,22 +398,28 @@ def _base_direction_from_entry(entry: dict) -> str | None:
     return entry.get("direction")
 
 
-def _inherit_zone_mini_navi_metadata(guide: dict, base_entry: dict | None) -> dict:
-    """訪問回数・ルート・フラグに依存しない、エリア単位のみになび設定を継承する。"""
+def _inherit_zone_metadata(guide: dict, base_entry: dict | None) -> dict:
+    """訪問回数・ルート・フラグに依存しないエリア単位設定を継承する。"""
     if not isinstance(base_entry, dict):
         return guide
     zone_mini_navi = base_entry.get("mini_navi")
     guide_mini_navi = guide.get("mini_navi")
-    if not isinstance(zone_mini_navi, dict) or not isinstance(guide_mini_navi, dict):
-        return guide
-    inherited = {
-        key: value
-        for key, value in zone_mini_navi.items()
-        if key not in guide_mini_navi
-    }
-    if not inherited:
-        return guide
-    return {**guide, "mini_navi": {**inherited, **guide_mini_navi}}
+    result = guide
+    if isinstance(zone_mini_navi, dict) and isinstance(guide_mini_navi, dict):
+        inherited = {
+            key: value
+            for key, value in zone_mini_navi.items()
+            if key not in guide_mini_navi
+        }
+        if inherited:
+            result = {**result, "mini_navi": {**inherited, **guide_mini_navi}}
+    if "league_bonus_reward" not in result:
+        reward = normalize_league_bonus_reward(
+            base_entry.get("league_bonus_reward")
+        )
+        if reward:
+            result = {**result, "league_bonus_reward": reward}
+    return result
 
 def get_zone_guide(guide_data: dict, zone_id: str, visit: int = 1, config: dict | None = None, active_flags: set[str] | None = None) -> dict | None:
     """
@@ -396,7 +455,7 @@ def get_zone_guide(guide_data: dict, zone_id: str, visit: int = 1, config: dict 
                 if guide:
                     if "direction" not in guide and base_direction:
                         guide = {**guide, "direction": base_direction}
-                    return _inherit_zone_mini_navi_metadata(guide, base_entry)
+                    return _inherit_zone_metadata(guide, base_entry)
 
         # ルート側が空な場合は標準ガイドへフォールバックするが、
         # 標準ルート専用のフラグ分岐は適用しない。
@@ -413,7 +472,7 @@ def get_zone_guide(guide_data: dict, zone_id: str, visit: int = 1, config: dict 
             # directionが未設定なら1回目/defaultから継承
             if "direction" not in guide and base_direction:
                 guide = {**guide, "direction": base_direction}
-            return _inherit_zone_mini_navi_metadata(guide, base_entry)
+            return _inherit_zone_metadata(guide, base_entry)
 
     return None
 
@@ -542,6 +601,19 @@ def format_guide_html(guide: dict, font_size: int = 12, show_direction: bool = T
         layout_html = layout_html.replace("　", "&nbsp;&nbsp;")  # 全角スペース→2つのnbsp
         layout_html = layout_html.replace("  ", "&nbsp;&nbsp;")  # 半角2連続スペースも保持
         parts.append(f"<p style='margin:0;'><b style='color:#b0ff7b;'>🗺️ レイアウト情報</b><br>{layout_html}</p>")
+
+    league_bonus_reward = normalize_league_bonus_reward(
+        guide.get("league_bonus_reward")
+    )
+    if league_bonus_reward:
+        reward_html = _safe_html(league_bonus_reward["text"])
+        parts.append(
+            "<p style='margin:0; padding:4px 8px; "
+            "background-color:#123d2b; border:1px solid #57c98b; "
+            "border-radius:4px;'>"
+            f"<b style='color:#8ff0b4;'>◆ {LEAGUE_BONUS_REWARD_LABEL}</b><br>"
+            f"<span style='color:#ffffff;'>{reward_html}</span></p>"
+        )
     
     tips = guide.get("tips", "")
     if tips:
