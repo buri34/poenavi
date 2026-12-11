@@ -2,10 +2,23 @@
 
 from collections.abc import Mapping
 
-_ROUTE_COMPLETION_ZONE_IDS = {
+ACT2_ROUTE_COMPLETION_ZONE_IDS = {
     "keth": "poe2_act2_area08",
     "mastodon": "poe2_act2_area11",
     "titan": "poe2_act2_area14",
+}
+
+ACT2_ROUTE_LABELS = {
+    "keth": "ケス",
+    "mastodon": "マストドンの不毛地帯",
+    "titan": "タイタンの谷",
+    "onward": "裏切り者の通路・デシャール",
+}
+
+# 通常ガイドの推奨攻略順。終端エリアでは、この順で未攻略の系統を次の案内先にする。
+_ROUTE_PRIORITY = ("mastodon", "keth", "titan")
+_ENDPOINT_ROUTE_BY_ZONE_ID = {
+    zone_id: route for route, zone_id in ACT2_ROUTE_COMPLETION_ZONE_IDS.items()
 }
 
 # 各タプルは、他ルートの終端を0/1/2個訪問済みの場合のエリアレベル。
@@ -53,7 +66,42 @@ def resolve_poe2_act2_area_level(
     counts = visit_counts if isinstance(visit_counts, Mapping) else {}
     completed_other_routes = sum(
         _was_visited(counts, completion_zone_id)
-        for other_route, completion_zone_id in _ROUTE_COMPLETION_ZONE_IDS.items()
+        for other_route, completion_zone_id in ACT2_ROUTE_COMPLETION_ZONE_IDS.items()
         if other_route != route
     )
     return levels[completed_other_routes]
+
+
+def act2_route_guide_options(zone_id: str | None) -> tuple[str, ...]:
+    """終端エリアで編集可能な3つの次ルートキーを返す。"""
+    current_route = _ENDPOINT_ROUTE_BY_ZONE_ID.get(zone_id or "")
+    if current_route is None:
+        return ()
+    return tuple(
+        route for route in (*_ROUTE_PRIORITY, "onward")
+        if route != current_route
+    )
+
+
+def resolve_poe2_act2_next_route(
+    zone_id: str | None,
+    visit_counts: Mapping[str, object] | None,
+) -> str | None:
+    """終端エリアのガイドが次に案内する系統を返す。
+
+    既存のエリアレベル解決と同じく、各系統の終端エリアを1回以上訪問した
+    ことを攻略済みの代理状態として使う。未攻略の系統がなければ ``onward``
+    を返し、Act 2後半へ進むガイドを選ぶ。
+    """
+    current_route = _ENDPOINT_ROUTE_BY_ZONE_ID.get(zone_id or "")
+    if current_route is None:
+        return None
+
+    counts = visit_counts if isinstance(visit_counts, Mapping) else {}
+    for route in _ROUTE_PRIORITY:
+        if route == current_route:
+            continue
+        completion_zone_id = ACT2_ROUTE_COMPLETION_ZONE_IDS[route]
+        if not _was_visited(counts, completion_zone_id):
+            return route
+    return "onward"

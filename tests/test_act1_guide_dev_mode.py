@@ -2,16 +2,21 @@ import json
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton
+from PySide6.QtGui import QTextCursor
+from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton, QTextEdit
 
 from src.ui.settings_dialog import (
+    Act2RouteGuideEditorDialog,
+    GuideEditorDialog,
     LeagueBonusRewardEditorDialog,
+    RichTextEdit,
     SettingsDialog,
     _act1_guide_dev_editor_enabled,
     _guide_dev_editor_enabled,
 )
 from src.utils import guide_data
 from src.utils.poe_version_data import POE1, POE2
+from src.utils.poe2_act5_fallback import POE2_ACT5_UNKNOWN_START_GUIDE_ID
 
 
 @pytest.fixture(scope="module")
@@ -145,6 +150,200 @@ def test_settings_shows_poe2_guide_editor_in_dev_mode(monkeypatch, qapp):
     assert "みになびを編集" in tooltips
     assert "みになび編集" in texts
     assert "固定報酬" in texts
+    route_buttons = [
+        button for button in dialog.findChildren(QPushButton)
+        if button.objectName().startswith("act2RouteGuideButton_")
+    ]
+    assert {button.objectName() for button in route_buttons} == {
+        "act2RouteGuideButton_poe2_act2_area08",
+        "act2RouteGuideButton_poe2_act2_area11",
+        "act2RouteGuideButton_poe2_act2_area14",
+    }
+    dialog.close()
+
+
+def test_settings_shows_act5_unknown_start_editors_in_poe2_dev_mode(
+    monkeypatch, qapp,
+):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    dialog = SettingsDialog(current_config={"poe_version": POE2})
+
+    assert dialog.findChild(
+        QPushButton,
+        f"guideEditButton_{POE2_ACT5_UNKNOWN_START_GUIDE_ID}",
+    ) is not None
+    assert dialog.findChild(
+        QPushButton,
+        f"miniNaviEditButton_{POE2_ACT5_UNKNOWN_START_GUIDE_ID}",
+    ) is not None
+    dialog.close()
+
+
+def test_act5_unknown_preview_button_closes_settings_and_calls_main_preview(
+    monkeypatch, qapp,
+):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    calls = []
+    dialog = SettingsDialog(
+        current_config={"poe_version": POE2},
+        guide_preview_callback=lambda *args: calls.append(args),
+    )
+
+    button = dialog.findChild(QPushButton, "act5UnknownGuidePreviewButton")
+    assert button is not None
+    assert button.isEnabled()
+    button.click()
+
+    assert calls == [(
+        POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+        "Act 5開始（プレビュー）",
+    )]
+    assert not dialog.isVisible()
+    dialog.close()
+
+
+def test_act5_unknown_start_guide_editor_saves_reserved_guide(
+    monkeypatch, qapp,
+):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    dialog = SettingsDialog(current_config={"poe_version": POE2})
+    dialog.guide_data = {}
+
+    class FakeGuideEditor:
+        primary_flag_key = None
+
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def exec(self):
+            return True
+
+        def get_guide(self):
+            return {"objective": "Act攻略の基本ポイント"}
+
+        def get_guide_v2(self):
+            return {}
+
+        def get_route_guides(self):
+            return {}
+
+    monkeypatch.setattr("src.ui.settings_dialog.GuideEditorDialog", FakeGuideEditor)
+    monkeypatch.setattr("src.ui.settings_dialog.save_guide_data", lambda *_args: None)
+
+    dialog._open_guide_editor(
+        QLineEdit("Act5開始（最初の未登録エリア）"),
+        POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+    )
+
+    entry = dialog.guide_data[POE2_ACT5_UNKNOWN_START_GUIDE_ID]
+    assert entry["default"]["objective"] == "Act攻略の基本ポイント"
+    assert dialog.guide_data_changed is True
+    dialog.close()
+
+
+def test_only_act5_unknown_objective_supports_partial_text_colors(qapp):
+    special = GuideEditorDialog(
+        None,
+        "Act5開始",
+        {"objective": "重要な心得"},
+        zone_id=POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+    )
+    assert isinstance(special.objective_edit, RichTextEdit)
+    cursor = special.objective_edit.textCursor()
+    cursor.setPosition(0)
+    cursor.setPosition(2, QTextCursor.MoveMode.KeepAnchor)
+    special.objective_edit.setTextCursor(cursor)
+    special._apply_color_to(special.objective_edit, "#ff6666")
+
+    saved = special.get_guide()["objective"]
+    assert "<span style='color:#ff6666'>重要</span>" in saved
+    special.close()
+
+    reopened = GuideEditorDialog(
+        None,
+        "Act5開始",
+        {"objective": saved},
+        zone_id=POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+    )
+    assert "<span style='color:#ff6666'>重要</span>" in (
+        reopened.get_guide()["objective"]
+    )
+    reopened.close()
+
+    normal = GuideEditorDialog(
+        None,
+        "通常エリア",
+        {"objective": "通常目標"},
+        zone_id="poe2_act1_area01",
+    )
+    assert type(normal.objective_edit) is QTextEdit
+    assert normal.get_guide()["objective"] == "通常目標"
+    assert normal.findChild(QPushButton, "act5ObjectiveColorResetButton") is None
+    normal.close()
+
+
+def test_act2_route_guide_editor_exposes_three_patterns_for_each_endpoint(qapp):
+    dialog = Act2RouteGuideEditorDialog(
+        None,
+        "骨の穴",
+        "poe2_act2_area11",
+        {
+            "objective": "通常本文",
+            "layout": "通常レイアウト",
+            "tips": "通常Tips",
+            "summary": "通常要約",
+            "mini_navi": {
+                "text": "通常みにナビ",
+                "voice_text": "通常読み上げ",
+            },
+        },
+        {},
+    )
+
+    assert dialog.tabs.count() == 3
+    assert set(dialog.pattern_editors) == {"keth", "titan", "onward"}
+    dialog.pattern_editors["titan"]["objective"].setPlainText("タイタンへ")
+    dialog.pattern_editors["titan"]["voice_text"].setPlainText(
+        "タイタンへ向かいます",
+    )
+    variants = dialog.route_guides()
+    assert variants["titan"]["objective"] == "タイタンへ"
+    assert variants["titan"]["mini_navi"]["voice_text"] == "タイタンへ向かいます"
+    dialog.close()
+
+    reopened = Act2RouteGuideEditorDialog(
+        None,
+        "骨の穴",
+        "poe2_act2_area11",
+        {"objective": "通常本文", "mini_navi": {"voice_text": "通常読み上げ"}},
+        variants,
+    )
+    assert (
+        reopened.pattern_editors["titan"]["objective"].toPlainText()
+        == "タイタンへ"
+    )
+    assert (
+        reopened.pattern_editors["titan"]["voice_text"].toPlainText()
+        == "タイタンへ向かいます"
+    )
+    reopened.close()
+
+
+def test_poe2_route_guide_button_opens_editor_for_its_endpoint(monkeypatch, qapp):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    opened = []
+    monkeypatch.setattr(
+        SettingsDialog,
+        "_open_act2_route_guide_editor",
+        lambda _self, editor, zone_id: opened.append((editor.text(), zone_id)),
+    )
+    dialog = SettingsDialog(current_config={"poe_version": POE2})
+
+    dialog.findChild(
+        QPushButton, "act2RouteGuideButton_poe2_act2_area11",
+    ).click()
+
+    assert opened and opened[0][1] == "poe2_act2_area11"
     dialog.close()
 
 
@@ -155,6 +354,7 @@ def test_poe2_guide_editor_preserves_zone_level_metadata(monkeypatch, qapp):
         "poe2_act4_area14": {
             "default": {"objective": "編集前"},
             "flags": {},
+            "act2_route_guides": {"onward": {"objective": "分岐本文"}},
             "mini_navi": {"exp_farm": True},
             "league_bonus_reward": {
                 "text": "変成のオーブ", "patch": "0.5.4", "status": "reference",
@@ -188,7 +388,57 @@ def test_poe2_guide_editor_preserves_zone_level_metadata(monkeypatch, qapp):
     entry = dialog.guide_data["poe2_act4_area14"]
     assert entry["default"]["objective"] == "編集後"
     assert entry["mini_navi"] == {"exp_farm": True}
+    assert entry["act2_route_guides"] == {
+        "onward": {"objective": "分岐本文"},
+    }
     assert entry["league_bonus_reward"]["text"] == "変成のオーブ"
+    dialog.close()
+
+
+def test_act2_route_guide_editor_saves_variants_and_preserves_metadata(
+    monkeypatch, qapp,
+):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    dialog = SettingsDialog(current_config={"poe_version": POE2})
+    dialog.guide_data = {
+        "poe2_act2_area11": {
+            "default": {"objective": "通常本文"},
+            "flags": {},
+            "league_bonus_reward": {"text": "高貴のオーブ"},
+        }
+    }
+
+    class FakeRouteEditor:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def exec(self):
+            return True
+
+        def route_guides(self):
+            return {
+                "keth": {"objective": "ケスへ"},
+                "titan": {"objective": "タイタンへ"},
+                "onward": {"objective": "先へ"},
+            }
+
+    saved = []
+    monkeypatch.setattr(
+        "src.ui.settings_dialog.Act2RouteGuideEditorDialog", FakeRouteEditor,
+    )
+    monkeypatch.setattr(
+        "src.ui.settings_dialog.save_guide_data",
+        lambda data, version: saved.append((data, version)),
+    )
+
+    dialog._open_act2_route_guide_editor(
+        QLineEdit("骨の穴"), "poe2_act2_area11",
+    )
+
+    entry = dialog.guide_data["poe2_act2_area11"]
+    assert set(entry["act2_route_guides"]) == {"keth", "titan", "onward"}
+    assert entry["league_bonus_reward"]["text"] == "高貴のオーブ"
+    assert saved and saved[0][1] == POE2
     dialog.close()
 
 
@@ -274,9 +524,13 @@ def test_poe2_mini_navi_editor_updates_default_and_flag_sections(monkeypatch, qa
     captured = {}
 
     class FakeMiniEditor:
-        def __init__(self, _parent, _title, sections, *, show_direction=True):
+        def __init__(
+            self, _parent, _title, sections, *,
+            show_direction=True, show_voice_text=False,
+        ):
             captured["sections"] = sections
             captured["show_direction"] = show_direction
+            captured["show_voice_text"] = show_voice_text
 
         def exec(self):
             return True
@@ -302,6 +556,7 @@ def test_poe2_mini_navi_editor_updates_default_and_flag_sections(monkeypatch, qa
     assert entry["flags"]["boss_done"]["mini_navi"]["text"] == "フラグ進行後: boss_done"
     assert len(captured["sections"]) == 2
     assert captured["show_direction"] is False
+    assert captured["show_voice_text"] is True
     dialog.close()
 
 

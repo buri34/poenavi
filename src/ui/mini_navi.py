@@ -196,6 +196,8 @@ class MiniNaviOverlay(QWidget):
     OBS_WAITING_OPACITY = 0.01
     COMPACT_DEFAULT_WIDTH = 600
     COMPACT_DEFAULT_HEIGHT = 110
+    STANDARD_METADATA_ROW_HEIGHT = 22
+    LEAGUE_REWARD_ROW_HEIGHT = 28
 
     DIRECTION_ARROWS = {
         "n": "⬆", "s": "⬇", "e": "➡", "w": "⬅",
@@ -314,7 +316,7 @@ class MiniNaviOverlay(QWidget):
         right_column.setSpacing(5)
 
         self.metadata_row_widget = QWidget()
-        self.metadata_row_widget.setFixedHeight(22)
+        self.metadata_row_widget.setFixedHeight(self.STANDARD_METADATA_ROW_HEIGHT)
         self.metadata_row_widget.setStyleSheet("background: transparent;")
         metadata_row = QHBoxLayout(self.metadata_row_widget)
         metadata_row.setContentsMargins(0, 0, 0, 0)
@@ -322,7 +324,7 @@ class MiniNaviOverlay(QWidget):
 
         self.league_reward_badge = QLabel("")
         self.league_reward_badge.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-        self.league_reward_badge.setFixedHeight(22)
+        self.league_reward_badge.setFixedHeight(self.LEAGUE_REWARD_ROW_HEIGHT)
         self.league_reward_badge.setStyleSheet(
             "color: #d9ffe8; background: rgba(18, 61, 43, 220); "
             "border: 1px solid #57c98b; border-radius: 4px; "
@@ -425,7 +427,12 @@ class MiniNaviOverlay(QWidget):
             self.exp_label.setStyleSheet("color: #ffffff; font-size: 10px; line-height: 110%; background: transparent;")
             self.exp_farm_badge.hide()
         else:
-            self.metadata_row_widget.setFixedHeight(22)
+            metadata_height = (
+                self.LEAGUE_REWARD_ROW_HEIGHT
+                if not self.league_reward_badge.isHidden()
+                else self.STANDARD_METADATA_ROW_HEIGHT
+            )
+            self.metadata_row_widget.setFixedHeight(metadata_height)
             if self.text_scroll.widget() is not None:
                 self.text_label.hide()
                 self.text_scroll.takeWidget()
@@ -1098,11 +1105,32 @@ class MiniNaviOverlay(QWidget):
         left_column_height = self.arrow_label.sizeHint().height()
         if self.exp_label.isVisible():
             left_column_height += self.exp_label.sizeHint().height()
-        needed_height = max(
-            self.minimumHeight(),
-            self.text_label.sizeHint().height() + margins.top() + margins.bottom() + 14,
-            left_column_height + margins.top() + margins.bottom() + 4,
+        metadata_height_delta = (
+            max(
+                0,
+                self.metadata_row_widget.height()
+                - self.STANDARD_METADATA_ROW_HEIGHT,
+            )
+            if not self.metadata_row_widget.isHidden()
+            else 0
         )
+        base_needed_height = max(
+            self.minimumHeight(),
+            self.text_label.sizeHint().height()
+            + margins.top()
+            + margins.bottom()
+            + 14,
+            left_column_height
+            + margins.top()
+            + margins.bottom()
+            + 4,
+        )
+        if metadata_height_delta:
+            base_needed_height = max(
+                base_needed_height,
+                self.DEFAULT_CONFIG["height"],
+            )
+        needed_height = base_needed_height + metadata_height_delta
         if needed_height > self.height():
             self.resize(self.width(), needed_height)
             self._sync_lock_button()

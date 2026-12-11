@@ -5,8 +5,10 @@ import pytest
 
 from src.update import updater_engine
 from src.update.updater_engine import (
+    StaleFailedUpdateError,
     UpdateApplyError,
     apply_update,
+    archive_failed_update_directory,
     retry_transient_file_operation,
     wait_for_process_exit,
 )
@@ -329,7 +331,7 @@ def test_apply_update_stops_when_failed_update_directory_exists(tmp_path):
     archive = tmp_path / "PoENavi.zip"
     make_release(archive)
 
-    with pytest.raises(UpdateApplyError) as error:
+    with pytest.raises(StaleFailedUpdateError) as error:
         apply_update(archive, install, tmp_path / "work", lambda _exe: object())
 
     assert (failed / "PoENavi.exe").read_text(encoding="utf-8") == "failed"
@@ -337,6 +339,54 @@ def test_apply_update_stops_when_failed_update_directory_exists(tmp_path):
     assert "PoENaviフォルダの外へ移動します" in message
     assert "もう一度アップデートしてください" in message
     assert message.count(str(failed)) == 1
+
+
+def test_archive_failed_update_directory_preserves_it_with_timestamp(tmp_path):
+    failed = tmp_path / "PoENavi.failed"
+    make_install(failed, "failed-v5.1.2")
+
+    archived = archive_failed_update_directory(
+        failed,
+        timestamp=lambda: "20261210-222000",
+    )
+
+    assert archived == tmp_path / "PoENavi.failed-old-20261210-222000"
+    assert not failed.exists()
+    assert (archived / "PoENavi.exe").read_text(encoding="utf-8") == (
+        "failed-v5.1.2"
+    )
+
+
+def test_archive_failed_update_directory_avoids_name_collision(tmp_path):
+    failed = tmp_path / "PoENavi.failed"
+    make_install(failed)
+    (tmp_path / "PoENavi.failed-old-20261210-222000").mkdir()
+
+    archived = archive_failed_update_directory(
+        failed,
+        timestamp=lambda: "20261210-222000",
+    )
+
+    assert archived == tmp_path / "PoENavi.failed-old-20261210-222000-2"
+
+
+def test_archive_failed_update_directory_reports_locked_folder(
+    tmp_path, monkeypatch,
+):
+    failed = tmp_path / "PoENavi.failed"
+    make_install(failed)
+    monkeypatch.setattr(
+        updater_engine,
+        "retry_transient_file_operation",
+        lambda operation: (_ for _ in ()).throw(PermissionError("locked")),
+    )
+
+    with pytest.raises(UpdateApplyError) as error:
+        archive_failed_update_directory(failed)
+
+    assert "退避できなかった" in error.value.user_message()
+    assert str(failed) in error.value.user_message()
+    assert failed.exists()
 
 
 def test_stale_backup_archive_name_avoids_collision(tmp_path):

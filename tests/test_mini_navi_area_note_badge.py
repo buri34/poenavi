@@ -36,6 +36,7 @@ class MiniNaviAreaNoteBadgeTest(unittest.TestCase):
 
         self.assertTrue(overlay.area_note_badge.isVisible())
         self.assertEqual(overlay.area_note_badge.text(), "エリアメモあり")
+        self.assertEqual(overlay.metadata_row_widget.height(), 22)
         self.assertIn("padding-right: 54px", overlay.area_note_badge.styleSheet())
         overlay.close()
 
@@ -101,7 +102,7 @@ class MiniNaviAreaNoteBadgeTest(unittest.TestCase):
         self.assertFalse(compact.exp_farm_badge.isVisible())
         compact.close()
 
-    def test_league_reward_shares_top_row_without_growing_default_height(self):
+    def test_league_reward_matches_control_height_without_shrinking_body(self):
         overlay = self.make_overlay()
         overlay.update_content(
             {
@@ -120,8 +121,10 @@ class MiniNaviAreaNoteBadgeTest(unittest.TestCase):
         self.assertTrue(overlay.league_reward_badge.isVisible())
         self.assertTrue(overlay.area_note_badge.isVisible())
         self.assertTrue(overlay.metadata_row_widget.isVisible())
-        self.assertEqual(overlay.metadata_row_widget.height(), 22)
-        self.assertEqual(overlay.height(), 130)
+        self.assertEqual(overlay.league_reward_badge.height(), 28)
+        self.assertEqual(overlay.metadata_row_widget.height(), 28)
+        self.assertEqual(overlay.height(), 136)
+        self.assertEqual(overlay.text_label.height(), 95)
         self.assertIn("border: 1px solid #57c98b", overlay.league_reward_badge.styleSheet())
         self.assertIn("リーグ固定報酬（0.5参考）", overlay.league_reward_badge.toolTip())
         overlay.close()

@@ -32,6 +32,7 @@ _GUIDE_DATA_CACHE: dict[str, tuple[int, dict]] = {}
 LEAGUE_BONUS_REWARD_LABEL = "リーグ固定報酬（0.5参考）"
 LEAGUE_BONUS_REWARD_PATCH = "0.5.4"
 LEAGUE_BONUS_REWARD_STATUS = "reference"
+ACT2_ROUTE_GUIDES_KEY = "act2_route_guides"
 
 
 def normalize_league_bonus_reward(value) -> dict | None:
@@ -74,6 +75,42 @@ def set_zone_league_bonus_reward(
         "patch": patch,
         "status": status,
     }
+
+
+def get_act2_route_guides_for_edit(guide_data: dict, zone_id: str) -> dict:
+    """Act 2終端エリアの分岐ガイドを編集用に返す。"""
+    entry = guide_data.get(zone_id, {})
+    if not isinstance(entry, dict):
+        return {}
+    variants = entry.get(ACT2_ROUTE_GUIDES_KEY, {})
+    if not isinstance(variants, dict):
+        return {}
+    return {
+        key: value
+        for key, value in variants.items()
+        if isinstance(key, str) and isinstance(value, dict)
+    }
+
+
+def set_act2_route_guides_for_edit(
+    guide_data: dict,
+    zone_id: str,
+    variants: dict,
+) -> None:
+    """Act 2終端エリアの分岐ガイドだけを更新し、他の属性を保持する。"""
+    entry = guide_data.get(zone_id)
+    if not isinstance(entry, dict):
+        entry = {}
+        guide_data[zone_id] = entry
+    cleaned = {
+        key: value
+        for key, value in variants.items()
+        if isinstance(key, str) and isinstance(value, dict) and value
+    }
+    if cleaned:
+        entry[ACT2_ROUTE_GUIDES_KEY] = cleaned
+    else:
+        entry.pop(ACT2_ROUTE_GUIDES_KEY, None)
 
 
 def get_guide_dir():
@@ -421,7 +458,47 @@ def _inherit_zone_metadata(guide: dict, base_entry: dict | None) -> dict:
             result = {**result, "league_bonus_reward": reward}
     return result
 
-def get_zone_guide(guide_data: dict, zone_id: str, visit: int = 1, config: dict | None = None, active_flags: set[str] | None = None) -> dict | None:
+
+def _apply_act2_route_guide(
+    guide: dict,
+    base_entry: dict | None,
+    act2_next_route: str | None,
+) -> dict:
+    """エリア共通ガイドへ、次ルート固有の差分だけを重ねる。"""
+    if not act2_next_route or not isinstance(base_entry, dict):
+        return guide
+    variants = base_entry.get(ACT2_ROUTE_GUIDES_KEY, {})
+    if not isinstance(variants, dict):
+        return guide
+    override = variants.get(act2_next_route)
+    if not isinstance(override, dict):
+        return guide
+
+    result = {**guide, **override}
+    guide_mini_navi = guide.get("mini_navi")
+    override_mini_navi = override.get("mini_navi")
+    if isinstance(guide_mini_navi, dict) and isinstance(override_mini_navi, dict):
+        result["mini_navi"] = {**guide_mini_navi, **override_mini_navi}
+    return result
+
+
+def _finalize_zone_guide(
+    guide: dict,
+    base_entry: dict | None,
+    act2_next_route: str | None,
+) -> dict:
+    guide = _inherit_zone_metadata(guide, base_entry)
+    return _apply_act2_route_guide(guide, base_entry, act2_next_route)
+
+
+def get_zone_guide(
+    guide_data: dict,
+    zone_id: str,
+    visit: int = 1,
+    config: dict | None = None,
+    active_flags: set[str] | None = None,
+    act2_next_route: str | None = None,
+) -> dict | None:
     """
     ゾーンIDからガイドを検索（ルート対応版 + visits構造 + 構造化フラグ対応）
 
@@ -455,7 +532,9 @@ def get_zone_guide(guide_data: dict, zone_id: str, visit: int = 1, config: dict 
                 if guide:
                     if "direction" not in guide and base_direction:
                         guide = {**guide, "direction": base_direction}
-                    return _inherit_zone_metadata(guide, base_entry)
+                    return _finalize_zone_guide(
+                        guide, base_entry, act2_next_route,
+                    )
 
         # ルート側が空な場合は標準ガイドへフォールバックするが、
         # 標準ルート専用のフラグ分岐は適用しない。
@@ -472,7 +551,9 @@ def get_zone_guide(guide_data: dict, zone_id: str, visit: int = 1, config: dict 
             # directionが未設定なら1回目/defaultから継承
             if "direction" not in guide and base_direction:
                 guide = {**guide, "direction": base_direction}
-            return _inherit_zone_metadata(guide, base_entry)
+            return _finalize_zone_guide(
+                guide, base_entry, act2_next_route,
+            )
 
     return None
 
@@ -550,7 +631,12 @@ def _safe_html(text: str) -> str:
     return escaped
 
 
-def format_guide_html(guide: dict, font_size: int = 12, show_direction: bool = True) -> str:
+def format_guide_html(
+    guide: dict,
+    font_size: int = 12,
+    show_direction: bool = True,
+    objective_title: str = "目標",
+) -> str:
     """ガイドデータをHTML形式にフォーマット"""
     if not guide:
         return ""
@@ -585,7 +671,8 @@ def format_guide_html(guide: dict, font_size: int = 12, show_direction: bool = T
         obj_html = obj_html.replace("  ", "&nbsp;&nbsp;")
         parts.append(
             f"<p style='margin:0;'>"
-            f"<b style='color:#b0ff7b; font-size:{font_size}px;'>📋 目標</b><br>"
+            f"<b style='color:#b0ff7b; font-size:{font_size}px;'>"
+            f"📋 {html.escape(objective_title)}</b><br>"
             f"<span style='color:#ffffff;'>{obj_html}</span>"
             f"</p>"
         )

@@ -129,6 +129,30 @@ class MiniNaviEditorDirectionTest(unittest.TestCase):
 
         self.assertEqual(guide["mini_navi"], {"voice_text": "既存の読み上げ文"})
 
+    def test_poe2_voice_text_can_be_edited_when_enabled(self):
+        guide = {
+            "mini_navi": {
+                "text": "表示本文",
+                "voice_text": "編集前の読み上げ",
+            },
+        }
+        dialog = self._track_dialog(MiniNaviEditorDialog(
+            None,
+            "PoE2テスト",
+            [{"kind": "default", "title": "通常時", "guide": guide}],
+            show_direction=False,
+            show_voice_text=True,
+        ))
+
+        item = dialog.section_editors[0]
+        self.assertIsNotNone(item["voice_editor"])
+        item["voice_editor"].setPlainText("編集後の読み上げ")
+        dialog.apply_to_sections()
+
+        self.assertEqual(
+            guide["mini_navi"]["voice_text"], "編集後の読み上げ"
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

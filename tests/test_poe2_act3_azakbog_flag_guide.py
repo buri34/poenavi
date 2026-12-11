@@ -67,9 +67,13 @@ def test_mini_navi_editor_exposes_azak_bog_flag_frame(monkeypatch, qapp, guide_d
     captured = {}
 
     class FakeMiniEditor:
-        def __init__(self, _parent, _title, sections, *, show_direction=True):
+        def __init__(
+            self, _parent, _title, sections, *,
+            show_direction=True, show_voice_text=False,
+        ):
             captured["sections"] = sections
             captured["show_direction"] = show_direction
+            captured["show_voice_text"] = show_voice_text
 
         def exec(self):
             return False
@@ -82,6 +86,7 @@ def test_mini_navi_editor_exposes_azak_bog_flag_frame(monkeypatch, qapp, guide_d
         f"フラグ進行後: {FLAG_KEY}",
     ]
     assert captured["show_direction"] is False
+    assert captured["show_voice_text"] is True
     dialog.close()
 
 

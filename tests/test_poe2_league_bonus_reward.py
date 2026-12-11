@@ -10,6 +10,21 @@ from src.utils.guide_data import (
 from src.utils.voicevox_tts import guide_to_speech_text
 
 
+def test_objective_heading_can_be_overridden_without_changing_default():
+    guide = {"objective": "<span style='color:#ff6666'>重要</span>な心得"}
+
+    special_html = format_guide_html(
+        guide,
+        objective_title="Act攻略の心得",
+    )
+    normal_html = format_guide_html(guide)
+
+    assert "📋 Act攻略の心得" in special_html
+    assert "<span style='color:#ff6666'>重要</span>な心得" in special_html
+    assert "📋 目標" in normal_html
+    assert "Act攻略の心得" not in normal_html
+
+
 def test_poe2_source_contains_58_reference_rewards():
     data = json.loads(Path("guide_data_poe2.json").read_text(encoding="utf-8"))
     rewards = {

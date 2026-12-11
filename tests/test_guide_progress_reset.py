@@ -108,6 +108,19 @@ class GuideProgressResetTest(unittest.TestCase):
         self.assertEqual(window.accumulated_time, 123.4)
         self.assertEqual(window.lap_times, [10.0, 20.0])
 
+    def test_clear_progress_forgets_captured_act5_unknown_start_zone(self):
+        window = MainWindow.__new__(MainWindow)
+        window.progress_flags = {"act4_tavakai_dead"}
+        window.interlude_ready = set()
+        window.zone_visit_counts = {}
+        window._poe2_act5_unknown_start_zone = "未知のAct5エリア"
+        window.act4_checklist_state = Act4ChecklistState()
+        window._save_progress_flags = Mock()
+
+        MainWindow.clear_progress_flags(window)
+
+        self.assertIsNone(window._poe2_act5_unknown_start_zone)
+
     def test_resetting_inactive_poe2_version_clears_persisted_guide_state(self):
         with TemporaryDirectory() as temp_dir:
             progress_path = Path(temp_dir) / "progress_flags_poe2.json"
