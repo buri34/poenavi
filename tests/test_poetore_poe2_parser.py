@@ -72,6 +72,57 @@ def test_japanese_vaal_siphoner_builds_currency_search_query():
     }
 
 
+@pytest.mark.parametrize(
+    ("item_class", "base_name"),
+    [("Two Hand Swords", "Montante"), ("両手剣", "マンタンテ")],
+)
+def test_v0165_montante_bilingual_identity_reaches_trade_query(
+    item_class, base_name,
+):
+    item = parse_item_text(
+        f"アイテムクラス: {item_class}\nレアリティ: レア\n試験用\n"
+        f"{base_name}\n--------\nアイテムレベル: 70\n"
+    )
+    payload = build_search_query(item)
+
+    assert (item.base_type, item.category) == ("Montante", "two_sword")
+    assert payload["query"]["type"] == "Montante"
+    assert payload["query"]["filters"]["type_filters"]["filters"]["category"] == {
+        "option": "weapon.twosword",
+    }
+
+
+def test_v0165_hazard_and_herald_rune_stats_reach_trade_query():
+    item = parse_item_text("""アイテムクラス: 鎧
+レアリティ: レア
+試験用
+革のベスト
+--------
+ソケット: S S
+--------
+アイテムレベル: 70
+--------
+全てのハザードスキルジェムのレベル +1 (rune)
+全てのヘラルドスキルジェムのレベル +1 (rune)
+""")
+    rows = poe2_trade_filters(item)
+    expected = {"rune.stat_1078570138", "rune.stat_776287420"}
+
+    assert {modifier.stat_id for modifier in item.modifiers} == expected
+    assert expected <= {row.stat_id for row in rows}
+    selected = tuple(
+        replace(row, enabled=True) if row.stat_id in expected else row
+        for row in rows
+    )
+    payload = build_search_query(item, stat_filters=selected)
+    sent = {
+        row["id"]
+        for group in payload["query"]["stats"]
+        for row in group["filters"]
+    }
+    assert expected <= sent
+
+
 def test_japanese_double_corrupted_gem_preserves_corrupted_state():
     item = parse_item_text(DOUBLE_CORRUPTED_GEM_FIXTURE.read_text(encoding="utf-8"))
 

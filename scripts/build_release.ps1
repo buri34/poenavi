@@ -124,7 +124,7 @@ else {
         throw "Updater override SHA-256 mismatch: expected=$UpdaterOverrideSha256 actual=$actualUpdaterHash"
     }
     Copy-Item -LiteralPath $UpdaterOverride -Destination "dist\PoENavi\PoENaviUpdater.exe"
-    Write-Output "Using verified emergency updater override: $actualUpdaterHash"
+    Write-Output "Using verified approved updater override: $actualUpdaterHash"
 }
 
 if (-not (Test-Path dist\PoENavi\PoENavi.exe)) {

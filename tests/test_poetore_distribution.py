@@ -166,9 +166,12 @@ def test_recent_poetore_releases_use_poetore_scoped_tests():
     assert "tests/test_ndlocr_pack.py" in workflow
 
 
-def test_v521_emergency_updater_is_pinned_and_used_by_windows_workflows():
-    prepare = (ROOT / "scripts" / "prepare_emergency_updater.ps1").read_text(
+def test_approved_updater_is_pinned_and_used_by_all_windows_workflows():
+    prepare = (ROOT / "scripts" / "prepare_approved_updater.ps1").read_text(
         encoding="utf-8"
+    )
+    manifest = json.loads(
+        (ROOT / "scripts" / "approved_updater.json").read_text(encoding="utf-8")
     )
     build_workflow = (ROOT / ".github" / "workflows" / "windows-build.yml").read_text(
         encoding="utf-8"
@@ -179,17 +182,26 @@ def test_v521_emergency_updater_is_pinned_and_used_by_windows_workflows():
     updater_sha = "bb36610c284994c8fff43031c6aea96b459d841a7915584bc16c1315401c0515"
     archive_sha = "82a9158a9a1ead1ef4f6d6099679501b142b202abd12bf12f017347d78d75e3d"
 
-    assert '$sourceTag = "v5.1.3"' in prepare
-    assert updater_sha in prepare and archive_sha in prepare
-    assert "Pinned release archive SHA-256 mismatch" in prepare
-    assert "Pinned updater SHA-256 mismatch" in prepare
+    assert manifest["binary_source_tag"] == "v5.1.3"
+    assert manifest["updater_sha256"] == updater_sha
+    assert manifest["archive_sha256"] == archive_sha
+    assert "Approved release archive SHA-256 mismatch" in prepare
+    assert "Approved updater SHA-256 mismatch" in prepare
     assert "PoENavi/PoENaviUpdater.exe" in prepare
     for workflow in (build_workflow, release_workflow):
-        assert "prepare_emergency_updater.ps1" in workflow
-        assert updater_sha in workflow
+        assert "prepare_approved_updater.ps1" in workflow
+        assert "approved_updater.json" in workflow
         assert "UpdaterOverrideSha256" in workflow
-    assert "5.1.3" in build_workflow
-    assert "github.ref_name == 'v5.2.1'" in release_workflow
+    assert "POENAVI_UPDATER_FILE_VERSION" in build_workflow
+    assert "github.ref_name == 'v5.2.1'" not in release_workflow
+
+
+def test_approved_updater_source_fingerprint_matches_current_sources():
+    from scripts.verify_approved_updater import verify
+
+    manifest = verify()
+    assert manifest["protocol_version"] == 1
+    assert manifest["file_version"] == "5.1.3"
 
 
 def test_app_release_tags_must_be_reachable_from_main():

@@ -26,7 +26,7 @@ The project signs only executables produced from PoENavi's own source code:
 - `PoENavi.exe`
 - `PoENaviUpdater.exe`
 
-The `ProductName` metadata is fixed to `PoENavi`. `ProductVersion` and `FileVersion` are generated from `src/version.py` and must match the release tag. Third-party runtime DLLs and Python extension modules included by PyInstaller are not signed as PoENavi project binaries.
+The `ProductName` metadata is fixed to `PoENavi`. The main `PoENavi.exe` `ProductVersion` and `FileVersion` are generated from `src/version.py` and must match the release tag. `PoENaviUpdater.exe` follows the pinned, byte-identical approved-updater policy in [APPROVED_UPDATER_POLICY.md](APPROVED_UPDATER_POLICY.md), so its file version identifies the approved updater build rather than the current app release. Third-party runtime DLLs and Python extension modules included by PyInstaller are not signed as PoENavi project binaries.
 
 ## Build and approval process
 

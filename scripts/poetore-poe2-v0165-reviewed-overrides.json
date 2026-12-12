@@ -1,0 +1,1555 @@
+{
+  "schema_version": 1,
+  "source": {
+    "ee2_repository": "Kvan7/Exiled-Exchange-2",
+    "ee2_from": "cca30662bf31eaf38bd711e2ec1a6b899a06c40e",
+    "ee2_to": "ea5ef6ea9db83d4248b4e77a8c8f4f6b91f505b5",
+    "verified_at": "2026-12-12T20:45:00+09:00",
+    "official": {
+      "items_en": {
+        "url": "https://www.pathofexile.com/api/trade2/data/items",
+        "sha256": "a57ab9af6c130b4d3a740fbd5a41b6b43ba31c2436bb695056a24cf49fe09530"
+      },
+      "items_ja": {
+        "url": "https://jp.pathofexile.com/api/trade2/data/items",
+        "sha256": "e8fcd4556558cf541b4e4289311bb4b33eca668f8eb10abb649b23460ecff395"
+      },
+      "stats_en": {
+        "url": "https://www.pathofexile.com/api/trade2/data/stats",
+        "sha256": "a9ee5be74c808105f70deb20eb019a72865e9b408cc66b84e60be63828f32bb7"
+      },
+      "stats_ja": {
+        "url": "https://jp.pathofexile.com/api/trade2/data/stats",
+        "sha256": "369345a5d4e4d27f137a2a3204520bfbe7e0888421d976bb64c715f2abded0c8"
+      }
+    }
+  },
+  "identity_entries": [
+    {
+      "namespace": "GEM",
+      "ref_name": "Acute Affliction",
+      "names": {
+        "en": "Acute Affliction",
+        "ja": "急性アフリクション"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Ambrosia I",
+      "names": {
+        "en": "Ambrosia I",
+        "ja": "電撃薬品 I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Ancestral Crescendo",
+      "names": {
+        "en": "Ancestral Crescendo",
+        "ja": "先祖のクレッシェンド"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Armour Break",
+      "names": {
+        "en": "Armour Break",
+        "ja": "アーマー破壊"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Avowed Inexorable Critical",
+      "names": {
+        "en": "Avowed Inexorable Critical",
+        "ja": "保証されたクリティカル蓄積 II"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Ballistics",
+      "names": {
+        "en": "Ballistics",
+        "ja": "バリスティック"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Blinding Potency",
+      "names": {
+        "en": "Blinding Potency",
+        "ja": "盲目ポテンシャル"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Bounty",
+      "names": {
+        "en": "Bounty",
+        "ja": "バウンティ"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Burst Nova",
+      "names": {
+        "en": "Burst Nova",
+        "ja": "バーストノヴァ"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Charge Inhibitor",
+      "names": {
+        "en": "Charge Inhibitor",
+        "ja": "チャージ消費抑制"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Charged Sparks",
+      "names": {
+        "en": "Charged Sparks",
+        "ja": "チャージスパーク"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Compound Fracture",
+      "names": {
+        "en": "Compound Fracture",
+        "ja": "裂傷"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Durability I",
+      "names": {
+        "en": "Durability I",
+        "ja": "耐久性 I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Elemental Confluence",
+      "names": {
+        "en": "Elemental Confluence",
+        "ja": "元素コンフルエンス"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Elemental Penetration",
+      "names": {
+        "en": "Elemental Penetration",
+        "ja": "元素耐性貫通"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Fan The Flames I",
+      "names": {
+        "en": "Fan The Flames I",
+        "ja": "ファンザフレイム I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Find Weakness",
+      "names": {
+        "en": "Find Weakness",
+        "ja": "弱点看破"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Frantic Rapid Attacks",
+      "names": {
+        "en": "Frantic Rapid Attacks",
+        "ja": "狂乱のアタックスピード増加"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Fresh Clip",
+      "names": {
+        "en": "Fresh Clip",
+        "ja": "新弾倉"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Galvanic Rounds",
+      "names": {
+        "en": "Galvanic Rounds",
+        "ja": "ガルヴァニックラウンド"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Heavy Projectiles I",
+      "names": {
+        "en": "Heavy Projectiles I",
+        "ja": "重量投射物 I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Inexorable Critical",
+      "names": {
+        "en": "Inexorable Critical",
+        "ja": "クリティカル蓄積 I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Inferno",
+      "names": {
+        "en": "Inferno",
+        "ja": "インフェルノ"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Innocence's Ambition",
+      "names": {
+        "en": "Innocence's Ambition",
+        "ja": "イノセンスの野望"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Jagged Ground",
+      "names": {
+        "en": "Jagged Ground",
+        "ja": "ギザギザ領域"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Living Lightning I",
+      "names": {
+        "en": "Living Lightning I",
+        "ja": "リビングライトニング I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Malignant Growth",
+      "names": {
+        "en": "Malignant Growth",
+        "ja": "悪性成長"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Mark for Death I",
+      "names": {
+        "en": "Mark for Death I",
+        "ja": "死の呪印 I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Mark of Siphoning I",
+      "names": {
+        "en": "Mark of Siphoning I",
+        "ja": "吸収の呪印 I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Master's Will",
+      "names": {
+        "en": "Master's Will",
+        "ja": "主人の意志"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Measured Ammo Conservation",
+      "names": {
+        "en": "Measured Ammo Conservation",
+        "ja": "計算された弾薬温存"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Nova Projectiles",
+      "names": {
+        "en": "Nova Projectiles",
+        "ja": "ノヴァの投射物"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Overamplification",
+      "names": {
+        "en": "Overamplification",
+        "ja": "過剰増幅"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Pervasive Profanity",
+      "names": {
+        "en": "Pervasive Profanity",
+        "ja": "蔓延する死体冒涜"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Phasing",
+      "names": {
+        "en": "Phasing",
+        "ja": "非実体化"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Pin",
+      "names": {
+        "en": "Pin",
+        "ja": "足止め"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Polar Sparks",
+      "names": {
+        "en": "Polar Sparks",
+        "ja": "ポーラースパーク"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Practical Magic",
+      "names": {
+        "en": "Practical Magic",
+        "ja": "実践的魔術"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Profanity",
+      "names": {
+        "en": "Profanity",
+        "ja": "死体冒涜"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Projected Mirage",
+      "names": {
+        "en": "Projected Mirage",
+        "ja": "プロジェクティドミラージュ"
+      },
+      "category": "MetaSkillGem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Projectile Acceleration",
+      "names": {
+        "en": "Projectile Acceleration",
+        "ja": "投射物加速"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Pure Brutality",
+      "names": {
+        "en": "Pure Brutality",
+        "ja": "純粋なブルータリティ"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Rapid Clip",
+      "names": {
+        "en": "Rapid Clip",
+        "ja": "速射弾倉"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Relentless Stun",
+      "names": {
+        "en": "Relentless Stun",
+        "ja": "絶え間なきスタン"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Remnant Potency",
+      "names": {
+        "en": "Remnant Potency",
+        "ja": "レムナントポテンシャル"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Remnant Resonance",
+      "names": {
+        "en": "Remnant Resonance",
+        "ja": "レムナントレゾナンス"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Seismic Upheaval",
+      "names": {
+        "en": "Seismic Upheaval",
+        "ja": "地震隆起"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Shifting Rapid Casting",
+      "names": {
+        "en": "Shifting Rapid Casting",
+        "ja": "変移するキャストスピード増加"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Shock Conduction I",
+      "names": {
+        "en": "Shock Conduction I",
+        "ja": "感電伝染 I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Shockburst Shards",
+      "names": {
+        "en": "Shockburst Shards",
+        "ja": "ショックバーストシャード"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Sin's Lament",
+      "names": {
+        "en": "Sin's Lament",
+        "ja": "シンの悲嘆"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Subjugation",
+      "names": {
+        "en": "Subjugation",
+        "ja": "隷属"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Surprise Attack",
+      "names": {
+        "en": "Surprise Attack",
+        "ja": "奇襲"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Tectonic Ground",
+      "names": {
+        "en": "Tectonic Ground",
+        "ja": "地殻変動領域"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Thrill of the Kill I",
+      "names": {
+        "en": "Thrill of the Kill I",
+        "ja": "スリルオブキル I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Upheaval",
+      "names": {
+        "en": "Upheaval",
+        "ja": "隆起"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Adorned Coat",
+      "names": {
+        "en": "Adorned Coat",
+        "ja": "装飾コート"
+      },
+      "tags": [
+        "dex_armour"
+      ],
+      "armour": {
+        "ev": [
+          451,
+          451
+        ]
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Aeonic Quarterstaff",
+      "names": {
+        "en": "Aeonic Quarterstaff",
+        "ja": "永劫のクォータースタッフ"
+      },
+      "tags": [
+        "thebeast_basetype"
+      ],
+      "category": "Warstaff"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Arcane Raiment",
+      "names": {
+        "en": "Arcane Raiment",
+        "ja": "アーケインの装束"
+      },
+      "tags": [
+        "int_armour"
+      ],
+      "armour": {
+        "es": [
+          138,
+          138
+        ]
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Arced Blade",
+      "names": {
+        "en": "Arced Blade",
+        "ja": "アークドブレード"
+      },
+      "tags": [
+        "maraketh_basetype"
+      ],
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Arming Longsword",
+      "names": {
+        "en": "Arming Longsword",
+        "ja": "アーミングロングソード"
+      },
+      "tags": [
+        "karui_basetype"
+      ],
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Bastard Sword",
+      "names": {
+        "en": "Bastard Sword",
+        "ja": "バスタードソード"
+      },
+      "tags": [
+        "ezomyte_basetype"
+      ],
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Bladed Spear",
+      "names": {
+        "en": "Bladed Spear",
+        "ja": "刃付きのスピア"
+      },
+      "tags": [
+        "oriath_basetype"
+      ],
+      "category": "Spear"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Charged Dirk",
+      "names": {
+        "en": "Charged Dirk",
+        "ja": "チャージダーク"
+      },
+      "tags": [
+        "oriath_basetype"
+      ],
+      "category": "Dagger"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Chieftain Sword",
+      "names": {
+        "en": "Chieftain Sword",
+        "ja": "チーフテンソード"
+      },
+      "tags": [
+        "karui_basetype"
+      ],
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Claymore",
+      "names": {
+        "en": "Claymore",
+        "ja": "クレイモア"
+      },
+      "tags": [
+        "karui_basetype"
+      ],
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Flourished Longsword",
+      "names": {
+        "en": "Flourished Longsword",
+        "ja": "装飾のロングソード"
+      },
+      "tags": [
+        "vaal_basetype"
+      ],
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Kopis",
+      "names": {
+        "en": "Kopis",
+        "ja": "コピス"
+      },
+      "tags": [
+        "karui_basetype"
+      ],
+      "category": "One Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Legacy of Eyes of the Runefather",
+      "names": {
+        "en": "Legacy of Eyes of the Runefather",
+        "ja": "ルーンファーザーの目の遺産"
+      },
+      "tags": [
+        "rune",
+        "aldurs_legacy_dex"
+      ],
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Legacy of Horns of Brynden",
+      "names": {
+        "en": "Legacy of Horns of Brynden",
+        "ja": "ブリンデンの角笛の遺産"
+      },
+      "tags": [
+        "rune",
+        "aldurs_legacy_str"
+      ],
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Montante",
+      "names": {
+        "en": "Montante",
+        "ja": "マンタンテ"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Phantom Kris",
+      "names": {
+        "en": "Phantom Kris",
+        "ja": "ファントムクリス"
+      },
+      "tags": [
+        "karui_basetype"
+      ],
+      "category": "Dagger"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Plumed Cap",
+      "names": {
+        "en": "Plumed Cap",
+        "ja": "羽飾りの帽子"
+      },
+      "tags": [
+        "dex_armour",
+        "thebeast_basetype"
+      ],
+      "armour": {
+        "ev": [
+          279,
+          279
+        ]
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Rippled Longsword",
+      "names": {
+        "en": "Rippled Longsword",
+        "ja": "波紋のロングソード"
+      },
+      "tags": [
+        "maraketh_basetype"
+      ],
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Ritual Sword",
+      "names": {
+        "en": "Ritual Sword",
+        "ja": "リチュアルソード"
+      },
+      "tags": [
+        "maraketh_basetype"
+      ],
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Rune of Liberation",
+      "names": {
+        "en": "Rune of Liberation",
+        "ja": "解放のルーン"
+      },
+      "tags": [
+        "rune"
+      ],
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Adorned Coat",
+      "names": {
+        "en": "Runemastered Adorned Coat",
+        "ja": "ルーンマスターの装飾ベスト"
+      },
+      "tags": [
+        "dex_armour",
+        "runeforged"
+      ],
+      "armour": {
+        "ev": [
+          361,
+          361
+        ]
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Arcane Raiment",
+      "names": {
+        "en": "Runemastered Arcane Raiment",
+        "ja": "ルーンマスターのアーケインの装束"
+      },
+      "tags": [
+        "int_armour",
+        "runeforged"
+      ],
+      "armour": {
+        "es": [
+          124,
+          124
+        ]
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Lace Hood",
+      "names": {
+        "en": "Runemastered Lace Hood",
+        "ja": "ルーンマスターのレースのフード"
+      },
+      "tags": [
+        "dex_armour",
+        "maraketh_basetype",
+        "runeforged"
+      ],
+      "armour": {
+        "ev": [
+          90,
+          90
+        ]
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Plumed Cap",
+      "names": {
+        "en": "Runemastered Plumed Cap",
+        "ja": "ルーンマスターの羽根飾りの帽子"
+      },
+      "tags": [
+        "dex_armour",
+        "runeforged"
+      ],
+      "armour": {
+        "ev": [
+          178,
+          178
+        ]
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Scholar's Raiment",
+      "names": {
+        "en": "Runemastered Scholar's Raiment",
+        "ja": "ルーンマスターの学者の装束"
+      },
+      "tags": [
+        "int_armour",
+        "runeforged"
+      ],
+      "armour": {
+        "es": [
+          124,
+          124
+        ]
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sanctuary Sword",
+      "names": {
+        "en": "Sanctuary Sword",
+        "ja": "サンクチュアリーソード"
+      },
+      "tags": [
+        "ezomyte_basetype"
+      ],
+      "category": "One Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Saw Blade",
+      "names": {
+        "en": "Saw Blade",
+        "ja": "ソーブレード"
+      },
+      "tags": [
+        "vaal_basetype"
+      ],
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Scholar's Raiment",
+      "names": {
+        "en": "Scholar's Raiment",
+        "ja": "学者の装束"
+      },
+      "tags": [
+        "int_armour",
+        "oriath_basetype"
+      ],
+      "armour": {
+        "es": [
+          126,
+          126
+        ]
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Slaughter Blade",
+      "names": {
+        "en": "Slaughter Blade",
+        "ja": "スローターブレード"
+      },
+      "tags": [
+        "vaal_basetype"
+      ],
+      "category": "One Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Soul Core of Vizoma",
+      "names": {
+        "en": "Soul Core of Vizoma",
+        "ja": "ヴィゾマのソウルコア"
+      },
+      "tags": [
+        "soul_core",
+        "soul_core_tier2"
+      ],
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Twilight Longsword",
+      "names": {
+        "en": "Twilight Longsword",
+        "ja": "黄昏のロングソード"
+      },
+      "tags": [
+        "oriath_basetype"
+      ],
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Vampiric Longsword",
+      "names": {
+        "en": "Vampiric Longsword",
+        "ja": "吸血のロングソード"
+      },
+      "tags": [
+        "ezomyte_basetype"
+      ],
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Alpha's Howl",
+      "names": {
+        "en": "Alpha's Howl",
+        "ja": "アルファの遠吠え"
+      },
+      "tags": [
+        "dex_armour",
+        "thebeast_basetype"
+      ],
+      "base_ref": "Plumed Cap"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Alpha's Howl",
+      "names": {
+        "en": "Alpha's Howl",
+        "ja": "アルファの遠吠え"
+      },
+      "tags": [
+        "dex_armour",
+        "runeforged"
+      ],
+      "base_ref": "Runemastered Plumed Cap"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Collapsing Horizon",
+      "names": {
+        "en": "Collapsing Horizon",
+        "ja": "崩壊する地平線"
+      },
+      "tags": [
+        "thebeast_basetype"
+      ],
+      "base_ref": "Aeonic Quarterstaff"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Hyrri's Ire",
+      "names": {
+        "en": "Hyrri's Ire",
+        "ja": "ハイリの怒り"
+      },
+      "tags": [
+        "dex_armour"
+      ],
+      "base_ref": "Adorned Coat"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Hyrri's Ire",
+      "names": {
+        "en": "Hyrri's Ire",
+        "ja": "ハイリの怒り"
+      },
+      "tags": [
+        "dex_armour",
+        "runeforged"
+      ],
+      "base_ref": "Runemastered Adorned Coat"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Radiant Grief",
+      "names": {
+        "en": "Radiant Grief",
+        "ja": "輝く嘆き"
+      },
+      "tags": [
+        "dex_armour",
+        "maraketh_basetype",
+        "runeforged"
+      ],
+      "base_ref": "Runemastered Lace Hood"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Silks of Veneration",
+      "names": {
+        "en": "Silks of Veneration",
+        "ja": "畏敬の衣"
+      },
+      "tags": [
+        "int_armour"
+      ],
+      "base_ref": "Arcane Raiment"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Silks of Veneration",
+      "names": {
+        "en": "Silks of Veneration",
+        "ja": "畏敬の衣"
+      },
+      "tags": [
+        "int_armour",
+        "runeforged"
+      ],
+      "base_ref": "Runemastered Arcane Raiment"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Thunderstep",
+      "names": {
+        "en": "Thunderstep",
+        "ja": "サンダーステップ"
+      },
+      "tags": [
+        "dex_armour"
+      ],
+      "base_ref": "Studded Boots"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Vis Mortis",
+      "names": {
+        "en": "Vis Mortis",
+        "ja": "ヴィズ・モーティス"
+      },
+      "tags": [
+        "int_armour",
+        "runeforged"
+      ],
+      "base_ref": "Runemastered Scholar's Raiment"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Vis Mortis",
+      "names": {
+        "en": "Vis Mortis",
+        "ja": "ヴィズ・モーティス"
+      },
+      "tags": [
+        "int_armour",
+        "oriath_basetype"
+      ],
+      "base_ref": "Scholar's Raiment"
+    }
+  ],
+  "excluded_identity_candidates": [
+    {
+      "key": [
+        "UNIQUE",
+        "",
+        "Burnished Gauntlets"
+      ],
+      "reason": "missing_ref_name"
+    },
+    {
+      "key": [
+        "UNIQUE",
+        "",
+        "Full Plate"
+      ],
+      "reason": "missing_ref_name"
+    },
+    {
+      "key": [
+        "UNIQUE",
+        "",
+        "Plate Belt"
+      ],
+      "reason": "missing_ref_name"
+    },
+    {
+      "key": [
+        "UNIQUE",
+        "",
+        "Runemastered Burnished Gauntlets"
+      ],
+      "reason": "missing_ref_name"
+    },
+    {
+      "key": [
+        "UNIQUE",
+        "",
+        "Runemastered Full Plate"
+      ],
+      "reason": "missing_ref_name"
+    },
+    {
+      "key": [
+        "UNIQUE",
+        "",
+        "Runemastered Rusted Greathelm"
+      ],
+      "reason": "missing_ref_name"
+    },
+    {
+      "key": [
+        "UNIQUE",
+        "",
+        "Runemastered Wayfarer Jacket"
+      ],
+      "reason": "missing_ref_name"
+    },
+    {
+      "key": [
+        "UNIQUE",
+        "",
+        "Rusted Greathelm"
+      ],
+      "reason": "missing_ref_name"
+    },
+    {
+      "key": [
+        "UNIQUE",
+        "",
+        "Wayfarer Jacket"
+      ],
+      "reason": "missing_ref_name"
+    },
+    {
+      "key": [
+        "UNIQUE",
+        "INCOMPLETE",
+        "Bastard Sword"
+      ],
+      "reason": "incomplete"
+    },
+    {
+      "key": [
+        "UNIQUE",
+        "INCOMPLETE",
+        "Rippled Longsword"
+      ],
+      "reason": "incomplete"
+    },
+    {
+      "key": [
+        "UNIQUE",
+        "INCOMPLETE",
+        "Ritual Sword"
+      ],
+      "reason": "incomplete"
+    },
+    {
+      "key": [
+        "UNIQUE",
+        "INCOMPLETE",
+        "Sanctuary Sword"
+      ],
+      "reason": "incomplete"
+    },
+    {
+      "key": [
+        "UNIQUE",
+        "INCOMPLETE",
+        "Vampiric Longsword"
+      ],
+      "reason": "incomplete"
+    },
+    {
+      "key": [
+        "GEM",
+        "Heavy Projectiles II",
+        ""
+      ],
+      "reason": "official_japanese_entry_missing"
+    }
+  ],
+  "stat_entries": [
+    {
+      "id": "desecrated.stat_102379172",
+      "type": "desecrated",
+      "text": {
+        "en": "# to maximum number of Summoned Totems which use Melee Attacks",
+        "ja": "アタックを使用するトーテムの最大召喚数 #"
+      }
+    },
+    {
+      "id": "desecrated.stat_2534271310",
+      "type": "desecrated",
+      "text": {
+        "en": "# to maximum number of Summoned Totems which cast Spells",
+        "ja": "スペルをキャストするトーテムの最大召喚数 #"
+      }
+    },
+    {
+      "id": "desecrated.stat_2830644599",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Culling Strike Threshold",
+        "ja": "カリングストライクの閾値が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2880392358",
+      "type": "desecrated",
+      "text": {
+        "en": "Invocated Spells deal #% increased Damage",
+        "ja": "インヴォケーションされるスペルのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3102607795",
+      "type": "desecrated",
+      "text": {
+        "en": "Add #% of maximum Energy Shield to your Stun Threshold",
+        "ja": "最大エナジーシールドの#%をスタン閾値に追加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_316295639",
+      "type": "desecrated",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Ailment Threshold",
+        "ja": "範囲内のスモールパッシブスキルは最大エナジーシールドの#%を状態異常閾値に追加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3231324164",
+      "type": "desecrated",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Stun Threshold",
+        "ja": "範囲内のスモールパッシブスキルは最大エナジーシールドの#%をスタン閾値に追加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3248607513",
+      "type": "desecrated",
+      "text": {
+        "en": "Add #% of maximum Energy Shield to your Ailment Threshold",
+        "ja": "最大エナジーシールドの#%を状態異常閾値に追加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_967627487",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Damage over Time",
+        "ja": "継続ダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_102379172",
+      "type": "explicit",
+      "text": {
+        "en": "# to maximum number of Summoned Totems which use Melee Attacks",
+        "ja": "アタックを使用するトーテムの最大召喚数 #"
+      }
+    },
+    {
+      "id": "explicit.stat_175767143",
+      "type": "explicit",
+      "text": {
+        "en": "Every 4 seconds, Recover 4 Life for every # Life Recovery per second from Regeneration",
+        "ja": "4秒ごとに、自動回復による毎秒のライフ回復#ごとに4のライフを回復する"
+      }
+    },
+    {
+      "id": "explicit.stat_1993713050",
+      "type": "explicit",
+      "text": {
+        "en": "Deal #% of Overkill damage to enemies within 2 metres of the enemy killed",
+        "ja": "オーバーキルダメージの#%を倒した敵の2m以内の敵に与える"
+      }
+    },
+    {
+      "id": "explicit.stat_2239359438",
+      "type": "explicit",
+      "text": {
+        "en": "Heavy Stuns targets with Opening Blows",
+        "ja": "オープニングブローで対象にヘビースタンを付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_2534271310",
+      "type": "explicit",
+      "text": {
+        "en": "# to maximum number of Summoned Totems which cast Spells",
+        "ja": "スペルをキャストするトーテムの最大召喚数 #"
+      }
+    },
+    {
+      "id": "explicit.stat_2830644599",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Culling Strike Threshold",
+        "ja": "カリングストライクの閾値が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2880392358",
+      "type": "explicit",
+      "text": {
+        "en": "Invocated Spells deal #% increased Damage",
+        "ja": "インヴォケーションされるスペルのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2940260479",
+      "type": "explicit",
+      "text": {
+        "en": "Slam Skills you use yourself cause an additional Aftershock",
+        "ja": "プレイヤー自身が使用するスラムスキルは余震を追加で1回引き起こす"
+      }
+    },
+    {
+      "id": "explicit.stat_3102607795",
+      "type": "explicit",
+      "text": {
+        "en": "Add #% of maximum Energy Shield to your Stun Threshold",
+        "ja": "最大エナジーシールドの#%をスタン閾値に追加する"
+      }
+    },
+    {
+      "id": "explicit.stat_316295639",
+      "type": "explicit",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Ailment Threshold",
+        "ja": "範囲内のスモールパッシブスキルは最大エナジーシールドの#%を状態異常閾値に追加するも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_3194290915",
+      "type": "explicit",
+      "text": {
+        "en": "Withered you inflict also increases Fire Hit Damage Taken",
+        "ja": "付与した衰弱は受ける火ヒットダメージも増加させる"
+      }
+    },
+    {
+      "id": "explicit.stat_3231324164",
+      "type": "explicit",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Stun Threshold",
+        "ja": "範囲内のスモールパッシブスキルは最大エナジーシールドの#%をスタン閾値に追加するも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_3248607513",
+      "type": "explicit",
+      "text": {
+        "en": "Add #% of maximum Energy Shield to your Ailment Threshold",
+        "ja": "最大エナジーシールドの#%を状態異常閾値に追加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3571024603",
+      "type": "explicit",
+      "text": {
+        "en": "Critical Hits Impale",
+        "ja": "クリティカルヒットは串刺しを付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_4029077262",
+      "type": "explicit",
+      "text": {
+        "en": "Freezes targets with Opening Blows",
+        "ja": "オープニングブローで対象に凍結を付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_964605491",
+      "type": "explicit",
+      "text": {
+        "en": "Inflict Corrupted Blood equal to #% of your maximum Life when you Block",
+        "ja": "ブロックした時にプレイヤーの最大ライフの#%と同量の穢れた血を付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_967627487",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Damage over Time",
+        "ja": "継続ダメージが#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_3102607795",
+      "type": "fractured",
+      "text": {
+        "en": "Add #% of maximum Energy Shield to your Stun Threshold",
+        "ja": "最大エナジーシールドの#%をスタン閾値に追加する"
+      }
+    },
+    {
+      "id": "fractured.stat_731781020",
+      "type": "fractured",
+      "text": {
+        "en": "Flasks gain # charges per Second",
+        "ja": "フラスコは毎秒#のチャージを獲得する"
+      }
+    },
+    {
+      "id": "rune.stat_1078570138",
+      "type": "augment",
+      "text": {
+        "en": "# to Level of all Hazard Skill Gems",
+        "ja": "全てのハザードスキルジェムのレベル #"
+      }
+    },
+    {
+      "id": "rune.stat_183811881",
+      "type": "augment",
+      "text": {
+        "en": "# to Stun and Ailment Threshold",
+        "ja": "スタンおよび状態異常閾値 #"
+      }
+    },
+    {
+      "id": "rune.stat_2247017114",
+      "type": "augment",
+      "text": {
+        "en": "#% increased Spirit for each Corrupted Item Equipped",
+        "ja": "装備中のコラプト状態のアイテム1個ごとにスピリットが#%増加する"
+      }
+    },
+    {
+      "id": "rune.stat_2887309",
+      "type": "augment",
+      "text": {
+        "en": "Bonded: Add #% of maximum Energy Shield to your Ailment Threshold",
+        "ja": "絆 最大エナジーシールドの#%を状態異常閾値に追加する"
+      }
+    },
+    {
+      "id": "rune.stat_2907156609",
+      "type": "augment",
+      "text": {
+        "en": "Poisons you inflict deal Damage #% faster",
+        "ja": "付与した毒がダメージを与える速度が#%速くなる"
+      }
+    },
+    {
+      "id": "rune.stat_3102607795",
+      "type": "augment",
+      "text": {
+        "en": "Add #% of maximum Energy Shield to your Stun Threshold",
+        "ja": "最大エナジーシールドの#%をスタン閾値に追加する"
+      }
+    },
+    {
+      "id": "rune.stat_3177172878",
+      "type": "augment",
+      "text": {
+        "en": "Other Idols socketed in this item gain the benefits of their Bonded modifiers",
+        "ja": "このアイテムにソケットされた他のアイドルはその絆モッドの恩恵を獲得する"
+      }
+    },
+    {
+      "id": "rune.stat_3827088711",
+      "type": "augment",
+      "text": {
+        "en": "Bonded: Gain #% of Damage as Extra Chaos Damage",
+        "ja": "絆 ダメージの#%を追加混沌ダメージとして獲得する"
+      }
+    },
+    {
+      "id": "rune.stat_503289274",
+      "type": "augment",
+      "text": {
+        "en": "Bonded: Add #% of maximum Energy Shield to your Stun Threshold",
+        "ja": "絆 最大エナジーシールドの#%をスタン閾値に追加する"
+      }
+    },
+    {
+      "id": "rune.stat_776287420",
+      "type": "augment",
+      "text": {
+        "en": "# to Level of all Herald Skill Gems",
+        "ja": "全てのヘラルドスキルジェムのレベル #"
+      }
+    },
+    {
+      "id": "skill.sand_blink",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Sand Blink",
+        "ja": "スキルを付与: レベル# サンドブリンク"
+      }
+    }
+  ]
+}
