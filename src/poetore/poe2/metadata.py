@@ -60,6 +60,21 @@ _FEWER_SURROUNDED_EN_PATTERN = re.compile(
     r"^Require (\d+(?:\.\d+)?) fewer enemies to be Surrounded$",
     re.IGNORECASE,
 )
+_DAGGER_BLEEDING_JA_PATTERN = re.compile(
+    r"^この武器による奇襲ヒットは出血を付与する$"
+)
+_DAGGER_BLEEDING_EN_PATTERN = re.compile(
+    r"^Ambushing Hits with this weapon inflict Bleeding$", re.IGNORECASE,
+)
+_DAGGER_CORRUPTING_JA_PATTERN = re.compile(
+    r"^この武器による奇襲ヒットはヒット時に与えたダメージの"
+    r"\d+(?:\.\d+)?%と同量の穢れた血を付与する$"
+)
+_DAGGER_CORRUPTING_EN_PATTERN = re.compile(
+    r"^Ambushing Hits with this Weapon inflict Corrupted Blood on\s*Hit equal to "
+    r"\d+(?:\.\d+)?% of Damage dealt$",
+    re.IGNORECASE,
+)
 
 
 @lru_cache(maxsize=1)
@@ -396,6 +411,23 @@ def resolve_stat_line_candidates(
     )
     comparable = _UNSCALABLE_JA_PATTERN.sub("", comparable)
     comparable = _UNSCALABLE_EN_PATTERN.sub("", comparable)
+    # Dagger base implicits use compact in-game wording that differs from the
+    # current Trade2 templates. Bleeding is a guaranteed 100% chance, while
+    # Corrupting exposes a damage roll in detailed copy even though Trade2
+    # publishes only a boolean filter. Normalize only these exact base lines.
+    comparable = _DAGGER_BLEEDING_JA_PATTERN.sub(
+        "この武器による奇襲ヒットの出血付与確率 +100%", comparable,
+    )
+    comparable = _DAGGER_BLEEDING_EN_PATTERN.sub(
+        "Ambushing Hits with this weapon have +100% chance to inflict Bleeding",
+        comparable,
+    )
+    comparable = _DAGGER_CORRUPTING_JA_PATTERN.sub(
+        "この武器による奇襲ヒットは穢れを付与する", comparable,
+    )
+    comparable = _DAGGER_CORRUPTING_EN_PATTERN.sub(
+        "Ambushing Hits with this Weapon are Corrupting", comparable,
+    )
     # Undying Hate's detailed Japanese copy uses a different wording from the
     # official Trade2 stat for the same third line.  Normalize only this exact
     # sentence so the preceding person name still selects the correct variant.
