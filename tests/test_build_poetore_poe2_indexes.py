@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -7,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from scripts.build_poetore_poe2_indexes import (
+    DAGGER_REVIEWED_OVERRIDES,
     EE2_REVIEWED_RUNEFORGED_IDENTITIES,
     EE2_REVIEWED_V0161_AUGMENTS,
     EE2_REVIEWED_V0161_IDENTITIES,
@@ -20,6 +22,7 @@ from scripts.build_poetore_poe2_indexes import (
     OUTPUT,
     REVIEWED_OFFICIAL_STAT_OVERRIDES,
     V0165_REVIEWED_OVERRIDES,
+    _dagger_source,
     _v0165_source,
     _aligned,
     build_augment_index,
@@ -243,6 +246,56 @@ def test_reviewed_v0165_official_metadata_is_complete_and_runtime_ready():
         assert runtime_stats_by_id[row["id"]] == row
 
     source = _v0165_source(reviewed)
+    assert source in runtime_identity["source_revisions"]
+    assert source in runtime_stats["source_revisions"]
+
+
+def test_reviewed_dagger_metadata_is_complete_and_runtime_ready():
+    reviewed = json.loads(DAGGER_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
+    audited = reviewed["audited_dagger_pairs"]
+    identities = reviewed["identity_entries"]
+    stats = reviewed["stat_entries"]
+    excluded = reviewed["excluded_candidates"]
+
+    assert len(audited) == 22
+    assert len({(row["en"], row["ja"]) for row in audited}) == 22
+    canonical_pairs = json.dumps(
+        [(row["en"], row["ja"]) for row in audited],
+        ensure_ascii=False, separators=(",", ":"),
+    ).encode("utf-8")
+    assert hashlib.sha256(canonical_pairs).hexdigest() == reviewed["source"][
+        "classification_cross_check"
+    ]["canonical_official_pairs_sha256"]
+    assert len(identities) == 9
+    assert all(row["namespace"] == "ITEM" for row in identities)
+    assert all(row["category"] == "Dagger" for row in identities)
+    assert len(stats) == 8
+    assert all(row["type"] == "implicit" for row in stats)
+    assert len({row["id"] for row in stats}) == len(stats)
+    assert {(row["en"], row["ja"]) for row in excluded} == {
+        ("Ethereal Blade", "イシリアルブレード"),
+        ("Winged Dagger", "翼の短剣"),
+    }
+
+    runtime_identity = json.loads(
+        (OUTPUT / "identity_index.json").read_text(encoding="utf-8")
+    )
+    runtime_by_ref = {
+        row["ref_name"]: row for row in runtime_identity["entries"]
+        if row.get("namespace") == "ITEM" and row.get("category") == "Dagger"
+    }
+    for row in audited:
+        runtime = runtime_by_ref[row["en"]]
+        assert runtime["names"]["ja"] == row["ja"]
+
+    runtime_stats = json.loads(
+        (OUTPUT / "stat_index.json").read_text(encoding="utf-8")
+    )
+    runtime_stats_by_id = {row["id"]: row for row in runtime_stats["entries"]}
+    for row in stats:
+        assert runtime_stats_by_id[row["id"]] == row
+
+    source = _dagger_source(reviewed)
     assert source in runtime_identity["source_revisions"]
     assert source in runtime_stats["source_revisions"]
 

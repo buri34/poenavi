@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "source": {
+    "verified_at": "2026-12-12T21:14:27Z",
+    "official": {
+      "items_en": {
+        "url": "https://www.pathofexile.com/api/trade2/data/items",
+        "sha256": "3628f28c11f11bdea306f615666ca24f764fa0be2b03d5dedb979011deb7ca2f"
+      },
+      "items_ja": {
+        "url": "https://jp.pathofexile.com/api/trade2/data/items",
+        "sha256": "45eb94cf51f777f6d63630e9a4859bb808aa31957cb00123ef83958f5ffe0a52"
+      },
+      "stats_en": {
+        "url": "https://www.pathofexile.com/api/trade2/data/stats",
+        "sha256": "c257902b79c7768e65598b2750e2e546cdb193c5e755d06a61e56e4517c59a11"
+      },
+      "stats_ja": {
+        "url": "https://jp.pathofexile.com/api/trade2/data/stats",
+        "sha256": "760e6f5a6958369b51771461e8457548fed401f8a15976e3055752c6d87a3728"
+      }
+    },
+    "classification_cross_check": {
+      "provider": "PoE2DB",
+      "items_en_url": "https://poe2db.tw/us/Daggers",
+      "items_ja_url": "https://poe2db.tw/jp/Daggers",
+      "canonical_official_pair_count": 22,
+      "canonical_official_pairs_sha256": "88a4a09a1d1d50c761c3171943e1daa5800d4c430d38b7fe7891f816cda722b1"
+    }
+  },
+  "audited_dagger_pairs": [
+    {"en": "Glass Shank", "ja": "ガラスの短剣"},
+    {"en": "Crone Knife", "ja": "老婆のナイフ"},
+    {"en": "Simple Dagger", "ja": "簡素な短剣"},
+    {"en": "Skinning Knife", "ja": "剥ぎ取りナイフ"},
+    {"en": "Moon Dagger", "ja": "月の短剣"},
+    {"en": "Engraved Knife", "ja": "彫刻のナイフ"},
+    {"en": "Obsidian Dagger", "ja": "黒曜石の短剣"},
+    {"en": "Bloodletting Dagger", "ja": "瀉血の短剣"},
+    {"en": "Mail Breaker", "ja": "メイルブレイカー"},
+    {"en": "Phantom Kris", "ja": "ファントムクリス"},
+    {"en": "Parrying Dagger", "ja": "受け流しの短剣"},
+    {"en": "Charged Dirk", "ja": "チャージダーク"},
+    {"en": "Cinquedea", "ja": "チンクエディア"},
+    {"en": "Hexed Blade", "ja": "呪詛の刃"},
+    {"en": "Honed Dagger", "ja": "研ぎ澄まされた短剣"},
+    {"en": "Crescent Dagger", "ja": "三日月の短剣"},
+    {"en": "Ornate Knife", "ja": "華美なナイフ"},
+    {"en": "Midnight Dirk", "ja": "ミッドナイトダーク"},
+    {"en": "Ritual Dagger", "ja": "儀式の短剣"},
+    {"en": "Plate Piercer", "ja": "鎧貫き"},
+    {"en": "Spectral Kris", "ja": "幽霊のクリス"},
+    {"en": "Storm Dagger", "ja": "ストームダガー"}
+  ],
+  "identity_entries": [
+    {"namespace": "ITEM", "ref_name": "Hexed Blade", "names": {"en": "Hexed Blade", "ja": "呪詛の刃"}, "category": "Dagger"},
+    {"namespace": "ITEM", "ref_name": "Honed Dagger", "names": {"en": "Honed Dagger", "ja": "研ぎ澄まされた短剣"}, "category": "Dagger"},
+    {"namespace": "ITEM", "ref_name": "Crescent Dagger", "names": {"en": "Crescent Dagger", "ja": "三日月の短剣"}, "category": "Dagger"},
+    {"namespace": "ITEM", "ref_name": "Ornate Knife", "names": {"en": "Ornate Knife", "ja": "華美なナイフ"}, "category": "Dagger"},
+    {"namespace": "ITEM", "ref_name": "Midnight Dirk", "names": {"en": "Midnight Dirk", "ja": "ミッドナイトダーク"}, "category": "Dagger"},
+    {"namespace": "ITEM", "ref_name": "Ritual Dagger", "names": {"en": "Ritual Dagger", "ja": "儀式の短剣"}, "category": "Dagger"},
+    {"namespace": "ITEM", "ref_name": "Plate Piercer", "names": {"en": "Plate Piercer", "ja": "鎧貫き"}, "category": "Dagger"},
+    {"namespace": "ITEM", "ref_name": "Spectral Kris", "names": {"en": "Spectral Kris", "ja": "幽霊のクリス"}, "category": "Dagger"},
+    {"namespace": "ITEM", "ref_name": "Storm Dagger", "names": {"en": "Storm Dagger", "ja": "ストームダガー"}, "category": "Dagger"}
+  ],
+  "stat_entries": [
+    {"id": "implicit.stat_1353356489", "type": "implicit", "text": {"en": "Ambushing Strikes are Lunaris Boosted", "ja": "奇襲ストライクはルナリスの加護を受ける"}},
+    {"id": "implicit.stat_3868391335", "type": "implicit", "text": {"en": "Damage of Ambushing Hits with this weapon is Lucky", "ja": "この武器による奇襲ヒットのダメージは幸運になる"}},
+    {"id": "implicit.stat_1811733220", "type": "implicit", "text": {"en": "Ambushing Hits with this weapon have +#% chance to inflict Bleeding", "ja": "この武器による奇襲ヒットの出血付与確率 +#%"}},
+    {"id": "implicit.stat_435806025", "type": "implicit", "text": {"en": "Ambushing Hits with this Weapon are Corrupting", "ja": "この武器による奇襲ヒットは穢れを付与する"}},
+    {"id": "implicit.stat_1964837119", "type": "implicit", "text": {"en": "Ambushing Hits with this weapon Break # Armour", "ja": "この武器による奇襲ヒットは#のアーマーを破壊する"}},
+    {"id": "implicit.stat_1953405407", "type": "implicit", "text": {"en": "# to Maximum Darkness", "ja": "ダークネスの最大数 #"}},
+    {"id": "implicit.stat_1978912280", "type": "implicit", "text": {"en": "Impales inflicted with this Weapon are Electrified", "ja": "この武器で付与した串刺しは帯電串刺しになる"}},
+    {"id": "implicit.stat_1540359657", "type": "implicit", "text": {"en": "Extracts an additional Impale on Hit", "ja": "ヒット時に串刺しを追加で1回取り出す"}}
+  ],
+  "excluded_candidates": [
+    {"en": "Ethereal Blade", "ja": "イシリアルブレード", "reason": "not_present_in_current_official_trade2_items_bilingually"},
+    {"en": "Winged Dagger", "ja": "翼の短剣", "reason": "not_present_in_current_official_trade2_items_bilingually"}
+  ]
+}

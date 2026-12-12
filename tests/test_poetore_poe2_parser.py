@@ -29,6 +29,9 @@ CONSTRICTING_COMMAND_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "constricting_command_ja.txt"
 )
 SKYSLIVER_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "skysliver_ja.txt"
+SPECTRAL_KRIS_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "poe2" / "rare_spectral_kris_ja.txt"
+)
 
 KEEPER_OF_THE_ARC_JA = """アイテムクラス: 兜
 レアリティ: ユニーク
@@ -607,6 +610,117 @@ def test_user_captured_rare_clockwork_trap_resolves_all_trade_stats():
         modifier.stat_id == "implicit.stat_4001105802"
         for modifier in item.modifiers
     )
+
+
+DAGGER_BASES = (
+    ("Glass Shank", "ガラスの短剣"),
+    ("Crone Knife", "老婆のナイフ"),
+    ("Simple Dagger", "簡素な短剣"),
+    ("Skinning Knife", "剥ぎ取りナイフ"),
+    ("Moon Dagger", "月の短剣"),
+    ("Engraved Knife", "彫刻のナイフ"),
+    ("Obsidian Dagger", "黒曜石の短剣"),
+    ("Bloodletting Dagger", "瀉血の短剣"),
+    ("Mail Breaker", "メイルブレイカー"),
+    ("Phantom Kris", "ファントムクリス"),
+    ("Parrying Dagger", "受け流しの短剣"),
+    ("Charged Dirk", "チャージダーク"),
+    ("Cinquedea", "チンクエディア"),
+    ("Hexed Blade", "呪詛の刃"),
+    ("Honed Dagger", "研ぎ澄まされた短剣"),
+    ("Crescent Dagger", "三日月の短剣"),
+    ("Ornate Knife", "華美なナイフ"),
+    ("Midnight Dirk", "ミッドナイトダーク"),
+    ("Ritual Dagger", "儀式の短剣"),
+    ("Plate Piercer", "鎧貫き"),
+    ("Spectral Kris", "幽霊のクリス"),
+    ("Storm Dagger", "ストームダガー"),
+)
+
+
+@pytest.mark.parametrize(("english", "japanese"), DAGGER_BASES)
+def test_all_current_official_dagger_bases_resolve_bilingually(english, japanese):
+    for item_class, base in (("Daggers", english), ("短剣", japanese)):
+        item = parse_item_text(
+            f"アイテムクラス: {item_class}\nレアリティ: ノーマル\n{base}\n--------\n"
+        )
+        assert (item.base_type, item.category) == (english, "dagger")
+        assert TRADE_CATEGORY_BY_CATEGORY[item.category] == "weapon.dagger"
+
+
+def test_user_captured_rare_spectral_kris_resolves_all_trade_stats():
+    item = parse_item_text(SPECTRAL_KRIS_FIXTURE.read_text(encoding="utf-8"))
+
+    assert (item.base_type, item.category, item.item_level) == (
+        "Spectral Kris", "dagger", 76,
+    )
+    assert len(item.modifiers) == 8
+    assert all(modifier.stat_id for modifier in item.modifiers)
+    assert any(
+        modifier.stat_id == "implicit.stat_1953405407"
+        for modifier in item.modifiers
+    )
+    query = build_search_query(item, stat_filters=poe2_trade_filters(item))["query"]
+    assert query["type"] == "Spectral Kris"
+    assert query["filters"]["type_filters"]["filters"]["category"] == {
+        "option": "weapon.dagger",
+    }
+
+
+@pytest.mark.parametrize(
+    ("line", "stat_id"),
+    (
+        ("奇襲ストライクはルナリスの加護を受ける", "implicit.stat_1353356489"),
+        ("この武器による奇襲ヒットのダメージは幸運になる", "implicit.stat_3868391335"),
+        ("この武器による奇襲ヒットは出血を付与する", "implicit.stat_1811733220"),
+        ("Ambushing Hits with this weapon inflict Bleeding", "implicit.stat_1811733220"),
+        (
+            "この武器による奇襲ヒットはヒット時に与えたダメージの"
+            "27(21-37)%と同量の穢れた血を付与する",
+            "implicit.stat_435806025",
+        ),
+        (
+            "Ambushing Hits with this Weapon inflict Corrupted Blood on Hit "
+            "equal to 27(21-37)% of Damage dealt",
+            "implicit.stat_435806025",
+        ),
+        ("この武器による奇襲ヒットは1500のアーマーを破壊する", "implicit.stat_1964837119"),
+        ("ダークネスの最大数 +7(5-7)", "implicit.stat_1953405407"),
+        ("この武器で付与した串刺しは帯電串刺しになる", "implicit.stat_1978912280"),
+        ("ヒット時に串刺しを追加で1回取り出す", "implicit.stat_1540359657"),
+    ),
+)
+def test_current_official_dagger_implicits_resolve_to_trade_ids(line, stat_id):
+    candidates = resolve_stat_line_candidates(line, "implicit", item_category="dagger")
+    assert any(row["id"] == stat_id for row, _values in candidates)
+
+
+@pytest.mark.parametrize(
+    ("base", "line", "stat_id"),
+    (
+        ("三日月の短剣", "奇襲ストライクはルナリスの加護を受ける", "implicit.stat_1353356489"),
+        ("華美なナイフ", "この武器による奇襲ヒットのダメージは幸運になる", "implicit.stat_3868391335"),
+        ("ミッドナイトダーク", "この武器による奇襲ヒットは出血を付与する", "implicit.stat_1811733220"),
+        (
+            "儀式の短剣",
+            "この武器による奇襲ヒットはヒット時に与えたダメージの"
+            "27(21-37)%と同量の穢れた血を付与する",
+            "implicit.stat_435806025",
+        ),
+        ("鎧貫き", "この武器による奇襲ヒットは1500(1500-2000)のアーマーを破壊する", "implicit.stat_1964837119"),
+        ("幽霊のクリス", "ダークネスの最大数 +7(5-7)", "implicit.stat_1953405407"),
+        ("ストームダガー", "この武器で付与した串刺しは帯電串刺しになる", "implicit.stat_1978912280"),
+        ("チンクエディア", "ヒット時に串刺しを追加で1回取り出す", "implicit.stat_1540359657"),
+    ),
+)
+def test_dagger_base_implicit_lines_resolve_in_full_item_copy(base, line, stat_id):
+    item = parse_item_text(
+        "アイテムクラス: 短剣\nレアリティ: ノーマル\n"
+        f"{base}\n--------\n{{ 暗黙モッド }}\n{line}\n"
+    )
+    assert [(row.kind, row.stat_id) for row in item.modifiers] == [
+        ("implicit", stat_id),
+    ]
 
 
 def test_bilingual_pairs_resolve_to_same_trade_identity():

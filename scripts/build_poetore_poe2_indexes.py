@@ -16,6 +16,7 @@ OUTPUT = ROOT / "data" / "poetore" / "poe2"
 IDENTITY_JAPANESE_OVERRIDES = ROOT / "scripts" / "poetore-poe2-identity-japanese-overrides.json"
 RELATED_JAPANESE_OVERRIDES = ROOT / "scripts" / "poetore-poe2-related-japanese-overrides.json"
 V0165_REVIEWED_OVERRIDES = ROOT / "scripts" / "poetore-poe2-v0165-reviewed-overrides.json"
+DAGGER_REVIEWED_OVERRIDES = ROOT / "scripts" / "poetore-poe2-dagger-reviewed-overrides.json"
 EE2_SOUL_CORE_REVISION = "cf58adf17a06fe453da47f3672803a33594abcf6"
 EE2_REPOSITORY = "Kvan7/Exiled-Exchange-2"
 IDENTITY_REVIEW_REPORT = ROOT / "build" / "poe2-identity-review.json"
@@ -404,6 +405,23 @@ def _v0165_source(payload: dict) -> dict:
     }
 
 
+def _dagger_reviewed_overrides() -> dict:
+    payload = json.loads(DAGGER_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != 1:
+        raise ValueError("unsupported dagger reviewed override schema")
+    return payload
+
+
+def _dagger_source(payload: dict) -> dict:
+    source = payload["source"]
+    return {
+        "component": "PoE2 1.0 reviewed Dagger identities and Stats",
+        "verified_at": source["verified_at"],
+        "endpoints": source["official"],
+        "classification_cross_check": source["classification_cross_check"],
+    }
+
+
 def resolve_ee2_revision(
     ee2_root: Path, *, expected_revision: str | None = None,
 ) -> str:
@@ -756,6 +774,24 @@ def apply_reviewed_identity_overrides() -> None:
     )
 
 
+def _replace_reviewed_identity_entries(
+    entries: list[dict], reviewed_entries: list[dict], *, label: str,
+) -> None:
+    reviewed_by_key = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
+        for row in reviewed_entries
+    }
+    if len(reviewed_by_key) != len(reviewed_entries):
+        raise ValueError(f"{label} reviewed identity keys must be unique")
+    entries[:] = [
+        row for row in entries
+        if (
+            row.get("namespace", ""), row.get("ref_name", ""),
+            row.get("base_ref", ""),
+        ) not in reviewed_by_key
+    ] + list(reviewed_by_key.values())
+
+
 def apply_reviewed_official_overrides() -> None:
     """Apply reviewed live-Trade2 identity and Stat subsets without a full refresh."""
     identity = json.loads((OUTPUT / "identity_index.json").read_text(encoding="utf-8"))
@@ -767,35 +803,35 @@ def apply_reviewed_official_overrides() -> None:
 
     reviewed = _v0165_reviewed_overrides()
     reviewed_source = _v0165_source(reviewed)
-    reviewed_identity = {
-        (
-            row["namespace"], row["ref_name"], row.get("base_ref", ""),
-        ): row
-        for row in reviewed["identity_entries"]
-    }
-    if len(reviewed_identity) != len(reviewed["identity_entries"]):
-        raise ValueError("v0.16.5 reviewed identity keys must be unique")
     # Existing indexes intentionally keep multiple base fingerprints under the
     # same namespace/refName (for example identical localized armour names with
     # different defence values).  Do not flatten them through a dictionary.
     # Replace only keys explicitly present in this reviewed selection.
-    identity["entries"] = [
-        row for row in identity["entries"]
-        if (
-            row.get("namespace", ""), row.get("ref_name", ""),
-            row.get("base_ref", ""),
-        ) not in reviewed_identity
-    ] + list(reviewed_identity.values())
+    _replace_reviewed_identity_entries(
+        identity["entries"], reviewed["identity_entries"], label="v0.16.5",
+    )
     identity["source_revisions"] = [
         row for row in identity.get("source_revisions", [])
         if row.get("component") != reviewed_source["component"]
     ] + [reviewed_source]
+
+    dagger_reviewed = _dagger_reviewed_overrides()
+    dagger_source = _dagger_source(dagger_reviewed)
+    _replace_reviewed_identity_entries(
+        identity["entries"], dagger_reviewed["identity_entries"], label="dagger",
+    )
+    identity["source_revisions"] = [
+        row for row in identity.get("source_revisions", [])
+        if row.get("component") != dagger_source["component"]
+    ] + [dagger_source]
 
     stats = json.loads((OUTPUT / "stat_index.json").read_text(encoding="utf-8"))
     by_id = {row["id"]: row for row in stats["entries"]}
     for stat_id, override in REVIEWED_OFFICIAL_STAT_OVERRIDES.items():
         by_id[stat_id] = {"id": stat_id, **override}
     for row in reviewed["stat_entries"]:
+        by_id[row["id"]] = row
+    for row in dagger_reviewed["stat_entries"]:
         by_id[row["id"]] = row
     stats["entries"] = list(by_id.values())
     stats["source_revisions"] = [
@@ -806,6 +842,10 @@ def apply_reviewed_official_overrides() -> None:
         row for row in stats.get("source_revisions", [])
         if row.get("component") != reviewed_source["component"]
     ] + [reviewed_source]
+    stats["source_revisions"] = [
+        row for row in stats.get("source_revisions", [])
+        if row.get("component") != dagger_source["component"]
+    ] + [dagger_source]
 
     for name, payload in (
         ("identity_index.json", identity), ("stat_index.json", stats),
