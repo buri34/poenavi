@@ -18,13 +18,15 @@ from scripts.build_poetore_poe2_indexes import (
     EE2_SOUL_CORE_OFFICIAL_STATS,
     EE2_SOUL_CORE_REVISION,
     EE2_SOUL_CORE_STAT_IDS,
+    GEM_REVIEWED_OVERRIDES,
     OFFICIAL_TRAP_SOURCE,
     OUTPUT,
     REVIEWED_OFFICIAL_STAT_OVERRIDES,
     V0165_REVIEWED_OVERRIDES,
-    _dagger_source,
-    _v0165_source,
     _aligned,
+    _dagger_source,
+    _gem_source,
+    _v0165_source,
     build_augment_index,
     build_identity_index,
     build_related_item_groups,
@@ -298,6 +300,58 @@ def test_reviewed_dagger_metadata_is_complete_and_runtime_ready():
     source = _dagger_source(reviewed)
     assert source in runtime_identity["source_revisions"]
     assert source in runtime_stats["source_revisions"]
+
+
+def test_reviewed_new_gem_metadata_is_complete_and_runtime_ready():
+    reviewed = json.loads(GEM_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
+    audited = reviewed["audited_new_gem_pairs"]
+    identities = reviewed["identity_entries"]
+    excluded = reviewed["excluded_candidates"]
+
+    assert len(audited) == 172
+    assert len({(row["en"], row["ja"]) for row in audited}) == 172
+    canonical_pairs = json.dumps(
+        [(row["en"], row["ja"]) for row in audited],
+        ensure_ascii=False, separators=(",", ":"),
+    ).encode("utf-8")
+    assert hashlib.sha256(canonical_pairs).hexdigest() == reviewed["source"][
+        "alignment"
+    ]["canonical_new_pairs_sha256"]
+
+    assert len(identities) == 116
+    assert {row["namespace"] for row in identities} == {"GEM"}
+    assert sum(row["category"] == "Active Skill Gem" for row in identities) == 55
+    assert sum(row["category"] == "Support Skill Gem" for row in identities) == 61
+    assert not any(row["category"] == "MetaSkillGem" for row in identities)
+    canonical_classes = json.dumps(
+        [
+            (row["ref_name"], row["names"]["ja"], row["category"])
+            for row in identities
+        ],
+        ensure_ascii=False, separators=(",", ":"),
+    ).encode("utf-8")
+    assert hashlib.sha256(canonical_classes).hexdigest() == reviewed["source"][
+        "classification_cross_check"
+    ]["canonical_added_classifications_sha256"]
+    assert {(row["en"], row["reason"]) for row in excluded} == {
+        (
+            "Heavy Projectiles II",
+            "official_japanese_entry_missing_or_mislabeled",
+        ),
+        ("Pinned", "removed_gem_stale_english_trade_index_entry"),
+    }
+
+    runtime = json.loads((OUTPUT / "identity_index.json").read_text(encoding="utf-8"))
+    runtime_by_key = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
+        for row in runtime["entries"]
+    }
+    for row in identities:
+        key = (row["namespace"], row["ref_name"], row.get("base_ref", ""))
+        assert runtime_by_key[key] == row
+    assert ("GEM", "Heavy Projectiles II", "") not in runtime_by_key
+    assert ("GEM", "Pinned", "") not in runtime_by_key
+    assert _gem_source(reviewed) in runtime["source_revisions"]
 
 
 @pytest.mark.parametrize(
