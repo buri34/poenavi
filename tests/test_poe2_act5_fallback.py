@@ -46,6 +46,22 @@ def test_requires_act4_completion_and_act4_anchor():
     assert not _should_capture(poe_version=POE1)
 
 
+def test_confirmed_oriath_harbour_recovers_missed_act4_completion_event():
+    assert _should_capture(
+        zone_name="オリアスの港",
+        act4_cleared=False,
+    )
+    assert not _should_capture(
+        zone_name="未確認の未知エリア",
+        act4_cleared=False,
+    )
+    assert not _should_capture(
+        zone_name="オリアスの港",
+        act4_cleared=False,
+        last_known_zone_id="poe2_act3_area16",
+    )
+
+
 def test_does_not_replace_a_captured_zone():
     assert not _should_capture(captured_zone_name="最初に確定したエリア")
 
@@ -116,6 +132,28 @@ def test_main_window_captures_once_and_persists(tmp_path):
     assert window._poe2_act5_unknown_start_zone == "未知の入口"
     saved = json.loads(progress_path.read_text(encoding="utf-8"))
     assert saved["act5_unknown_start_zone"] == "未知の入口"
+
+
+def test_main_window_recovers_oriath_harbour_without_act4_dialogue_flag(
+    tmp_path,
+):
+    progress_path = tmp_path / "progress_flags_poe2.json"
+    window = MainWindow.__new__(MainWindow)
+    window.poe_version = POE2
+    window.progress_flags = set()
+    window.zone_visit_counts = {}
+    window._last_visit_key = None
+    window._visited_town = False
+    window._last_log_zone = "部族の中心"
+    window._poe2_act5_unknown_start_zone = None
+    window.act4_checklist_state = Act4ChecklistState()
+    window._progress_flags_path = Mock(return_value=str(progress_path))
+    window._is_town_zone = Mock(return_value=False)
+    window._get_zone_id = Mock(return_value="poe2_act4_area16")
+
+    assert window._capture_poe2_act5_unknown_start("オリアスの港", None)
+    saved = json.loads(progress_path.read_text(encoding="utf-8"))
+    assert saved["act5_unknown_start_zone"] == "オリアスの港"
 
 
 def test_main_window_restores_captured_zone(tmp_path):
