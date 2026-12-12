@@ -1948,6 +1948,23 @@ def test_poe2_physical_dps_default_matches_ee2_weapon_categories(category, enabl
     assert row.enabled is enabled
 
 
+def test_trap_weapon_query_uses_official_category_and_default_physical_dps():
+    text = (
+        Path(__file__).parent / "fixtures" / "poe2" / "rare_clockwork_trap_ja.txt"
+    ).read_text(encoding="utf-8")
+    item = parse_item_text(text)
+    rows = poe2_trade_filters(item)
+    by_id = {row.stat_id: row for row in rows}
+    query = build_search_query(item, stat_filters=rows)["query"]
+
+    assert query["type"] == "Clockwork Trap"
+    assert query["filters"]["type_filters"]["filters"]["category"] == {
+        "option": "weapon.trap",
+    }
+    assert by_id["property.physical_dps"].enabled
+    assert by_id["implicit.stat_4001105802"].read_value == 1
+
+
 @pytest.mark.parametrize(
     ("ref", "tier", "enabled"),
     [

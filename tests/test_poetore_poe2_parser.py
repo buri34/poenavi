@@ -505,6 +505,59 @@ def test_parse_minimal_poe2_fixtures(fixture):
     assert TRADE_CATEGORY_BY_CATEGORY[item.category] == expected["trade_category"]
 
 
+TRAP_BASES = (
+    ("Basket Trap", "籠のトラップ"),
+    ("Lead Trap", "鉛のトラップ"),
+    ("Heavy Trap", "ヘビートラップ"),
+    ("Medallion Trap", "メダリオントラップ"),
+    ("Clockwork Trap", "ぜんまい仕掛けのトラップ"),
+    ("Mechanised Trap", "メカナイズドトラップ"),
+    ("Refined Trap", "洗練されたトラップ"),
+    ("Masterwork Trap", "傑作のトラップ"),
+    ("Clay Trap", "粘土のトラップ"),
+    ("Clamping Trap", "締め付けのトラップ"),
+    ("Jaw Trap", "ジョートラップ"),
+    ("Urn Trap", "壺のトラップ"),
+    ("Amphora Trap", "アンフォラトラップ"),
+    ("Brazier Trap", "火鉢のトラップ"),
+    ("Arsonist's Trap", "アーソニストトラップ"),
+    ("Bladed Trap", "刃のトラップ"),
+    ("Lethal Trap", "リーサルトラップ"),
+    ("Spike Trap", "棘のトラップ"),
+    ("Conduit Trap", "導管のトラップ"),
+    ("Voltaic Trap", "ヴォルタイックトラップ"),
+    ("Snare Trap", "罠のトラップ"),
+    ("Hook Trap", "フックトラップ"),
+)
+
+
+@pytest.mark.parametrize(("english", "japanese"), TRAP_BASES)
+def test_all_official_trap_bases_resolve_bilingually(english, japanese):
+    for item_class, base in (("Traps", english), ("トラップ", japanese)):
+        item = parse_item_text(
+            f"アイテムクラス: {item_class}\nレアリティ: ノーマル\n{base}\n--------\n"
+        )
+        assert (item.base_type, item.category) == (english, "trap")
+        assert TRADE_CATEGORY_BY_CATEGORY[item.category] == "weapon.trap"
+
+
+def test_user_captured_rare_clockwork_trap_resolves_all_trade_stats():
+    text = (
+        Path(__file__).parent / "fixtures" / "poe2" / "rare_clockwork_trap_ja.txt"
+    ).read_text(encoding="utf-8")
+    item = parse_item_text(text)
+
+    assert (item.base_type, item.category, item.item_level) == (
+        "Clockwork Trap", "trap", 61,
+    )
+    assert len(item.modifiers) == 8
+    assert all(modifier.stat_id for modifier in item.modifiers)
+    assert any(
+        modifier.stat_id == "implicit.stat_4001105802"
+        for modifier in item.modifiers
+    )
+
+
 def test_bilingual_pairs_resolve_to_same_trade_identity():
     by_pair = {}
     for fixture in _fixtures():

@@ -2,7 +2,7 @@ WEAPON_CATEGORIES = frozenset({
     "weapon",
     "bow", "crossbow", "spear", "flail", "staff", "quarterstaff", "wand",
     "sceptre", "one_mace", "two_mace", "one_sword", "two_sword", "one_axe",
-    "two_axe", "dagger", "talisman",
+    "two_axe", "dagger", "trap", "talisman",
 })
 ARMOUR_CATEGORIES = frozenset({
     "armour",

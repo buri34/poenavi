@@ -20,6 +20,7 @@ _AUGMENT_CATEGORY_BY_CATEGORY = {
     "sceptre": "Sceptre", "one_mace": "One Hand Mace", "two_mace": "Two Hand Mace",
     "one_sword": "One Hand Sword", "two_sword": "Two Hand Sword",
     "one_axe": "One Hand Axe", "two_axe": "Two Hand Axe", "dagger": "Dagger",
+    "trap": "Trap",
     "focus": "Focus", "buckler": "Buckler", "shield": "Shield",
     "body_armour": "Body Armour", "helmet": "Helmet", "gloves": "Gloves",
     "boots": "Boots", "talisman": "Talisman",
@@ -214,6 +215,7 @@ _CLASS_CATEGORY = {
     "One Hand Axes": "one_axe", "片手斧": "one_axe",
     "Two Hand Axes": "two_axe", "両手斧": "two_axe",
     "Daggers": "dagger", "短剣": "dagger",
+    "Traps": "trap", "Trap": "trap", "トラップ": "trap",
     "Talismans": "talisman", "Talisman": "talisman", "タリスマン": "talisman",
     "Bucklers": "buckler", "バックラー": "buckler",
     "Shields": "shield", "盾": "shield",
@@ -256,6 +258,7 @@ TRADE_CATEGORY_BY_CATEGORY = {
     "sceptre": "weapon.sceptre", "one_mace": "weapon.onemace", "two_mace": "weapon.twomace",
     "one_sword": "weapon.onesword", "two_sword": "weapon.twosword",
     "one_axe": "weapon.oneaxe", "two_axe": "weapon.twoaxe", "dagger": "weapon.dagger",
+    "trap": "weapon.trap",
     "buckler": "armour.buckler", "shield": "armour.shield", "body_armour": "armour.chest",
     "helmet": "armour.helmet", "gloves": "armour.gloves", "boots": "armour.boots",
     "quiver": "armour.quiver", "ring": "accessory.ring", "amulet": "accessory.amulet",
@@ -285,13 +288,13 @@ TRADE_CATEGORY_BY_CATEGORY = {
 _LOCAL_AFFIX_CATEGORIES = {
     "bow", "focus", "crossbow", "spear", "flail", "staff", "quarterstaff",
     "wand", "sceptre", "one_mace", "two_mace", "one_sword", "two_sword",
-    "one_axe", "two_axe", "dagger", "talisman", "buckler", "shield", "body_armour",
+    "one_axe", "two_axe", "dagger", "trap", "talisman", "buckler", "shield", "body_armour",
     "helmet", "gloves", "boots", "quiver",
 }
 _WEAPON_LOCAL_AFFIX_CATEGORIES = {
     "bow", "crossbow", "spear", "flail", "staff", "quarterstaff", "wand",
     "sceptre", "one_mace", "two_mace", "one_sword", "two_sword", "one_axe",
-    "two_axe", "dagger", "talisman",
+    "two_axe", "dagger", "trap", "talisman",
 }
 _ARMOUR_LOCAL_AFFIX_CATEGORIES = {
     "focus", "buckler", "shield", "body_armour", "helmet", "gloves", "boots",

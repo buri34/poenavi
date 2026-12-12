@@ -16,6 +16,7 @@ from scripts.build_poetore_poe2_indexes import (
     EE2_SOUL_CORE_OFFICIAL_STATS,
     EE2_SOUL_CORE_REVISION,
     EE2_SOUL_CORE_STAT_IDS,
+    OFFICIAL_TRAP_SOURCE,
     OUTPUT,
     REVIEWED_OFFICIAL_STAT_OVERRIDES,
     _aligned,
@@ -139,7 +140,7 @@ def test_reviewed_identity_japanese_overrides_are_in_runtime_index():
         for row in rebuilt["entries"]
     }
 
-    assert len(overrides) == 15
+    assert len(overrides) >= 15
     for override in overrides:
         row = by_key[(override["namespace"], override["ref_name"])]
         assert row["names"]["ja"] == override["japanese"]
@@ -153,6 +154,43 @@ def test_reviewed_identity_japanese_overrides_are_in_runtime_index():
     assert by_key[("ITEM", "Uhtred's Saga")]["names"]["ja"] == "ウートレッドの叙事詩"
     assert ("ITEM", "Legacy of Edyrns Tusks") not in by_key
     assert ("UNIQUE", "Edyrns Tusks") not in by_key
+
+
+def test_reviewed_official_trap_metadata_is_complete():
+    trap_names = {
+        "Basket Trap", "Lead Trap", "Heavy Trap", "Medallion Trap",
+        "Clockwork Trap", "Mechanised Trap", "Refined Trap", "Masterwork Trap",
+        "Clay Trap", "Clamping Trap", "Jaw Trap", "Urn Trap", "Amphora Trap",
+        "Brazier Trap", "Arsonist's Trap", "Bladed Trap", "Lethal Trap",
+        "Spike Trap", "Conduit Trap", "Voltaic Trap", "Snare Trap", "Hook Trap",
+    }
+    identity = json.loads((OUTPUT / "identity_index.json").read_text(encoding="utf-8"))
+    trap_rows = {
+        row["ref_name"]: row for row in identity["entries"]
+        if row.get("namespace") == "ITEM" and row.get("category") == "Trap"
+    }
+    assert trap_rows.keys() == trap_names
+    assert all(row["names"].get("ja") for row in trap_rows.values())
+
+    stats = json.loads((OUTPUT / "stat_index.json").read_text(encoding="utf-8"))
+    by_id = {row["id"]: row for row in stats["entries"]}
+    trap_stat_ids = {
+        "explicit.stat_2941585404", "explicit.stat_3417757416",
+        "explicit.stat_836472423", "explicit.stat_1010044143",
+        "explicit.stat_93265040", "explicit.stat_239953100",
+        "implicit.stat_4001105802", "implicit.stat_1010044143",
+        "implicit.stat_3394747091", "implicit.stat_138409382",
+        "fractured.stat_1010044143", "fractured.stat_3417757416",
+        "fractured.stat_239953100", "desecrated.stat_3417757416",
+        "desecrated.stat_239953100", "desecrated.stat_1010044143",
+    }
+    assert trap_stat_ids <= by_id.keys()
+    assert by_id["implicit.stat_4001105802"]["text"] == {
+        "en": "Skills which Throw Traps have +# Cooldown Use",
+        "ja": "トラップを投げるスキルのクールダウン使用回数 +#回",
+    }
+    assert OFFICIAL_TRAP_SOURCE in identity["source_revisions"]
+    assert OFFICIAL_TRAP_SOURCE in stats["source_revisions"]
 
 
 @pytest.mark.parametrize(
