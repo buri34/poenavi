@@ -31,6 +31,7 @@ _EQUIPMENT_FIXTURES = {
     "one_axe": ("One Hand Axes", "Advanced Axe"),
     "two_axe": ("Two Hand Axes", "Advanced Greataxe"),
     "dagger": ("Daggers", "Advanced Dagger"),
+    "trap": ("Traps", "Clockwork Trap"),
     "talisman": ("Talismans", "Nettle Talisman"),
     "focus": ("Foci", "Crystal Focus"),
     "buckler": ("Bucklers", "Advanced Buckler"),

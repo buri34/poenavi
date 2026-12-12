@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 )
 
 from src.poetore.exchange_catalog import exchange_catalog_by_id
+from src.poetore.trade import TradeLeague
 from src.ui.poetore_mode_window import (
     PoetoreModeWindow,
     _expedition_icon,
@@ -1319,7 +1320,7 @@ def test_poe2_poetore_mode_renders_default_divine_exalted_pair():
     app.processEvents()
 
 
-def test_poe2_currency_rate_auto_league_does_not_call_trade2_api():
+def test_poe2_currency_rate_auto_league_uses_live_trade2_league():
     app = QApplication.instance() or QApplication([])
     config = {"poe_version": POE2, "hotkeys": {}, "poetore": {"league_poe2": "auto"}}
 
@@ -1331,10 +1332,16 @@ def test_poe2_currency_rate_auto_league_does_not_call_trade2_api():
         "src.ui.poetore_mode_window.is_feature_supported", return_value=True,
     ), patch(
         "src.poetore.poe2.trade.available_pc_leagues",
-        side_effect=AssertionError("Trade2 API must not be used"),
-    ):
+        return_value=(
+            TradeLeague("Conquerors of Wraeclast"),
+            TradeLeague("HC Conquerors of Wraeclast", True),
+            TradeLeague("Standard"),
+        ),
+    ) as available_leagues:
         window = PoetoreModeWindow()
+        resolved = window._currency_rate_league()
 
-    assert window._currency_rate_league() == "Forbidden Rites"
+    assert resolved == "Conquerors of Wraeclast"
+    available_leagues.assert_called_once_with()
     window.close()
     app.processEvents()

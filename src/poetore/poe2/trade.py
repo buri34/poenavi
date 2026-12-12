@@ -27,10 +27,8 @@ USER_AGENT = "PoENavi/poetore-poe2-development (github.com/buri34/poenavi)"
 LEAGUES_URL = f"{API_ROOT}/data/leagues?realm=poe2"
 ALTERNATE_LEAGUES_URL = f"{API_ROOT}/data/leagues"
 FALLBACK_LEAGUES = (
-    TradeLeague("Forbidden Rites"),
-    TradeLeague("HC Forbidden Rites", True),
-    TradeLeague("Runes of Aldur"),
-    TradeLeague("HC Runes of Aldur", True),
+    TradeLeague("Conquerors of Wraeclast"),
+    TradeLeague("HC Conquerors of Wraeclast", True),
     TradeLeague("Standard"),
     TradeLeague("Hardcore", True),
 )
@@ -107,11 +105,12 @@ _STATUS_OPTIONS = {
 _WEAPON_CATEGORIES = {
     "bow", "crossbow", "spear", "flail", "staff", "quarterstaff", "wand",
     "sceptre", "one_mace", "two_mace", "one_sword", "two_sword", "one_axe",
-    "two_axe", "dagger",
+    "two_axe", "dagger", "trap",
 }
 _PHYSICAL_DPS_DEFAULT_CATEGORIES = {
     "bow", "crossbow", "spear", "flail", "quarterstaff",
     "one_mace", "two_mace", "one_sword", "two_sword", "one_axe", "two_axe",
+    "trap",
 }
 _ARMOUR_CATEGORIES = {
     "focus", "buckler", "shield", "body_armour", "helmet", "gloves", "boots",
@@ -131,6 +130,7 @@ _EE2_CATEGORY_BY_CATEGORY = {
     "sceptre": "Sceptre", "one_mace": "One Hand Mace", "two_mace": "Two Hand Mace",
     "one_sword": "One Hand Sword", "two_sword": "Two Hand Sword",
     "one_axe": "One Hand Axe", "two_axe": "Two Hand Axe", "dagger": "Dagger",
+    "trap": "Trap",
     "focus": "Focus", "buckler": "Buckler", "shield": "Shield",
     "body_armour": "Body Armour", "helmet": "Helmet", "gloves": "Gloves",
     "boots": "Boots", "talisman": "Talisman",

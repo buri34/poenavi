@@ -866,7 +866,7 @@ def _poe2_unique_overview_type(category: str) -> str | None:
     if category in {
         "bow", "crossbow", "spear", "flail", "staff", "quarterstaff", "wand",
         "sceptre", "one_mace", "two_mace", "one_sword", "two_sword", "one_axe",
-        "two_axe", "dagger",
+        "two_axe", "dagger", "trap",
     }:
         return "UniqueWeapons"
     if category in {

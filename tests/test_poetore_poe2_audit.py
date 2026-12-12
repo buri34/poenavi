@@ -21,10 +21,10 @@ def test_poe2_audit_default_output_is_untracked_build_directory():
 def test_poe2_search_matrix_has_complete_structural_population():
     rows = build_audit_rows()
     categories = {row.category for row in rows}
-    assert len(categories) == 27
-    assert len(rows) == 351
-    assert sum(row.status == "自動検証済み" for row in rows) == 297
-    assert sum(row.status == "仕様上対象外" for row in rows) == 54
+    assert len(categories) == 28
+    assert len(rows) == 364
+    assert sum(row.status == "自動検証済み" for row in rows) == 308
+    assert sum(row.status == "仕様上対象外" for row in rows) == 56
     assert not any(row.status == "不具合" for row in rows)
 
 
@@ -48,8 +48,8 @@ def test_poe2_search_matrix_reports_are_machine_readable(tmp_path):
     payload = json.loads(json_path.read_text(encoding="utf-8"))
     assert len(csv_rows) == len(rows)
     assert payload["counts"] == {
-        "自動検証済み": 297,
-        "仕様上対象外": 54,
+        "自動検証済み": 308,
+        "仕様上対象外": 56,
         "不具合": 0,
     }
     assert len(payload["rows"]) == len(rows)

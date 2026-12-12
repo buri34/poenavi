@@ -1034,8 +1034,8 @@ class PoetoreModeWindow(QMainWindow):
         if configured != "auto":
             return configured
         if self.poe_version == POE2:
-            from src.poetore.poe2.trade import FALLBACK_LEAGUES, default_pc_league
-            return default_pc_league(FALLBACK_LEAGUES)
+            from src.poetore.poe2.trade import available_pc_leagues, default_pc_league
+            return default_pc_league(available_pc_leagues())
         from src.poetore.trade import available_pc_leagues, default_pc_league
         return default_pc_league(available_pc_leagues())
 

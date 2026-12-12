@@ -111,6 +111,46 @@ source lock手順に従い、冒涜JSONだけを先行して推測更新しな�
 profile IDは生成順で変わり得るため、IDではなく`category + tags`で比較する。
 candidate出力先に本番JSONを指定すると監査CLIは失敗し、上書きを拒否する。
 
+## PoB2反映前のPoE2DB暫定candidate
+
+PoB2へ新リーグデータが入る前に変更候補を洗い出す場合だけ、PoE2DBの日英ページから
+**レビュー専用candidate**を作れる。このcandidateは本番Tier DBではなく、ランタイムからも
+読み込まない。PoE2DBはコミュニティ運営の二次ソースで、安定Mod ID、公式Trade stat ID、
+上流revisionを持たず、ページが無告知で更新される可能性があるためである。
+
+```bash
+tmpdir="$(mktemp -d)"
+python3 scripts/audit_poetore_poe2_desecration_poe2db.py \
+  --category Daggers \
+  --candidate "$tmpdir/poe2db.candidate.json" \
+  --report "$tmpdir/poe2db.report.json" \
+  --snapshot-dir "$tmpdir/snapshots"
+```
+
+監査CLIは次の順で処理する。
+
+1. `us`／`jp`の各ページを取得し、HTMLそのものをsnapshotへ保存する。
+2. URL、UTC取得時刻、HTMLのSHA-256をmanifest、candidate、reportへ記録する。
+3. HTML内の`new ModsView(...)`から`normal`／`desecrated`を抽出する。
+4. 行数と各行の要求レベル、Prefix/Suffix種別、Mod family、spawn tag、drop chanceが
+   日英で同じ位置に並ぶことを確認する。
+5. 一致した場合だけ、family・affix・spawn tagごとに要求レベル降順で暫定Tierを算出する。
+
+日英構造が1行でも異なる場合はreportを`BLOCKED`として保存し、candidateは作らない。
+一致した場合もstatusは`REVIEW_REQUIRED`であり、自動採用を意味しない。出力先が
+`data/poetore/poe2/`配下の場合、または既存ファイル／ディレクトリを上書きする場合は失敗する。
+
+candidateのschemaは`poe2db_provisional_candidate_v1`で、
+`provisional: true`かつ`runtime_compatible: false`である。本番の
+`desecration_tiers.json`とは意図的に互換性を持たせていない。実データ採用前には以下が必要。
+
+- GGG公式Patch NotesとTrade2 Stat APIで変更内容・日英Stat IDを照合する。
+- 日本語クライアントの実画面をfixture化し、OCR文面、改行、部位、数値範囲を確認する。
+- PoE2DB由来データを配布物へ含められるか、ライセンスと帰属条件を確認する。
+- PoB2反映後にcategory、affix、family、要求レベル、数値骨格で正規Modへ照合し、
+  暫定identityを正規Mod IDへ置き換える。
+- 最後に既存のPoB2生成器と差分監査を通してから、本番JSONを再生成する。
+
 ## 採用前ゲート
 
 `requires_review: false`なら生成結果に意味上の差分はない。`true`の場合は、少なくとも次を

@@ -2647,13 +2647,13 @@ def test_poe2_window_starts_with_current_leagues_and_reported_mageblood_is_resol
     config = {"poe_version": "poe2", "poetore": {"league_poe2": "auto"}}
     window = PoetoreWindow(app_config=config)
     try:
-        assert window.trade_league_combo.itemText(0) == "自動（現行SC: Forbidden Rites）"
+        assert window.trade_league_combo.itemText(0) == "自動（現行SC: Conquerors of Wraeclast）"
         assert [
             window.trade_league_combo.itemData(index)
             for index in range(window.trade_league_combo.count())
         ] == [
-            "auto", "Forbidden Rites", "HC Forbidden Rites", "Runes of Aldur",
-            "HC Runes of Aldur", "Standard", "Hardcore",
+            "auto", "Conquerors of Wraeclast",
+            "HC Conquerors of Wraeclast", "Standard", "Hardcore",
         ]
 
         text = (Path(__file__).parent / "fixtures" / "poe2" / "mageblood_ja.txt").read_text(
