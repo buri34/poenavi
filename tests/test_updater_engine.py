@@ -278,7 +278,7 @@ def test_apply_update_rejects_unrecognizable_stale_backup(tmp_path):
     assert (install / "PoENavi.exe").read_text(encoding="utf-8") == "old"
     assert error.value.user_message() == (
         "既存のバックアップの内容を安全に確認できないため、アップデートを中止しました。\n"
-        "（不足しているファイル: PoENavi.exe, PoENaviUpdater.exe）\n\n"
+        "（不足しているファイル: PoENavi.exe）\n\n"
         "対処方法:\n"
         "1. この画面を閉じます。\n"
         "2. 下記の対象フォルダを、PoENaviフォルダの外へ移動します。"
@@ -287,6 +287,19 @@ def test_apply_update_rejects_unrecognizable_stale_backup(tmp_path):
         "安全を確認できなかったため、ファイルの削除や変更は行っていません。\n\n"
         f"対象フォルダ:\n{backup}"
     )
+
+
+def test_apply_update_recovers_installation_with_missing_updater(tmp_path):
+    install = tmp_path / "PoENavi"
+    make_install(install)
+    (install / "PoENaviUpdater.exe").unlink()
+    archive = tmp_path / "PoENavi.zip"
+    make_release(archive)
+
+    apply_update(archive, install, tmp_path / "work", lambda _exe: object())
+
+    assert (install / "PoENavi.exe").read_text(encoding="utf-8") == "new"
+    assert (install / "PoENaviUpdater.exe").read_text(encoding="utf-8") == "updater"
 
 
 def test_apply_update_reports_when_stale_backup_cannot_be_archived(
