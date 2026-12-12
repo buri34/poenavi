@@ -2131,12 +2131,15 @@
   "excluded_candidates": [
     {
       "en": "Heavy Projectiles II",
-      "reason": "official_japanese_entry_missing_or_mislabeled",
+      "reason": "intentionally_skipped_duplicate_japanese_localization",
+      "decision": "skip_until_official_japanese_identity_is_unambiguous",
       "evidence": {
         "official_trade2_ja": "entry absent",
         "poe2db_internal_id": "ProjectileDecelerationSupportTwo",
         "poe2db_ja_base_type": "重量投射物 I",
-        "status": "deferred_until_exact_japanese_name_is_verified"
+        "in_game_ja_ui": "tier I and tier III entries both display 重量投射物 I",
+        "verified_at": "2026-12-13T08:30:41+09:00",
+        "status": "intentionally_skipped"
       }
     },
     {

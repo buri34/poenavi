@@ -323,6 +323,10 @@ def test_reviewed_new_gem_metadata_is_complete_and_runtime_ready():
     assert sum(row["category"] == "Active Skill Gem" for row in identities) == 55
     assert sum(row["category"] == "Support Skill Gem" for row in identities) == 61
     assert not any(row["category"] == "MetaSkillGem" for row in identities)
+    assert not (
+        {row["en"] for row in excluded}
+        & {row["ref_name"] for row in identities}
+    )
     canonical_classes = json.dumps(
         [
             (row["ref_name"], row["names"]["ja"], row["category"])
@@ -336,7 +340,7 @@ def test_reviewed_new_gem_metadata_is_complete_and_runtime_ready():
     assert {(row["en"], row["reason"]) for row in excluded} == {
         (
             "Heavy Projectiles II",
-            "official_japanese_entry_missing_or_mislabeled",
+            "intentionally_skipped_duplicate_japanese_localization",
         ),
         ("Pinned", "removed_gem_stale_english_trade_index_entry"),
     }
@@ -351,6 +355,15 @@ def test_reviewed_new_gem_metadata_is_complete_and_runtime_ready():
         assert runtime_by_key[key] == row
     assert ("GEM", "Heavy Projectiles II", "") not in runtime_by_key
     assert ("GEM", "Pinned", "") not in runtime_by_key
+    assert resolve_identity("重量投射物 I", "GEM")["ref_name"] == "Heavy Projectiles I"
+    heavy_projectiles_ii = next(
+        row for row in excluded if row["en"] == "Heavy Projectiles II"
+    )
+    assert heavy_projectiles_ii["decision"] == (
+        "skip_until_official_japanese_identity_is_unambiguous"
+    )
+    assert heavy_projectiles_ii["evidence"]["status"] == "intentionally_skipped"
+    assert heavy_projectiles_ii["evidence"]["poe2db_ja_base_type"] == "重量投射物 I"
     assert _gem_source(reviewed) in runtime["source_revisions"]
 
 
