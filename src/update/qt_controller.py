@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import zipfile
 
 from PySide6.QtCore import QCoreApplication, QObject, Signal
 
@@ -155,15 +156,32 @@ class UpdateController(QObject):
 
         install_dir = Path(sys.executable).resolve().parent
         source = install_dir / "PoENaviUpdater.exe"
-        if not source.is_file():
-            raise RuntimeError("PoENaviUpdater.exe が見つかりません。")
 
         updater_work = Path(tempfile.mkdtemp(prefix="PoENavi-Updater-"))
         updater_work.mkdir(parents=True, exist_ok=True)
         updater = updater_work / "PoENaviUpdater.exe"
         staged_archive = updater_work / "PoENavi.zip"
         try:
-            shutil.copy2(source, updater)
+            if source.is_file():
+                shutil.copy2(source, updater)
+            else:
+                validate_update_archive(archive)
+                with zipfile.ZipFile(archive) as bundle:
+                    members = {
+                        info.filename.replace("\\", "/").rstrip("/"): info
+                        for info in bundle.infolist()
+                    }
+                    member = members.get("PoENavi/PoENaviUpdater.exe") or members.get(
+                        "PoENaviUpdater.exe"
+                    )
+                    if member is None:
+                        raise RuntimeError(
+                            "ダウンロードしたZIPにPoENaviUpdater.exeがありません。"
+                        )
+                    with bundle.open(member) as source_stream, updater.open(
+                        "wb"
+                    ) as updater_stream:
+                        shutil.copyfileobj(source_stream, updater_stream)
             shutil.copy2(Path(archive).resolve(), staged_archive)
             subprocess.Popen(
                 [

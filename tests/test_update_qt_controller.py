@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+import zipfile
 
 import pytest
 
@@ -91,6 +92,45 @@ def test_launch_updater_copies_executable_archive_and_uses_argument_list(
     assert staged_archive.read_bytes() == b"zip"
     assert cwd == str(updater_work)
     assert not download_dir.exists()
+
+
+def test_launch_updater_recovers_missing_installed_updater_from_archive(
+    tmp_path,
+    monkeypatch,
+):
+    install = tmp_path / "PoENavi"
+    install.mkdir()
+    (install / "PoENavi.exe").write_text("app", encoding="utf-8")
+    download_dir = tmp_path / "download"
+    download_dir.mkdir()
+    archive = download_dir / "PoENavi.zip"
+    with zipfile.ZipFile(archive, "w") as bundle:
+        bundle.writestr("PoENavi/PoENavi.exe", "new app")
+        bundle.writestr("PoENavi/PoENaviUpdater.exe", "new updater")
+    updater_work = tmp_path / "updater-work"
+    launched = []
+    controller = UpdateController()
+    controller._work_dir = download_dir
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(sys, "executable", str(install / "PoENavi.exe"))
+    monkeypatch.setattr(
+        "src.update.qt_controller.tempfile.mkdtemp",
+        lambda prefix: str(updater_work),
+    )
+    monkeypatch.setattr(
+        "src.update.qt_controller.subprocess.Popen",
+        lambda args, cwd: launched.append((args, cwd)),
+    )
+
+    controller.launch_updater(archive)
+
+    assert (updater_work / "PoENaviUpdater.exe").read_text(encoding="utf-8") == (
+        "new updater"
+    )
+    args, _cwd = launched[0]
+    assert args[0] == str(updater_work / "PoENaviUpdater.exe")
+    assert args[args.index("--install-dir") + 1] == str(install)
 
 
 def test_cleanup_stale_update_directories(tmp_path, monkeypatch):

@@ -7,7 +7,9 @@ import zipfile
 from src.update.artifacts import validate_update_archive
 
 
-REQUIRED_INSTALL_FILES = ("PoENavi.exe", "PoENaviUpdater.exe")
+# インストール先の本人性は本体exeで確認する。Updaterはセキュリティ製品の
+# 誤検知などで欠落し得るため、新しい配布ZIPから自己復旧できるようにする。
+REQUIRED_INSTALL_FILES = ("PoENavi.exe",)
 
 
 class UpdateApplyError(RuntimeError):

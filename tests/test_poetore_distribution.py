@@ -98,6 +98,8 @@ def test_release_build_includes_legal_notices_but_not_development_fixtures():
     assert "high-accuracy OCR runtime leaked into PoENavi.zip" in script
     assert "ExpeditionWindowsOcr.exe" in script
     assert "WebView2 helper leaked into PoENavi.zip" in script
+    assert '[string]$UpdaterOverride = ""' in script
+    assert "Updater override SHA-256 mismatch" in script
     assert "PoENaviNdlOcr\\.exe" in script
     assert "PoENaviNdlOcr.exe" in ocr_script
     assert '"scripts\\ndlocr_lite_entry.py"' in ocr_script
@@ -162,6 +164,32 @@ def test_recent_poetore_releases_use_poetore_scoped_tests():
     assert "Run Desecration high-accuracy OCR pack release tests" in workflow
     assert 'github.ref_name == \'v4.4.1\'' in workflow
     assert "tests/test_ndlocr_pack.py" in workflow
+
+
+def test_v521_emergency_updater_is_pinned_and_used_by_windows_workflows():
+    prepare = (ROOT / "scripts" / "prepare_emergency_updater.ps1").read_text(
+        encoding="utf-8"
+    )
+    build_workflow = (ROOT / ".github" / "workflows" / "windows-build.yml").read_text(
+        encoding="utf-8"
+    )
+    release_workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(
+        encoding="utf-8"
+    )
+    updater_sha = "bb36610c284994c8fff43031c6aea96b459d841a7915584bc16c1315401c0515"
+    archive_sha = "82a9158a9a1ead1ef4f6d6099679501b142b202abd12bf12f017347d78d75e3d"
+
+    assert '$sourceTag = "v5.1.3"' in prepare
+    assert updater_sha in prepare and archive_sha in prepare
+    assert "Pinned release archive SHA-256 mismatch" in prepare
+    assert "Pinned updater SHA-256 mismatch" in prepare
+    assert "PoENavi/PoENaviUpdater.exe" in prepare
+    for workflow in (build_workflow, release_workflow):
+        assert "prepare_emergency_updater.ps1" in workflow
+        assert updater_sha in workflow
+        assert "UpdaterOverrideSha256" in workflow
+    assert "5.1.3" in build_workflow
+    assert "github.ref_name == 'v5.2.1'" in release_workflow
 
 
 def test_app_release_tags_must_be_reachable_from_main():

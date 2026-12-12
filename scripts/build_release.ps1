@@ -1,6 +1,8 @@
 param(
     [string]$Python = ".venv-build\Scripts\python.exe",
-    [switch]$Diagnostic
+    [switch]$Diagnostic,
+    [string]$UpdaterOverride = "",
+    [string]$UpdaterOverrideSha256 = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -94,20 +96,36 @@ $appArgs = @(
 )
 Invoke-Python @appArgs
 
-$updaterArgs = @(
-    "-m", "PyInstaller",
-    "--noconfirm", "--clean", "--noupx", "--onefile", "--windowed",
-    "--name", "PoENaviUpdater",
-    "--icon", "assets\app\updater.ico",
-    "--version-file", "build\version\PoENaviUpdater-version.txt",
-    "--distpath", "dist\PoENavi",
-    "--workpath", "build\updater",
-    "--hidden-import", "PySide6.QtWidgets",
-    "--hidden-import", "PySide6.QtCore",
-    "--hidden-import", "PySide6.QtGui",
-    "updater_main.py"
-)
-Invoke-Python @updaterArgs
+if ([string]::IsNullOrWhiteSpace($UpdaterOverride)) {
+    $updaterArgs = @(
+        "-m", "PyInstaller",
+        "--noconfirm", "--clean", "--noupx", "--onefile", "--windowed",
+        "--name", "PoENaviUpdater",
+        "--icon", "assets\app\updater.ico",
+        "--version-file", "build\version\PoENaviUpdater-version.txt",
+        "--distpath", "dist\PoENavi",
+        "--workpath", "build\updater",
+        "--hidden-import", "PySide6.QtWidgets",
+        "--hidden-import", "PySide6.QtCore",
+        "--hidden-import", "PySide6.QtGui",
+        "updater_main.py"
+    )
+    Invoke-Python @updaterArgs
+}
+else {
+    if (-not (Test-Path -LiteralPath $UpdaterOverride -PathType Leaf)) {
+        throw "Updater override was not found: $UpdaterOverride"
+    }
+    if ($UpdaterOverrideSha256 -notmatch "^[0-9a-fA-F]{64}$") {
+        throw "Updater override requires an exact SHA-256"
+    }
+    $actualUpdaterHash = (Get-FileHash -LiteralPath $UpdaterOverride -Algorithm SHA256).Hash.ToLower()
+    if ($actualUpdaterHash -ne $UpdaterOverrideSha256.ToLower()) {
+        throw "Updater override SHA-256 mismatch: expected=$UpdaterOverrideSha256 actual=$actualUpdaterHash"
+    }
+    Copy-Item -LiteralPath $UpdaterOverride -Destination "dist\PoENavi\PoENaviUpdater.exe"
+    Write-Output "Using verified emergency updater override: $actualUpdaterHash"
+}
 
 if (-not (Test-Path dist\PoENavi\PoENavi.exe)) {
     throw "PoENavi.exe was not built"
