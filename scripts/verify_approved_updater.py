@@ -16,9 +16,13 @@ def source_fingerprint(root: Path, source_files: list[str]) -> str:
         path = root / relative
         if not path.is_file():
             raise ValueError(f"approved updater source file is missing: {relative}")
+        # Git may materialize the same text as LF or CRLF depending on the
+        # checkout platform.  The approval gate protects source content, so
+        # canonicalize that transport-only difference before hashing.
+        content = path.read_bytes().replace(b"\r\n", b"\n")
         digest.update(relative.encode("utf-8"))
         digest.update(b"\0")
-        digest.update(path.read_bytes())
+        digest.update(content)
         digest.update(b"\0")
     return digest.hexdigest()
 

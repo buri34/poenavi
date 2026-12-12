@@ -50,6 +50,16 @@ def test_verify_rejects_changed_approved_updater_source(tmp_path: Path):
         verify(manifest_path, tmp_path)
 
 
+def test_source_fingerprint_ignores_checkout_line_endings(tmp_path: Path):
+    source = tmp_path / "updater_main.py"
+    source.write_bytes(b"first\nsecond\n")
+    lf_fingerprint = source_fingerprint(tmp_path, ["updater_main.py"])
+
+    source.write_bytes(b"first\r\nsecond\r\n")
+
+    assert source_fingerprint(tmp_path, ["updater_main.py"]) == lf_fingerprint
+
+
 def test_manifest_rejects_malformed_source_commit(tmp_path: Path):
     (tmp_path / "src" / "update").mkdir(parents=True)
     (tmp_path / "updater_main.py").write_text("original\n", encoding="utf-8")
