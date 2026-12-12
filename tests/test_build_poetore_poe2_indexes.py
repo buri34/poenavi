@@ -19,6 +19,8 @@ from scripts.build_poetore_poe2_indexes import (
     OFFICIAL_TRAP_SOURCE,
     OUTPUT,
     REVIEWED_OFFICIAL_STAT_OVERRIDES,
+    V0165_REVIEWED_OVERRIDES,
+    _v0165_source,
     _aligned,
     build_augment_index,
     build_identity_index,
@@ -31,6 +33,7 @@ from src.poetore.poe2.metadata import (
     related_item_group,
     resolve_identity,
     resolve_identity_candidates,
+    resolve_stat_line_candidates,
 )
 
 
@@ -191,6 +194,83 @@ def test_reviewed_official_trap_metadata_is_complete():
     }
     assert OFFICIAL_TRAP_SOURCE in identity["source_revisions"]
     assert OFFICIAL_TRAP_SOURCE in stats["source_revisions"]
+
+
+def test_reviewed_v0165_official_metadata_is_complete_and_runtime_ready():
+    reviewed = json.loads(V0165_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
+    identities = reviewed["identity_entries"]
+    stats = reviewed["stat_entries"]
+    excluded = reviewed["excluded_identity_candidates"]
+
+    assert len(identities) == 99
+    assert len(stats) == 39
+    assert len(excluded) == 15
+    assert {row["namespace"] for row in identities} == {"GEM", "ITEM", "UNIQUE"}
+    assert not any(
+        not row["ref_name"] or "INCOMPLETE" in row["ref_name"]
+        for row in identities
+    )
+    assert len({
+        (row["namespace"], row["ref_name"], row.get("base_ref", ""))
+        for row in identities
+    }) == len(identities)
+    assert len({row["id"] for row in stats}) == len(stats)
+    assert {
+        "rune.stat_1078570138", "rune.stat_776287420",
+    } <= {row["id"] for row in stats}
+    assert {
+        tuple(row["key"])
+        for row in excluded
+        if row["reason"] == "official_japanese_entry_missing"
+    } == {("GEM", "Heavy Projectiles II", "")}
+
+    runtime_identity = json.loads(
+        (OUTPUT / "identity_index.json").read_text(encoding="utf-8")
+    )
+    runtime_by_key = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
+        for row in runtime_identity["entries"]
+    }
+    for row in identities:
+        key = (row["namespace"], row["ref_name"], row.get("base_ref", ""))
+        assert runtime_by_key[key] == row
+
+    runtime_stats = json.loads(
+        (OUTPUT / "stat_index.json").read_text(encoding="utf-8")
+    )
+    runtime_stats_by_id = {row["id"]: row for row in runtime_stats["entries"]}
+    for row in stats:
+        assert runtime_stats_by_id[row["id"]] == row
+
+    source = _v0165_source(reviewed)
+    assert source in runtime_identity["source_revisions"]
+    assert source in runtime_stats["source_revisions"]
+
+
+@pytest.mark.parametrize(
+    ("japanese", "namespace", "ref_name"),
+    [
+        ("元素コンフルエンス", "GEM", "Elemental Confluence"),
+        ("マンタンテ", "ITEM", "Montante"),
+        ("ヴィゾマのソウルコア", "ITEM", "Soul Core of Vizoma"),
+        ("崩壊する地平線", "UNIQUE", "Collapsing Horizon"),
+    ],
+)
+def test_reviewed_v0165_identity_resolves(japanese, namespace, ref_name):
+    assert resolve_identity(japanese, namespace)["ref_name"] == ref_name
+
+
+@pytest.mark.parametrize(
+    ("line", "stat_id"),
+    [
+        ("全てのハザードスキルジェムのレベル +1", "rune.stat_1078570138"),
+        ("全てのヘラルドスキルジェムのレベル +1", "rune.stat_776287420"),
+        ("スキルを付与: レベル20 サンドブリンク", "skill.sand_blink"),
+    ],
+)
+def test_reviewed_v0165_stat_resolves_to_official_trade_id(line, stat_id):
+    candidates = resolve_stat_line_candidates(line)
+    assert any(row["id"] == stat_id for row, _values in candidates)
 
 
 @pytest.mark.parametrize(
