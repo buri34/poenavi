@@ -1,0 +1,2440 @@
+{
+  "schema_version": 1,
+  "source": {
+    "verified_at": "2026-12-13T03:23:44.491669+00:00",
+    "official": {
+      "items_en": {
+        "url": "https://www.pathofexile.com/api/trade2/data/items",
+        "sha256": "3bce41bf43398cae4620f8359d6399eefad6fb26675564bc8a81eb277d973f2b"
+      },
+      "items_ja": {
+        "url": "https://jp.pathofexile.com/api/trade2/data/items",
+        "sha256": "774210f92b4986d49060a424ecdb7e9a4e0aafe8f3fc0bec9b50dcadbc69a803"
+      }
+    },
+    "poe2db": {
+      "provider": "PoE2DB bilingual category and identity pages",
+      "sources": [
+        {
+          "url": "https://poe2db.tw/jp/Amulets",
+          "sha256": "f22e4739781fb2d1f4432d6b8aae59907325b471a3ee8bd346a692aed1de6286",
+          "bytes": 2605863
+        },
+        {
+          "url": "https://poe2db.tw/jp/Ancient_Rune_of_Blades",
+          "sha256": "13afccdad302cf71e9e1c91baf3b776d4ee6e0013ebbe6008c445a40614317af",
+          "bytes": 29608
+        },
+        {
+          "url": "https://poe2db.tw/jp/Ancient_Rune_of_Extraction",
+          "sha256": "ee82db2b0b727ee9124748976f42bbfaae1fef127cd3793c8afa4d7ae29c6acb",
+          "bytes": 30189
+        },
+        {
+          "url": "https://poe2db.tw/jp/Ancient_Rune_of_Mechanism",
+          "sha256": "245fcd4124e89e7f2bac87aa199cc9aeb37de27a4b6f85fc60704f0d7ab15444",
+          "bytes": 30194
+        },
+        {
+          "url": "https://poe2db.tw/jp/Aureate_Targe",
+          "sha256": "07e4deb697ebedceea9b1f00e769cc99bc2856473d7619322474b8f5fcf0c40c",
+          "bytes": 32011
+        },
+        {
+          "url": "https://poe2db.tw/jp/Auric_Gold",
+          "sha256": "075f98ac03d02f75e50bfd82b457fee93853972c4d21028f587c89d1cee8a8cb",
+          "bytes": 25196
+        },
+        {
+          "url": "https://poe2db.tw/jp/Belts",
+          "sha256": "67f45f83e55fc6a21d3af0af793c0a26de3da403d10df09cddddef929557eefd",
+          "bytes": 386854
+        },
+        {
+          "url": "https://poe2db.tw/jp/Bloodvial_of_Eldra",
+          "sha256": "eefb192a7f36e1e37af77e14cf0b88b9bc7b922dd69254a9a02ed6f9242043f2",
+          "bytes": 25537
+        },
+        {
+          "url": "https://poe2db.tw/jp/Bloodvial_of_Komaki",
+          "sha256": "4428e54817b765dd67d3b2ac8d1dde6357591ad83c77e5f5097b2966d0c63ce3",
+          "bytes": 25426
+        },
+        {
+          "url": "https://poe2db.tw/jp/Bloodvial_of_Rithva",
+          "sha256": "39b6720041e0bb9a62fe092104e35dda4327218657145751b82ff610c84b6004",
+          "bytes": 25489
+        },
+        {
+          "url": "https://poe2db.tw/jp/Body_Armours",
+          "sha256": "78552b87a60ae7a450b40c76b6ac59d6a85b6f3bbc294d9b2d8af0e1c0a372c9",
+          "bytes": 805336
+        },
+        {
+          "url": "https://poe2db.tw/jp/Boots",
+          "sha256": "ff310c00d33c1c6d179fed63bbd0b1d5eff6dd6778b72e54bac995a22a4bb227",
+          "bytes": 367450
+        },
+        {
+          "url": "https://poe2db.tw/jp/Bows",
+          "sha256": "f63ee536d9cf712090163640c0df82f250e72d927334f1cca5427fdd5d5990a3",
+          "bytes": 710631
+        },
+        {
+          "url": "https://poe2db.tw/jp/Bucklers",
+          "sha256": "a5adbb47b3674ae22713d43b8c6135fb610571049ed154f1f29c2da15dae881a",
+          "bytes": 451852
+        },
+        {
+          "url": "https://poe2db.tw/jp/Cloak_of_Darkness",
+          "sha256": "20d7618c6e43b29f90beab3fc11a6c647e11c004c756f902ae997cb8da89fd67",
+          "bytes": 76261
+        },
+        {
+          "url": "https://poe2db.tw/jp/Crimson_Copper",
+          "sha256": "b2a7e92d57b52eb2a717f5752927856368e9407615c3856dec379d964de9ff5f",
+          "bytes": 33831
+        },
+        {
+          "url": "https://poe2db.tw/jp/Crimson_Iron",
+          "sha256": "e6f40d491090634c77a83f9cda8e52e1da7a8ec37cdeb9ad718a2b0d8b2b014d",
+          "bytes": 25306
+        },
+        {
+          "url": "https://poe2db.tw/jp/Crimson_Leather",
+          "sha256": "53072a977de2e60737bd2a4990111690708f6ed9b21772b54b2925ddae717e48",
+          "bytes": 25536
+        },
+        {
+          "url": "https://poe2db.tw/jp/Crimson_Silver",
+          "sha256": "f62096da5d2c4e0b92287f635564013923caa6e2779010559a4503265ffdc87d",
+          "bytes": 25456
+        },
+        {
+          "url": "https://poe2db.tw/jp/Crossbows",
+          "sha256": "716c3f18d9b5d0c61da488f297d3dbce89722cfc9f4e63b2cf0a422f2b42ac7a",
+          "bytes": 746886
+        },
+        {
+          "url": "https://poe2db.tw/jp/Daggers",
+          "sha256": "055aae734f08920683bff42aba44a03bc485252e39abdab1006ddf0d3972671b",
+          "bytes": 586287
+        },
+        {
+          "url": "https://poe2db.tw/jp/Deatheater",
+          "sha256": "95426391e3adb8a24927e6fea3aaf9b5abec06adf0e89f3759df2bcdd7ebd809",
+          "bytes": 35508
+        },
+        {
+          "url": "https://poe2db.tw/jp/Defiant_Tower_Shield",
+          "sha256": "98f4aa7d6c60780f56f2d277f99924b358f1a0dfed938f7ba0fc9b9eecb33e73",
+          "bytes": 31681
+        },
+        {
+          "url": "https://poe2db.tw/jp/Empyreal_Crest_Shield",
+          "sha256": "e0abde57fa3c15bb8cd4365e3b6f6fd46d0314e3c4c1536637248c3b3c1d2c59",
+          "bytes": 32314
+        },
+        {
+          "url": "https://poe2db.tw/jp/Flails",
+          "sha256": "54dc287fe098aae33e99a77bf91ac8f7c215171b2a7935c04e1d00fb8451e0ef",
+          "bytes": 482974
+        },
+        {
+          "url": "https://poe2db.tw/jp/Foci",
+          "sha256": "af2c7b495e4b4049da2f92f06d754d03d01179039b1a66eea3a20477b3a65f0c",
+          "bytes": 440765
+        },
+        {
+          "url": "https://poe2db.tw/jp/Gloves",
+          "sha256": "df87843e3fd90ff6459bea028a1ab663d7ad1da30620bdc9475de9887fc0f62d",
+          "bytes": 881327
+        },
+        {
+          "url": "https://poe2db.tw/jp/Grand_Targe",
+          "sha256": "34aff80d54bfebddf4b2717788fc9427f18d97d04b0b8abf3cc501c68bb98301",
+          "bytes": 32012
+        },
+        {
+          "url": "https://poe2db.tw/jp/Growing_Storm",
+          "sha256": "87dbdb519b9cc17fed62d2fb3fc2f2636b78dbe3a7e4d13352acbf14b69a2cb4",
+          "bytes": 37356
+        },
+        {
+          "url": "https://poe2db.tw/jp/Helmets",
+          "sha256": "56ba8bd003fe0ba0c8954aada0ab6a9052e149e7c27a902638b0ced631e6ad04",
+          "bytes": 519364
+        },
+        {
+          "url": "https://poe2db.tw/jp/Impaling_Blade_III",
+          "sha256": "49a9c199be303d04b16e4e28c8656a8a78d942edf92c17e21ce456700c427a0a",
+          "bytes": 155853
+        },
+        {
+          "url": "https://poe2db.tw/jp/Incurable_Hide",
+          "sha256": "88c830e7db20a2e150be67b7bff3641feee61e5446f84c7229d1cb603f9d1767",
+          "bytes": 25312
+        },
+        {
+          "url": "https://poe2db.tw/jp/Legacy_of_Gatecrasher",
+          "sha256": "fd722907e0f3580ceb08391d1e1886224d8c2bdd79d17cc452280f92b273ce8c",
+          "bytes": 29699
+        },
+        {
+          "url": "https://poe2db.tw/jp/Legacy_of_Redbeak",
+          "sha256": "ce36cd1e53440ccd2fa4f2811b31d4a013e67b4f2f01218e6fc6b43239112493",
+          "bytes": 29101
+        },
+        {
+          "url": "https://poe2db.tw/jp/Legacy_of_Shiversting",
+          "sha256": "a0debfded32341a6c1a66393eff4cbef4a2a2222cb048ca847212f6aee5a2bbf",
+          "bytes": 29499
+        },
+        {
+          "url": "https://poe2db.tw/jp/Meta_Gems",
+          "sha256": "80316bfcbc99b4930f0b7adfd96c7b3ec5e883eee9fc56854b74b05567de8d4b",
+          "bytes": 253481
+        },
+        {
+          "url": "https://poe2db.tw/jp/Mosaic_Targe",
+          "sha256": "c6987e67c0af85d039dd2b5407ecffde15ca7ae6cecfac6c793c74ede472d0a3",
+          "bytes": 32023
+        },
+        {
+          "url": "https://poe2db.tw/jp/One_Hand_Axes",
+          "sha256": "ece9cf8748dd3361bcfa2ae1dde7e9f40208565e2421c34a26ccb705eaa75537",
+          "bytes": 473606
+        },
+        {
+          "url": "https://poe2db.tw/jp/One_Hand_Maces",
+          "sha256": "3e73fda43707ffbab45030f993c964d8820d1c097293882187c6c58326b1c1dc",
+          "bytes": 636170
+        },
+        {
+          "url": "https://poe2db.tw/jp/One_Hand_Swords",
+          "sha256": "36faa4b00abb9ec56957c17ad83d3c31e6813f2b3a4ab70deabc18f2d42a1427",
+          "bytes": 599463
+        },
+        {
+          "url": "https://poe2db.tw/jp/Open_Wound_II",
+          "sha256": "cf26113eaa5d3491424befe6d1a13bd360b26e1f32ce22937281f5da1fe3c0f3",
+          "bytes": 456650
+        },
+        {
+          "url": "https://poe2db.tw/jp/Phalanx_Tower_Shield",
+          "sha256": "88f8d05aeb39ae505cdede11921299a40dd84bcfca221afc8eb01f43a3a75de2",
+          "bytes": 31825
+        },
+        {
+          "url": "https://poe2db.tw/jp/Prolonged_Electrocution",
+          "sha256": "53fa0e665ba1ffece4c43fdf05e939cb8eaa05cdbedfbb9f27edc29136ede77f",
+          "bytes": 588725
+        },
+        {
+          "url": "https://poe2db.tw/jp/Prosperos_Coin",
+          "sha256": "c98261e91dce2f36201b75e714e876f547dece36e16f97e0cd01efd28d294d90",
+          "bytes": 158320
+        },
+        {
+          "url": "https://poe2db.tw/jp/Quarterstaves",
+          "sha256": "9b6be4e35f7c5202768072b141539409661715662abafbb0c2f70407693bb653",
+          "bytes": 662847
+        },
+        {
+          "url": "https://poe2db.tw/jp/Quivers",
+          "sha256": "d6aad3c48769008356b59247fb557c0c2fd83334fea3e00a12ef9c3c4c3a6073",
+          "bytes": 247318
+        },
+        {
+          "url": "https://poe2db.tw/jp/Raw_Bloodstone",
+          "sha256": "38361fc745480b7939b678fe86355ccaf1f64cc84cbd0f8534221bcc2dfb0bf4",
+          "bytes": 25351
+        },
+        {
+          "url": "https://poe2db.tw/jp/Rings",
+          "sha256": "0c44b80488482e556c32aa089622de43540a9616ea594a99aa190cd77e0e64be",
+          "bytes": 521928
+        },
+        {
+          "url": "https://poe2db.tw/jp/Runeforged_Defiant_Tower_Shield",
+          "sha256": "f5b135627a82a820c1b9a25969bff913cf5aba144498334f1ad81ed3f596f7e9",
+          "bytes": 32252
+        },
+        {
+          "url": "https://poe2db.tw/jp/Runeforged_Phalanx_Tower_Shield",
+          "sha256": "6ac27fc1401f4d869790d499441a76a708e76d3aafbb65124b8a1add16492f97",
+          "bytes": 32396
+        },
+        {
+          "url": "https://poe2db.tw/jp/Sanguine_Iron",
+          "sha256": "b26dc33ca36d81ff678597c532e93501e4320ed6a648a235d7057a0f956432b7",
+          "bytes": 25366
+        },
+        {
+          "url": "https://poe2db.tw/jp/Scarlet_Hide",
+          "sha256": "63d8a1ce277da77839a7a9f66f7c444d1195f3405b30b2f11572b77452223b7c",
+          "bytes": 25237
+        },
+        {
+          "url": "https://poe2db.tw/jp/Sceptres",
+          "sha256": "dea906f95371c08daf60a2ce34eaeffd2bde0be69e528dd12d9bdd03950d72d8",
+          "bytes": 419993
+        },
+        {
+          "url": "https://poe2db.tw/jp/Skill_Gems",
+          "sha256": "6592b2e1f0b5ae5f8af50e6bf05e6d21105a79969870c6fa15b1e5c17984667d",
+          "bytes": 2085512
+        },
+        {
+          "url": "https://poe2db.tw/jp/Sovereign_Iron",
+          "sha256": "9261489fd5989e18b2bc62eb541158d28f7ce1481febad958e69da3cd0703380",
+          "bytes": 25494
+        },
+        {
+          "url": "https://poe2db.tw/jp/Spears",
+          "sha256": "553a7daa0fe649e029be602430197a2927982ec964e6a30acc95469acce59b3a",
+          "bytes": 716864
+        },
+        {
+          "url": "https://poe2db.tw/jp/Staves",
+          "sha256": "7f4b13d81a74bbb090411403e9f5640dedd1f723d109829fc66db759cd5f032b",
+          "bytes": 503762
+        },
+        {
+          "url": "https://poe2db.tw/jp/Stoic_Crest_Shield",
+          "sha256": "d810718b78d5e458bd61f64a34d63245854940d2836ea665209c53a2604f29dc",
+          "bytes": 32252
+        },
+        {
+          "url": "https://poe2db.tw/jp/Support_Gems",
+          "sha256": "798c9847e678e60a88f7a012923f00232d2f2bc45e7651291dbcd094e1cd192b",
+          "bytes": 4354186
+        },
+        {
+          "url": "https://poe2db.tw/jp/Talismans",
+          "sha256": "003f5dfb5d1d2b6565ad1f8bed7095c1cf6fff5e81b39d36e2a2d55714eb1c91",
+          "bytes": 616260
+        },
+        {
+          "url": "https://poe2db.tw/jp/Traps",
+          "sha256": "9546ab2304ea93f87619d710a8b411ca3300afea3c2eb55ee01d466e840c3b6b",
+          "bytes": 437485
+        },
+        {
+          "url": "https://poe2db.tw/jp/Two_Hand_Axes",
+          "sha256": "c4730cd93a1a728b0fb9d86bffe7311df3413549a20232879e8da58709996a25",
+          "bytes": 474920
+        },
+        {
+          "url": "https://poe2db.tw/jp/Two_Hand_Maces",
+          "sha256": "9fdbba13db77b751927d9c563a17c017b0908a487acbaa33b99a1d7243cb86fd",
+          "bytes": 631270
+        },
+        {
+          "url": "https://poe2db.tw/jp/Two_Hand_Swords",
+          "sha256": "a89ece3741a5ef7d0d29791f792e8f83c14a46c9ed29e2f4b83f1abbb64d40e2",
+          "bytes": 623164
+        },
+        {
+          "url": "https://poe2db.tw/jp/Unstable_Ground",
+          "sha256": "626fb0cf8189f1004a8250c0353439cac7ab6963d87c3a880c6eb8958e48051b",
+          "bytes": 68879
+        },
+        {
+          "url": "https://poe2db.tw/jp/Vermilion_Gold",
+          "sha256": "0f0b4eb0c6c94cb6a6c861745a1919991506c536499cb208a04ae39b2ecc5df3",
+          "bytes": 25211
+        },
+        {
+          "url": "https://poe2db.tw/jp/Wands",
+          "sha256": "6ed844536c83d1108e247bb7d3af9761c041b0d6e38469462c7eb2bcd5be21f7",
+          "bytes": 494607
+        },
+        {
+          "url": "https://poe2db.tw/us/Amulets",
+          "sha256": "d522dc7a8f742b678c80d93fef7b435960da6ba69fb23d49d070e79c1239b012",
+          "bytes": 2230592
+        },
+        {
+          "url": "https://poe2db.tw/us/Ancient_Rune_of_Blades",
+          "sha256": "930dcb2fdd62616a900639ea083d3c56259e7fb33879def994ffafd4e8588bfc",
+          "bytes": 29223
+        },
+        {
+          "url": "https://poe2db.tw/us/Ancient_Rune_of_Extraction",
+          "sha256": "9e27c44b126fa704ee6ef6f9508ca3fd35f604d757fde0ff54c2f4e27a122862",
+          "bytes": 29647
+        },
+        {
+          "url": "https://poe2db.tw/us/Ancient_Rune_of_Mechanism",
+          "sha256": "8fb1e2f132c74fe00d3aa3a38c1c8b2a12e894ae257097461f58dc7976a1c39a",
+          "bytes": 29518
+        },
+        {
+          "url": "https://poe2db.tw/us/Aureate_Targe",
+          "sha256": "0272d4084b1aee62b5a35d73fbaf08be3161f4b30d17b1cbbbcc2fd8e5b073a9",
+          "bytes": 31987
+        },
+        {
+          "url": "https://poe2db.tw/us/Auric_Gold",
+          "sha256": "86bdad41d6b115bc6a3ae51baca323d7607524a583c22e0b5edfeea685da04b1",
+          "bytes": 24901
+        },
+        {
+          "url": "https://poe2db.tw/us/Belts",
+          "sha256": "3a7acfa37c55e4cc8d07233f0c400f1d4a56ed434953be36f60615e3ed78cab5",
+          "bytes": 366856
+        },
+        {
+          "url": "https://poe2db.tw/us/Bloodvial_of_Eldra",
+          "sha256": "44602d218a30dcdd53e9b9e16dd60618c390087e056f59e930f5ceab2d1e3300",
+          "bytes": 25212
+        },
+        {
+          "url": "https://poe2db.tw/us/Bloodvial_of_Komaki",
+          "sha256": "658cac2767478b11e2b2043edbfb2abe3ad0ba59fd2666c8247d608679bcfdb4",
+          "bytes": 25115
+        },
+        {
+          "url": "https://poe2db.tw/us/Bloodvial_of_Rithva",
+          "sha256": "b0ff9e27381764b174847a62eb9b29fe39eff1ea2131488f084a67cfd35c95e2",
+          "bytes": 25147
+        },
+        {
+          "url": "https://poe2db.tw/us/Body_Armours",
+          "sha256": "feddc03101589197a585abcf2152bad475a977b73f06cf114b4a3c7203d62dd0",
+          "bytes": 759536
+        },
+        {
+          "url": "https://poe2db.tw/us/Boots",
+          "sha256": "177acb18943f05d6fbed00b0760b45f0239d2d145864d9195dad5f2b2b0e3be0",
+          "bytes": 346870
+        },
+        {
+          "url": "https://poe2db.tw/us/Bows",
+          "sha256": "b7aaf75d58f19a355f30add86560d022ce7490e23f494e6e8dccded65ebf2865",
+          "bytes": 656784
+        },
+        {
+          "url": "https://poe2db.tw/us/Bucklers",
+          "sha256": "19410352233d0265bf2f4d1b3caa089178b80df62a008df07a6f8a9bd5088fd3",
+          "bytes": 441336
+        },
+        {
+          "url": "https://poe2db.tw/us/Cloak_of_Darkness",
+          "sha256": "a711cc75425cdf2a2d4bc696bd09e402ddafd63baf756a600de0d54fa77098b9",
+          "bytes": 69161
+        },
+        {
+          "url": "https://poe2db.tw/us/Crimson_Copper",
+          "sha256": "45ab8f6a17a552b94b744571c6cd790d91da7d72274798497ab971379121e41c",
+          "bytes": 33011
+        },
+        {
+          "url": "https://poe2db.tw/us/Crimson_Iron",
+          "sha256": "6b387a8fff33ae7a45056409ca5952365c78b630ca9d26267d9946a272a5d0d1",
+          "bytes": 24994
+        },
+        {
+          "url": "https://poe2db.tw/us/Crimson_Leather",
+          "sha256": "35d93893782a11ed2d86a11a9ec1da277c176f9f68960b7f1e6c674262c8ef31",
+          "bytes": 25279
+        },
+        {
+          "url": "https://poe2db.tw/us/Crimson_Silver",
+          "sha256": "063c91631746325c143daf62b24a3b52b8812eb61192831b468846d607d20e88",
+          "bytes": 25168
+        },
+        {
+          "url": "https://poe2db.tw/us/Crossbows",
+          "sha256": "26c73c20a43f66b9d309efbd5ffa90212d08e9a4b981a46aec7a21cc45e20bce",
+          "bytes": 683560
+        },
+        {
+          "url": "https://poe2db.tw/us/Daggers",
+          "sha256": "207fd22b7fc39fd82997d86a2a7f6620d793227d4a80be7876a99f69510fbc85",
+          "bytes": 553123
+        },
+        {
+          "url": "https://poe2db.tw/us/Deatheater",
+          "sha256": "cc1c0943aeefc8bd49832ce5fb886df8801b714143865b2ed583f74e3184cf83",
+          "bytes": 33572
+        },
+        {
+          "url": "https://poe2db.tw/us/Defiant_Tower_Shield",
+          "sha256": "cd0d96fcaf8c41e80d968f810569c9ae7ebb034209a6567d00b49fd5a9ae9853",
+          "bytes": 31779
+        },
+        {
+          "url": "https://poe2db.tw/us/Empyreal_Crest_Shield",
+          "sha256": "a8ddde20a0ce48a9766799331bd2a54ac295e7e47d8dd329e84e0c941ea78ef8",
+          "bytes": 32415
+        },
+        {
+          "url": "https://poe2db.tw/us/Flails",
+          "sha256": "69fa128714356474f7b9f463d6cb0da07cfad0efe7ba974a01543c86981e4bc5",
+          "bytes": 450590
+        },
+        {
+          "url": "https://poe2db.tw/us/Foci",
+          "sha256": "a8afb3fdbe80126231106b0bd9e0e4321df6ff4a6864595dae8320c86c9d3421",
+          "bytes": 410701
+        },
+        {
+          "url": "https://poe2db.tw/us/Gloves",
+          "sha256": "2cade1683081025189f695ca075fa34d159792cf8995e31992e2865eea88e217",
+          "bytes": 817063
+        },
+        {
+          "url": "https://poe2db.tw/us/Grand_Targe",
+          "sha256": "fd40e9dd86a63be03cf27cc0b1fd893d6b59a61efb4cadcd5af58b657a57c684",
+          "bytes": 31932
+        },
+        {
+          "url": "https://poe2db.tw/us/Growing_Storm",
+          "sha256": "38db3656653b9090ce707a5789a2466b7460996e7e616a48b07b76d5620721af",
+          "bytes": 35576
+        },
+        {
+          "url": "https://poe2db.tw/us/Helmets",
+          "sha256": "addfc3946f3a9a66bff4dbcd51cd58e21389ed392d048833be21c799f017eca3",
+          "bytes": 490889
+        },
+        {
+          "url": "https://poe2db.tw/us/Impaling_Blade_III",
+          "sha256": "ff7c80d9bb5d131a1dfcc64a250acd72a97f510de7f64ec0c39f68af93b6f9ef",
+          "bytes": 136396
+        },
+        {
+          "url": "https://poe2db.tw/us/Incurable_Hide",
+          "sha256": "150c3850f70081a72489f9568797e1caf45837cf6612e9d58fe181922107dc65",
+          "bytes": 25060
+        },
+        {
+          "url": "https://poe2db.tw/us/Legacy_of_Gatecrasher",
+          "sha256": "960545c30bc580fc160790b992baad8a92f26dadf28ed5983e1825247e26cd9f",
+          "bytes": 28700
+        },
+        {
+          "url": "https://poe2db.tw/us/Legacy_of_Redbeak",
+          "sha256": "48090a9c5569b98fda1552ffca5c94d49b6cee8cad6dadae18093fc7f6dadfeb",
+          "bytes": 28214
+        },
+        {
+          "url": "https://poe2db.tw/us/Legacy_of_Shiversting",
+          "sha256": "8b16455db7254ff85b1009ce8dea78eedda218fd8a1669ed2275331bd8b0677f",
+          "bytes": 28607
+        },
+        {
+          "url": "https://poe2db.tw/us/Meta_Gems",
+          "sha256": "b87d605d4258ad5ab3f83f543833d920c3b1f6bdd0a87c98adff55477122dbc5",
+          "bytes": 235514
+        },
+        {
+          "url": "https://poe2db.tw/us/Mosaic_Targe",
+          "sha256": "7f9ce3495fcc52210c43b2223c8dd5e66b87f94b95f14f8ec200fbcbfdfc3865",
+          "bytes": 31953
+        },
+        {
+          "url": "https://poe2db.tw/us/One_Hand_Axes",
+          "sha256": "cd9db08d49b25c8433bd2a530925a1cb1d357fc0ded5557c30e7dfe9581766fa",
+          "bytes": 442056
+        },
+        {
+          "url": "https://poe2db.tw/us/One_Hand_Maces",
+          "sha256": "ea8b77a7c015793444de1576f0cd4075f9a7fc7afb2a1a2e1250339e41959433",
+          "bytes": 591889
+        },
+        {
+          "url": "https://poe2db.tw/us/One_Hand_Swords",
+          "sha256": "0d47eaeb38563e1048c31f9e05e3016f4537c288f54d3d44414c74a4b03aaba9",
+          "bytes": 565058
+        },
+        {
+          "url": "https://poe2db.tw/us/Open_Wound_II",
+          "sha256": "dc92921f339e89b7a744f7cbcef4496afb7b0698c71a430d69f030746c1f4d82",
+          "bytes": 386677
+        },
+        {
+          "url": "https://poe2db.tw/us/Phalanx_Tower_Shield",
+          "sha256": "4b831b42cb382f420e26ec8442690f161b45875b1d2d917913eb1038e1e18333",
+          "bytes": 31779
+        },
+        {
+          "url": "https://poe2db.tw/us/Prolonged_Electrocution",
+          "sha256": "83e9fb9c4779b78a52ce98ddb4ea2c5ea4c06f14422b83750cd5c928fe543b32",
+          "bytes": 499573
+        },
+        {
+          "url": "https://poe2db.tw/us/Prosperos_Coin",
+          "sha256": "eb86acb1ddd07f155b5cd643df7c7c69f86b60eb3ef19cf872cd6df487cbed4d",
+          "bytes": 174475
+        },
+        {
+          "url": "https://poe2db.tw/us/Quarterstaves",
+          "sha256": "7c89e67599b9817d3a17268d5dc5a197ea97879a0efbc45e6eb630172eb508f9",
+          "bytes": 619723
+        },
+        {
+          "url": "https://poe2db.tw/us/Quivers",
+          "sha256": "2891930e1e44c6f08127a62285817a6ea62c07488be3a665aafd27ba3e56b154",
+          "bytes": 240766
+        },
+        {
+          "url": "https://poe2db.tw/us/Raw_Bloodstone",
+          "sha256": "f5b7d425614163554dcb74d639d4c0c5caa775e67bb63291d2a78c7814bf22f3",
+          "bytes": 24996
+        },
+        {
+          "url": "https://poe2db.tw/us/Rings",
+          "sha256": "0d5708091f2cbe38962971622b06dd8cef3d093970b4c0235de2a535de56f30a",
+          "bytes": 501427
+        },
+        {
+          "url": "https://poe2db.tw/us/Runeforged_Defiant_Tower_Shield",
+          "sha256": "783c06cecd09ec08f3f59e17bd725453b65544c25f155d9eefc2a25043d40561",
+          "bytes": 32214
+        },
+        {
+          "url": "https://poe2db.tw/us/Runeforged_Phalanx_Tower_Shield",
+          "sha256": "55c0fc9283ca8303dafbb9c3084b25d400b80ac1e36cf9a9974594bb447a61aa",
+          "bytes": 32214
+        },
+        {
+          "url": "https://poe2db.tw/us/Sanguine_Iron",
+          "sha256": "11d8977af1be3c63d59f15a872e9c858b4178eee64e4967d55f1f2dad67b23e9",
+          "bytes": 25044
+        },
+        {
+          "url": "https://poe2db.tw/us/Scarlet_Hide",
+          "sha256": "d2e543a184410faba9a772da88c1da821ba471545eaae61f6121740e8e58df97",
+          "bytes": 24991
+        },
+        {
+          "url": "https://poe2db.tw/us/Sceptres",
+          "sha256": "3bc70e0bc2838c33345c4e6b151ea6d3ae280519109ef3e38c5cec326195a6b7",
+          "bytes": 378236
+        },
+        {
+          "url": "https://poe2db.tw/us/Skill_Gems",
+          "sha256": "1ed746b44943633d1ea68206dd6b718c483e25bdd621d7f01b944b475932bd81",
+          "bytes": 1713240
+        },
+        {
+          "url": "https://poe2db.tw/us/Sovereign_Iron",
+          "sha256": "509f4007278a5579e870f73db5f0d965255bcba67e660c83aa8ea2b5162fde52",
+          "bytes": 24751
+        },
+        {
+          "url": "https://poe2db.tw/us/Spears",
+          "sha256": "9645fede7c9d9c388deaf10ff0995c172156c0a9c05911f77ea49ac27e346e28",
+          "bytes": 663160
+        },
+        {
+          "url": "https://poe2db.tw/us/Staves",
+          "sha256": "9d3f6ebbb3f2a439590cb1a525a5006ab676838faffdcb8fc0e64fe29507b8b9",
+          "bytes": 476000
+        },
+        {
+          "url": "https://poe2db.tw/us/Stoic_Crest_Shield",
+          "sha256": "c5f9a3aa2700ae03167df22019a7be8ffb0744270b7d6017ccf4d5ca2abe29ca",
+          "bytes": 32323
+        },
+        {
+          "url": "https://poe2db.tw/us/Support_Gems",
+          "sha256": "b8f3addd1c8d383c28a1eb1377db79096b3c1ce3294e256a71264d2e26dfbec8",
+          "bytes": 3814259
+        },
+        {
+          "url": "https://poe2db.tw/us/Talismans",
+          "sha256": "c66b9bf1fb26d5ab8d39e9739687af25489615c907a1f8d2b0f8b571b3799bed",
+          "bytes": 579824
+        },
+        {
+          "url": "https://poe2db.tw/us/Traps",
+          "sha256": "24cc1c562ba2348f1948d34105ea0f29e7f45e07cb64c2e15f6fcaf9190684ac",
+          "bytes": 492900
+        },
+        {
+          "url": "https://poe2db.tw/us/Two_Hand_Axes",
+          "sha256": "881111e73c4c9986f30ca461765cd5c563697faccb92dbd20f8f34feb2dad6e7",
+          "bytes": 443218
+        },
+        {
+          "url": "https://poe2db.tw/us/Two_Hand_Maces",
+          "sha256": "4ef9f295d8863066e6f81d0f5e0f756165a1b5592f1071db6bddad870a2d6b4d",
+          "bytes": 588192
+        },
+        {
+          "url": "https://poe2db.tw/us/Two_Hand_Swords",
+          "sha256": "17ebedef3d5c924413ea67faac307b41e9f32ada5ea7d57de4f6296d24159cfd",
+          "bytes": 580516
+        },
+        {
+          "url": "https://poe2db.tw/us/Unstable_Ground",
+          "sha256": "d8601cb1e6010e472ddefca12853450cada3ed6c10d34fdc6e017bb9dc2ef63e",
+          "bytes": 61412
+        },
+        {
+          "url": "https://poe2db.tw/us/Vermilion_Gold",
+          "sha256": "bb65787704fbaabee23fc928aa8615d5495a358aa8814b101e5566c9409f7ab6",
+          "bytes": 24946
+        },
+        {
+          "url": "https://poe2db.tw/us/Wands",
+          "sha256": "86a5784a493f99505f7c0c38ed4711800e391b5842bc481b7f36d9fd0b24cfd0",
+          "bytes": 466735
+        }
+      ]
+    },
+    "alignment": {
+      "official_missing_count": 178,
+      "adopted_count": 176,
+      "held_count": 2,
+      "alias_update_count": 11,
+      "adopted_by_group": {
+        "accessory": 2,
+        "armour": 108,
+        "currency": 20,
+        "gem": 7,
+        "weapon": 39
+      }
+    }
+  },
+  "identity_entries": [
+    {
+      "namespace": "GEM",
+      "ref_name": "Cloak of Darkness",
+      "names": {
+        "en": "Cloak of Darkness",
+        "ja": "クロークオブダークネス"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Deatheater",
+      "names": {
+        "en": "Deatheater",
+        "ja": "デスイーター"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Growing Storm",
+      "names": {
+        "en": "Growing Storm",
+        "ja": "成長する嵐"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Impaling Blade III",
+      "names": {
+        "en": "Impaling Blade III",
+        "ja": "串刺しの刃 III"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Open Wound II",
+      "names": {
+        "en": "Open Wound II",
+        "ja": "生傷 I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Prolonged Electrocution",
+      "names": {
+        "en": "Prolonged Electrocution",
+        "ja": "麻痺延長"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Unstable Ground",
+      "names": {
+        "en": "Unstable Ground",
+        "ja": "不安定な領域"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Abyssal Cuirass",
+      "names": {
+        "en": "Abyssal Cuirass",
+        "ja": "深淵の胴鎧"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Adorned Gloves",
+      "names": {
+        "en": "Adorned Gloves",
+        "ja": "装飾の手袋"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Aegis Buckler",
+      "names": {
+        "en": "Aegis Buckler",
+        "ja": "イージスバックラー"
+      },
+      "category": "Buckler"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Ancestral Sword",
+      "names": {
+        "en": "Ancestral Sword",
+        "ja": "アンセストラルソード"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Ancient Rune of Blades",
+      "names": {
+        "en": "Ancient Rune of Blades",
+        "ja": "刃の古代ルーン"
+      },
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Ancient Rune of Extraction",
+      "names": {
+        "en": "Ancient Rune of Extraction",
+        "ja": "抽出の古代ルーン"
+      },
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Ancient Rune of Mechanism",
+      "names": {
+        "en": "Ancient Rune of Mechanism",
+        "ja": "機構の古代ルーン"
+      },
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Anima Quarterstaff",
+      "names": {
+        "en": "Anima Quarterstaff",
+        "ja": "アニマクォータースタッフ"
+      },
+      "category": "Warstaff"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Archon Crown",
+      "names": {
+        "en": "Archon Crown",
+        "ja": "アルコンの冠"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Attuned Focus",
+      "names": {
+        "en": "Attuned Focus",
+        "ja": "調律のフォーカス"
+      },
+      "category": "Focus"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Aureate Targe",
+      "names": {
+        "en": "Aureate Targe",
+        "ja": "金色のタージ"
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Auric Gold",
+      "names": {
+        "en": "Auric Gold",
+        "ja": "黄金の金"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Balanced Longsword",
+      "names": {
+        "en": "Balanced Longsword",
+        "ja": "バランスロングソード"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Belted Coat",
+      "names": {
+        "en": "Belted Coat",
+        "ja": "ベルト付きコート"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Bladed Shoes",
+      "names": {
+        "en": "Bladed Shoes",
+        "ja": "刃付きシューズ"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Bloodvial of Eldra",
+      "names": {
+        "en": "Bloodvial of Eldra",
+        "ja": "エルドラの血の小瓶"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Bloodvial of Komaki",
+      "names": {
+        "en": "Bloodvial of Komaki",
+        "ja": "コマキの血の小瓶"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Bloodvial of Rithva",
+      "names": {
+        "en": "Bloodvial of Rithva",
+        "ja": "リスヴァの血の小瓶"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Chieftain Bow",
+      "names": {
+        "en": "Chieftain Bow",
+        "ja": "族長の弓"
+      },
+      "category": "Bow"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Clandestine Jacket",
+      "names": {
+        "en": "Clandestine Jacket",
+        "ja": "隠密のジャケット"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Colosseum Plate",
+      "names": {
+        "en": "Colosseum Plate",
+        "ja": "コロシアムプレート"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Condemned Talisman",
+      "names": {
+        "en": "Condemned Talisman",
+        "ja": "断罪のタリスマン"
+      },
+      "category": "Talisman"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Crimson Copper",
+      "names": {
+        "en": "Crimson Copper",
+        "ja": "クリムゾンカッパー"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Crimson Iron",
+      "names": {
+        "en": "Crimson Iron",
+        "ja": "クリムゾンアイアン"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Crimson Leather",
+      "names": {
+        "en": "Crimson Leather",
+        "ja": "深紅の皮"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Crimson Silver",
+      "names": {
+        "en": "Crimson Silver",
+        "ja": "深紅の銀"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Cumbrous Crossbow",
+      "names": {
+        "en": "Cumbrous Crossbow",
+        "ja": "煩雑なクロスボウ"
+      },
+      "category": "Crossbow"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Dedalian Crossbow",
+      "names": {
+        "en": "Dedalian Crossbow",
+        "ja": "デダリアンクロスボウ"
+      },
+      "category": "Crossbow"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Defiant Tower Shield",
+      "names": {
+        "en": "Defiant Tower Shield",
+        "ja": "反抗のタワーシールド"
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Double Limb Bow",
+      "names": {
+        "en": "Double Limb Bow",
+        "ja": "ダブルリムボウ"
+      },
+      "category": "Bow"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Dread Longsword",
+      "names": {
+        "en": "Dread Longsword",
+        "ja": "ドレッドロングソード"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Elaborate Sandals",
+      "names": {
+        "en": "Elaborate Sandals",
+        "ja": "精巧なサンダル"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Embroidered Boots",
+      "names": {
+        "en": "Embroidered Boots",
+        "ja": "刺繍入りブーツ"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Empyreal Crest Shield",
+      "names": {
+        "en": "Empyreal Crest Shield",
+        "ja": "天上のクレストシールド"
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Esoteric Crossbow",
+      "names": {
+        "en": "Esoteric Crossbow",
+        "ja": "秘伝のクロスボウ"
+      },
+      "category": "Crossbow"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Extravagant Crossbow",
+      "names": {
+        "en": "Extravagant Crossbow",
+        "ja": "豪華なクロスボウ"
+      },
+      "category": "Crossbow"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Flamberge",
+      "names": {
+        "en": "Flamberge",
+        "ja": "フランベルジュ"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Flexile Sabatons",
+      "names": {
+        "en": "Flexile Sabatons",
+        "ja": "柔軟なサバトン"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Gallant Helm",
+      "names": {
+        "en": "Gallant Helm",
+        "ja": "勇士のヘルム"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Gilt Leggings",
+      "names": {
+        "en": "Gilt Leggings",
+        "ja": "金装のレギンス"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Glorious Plate",
+      "names": {
+        "en": "Glorious Plate",
+        "ja": "栄光のプレート"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Gothic Sword",
+      "names": {
+        "en": "Gothic Sword",
+        "ja": "ゴシックソード"
+      },
+      "category": "One Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Graceful Quarterstaff",
+      "names": {
+        "en": "Graceful Quarterstaff",
+        "ja": "優雅なクォータースタッフ"
+      },
+      "category": "Warstaff"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Grand Targe",
+      "names": {
+        "en": "Grand Targe",
+        "ja": "大いなるタージ"
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Greatmace",
+      "names": {
+        "en": "Greatmace",
+        "ja": "グレートメイス"
+      },
+      "category": "Two Hand Mace"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Greatsword",
+      "names": {
+        "en": "Greatsword",
+        "ja": "グレートソード"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Guardian Greathelm",
+      "names": {
+        "en": "Guardian Greathelm",
+        "ja": "守護者のグレートヘルム"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Hardened Bracers",
+      "names": {
+        "en": "Hardened Bracers",
+        "ja": "焼き入れの弓籠手"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Hardleather Coat",
+      "names": {
+        "en": "Hardleather Coat",
+        "ja": "ハードレザーコート"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Holy Longsword",
+      "names": {
+        "en": "Holy Longsword",
+        "ja": "聖なるロングソード"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Hungering Longsword",
+      "names": {
+        "en": "Hungering Longsword",
+        "ja": "飢えたロングソード"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Imperial Robe",
+      "names": {
+        "en": "Imperial Robe",
+        "ja": "帝国のローブ"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Imperial Sword",
+      "names": {
+        "en": "Imperial Sword",
+        "ja": "インペリアルソード"
+      },
+      "category": "One Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Incurable Hide",
+      "names": {
+        "en": "Incurable Hide",
+        "ja": "不治の皮"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Infernal Crossbow",
+      "names": {
+        "en": "Infernal Crossbow",
+        "ja": "業火のクロスボウ"
+      },
+      "category": "Crossbow"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Intricate Crossbow",
+      "names": {
+        "en": "Intricate Crossbow",
+        "ja": "精巧なクロスボウ"
+      },
+      "category": "Crossbow"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Kalguuran Shortsword",
+      "names": {
+        "en": "Kalguuran Shortsword",
+        "ja": "カルグールのショートソード"
+      },
+      "category": "One Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Khanda",
+      "names": {
+        "en": "Khanda",
+        "ja": "カンダ"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Leatherplate Boots",
+      "names": {
+        "en": "Leatherplate Boots",
+        "ja": "レザープレートブーツ"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Legacy of Gatecrasher",
+      "names": {
+        "en": "Legacy of Gatecrasher",
+        "ja": "ゲートクラッシャーの遺産"
+      },
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Legacy of Redbeak",
+      "names": {
+        "en": "Legacy of Redbeak",
+        "ja": "レッドビークの遺産"
+      },
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Legacy of Shiversting",
+      "names": {
+        "en": "Legacy of Shiversting",
+        "ja": "シヴァースティングの遺産"
+      },
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Lithe Blade",
+      "names": {
+        "en": "Lithe Blade",
+        "ja": "しなやかなブレード"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Lumen Mace",
+      "names": {
+        "en": "Lumen Mace",
+        "ja": "光のメイス"
+      },
+      "category": "One Hand Mace"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Machete",
+      "names": {
+        "en": "Machete",
+        "ja": "マチェーテ"
+      },
+      "category": "One Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Molten Shortsword",
+      "names": {
+        "en": "Molten Shortsword",
+        "ja": "モルテンショートソード"
+      },
+      "category": "One Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Monastic Garb",
+      "names": {
+        "en": "Monastic Garb",
+        "ja": "修道士の服"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Mortuary Sword",
+      "names": {
+        "en": "Mortuary Sword",
+        "ja": "モーチュアリーソード"
+      },
+      "category": "One Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Mosaic Targe",
+      "names": {
+        "en": "Mosaic Targe",
+        "ja": "モザイクタージ"
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Noble Circlet",
+      "names": {
+        "en": "Noble Circlet",
+        "ja": "貴族のサークレット"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Oracular Focus",
+      "names": {
+        "en": "Oracular Focus",
+        "ja": "神託のフォーカス"
+      },
+      "category": "Focus"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Ornate Longsword",
+      "names": {
+        "en": "Ornate Longsword",
+        "ja": "装飾のロングソード"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Overclad Armour",
+      "names": {
+        "en": "Overclad Armour",
+        "ja": "重装のアーマー"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Phalanx Tower Shield",
+      "names": {
+        "en": "Phalanx Tower Shield",
+        "ja": "ファランクスのタワーシールド"
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Pious Leggings",
+      "names": {
+        "en": "Pious Leggings",
+        "ja": "敬虔なレギンス"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Pious Quarterstaff",
+      "names": {
+        "en": "Pious Quarterstaff",
+        "ja": "敬虔なクォータースタッフ"
+      },
+      "category": "Warstaff"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Precise Greathammer",
+      "names": {
+        "en": "Precise Greathammer",
+        "ja": "精密なグレートハンマー"
+      },
+      "category": "Two Hand Mace"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Prospero's Coin",
+      "names": {
+        "en": "Prospero's Coin",
+        "ja": "プロスペロのコイン"
+      },
+      "category": "Coin"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Radiant Focus",
+      "names": {
+        "en": "Radiant Focus",
+        "ja": "光輝のフォーカス"
+      },
+      "category": "Focus"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Raw Bloodstone",
+      "names": {
+        "en": "Raw Bloodstone",
+        "ja": "血石の原石"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Rending Staff",
+      "names": {
+        "en": "Rending Staff",
+        "ja": "裂断のスタッフ"
+      },
+      "category": "Staff"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Righteous Cuffs",
+      "names": {
+        "en": "Righteous Cuffs",
+        "ja": "正義のカフス"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Roaring Talisman",
+      "names": {
+        "en": "Roaring Talisman",
+        "ja": "咆哮のタリスマン"
+      },
+      "category": "Talisman"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Abyssal Cuirass",
+      "names": {
+        "en": "Runeforged Abyssal Cuirass",
+        "ja": "ルーンフォージの深淵の胴鎧"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Adorned Gloves",
+      "names": {
+        "en": "Runeforged Adorned Gloves",
+        "ja": "ルーンフォージの装飾の手袋"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Archon Crown",
+      "names": {
+        "en": "Runeforged Archon Crown",
+        "ja": "ルーンフォージのアルコンの冠"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Attuned Focus",
+      "names": {
+        "en": "Runeforged Attuned Focus",
+        "ja": "ルーンフォージの調和のフォーカス"
+      },
+      "category": "Focus"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Belted Coat",
+      "names": {
+        "en": "Runeforged Belted Coat",
+        "ja": "ルーンフォージのベルト付きコート"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Bladed Shoes",
+      "names": {
+        "en": "Runeforged Bladed Shoes",
+        "ja": "ルーンフォージの刃付きシューズ"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Bold Sabatons",
+      "names": {
+        "en": "Runeforged Bold Sabatons",
+        "ja": "ルーンフォージの剛胆なサバトン"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Burnished Gauntlets",
+      "names": {
+        "en": "Runeforged Burnished Gauntlets",
+        "ja": "ルーンフォージの研磨されたガントレット"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Clandestine Jacket",
+      "names": {
+        "en": "Runeforged Clandestine Jacket",
+        "ja": "ルーンフォージの隠密のジャケット"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Colosseum Plate",
+      "names": {
+        "en": "Runeforged Colosseum Plate",
+        "ja": "ルーンフォージのコロシアムプレート"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Covert Hood",
+      "names": {
+        "en": "Runeforged Covert Hood",
+        "ja": "ルーンフォージの隠密のフード"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Death Mask",
+      "names": {
+        "en": "Runeforged Death Mask",
+        "ja": "ルーンフォージのデスマスク"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Decorated Helm",
+      "names": {
+        "en": "Runeforged Decorated Helm",
+        "ja": "ルーンフォージの装飾兜"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Defiant Tower Shield",
+      "names": {
+        "en": "Runeforged Defiant Tower Shield",
+        "ja": "ルーンフォージの反抗のタワーシールド"
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Destroyer Mitts",
+      "names": {
+        "en": "Runeforged Destroyer Mitts",
+        "ja": "ルーンフォージの破壊者のミット"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Elaborate Sandals",
+      "names": {
+        "en": "Runeforged Elaborate Sandals",
+        "ja": "ルーンフォージの精巧なサンダル"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Elegant Focus",
+      "names": {
+        "en": "Runeforged Elegant Focus",
+        "ja": "ルーンフォージのエレガントフォーカス"
+      },
+      "category": "Focus"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Embroidered Boots",
+      "names": {
+        "en": "Runeforged Embroidered Boots",
+        "ja": "ルーンフォージの刺繍入りブーツ"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Embroidered Gloves",
+      "names": {
+        "en": "Runeforged Embroidered Gloves",
+        "ja": "ルーンフォージの刺繍入りの手袋"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Engraved Bracers",
+      "names": {
+        "en": "Runeforged Engraved Bracers",
+        "ja": "ルーンフォージの彫刻の弓籠手"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Exquisite Vest",
+      "names": {
+        "en": "Runeforged Exquisite Vest",
+        "ja": "ルーンフォージの精巧なベスト"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Flexile Sabatons",
+      "names": {
+        "en": "Runeforged Flexile Sabatons",
+        "ja": "ルーンフォージの柔軟なサバトン"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Furtive Wraps",
+      "names": {
+        "en": "Runeforged Furtive Wraps",
+        "ja": "ルーンフォージの隠密のラップ"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Gallant Helm",
+      "names": {
+        "en": "Runeforged Gallant Helm",
+        "ja": "ルーンフォージの勇士のヘルム"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Gilded Vestments",
+      "names": {
+        "en": "Runeforged Gilded Vestments",
+        "ja": "ルーンフォージの金装の祭服"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Gilt Leggings",
+      "names": {
+        "en": "Runeforged Gilt Leggings",
+        "ja": "ルーンフォージの金装のレギンス"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Gladiator Armour",
+      "names": {
+        "en": "Runeforged Gladiator Armour",
+        "ja": "ルーンフォージの剣闘士の鎧"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Glorious Plate",
+      "names": {
+        "en": "Runeforged Glorious Plate",
+        "ja": "ルーンフォージの栄光のプレート"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Goliath Greathelm",
+      "names": {
+        "en": "Runeforged Goliath Greathelm",
+        "ja": "ルーンフォージのゴライアスのグレートヘルム"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Guardian Greathelm",
+      "names": {
+        "en": "Runeforged Guardian Greathelm",
+        "ja": "ルーンフォージの守護者のグレートヘルム"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Hardened Bracers",
+      "names": {
+        "en": "Runeforged Hardened Bracers",
+        "ja": "ルーンフォージの焼き入れの弓籠手"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Hardleather Coat",
+      "names": {
+        "en": "Runeforged Hardleather Coat",
+        "ja": "ルーンフォージのハードレザーコート"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Havoc Raiment",
+      "names": {
+        "en": "Runeforged Havoc Raiment",
+        "ja": "ルーンフォージの破壊の装束"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Heroic Armour",
+      "names": {
+        "en": "Runeforged Heroic Armour",
+        "ja": "ルーンフォージの英雄の鎧"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Imperial Robe",
+      "names": {
+        "en": "Runeforged Imperial Robe",
+        "ja": "ルーンフォージの帝国のローブ"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Lamellar Mail",
+      "names": {
+        "en": "Runeforged Lamellar Mail",
+        "ja": "ルーンフォージのラメラーメイル"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Lavish Crown",
+      "names": {
+        "en": "Runeforged Lavish Crown",
+        "ja": "ルーンフォージの豪華な冠"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Leatherplate Boots",
+      "names": {
+        "en": "Runeforged Leatherplate Boots",
+        "ja": "ルーンフォージのレザープレートブーツ"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Magus Tiara",
+      "names": {
+        "en": "Runeforged Magus Tiara",
+        "ja": "ルーンフォージの魔導士のティアラ"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Monastic Garb",
+      "names": {
+        "en": "Runeforged Monastic Garb",
+        "ja": "ルーンフォージの修道士の服"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Monument Greaves",
+      "names": {
+        "en": "Runeforged Monument Greaves",
+        "ja": "ルーンフォージのモニュメントグリーヴ"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Noble Circlet",
+      "names": {
+        "en": "Runeforged Noble Circlet",
+        "ja": "ルーンフォージの貴族のサークレット"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Ornate Gauntlets",
+      "names": {
+        "en": "Runeforged Ornate Gauntlets",
+        "ja": "ルーンフォージの装飾のガントレット"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Phalanx Tower Shield",
+      "names": {
+        "en": "Runeforged Phalanx Tower Shield",
+        "ja": "ルーンフォージのファランクスのタワーシールド"
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Pious Leggings",
+      "names": {
+        "en": "Runeforged Pious Leggings",
+        "ja": "ルーンフォージの敬虔なレギンス"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Plumed Cap",
+      "names": {
+        "en": "Runeforged Plumed Cap",
+        "ja": "ルーンフォージの羽根飾りの帽子"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Reckoner Jacket",
+      "names": {
+        "en": "Runeforged Reckoner Jacket",
+        "ja": "ルーンフォージの審判者のジャケット"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Revered Vestments",
+      "names": {
+        "en": "Runeforged Revered Vestments",
+        "ja": "ルーンフォージの畏敬の祭服"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Righteous Cuffs",
+      "names": {
+        "en": "Runeforged Righteous Cuffs",
+        "ja": "ルーンフォージの正義のカフス"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Scholar's Raiment",
+      "names": {
+        "en": "Runeforged Scholar's Raiment",
+        "ja": "ルーンフォージの学者の装束"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Sentinel Greathelm",
+      "names": {
+        "en": "Runeforged Sentinel Greathelm",
+        "ja": "ルーンフォージの歩哨のグレートヘルム"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Shaded Mask",
+      "names": {
+        "en": "Runeforged Shaded Mask",
+        "ja": "ルーンフォージの遮光の仮面"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Signet Cuffs",
+      "names": {
+        "en": "Runeforged Signet Cuffs",
+        "ja": "ルーンフォージの印章のカフス"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Strider Vest",
+      "names": {
+        "en": "Runeforged Strider Vest",
+        "ja": "ルーンフォージのストライダーベスト"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Studded Sandals",
+      "names": {
+        "en": "Runeforged Studded Sandals",
+        "ja": "ルーンフォージの鋲付きのサンダル"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Titan Mitts",
+      "names": {
+        "en": "Runeforged Titan Mitts",
+        "ja": "ルーンフォージのタイタンのミット"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Totemic Greaves",
+      "names": {
+        "en": "Runeforged Totemic Greaves",
+        "ja": "ルーンフォージのトーテムのグリーヴ"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Tournament Mail",
+      "names": {
+        "en": "Runeforged Tournament Mail",
+        "ja": "ルーンフォージのトーナメントメイル"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Twilight Tiara",
+      "names": {
+        "en": "Runeforged Twilight Tiara",
+        "ja": "ルーンフォージの黄昏のティアラ"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Umbral Garb",
+      "names": {
+        "en": "Runeforged Umbral Garb",
+        "ja": "ルーンフォージの影の服"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Utility Wraps",
+      "names": {
+        "en": "Runeforged Utility Wraps",
+        "ja": "ルーンフォージの実用的なラップ"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Velour Shoes",
+      "names": {
+        "en": "Runeforged Velour Shoes",
+        "ja": "ルーンフォージのベロアシューズ"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Velvet Cap",
+      "names": {
+        "en": "Runeforged Velvet Cap",
+        "ja": "ルーンフォージのベルベットの帽子"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Venerated Mantle",
+      "names": {
+        "en": "Runeforged Venerated Mantle",
+        "ja": "ルーンフォージの尊者の外套"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Zenith Vestments",
+      "names": {
+        "en": "Runeforged Zenith Vestments",
+        "ja": "ルーンフォージの天頂の祭服"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sabre",
+      "names": {
+        "en": "Sabre",
+        "ja": "セイバー"
+      },
+      "category": "One Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sanguine Iron",
+      "names": {
+        "en": "Sanguine Iron",
+        "ja": "サングインアイアン"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Scarlet Hide",
+      "names": {
+        "en": "Scarlet Hide",
+        "ja": "緋色の皮"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sentinel Greathelm",
+      "names": {
+        "en": "Sentinel Greathelm",
+        "ja": "歩哨のグレートヘルム"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Signet Cuffs",
+      "names": {
+        "en": "Signet Cuffs",
+        "ja": "印章のカフス"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sovereign Iron",
+      "names": {
+        "en": "Sovereign Iron",
+        "ja": "ソヴリンアイアン"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Stoic Crest Shield",
+      "names": {
+        "en": "Stoic Crest Shield",
+        "ja": "不動のクレストシールド"
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Studded Sandals",
+      "names": {
+        "en": "Studded Sandals",
+        "ja": "鋲付きのサンダル"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Temple Spear",
+      "names": {
+        "en": "Temple Spear",
+        "ja": "神殿のスピア"
+      },
+      "category": "Spear"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Totemic Greaves",
+      "names": {
+        "en": "Totemic Greaves",
+        "ja": "トーテムのグリーヴ"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Tournament Mail",
+      "names": {
+        "en": "Tournament Mail",
+        "ja": "トーナメントメイル"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Twilight Tiara",
+      "names": {
+        "en": "Twilight Tiara",
+        "ja": "黄昏のティアラ"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Tyrant Blade",
+      "names": {
+        "en": "Tyrant Blade",
+        "ja": "暴君の刃"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Umbral Garb",
+      "names": {
+        "en": "Umbral Garb",
+        "ja": "影の服"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Vampiric Sword",
+      "names": {
+        "en": "Vampiric Sword",
+        "ja": "吸血の剣"
+      },
+      "category": "One Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Venerated Mantle",
+      "names": {
+        "en": "Venerated Mantle",
+        "ja": "尊者の外套"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Vermilion Gold",
+      "names": {
+        "en": "Vermilion Gold",
+        "ja": "朱色の皮"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Warbow",
+      "names": {
+        "en": "Warbow",
+        "ja": "ウォーボウ"
+      },
+      "category": "Bow"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Wingbeat Talisman",
+      "names": {
+        "en": "Wingbeat Talisman",
+        "ja": "翼撃のタリスマン"
+      },
+      "category": "Talisman"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Zenith Vestments",
+      "names": {
+        "en": "Zenith Vestments",
+        "ja": "天頂の祭服"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Hinekora's Will",
+      "names": {
+        "en": "Hinekora's Will",
+        "ja": "ヒネコラの意志"
+      },
+      "base_ref": "Stellar Amulet"
+    }
+  ],
+  "identity_alias_updates": [
+    {
+      "namespace": "ITEM",
+      "ref_name": "Cabalist Helm",
+      "names": {
+        "ja": "秘教の兜"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "秘教の冠"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Dark Blade",
+      "names": {
+        "ja": "ダークブレード"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "闇の刃"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Enlightened Robe",
+      "names": {
+        "ja": "悟りのローブ"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "覚者のローブ"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Grand Cuisses",
+      "names": {
+        "ja": "大いなる腿当て"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "大いなる脛当て"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Jade Amulet",
+      "names": {
+        "ja": "ヒスイのアミュレット"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "翡翠のアミュレット"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Jade Club",
+      "names": {
+        "ja": "ヒスイの棍棒"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "翡翠の棍棒"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Jade Tiara",
+      "names": {
+        "ja": "ヒスイのティアラ"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "翡翠のティアラ"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Jade Tiara",
+      "names": {
+        "ja": "ルーンフォージのヒスイのティアラ"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "ルーンフォージの翡翠のティアラ"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Jade Tiara",
+      "names": {
+        "ja": "ルーンマスターのヒスイのティアラ"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "ルーンマスターの翡翠のティアラ"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Regalia Longsword",
+      "names": {
+        "ja": "レガリアロングソード"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "王家のロングソード"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Grand Cuisses",
+      "names": {
+        "ja": "ルーンマスターの大いなる腿当て"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "ルーンマスターの大いなる脛当て"
+        ]
+      }
+    }
+  ],
+  "held_identities": [
+    {
+      "kind": "type",
+      "group": "gem",
+      "name": "Heavy Projectiles II",
+      "decision": "hold",
+      "reason": "日本語公式名がHeavy Projectiles Iと同じ「重量投射物 I」"
+    },
+    {
+      "kind": "type",
+      "group": "gem",
+      "name": "Pinned",
+      "decision": "hold",
+      "reason": "削除済み残骸として既存Gem全体監査で除外済み"
+    }
+  ]
+}

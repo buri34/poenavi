@@ -1724,3 +1724,80 @@ def test_magic_poe2_flask_resolves_affixed_name_to_base():
         "--------\nQuality: +20%\n"
     )
     assert (item.base_type, item.category) == ("Ultimate Life Flask", "life_flask")
+
+
+def test_reported_magic_embroidered_boots_resolve_base_mods_and_trade_query():
+    item = parse_item_text("""アイテムクラス: 靴
+レアリティ: マジック
+蜃気楼の 雷雨の 刺繍入りブーツ
+--------
+品質: +12% (augmented)
+回避力: 459 (augmented)
+--------
+装備条件：レベル 61, 81 器用さ
+--------
+アイテムレベル: 76
+--------
+{ プレフィックスモッド「蜃気楼の」 (ティア: 1) — 回避力 }
+回避力が96(92-100)%増加する
+{ サフィックスモッド 「雷雨の」 (ティア: 4) — 元素, 雷, 耐性 }
+雷耐性 +29(26-30)%
+""")
+
+    assert (item.base_type, item.category, item.rarity) == (
+        "Embroidered Boots", "boots", "magic",
+    )
+    assert {modifier.stat_id for modifier in item.modifiers} == {
+        "explicit.stat_124859000",
+        "explicit.stat_1671376347",
+    }
+    query = build_search_query(item)["query"]
+    assert query["type"] == "Embroidered Boots"
+    assert query["filters"]["type_filters"]["filters"]["category"] == {
+        "option": "armour.boots",
+    }
+
+
+def test_prosperos_coin_uses_generic_accessory_trade_category():
+    item = parse_item_text(
+        "アイテムクラス: コイン\nレアリティ: マジック\n"
+        "プロスペロのコイン\n--------\nアイテムレベル: 1\n"
+    )
+
+    assert (item.base_type, item.category, item.rarity) == (
+        "Prospero's Coin", "coin", "magic",
+    )
+    query = build_search_query(item)["query"]
+    assert query["type"] == "Prospero's Coin"
+    assert query["filters"]["type_filters"]["filters"]["category"] == {
+        "option": "accessory",
+    }
+
+
+def test_every_reviewed_all_category_identity_resolves_to_its_canonical_base():
+    reviewed = json.loads(
+        (
+            Path(__file__).parents[1]
+            / "scripts"
+            / "poetore-poe2-all-category-reviewed-overrides.json"
+        ).read_text(encoding="utf-8")
+    )
+
+    for row in reviewed["identity_entries"]:
+        if row["namespace"] == "UNIQUE":
+            text = (
+                f"Item Class: Amulets\nRarity: Unique\n{row['names']['en']}\n"
+                f"{row['base_ref']}\n"
+            )
+            expected_base = row["base_ref"]
+        else:
+            category = row["category"]
+            item_class = category if category.endswith("s") else f"{category}s"
+            rarity = "Gem" if row["namespace"] == "GEM" else "Normal"
+            text = (
+                f"Item Class: {item_class}\nRarity: {rarity}\n"
+                f"{row['names']['en']}\n"
+            )
+            expected_base = row["ref_name"]
+
+        assert parse_item_text(text).base_type == expected_base, row["ref_name"]
