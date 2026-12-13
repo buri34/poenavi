@@ -202,6 +202,15 @@ def test_parity_across_scoped_local_sign_negative_and_unicode_candidates():
     assert indexed[("+37 to max\u0131mum L\u0130fe", "explicit", False, None)]
 
 
+def test_bonemeld_slow_revive_resolves_to_negative_faster_trade_value():
+    metadata.resolve_stat_line_candidates.cache_clear()
+    rows = metadata.resolve_stat_line_candidates(
+        "ミニオンは46(50-30)%遅く復活する", preferred_type="explicit",
+    )
+
+    assert _signature(rows) == (("explicit.stat_2639966148", (-46.0,)),)
+
+
 def test_prewarm_metadata_deduplicates_regex_compilation(monkeypatch):
     import re
 

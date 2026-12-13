@@ -60,6 +60,12 @@ _FEWER_SURROUNDED_EN_PATTERN = re.compile(
     r"^Require (\d+(?:\.\d+)?) fewer enemies to be Surrounded$",
     re.IGNORECASE,
 )
+_MINION_REVIVE_SLOWER_JA_PATTERN = re.compile(
+    r"^ミニオンは(\d+(?:\.\d+)?)%遅く復活する$"
+)
+_MINION_REVIVE_SLOWER_EN_PATTERN = re.compile(
+    r"^Minions Revive (\d+(?:\.\d+)?)% slower$", re.IGNORECASE,
+)
 _DAGGER_BLEEDING_JA_PATTERN = re.compile(
     r"^この武器による奇襲ヒットは出血を付与する$"
 )
@@ -527,6 +533,19 @@ def resolve_stat_line_candidates(
         inverted = _FEWER_SURROUNDED_EN_PATTERN.sub(
             r"Require \1 additional enemies to be Surrounded",
             inverted,
+        )
+        if inverted != comparable:
+            resolved = collect(inverted, -1.0)
+    if not resolved:
+        # Bonemeld's negative roll is rendered by the client as a positive
+        # `slower` value, while Trade2 publishes only the canonical `faster`
+        # Stat. Convert only this exact bilingual wording and keep the Trade
+        # filter value negative.
+        inverted = _MINION_REVIVE_SLOWER_JA_PATTERN.sub(
+            r"ミニオンは\1%速く復活する", comparable,
+        )
+        inverted = _MINION_REVIVE_SLOWER_EN_PATTERN.sub(
+            r"Minions Revive \1% faster", inverted,
         )
         if inverted != comparable:
             resolved = collect(inverted, -1.0)

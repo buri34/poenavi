@@ -22,10 +22,12 @@ from scripts.build_poetore_poe2_indexes import (
     OFFICIAL_TRAP_SOURCE,
     OUTPUT,
     REVIEWED_OFFICIAL_STAT_OVERRIDES,
+    UNIQUE_REVIEWED_OVERRIDES,
     V0165_REVIEWED_OVERRIDES,
     _aligned,
     _dagger_source,
     _gem_source,
+    _unique_source,
     _v0165_source,
     build_augment_index,
     build_identity_index,
@@ -365,6 +367,66 @@ def test_reviewed_new_gem_metadata_is_complete_and_runtime_ready():
     assert heavy_projectiles_ii["evidence"]["status"] == "intentionally_skipped"
     assert heavy_projectiles_ii["evidence"]["poe2db_ja_base_type"] == "重量投射物 I"
     assert _gem_source(reviewed) in runtime["source_revisions"]
+
+
+def test_reviewed_new_unique_metadata_is_complete_and_runtime_ready():
+    reviewed = json.loads(UNIQUE_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
+    audited = reviewed["audited_unique_pairs"]
+    identities = reviewed["identity_entries"]
+    stats = reviewed["stat_entries"]
+
+    assert len(audited) == 88
+    assert len(identities) == 99
+    assert sum(row["namespace"] == "UNIQUE" for row in identities) == 78
+    assert sum(row["namespace"] == "ITEM" for row in identities) == 21
+    assert len({
+        (row["namespace"], row["ref_name"], row.get("base_ref", ""))
+        for row in identities
+    }) == 99
+    assert len(reviewed["already_supported_aliases"]) == 4
+    assert len(reviewed["excluded_candidates"]) == 6
+    assert {row["id"] for row in stats} == {
+        "explicit.stat_931878318", "explicit.stat_2831903641",
+    }
+
+    canonical = json.dumps(
+        [
+            (
+                row["en"], row["ja"], row["base_en"], row["base_ja"],
+                row["decision"],
+            )
+            for row in audited
+        ],
+        ensure_ascii=False, separators=(",", ":"),
+    ).encode("utf-8")
+    assert hashlib.sha256(canonical).hexdigest() == reviewed["source"][
+        "alignment"
+    ]["canonical_audit_sha256"]
+
+    runtime_identity = json.loads(
+        (OUTPUT / "identity_index.json").read_text(encoding="utf-8")
+    )
+    runtime_by_key = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
+        for row in runtime_identity["entries"]
+    }
+    for row in identities:
+        key = (row["namespace"], row["ref_name"], row.get("base_ref", ""))
+        assert runtime_by_key[key] == row
+    assert resolve_identity("ボーンメルド", "UNIQUE")["ref_name"] == "Bonemeld"
+    assert resolve_identity("ブラッドバリア", "UNIQUE")["ref_name"] == "Bloodbarrier"
+    assert resolve_identity("血の関門", "UNIQUE")["ref_name"] == "Bloodbarrier"
+
+    runtime_stats = json.loads(
+        (OUTPUT / "stat_index.json").read_text(encoding="utf-8")
+    )
+    runtime_stats_by_id = {row["id"]: row for row in runtime_stats["entries"]}
+    for row in stats:
+        assert runtime_stats_by_id[row["id"]] == row
+
+    source = _unique_source(reviewed)
+    assert source in runtime_identity["source_revisions"]
+    assert source in runtime_stats["source_revisions"]
 
 
 @pytest.mark.parametrize(
