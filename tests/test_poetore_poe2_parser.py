@@ -1353,6 +1353,24 @@ def test_reported_japanese_rare_body_armour_prefers_local_evasion_stats():
     assert {"augment", "desecrated", "crafted", "corrupted"} <= set(item.flags)
 
 
+def test_sanctified_affix_name_does_not_mark_plain_item_as_sanctified():
+    text = (
+        Path(__file__).parent
+        / "fixtures"
+        / "poe2"
+        / "sanctified_affix_name_body_armour_ja.txt"
+    ).read_text(encoding="utf-8")
+
+    item = parse_item_text(text)
+
+    assert "sanctified" not in item.flags
+    sanctified_affix = next(
+        mod for mod in item.modifiers if mod.text.startswith("アーマー +119")
+    )
+    assert sanctified_affix.kind == "explicit"
+    assert sanctified_affix.affix == "prefix"
+
+
 def test_phase45_sceptre_parses_spirit_augment_sockets_and_sanctified_state():
     text = (Path(__file__).parent / "fixtures" / "poe2" / "phase45_sceptre_ja.txt").read_text(
         encoding="utf-8"

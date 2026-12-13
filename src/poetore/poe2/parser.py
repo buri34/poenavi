@@ -528,8 +528,6 @@ def _mod_kind_from_heading(heading: str, previous: str | None) -> str | None:
     lowered = heading.casefold()
     if "冒涜" in heading or "desecrated" in lowered:
         return "desecrated"
-    if "聖別" in heading or "sanctified" in lowered:
-        return "sanctified"
     if "破砕" in heading or "フラクチャー" in heading or "fractured" in lowered:
         return "fractured"
     if "クラフト" in heading or "crafted" in lowered:

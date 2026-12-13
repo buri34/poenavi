@@ -7507,7 +7507,15 @@ def test_poe2_sanctified_chip_is_three_state_without_warning_color(qapp):
         assert toggle.currentData() is True
         assert toggle.property("alert") is False
 
-        plain = replace(sanctified, flags=(), raw_text="plain item")
+        plain = parse_poe2_item_text(
+            (
+                Path(__file__).parent
+                / "fixtures"
+                / "poe2"
+                / "sanctified_affix_name_body_armour_ja.txt"
+            ).read_text(encoding="utf-8")
+        )
+        assert "sanctified" not in plain.flags
         window._configure_item_state_filters(plain)
         assert toggle.isHidden()
     finally:
