@@ -211,6 +211,16 @@ def test_bonemeld_slow_revive_resolves_to_negative_faster_trade_value():
     assert _signature(rows) == (("explicit.stat_2639966148", (-46.0,)),)
 
 
+def test_darkness_enthroned_current_augment_translation_resolves():
+    metadata.resolve_stat_line_candidates.cache_clear()
+    rows = metadata.resolve_stat_line_candidates(
+        "ソケットされているオーグメントの効果が73(50-100)%増加する",
+        preferred_type="explicit",
+    )
+
+    assert _signature(rows) == (("explicit.stat_2081918629", (73.0,)),)
+
+
 def test_prewarm_metadata_deduplicates_regex_compilation(monkeypatch):
     import re
 

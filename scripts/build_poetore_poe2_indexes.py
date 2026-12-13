@@ -143,6 +143,24 @@ EE2_SOUL_CORE_OFFICIAL_STATS = {
     },
 }
 REVIEWED_OFFICIAL_STAT_OVERRIDES = {
+    "explicit.stat_2081918629": {
+        "type": "explicit", "text": {
+            "en": "#% increased effect of Socketed Augment Items",
+            "ja": "ソケットされているオーグメントの効果が#%増加する",
+        },
+    },
+    "fractured.stat_2081918629": {
+        "type": "fractured", "text": {
+            "en": "#% increased effect of Socketed Augment Items",
+            "ja": "ソケットされているオーグメントの効果が#%増加する",
+        },
+    },
+    "crafted.stat_2081918629": {
+        "type": "crafted", "text": {
+            "en": "#% increased effect of Socketed Augment Items",
+            "ja": "ソケットされているオーグメントの効果が#%増加する",
+        },
+    },
     "explicit.stat_2941585404": {
         "type": "explicit", "text": {
             "en": "#% increased Trap Damage",
