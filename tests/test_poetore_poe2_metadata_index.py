@@ -211,6 +211,32 @@ def test_bonemeld_slow_revive_resolves_to_negative_faster_trade_value():
     assert _signature(rows) == (("explicit.stat_2639966148", (-46.0,)),)
 
 
+def test_darkness_enthroned_current_augment_translation_resolves():
+    metadata.resolve_stat_line_candidates.cache_clear()
+    rows = metadata.resolve_stat_line_candidates(
+        "ソケットされているオーグメントの効果が73(50-100)%増加する",
+        preferred_type="explicit",
+    )
+
+    assert _signature(rows) == (("explicit.stat_2081918629", (73.0,)),)
+
+
+def test_reviewed_legacy_stat_text_alias_resolves_to_current_id():
+    metadata.resolve_stat_line_candidates.cache_clear()
+    current = metadata.resolve_stat_line_candidates(
+        "エナジーシールドのリチャージ開始が17%速くなる",
+        preferred_type="explicit",
+    )
+    legacy = metadata.resolve_stat_line_candidates(
+        "エナジーシールドのリチャージが17%速く始まる",
+        preferred_type="explicit",
+    )
+
+    expected = ("explicit.stat_1782086450", (17.0,))
+    assert expected in _signature(current)
+    assert expected in _signature(legacy)
+
+
 def test_prewarm_metadata_deduplicates_regex_compilation(monkeypatch):
     import re
 

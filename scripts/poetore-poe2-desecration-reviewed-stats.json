@@ -1,0 +1,526 @@
+{
+  "schema_version": 1,
+  "source": {
+    "verified_at": "2026-12-13T05:57:00.511281+00:00",
+    "official": {
+      "stats_en": {
+        "url": "https://www.pathofexile.com/api/trade2/data/stats",
+        "sha256": "9e9fe959d3e9f2fd12418a5eceb8a4914e08873397c27176f2f621c34555515a",
+        "bytes": 947487
+      },
+      "stats_ja": {
+        "url": "https://jp.pathofexile.com/api/trade2/data/stats",
+        "sha256": "5641b516608bca9318c64c45a7ace7997b04b5410e505827d9893db6fd05fc00",
+        "bytes": 1608793
+      }
+    },
+    "selection": {
+      "pob2_revision": "868135ae474ee4014a32e3bd6a4a1d7a6e1ad4e9",
+      "used_stat_hash_count": 416,
+      "reviewed_changed_or_added_count": 47
+    }
+  },
+  "stat_entries": [
+    {
+      "id": "explicit.stat_83050999",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Damage with Swords",
+        "ja": "剣によるダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_202130147",
+      "type": "explicit",
+      "text": {
+        "en": "#% Surpassing Chance to create an additional Fissure",
+        "ja": "#%の超過可能確率で亀裂を追加で1個引き起こす"
+      }
+    },
+    {
+      "id": "desecrated.stat_321970274",
+      "type": "desecrated",
+      "text": {
+        "en": "#% of Physical damage taken as Lightning damage while Blocking",
+        "ja": "ブロック中に物理ダメージの#%を雷ダメージとして受ける"
+      },
+      "text_aliases": {
+        "en": [
+          "#% of Physical Damage taken as Lightning while your Shield is raised"
+        ],
+        "ja": [
+          "盾を掲げている間物理ダメージの#%を雷ダメージとして受ける"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_330530785",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Immobilisation Buildup",
+        "ja": "移動不可蓄積が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Immobilisation buildup"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_538848803",
+      "type": "desecrated",
+      "text": {
+        "en": "# to Strength and Dexterity",
+        "ja": "筋力と器用さ #"
+      },
+      "text_aliases": {
+        "ja": [
+          "筋力および器用さ #"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_586295982",
+      "type": "desecrated",
+      "text": {
+        "en": "#% more Spell Damage",
+        "ja": "スペルダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "desecrated.stat_624954515",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Accuracy Rating",
+        "ja": "命中力が#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "グローバル命中力が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_710476746",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Reload speed",
+        "ja": "リロードスピードが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Reload Speed"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_859094198",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Impale Magnitude",
+        "ja": "串刺しの強度が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_1228682002",
+      "type": "desecrated",
+      "text": {
+        "en": "#% chance when you gain an Endurance Charge to gain an additional Endurance Charge",
+        "ja": "エンデュランスチャージを獲得する時に#%の確率でエンデュランスチャージを追加で1個獲得する"
+      }
+    },
+    {
+      "id": "desecrated.stat_1365232741",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Skill Effect Duration for Grenade Skills",
+        "ja": "グレネードスキルのスキル効果持続時間が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Grenade Duration"
+        ],
+        "ja": [
+          "グレネードの持続時間が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_1471804875",
+      "type": "desecrated",
+      "text": {
+        "en": "#% more Spell Damage while wielding a Melee Weapon",
+        "ja": "近接武器装備中にスペルダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "desecrated.stat_1535626285",
+      "type": "desecrated",
+      "text": {
+        "en": "# to Strength and Intelligence",
+        "ja": "筋力と知性 #"
+      },
+      "text_aliases": {
+        "ja": [
+          "筋力および知性 #"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_1702986429",
+      "type": "desecrated",
+      "text": {
+        "en": "Generate # Glory when you kill an enemy",
+        "ja": "敵を倒した時に#のグローリーを生成する"
+      }
+    },
+    {
+      "id": "desecrated.stat_1740229525",
+      "type": "desecrated",
+      "text": {
+        "en": "Hits with this Weapon Penetrate #% Cold Resistance",
+        "ja": "この武器によるヒットは#%の冷気耐性を貫通する"
+      },
+      "text_aliases": {
+        "en": [
+          "Attacks with this Weapon Penetrate #% Cold Resistance"
+        ],
+        "ja": [
+          "この武器によるアタックは#%の冷気耐性を貫通する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_1745542449",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased bonuses gained from Shapeshifting forms",
+        "ja": "シェープシフト形態から獲得するボーナスが#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_1782086450",
+      "type": "desecrated",
+      "text": {
+        "en": "#% faster start of Energy Shield Recharge",
+        "ja": "エナジーシールドのリチャージ開始が#%速くなる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エナジーシールドのリチャージが#%速く始まる"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_1823942939",
+      "type": "desecrated",
+      "text": {
+        "en": "# to Ballista Totem Limit",
+        "ja": "バリスタトーテムの上限 #"
+      },
+      "text_aliases": {
+        "en": [
+          "# to maximum number of Summoned Ballista Totems"
+        ],
+        "ja": [
+          "バリスタトーテムの最大召喚数 #"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_1876670776",
+      "type": "desecrated",
+      "text": {
+        "en": "Sand Disks have #% increased Area of Effect",
+        "ja": "サンドディスクの効果範囲が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_1953405407",
+      "type": "desecrated",
+      "text": {
+        "en": "# to Maximum Darkness",
+        "ja": "ダークネスの最大数 #"
+      }
+    },
+    {
+      "id": "desecrated.stat_2045949233",
+      "type": "desecrated",
+      "text": {
+        "en": "#% Surpassing chance for Slam Skills you use yourself to cause an Aftershock",
+        "ja": "プレイヤーが自身で使用するスラムは#%の超過可能確率で余震を引き起こす"
+      }
+    },
+    {
+      "id": "desecrated.stat_2158964500",
+      "type": "desecrated",
+      "text": {
+        "en": "#% Surpassing chance to extract an additional Impale",
+        "ja": "#%の超過可能確率で串刺しを追加で1個取り出す"
+      }
+    },
+    {
+      "id": "desecrated.stat_2300185227",
+      "type": "desecrated",
+      "text": {
+        "en": "# to Dexterity and Intelligence",
+        "ja": "器用さと知性 #"
+      },
+      "text_aliases": {
+        "ja": [
+          "器用さおよび知性 #"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_2321178454",
+      "type": "desecrated",
+      "text": {
+        "en": "#% Surpassing chance to Pierce a target",
+        "ja": "#%の超過可能確率で対象を貫通する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to Pierce an Enemy"
+        ],
+        "ja": [
+          "#%の確率で敵を貫通する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_2375316951",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Critical Hit Chance",
+        "ja": "クリティカルヒット率が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2387539034",
+      "type": "desecrated",
+      "text": {
+        "en": "Hits with this Weapon Penetrate #% Lightning Resistance",
+        "ja": "この武器によるヒットは#%の雷耐性を貫通する"
+      },
+      "text_aliases": {
+        "en": [
+          "Attacks with this Weapon Penetrate #% Lightning Resistance"
+        ],
+        "ja": [
+          "この武器によるアタックは#%の雷耐性を貫通する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_2401517567",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Shade duration",
+        "ja": "シェードの持続時間が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2463230181",
+      "type": "desecrated",
+      "text": {
+        "en": "Bow Attacks have #% Surpassing chance to fire an additional Projectile",
+        "ja": "弓アタックは#%の超過可能確率で投射物を追加で1個放つ"
+      },
+      "text_aliases": {
+        "en": [
+          "#% Surpassing chance to fire an additional Arrow"
+        ],
+        "ja": [
+          "矢を追加で1個放つ超過可能確率 #%"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_2473828449",
+      "type": "desecrated",
+      "text": {
+        "en": "#% more Spell Damage with Spells that cost Life",
+        "ja": "ライフをコストとするスペルのスペルダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2745872050",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Sand Disk Travel Distance",
+        "ja": "サンドディスクの飛行距離が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2886964002",
+      "type": "desecrated",
+      "text": {
+        "en": "#% more Spell Damage",
+        "ja": "スペルダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2916861134",
+      "type": "desecrated",
+      "text": {
+        "en": "#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge",
+        "ja": "フレンジーチャージを獲得する時に#%の確率でフレンジーチャージを追加で1個獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_3127297696",
+      "type": "explicit",
+      "text": {
+        "en": "Fragment Skills deal #% increased Damage",
+        "ja": "フラグメントスキルのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3192728503",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Crossbow Reload speed",
+        "ja": "クロスボウのリロードスピードが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Crossbow Reload Speed"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_3217704906",
+      "type": "desecrated",
+      "text": {
+        "en": "#% more Spell Damage",
+        "ja": "スペルダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3379340589",
+      "type": "desecrated",
+      "text": {
+        "en": "You can apply # Maximum Impales on targets",
+        "ja": "対象に付与できる串刺しの最大数 #"
+      }
+    },
+    {
+      "id": "desecrated.stat_3398283493",
+      "type": "desecrated",
+      "text": {
+        "en": "Hits with this Weapon Penetrate #% Fire Resistance",
+        "ja": "この武器によるヒットは#%の火耐性を貫通する"
+      },
+      "text_aliases": {
+        "en": [
+          "Attacks with this Weapon Penetrate #% Fire Resistance"
+        ],
+        "ja": [
+          "この武器によるアタックは#%の火耐性を貫通する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_3459470913",
+      "type": "desecrated",
+      "text": {
+        "en": "Hazards have #% Surpassing Chance to Rearm",
+        "ja": "ハザードは#%の超過可能確率で再武装する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3586984690",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Damage with Daggers",
+        "ja": "短剣によるダメージが#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3659499601",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Decay inflicted",
+        "ja": "付与される腐敗が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3668351662",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Shock Duration",
+        "ja": "感電の持続時間が#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "感電持続時間が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_3694078435",
+      "type": "desecrated",
+      "text": {
+        "en": "You take #% of damage from Blocked Hits while Blocking",
+        "ja": "ブロック宙にブロックしたヒットからダメージの#%を受ける"
+      },
+      "text_aliases": {
+        "en": [
+          "You take #% of damage from Blocked Hits with a raised Shield"
+        ],
+        "ja": [
+          "盾を掲げてブロックしたヒットからダメージの#%を受ける"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_3710790978",
+      "type": "desecrated",
+      "text": {
+        "en": "Invocated Spells deal #% more Damage",
+        "ja": "インボークされたスペルのダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3725547027",
+      "type": "desecrated",
+      "text": {
+        "en": "Shades have #% increased maximum Life",
+        "ja": "シェードの最大ライフが#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3950000557",
+      "type": "desecrated",
+      "text": {
+        "en": "#% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock",
+        "ja": "プレイヤー自らが使用するメイススラムスキルは#%の超過可能確率で余震を1回引き起こす"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance for Mace Slam Skills you use yourself to cause an additional Aftershock"
+        ],
+        "ja": [
+          "プレイヤー自らが使用するメイススラムスキルは#%の確率で余震を追加で1回引き起こす"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_4085211790",
+      "type": "desecrated",
+      "text": {
+        "en": "# to Shade Limit",
+        "ja": "シェードの上限 #"
+      }
+    },
+    {
+      "id": "desecrated.stat_4245807640",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Damage with Ambushing Skills",
+        "ja": "奇襲スキルのダメージが#%増加する"
+      }
+    }
+  ]
+}

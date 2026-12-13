@@ -55,18 +55,93 @@ def test_directional_part_does_not_guess_when_more_than_direction_differs():
     ) is None
 
 
+def test_reviewed_fixed_source_value_uses_explicit_range_override():
+    parts = MODULE.build_parts(
+        {
+            "trade_hashes": {
+                "2250681686": ["Grenade Skills have +3 Cooldown Uses"],
+            },
+        },
+        {
+            "2250681686": [{
+                "id": "desecrated.stat_2250681686",
+                "type": "desecrated",
+                "text": {
+                    "en": "Grenade Skills have +# Cooldown Use",
+                    "ja": "グレネードスキルのクールダウン使用回数 +#",
+                },
+            }],
+        },
+    )
+    assert parts[0]["ranges"] == [[3.0, 3.0]]
+    assert "current PoB2 fixed value" in parts[0]["range_override_evidence"]
+
+
+def test_1_0_export_placeholder_uses_last_verified_range():
+    parts = MODULE.build_parts(
+        {
+            "trade_hashes": {
+                "3694078435": [
+                    "You take {0:+%}% of damage from Blocked Hits while Blocking",
+                ],
+            },
+        },
+        {
+            "3694078435": [{
+                "id": "desecrated.stat_3694078435",
+                "type": "desecrated",
+                "text": {
+                    "en": "You take #% of damage from Blocked Hits while Blocking",
+                    "ja": "ブロック中にブロックしたヒットからダメージの#%を受ける",
+                },
+            }],
+        },
+    )
+    assert parts[0]["ranges"] == [[8.0, 15.0]]
+    assert "e7b50fa682e5617aa930bbdbd293f9acb36c1842" in (
+        parts[0]["range_override_evidence"]
+    )
+
+
+def test_reviewed_legacy_stat_text_is_preserved_for_existing_ocr_fixtures():
+    aliases = {
+        "en": ["Attacks with this Weapon Penetrate #% Fire Resistance"],
+        "ja": ["この武器によるアタックは#%の火耐性を貫通する"],
+    }
+    parts = MODULE.build_parts(
+        {"trade_hashes": {"3398283493": [
+            "Hits with this Weapon Penetrate (15-25)% Fire Resistance",
+        ]}},
+        {"3398283493": [{
+            "id": "desecrated.stat_3398283493",
+            "type": "desecrated",
+            "text": {
+                "en": "Hits with this Weapon Penetrate #% Fire Resistance",
+                "ja": "この武器によるヒットは#%の火耐性を貫通する",
+            },
+            "text_aliases": aliases,
+        }]},
+    )
+
+    assert parts[0]["text_aliases"] == aliases
+
+
 def test_generated_database_has_audited_population_and_fixed_sources():
     payload = __import__("json").loads(MODULE.DEFAULT_OUTPUT.read_text(encoding="utf-8"))
-    assert len(payload["entries"]) == 1713
+    assert len(payload["entries"]) == 1667
     assert payload["source"]["pob2_revision"] == (
-        "ce566eac45ea8a86477f513c7ee65a1ebe60014e"
+        "868135ae474ee4014a32e3bd6a4a1d7a6e1ad4e9"
     )
-    assert payload["diagnostics"]["selected_rows"] == 1713
-    assert payload["diagnostics"]["fully_matchable_rows"] == 1698
-    assert len(payload["diagnostics"]["rows_with_unparsed_parts"]) == 15
-    assert len(payload["diagnostics"]["polarity_adjusted_rows"]) == 23
-    assert payload["diagnostics"]["mixed_fixed_dynamic_parts"] == 61
-    assert payload["diagnostics"]["mixed_fixed_dynamic_templates"] == 25
+    assert payload["diagnostics"]["selected_rows"] == 1667
+    assert payload["diagnostics"]["fully_matchable_rows"] == 1656
+    assert len(payload["diagnostics"]["rows_with_unparsed_parts"]) == 11
+    assert len(payload["diagnostics"]["polarity_adjusted_rows"]) == 24
+    assert payload["diagnostics"]["source_range_override_rows"] == [
+        "AbyssModShieldUlamanSuffixLightningTakenAsPhysAndGlancingWhileActiveBlocking",
+        "GrenadeSkillAdditionalCooldownUse3",
+    ]
+    assert payload["diagnostics"]["mixed_fixed_dynamic_parts"] == 69
+    assert payload["diagnostics"]["mixed_fixed_dynamic_templates"] == 30
     assert payload["diagnostics"]["numeric_skeleton_collisions"] == []
     assert len(payload["source"]["pob2_bases_sha256"]) == 64
 

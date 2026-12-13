@@ -9,6 +9,7 @@ import pytest
 
 from scripts.build_poetore_poe2_indexes import (
     DAGGER_REVIEWED_OVERRIDES,
+    DESECRATION_REVIEWED_STATS,
     EE2_REVIEWED_RUNEFORGED_IDENTITIES,
     EE2_REVIEWED_V0161_AUGMENTS,
     EE2_REVIEWED_V0161_IDENTITIES,
@@ -24,10 +25,15 @@ from scripts.build_poetore_poe2_indexes import (
     REVIEWED_OFFICIAL_STAT_OVERRIDES,
     UNIQUE_REVIEWED_OVERRIDES,
     V0165_REVIEWED_OVERRIDES,
+    V0165_REVIEWED_STAT_TEXTS,
     _aligned,
     _dagger_source,
+    _desecration_reviewed_stats,
+    _desecration_source,
     _gem_source,
     _unique_source,
+    _v0165_reviewed_stat_texts,
+    _v0165_stat_text_source,
     _v0165_source,
     build_augment_index,
     build_identity_index,
@@ -80,8 +86,18 @@ def test_generated_stat_index_keeps_locked_snapshot_and_selected_soul_core_stats
     generated = json.loads((OUTPUT / "stat_index.json").read_text(encoding="utf-8"))
     generated_by_id = {row["id"]: row for row in generated["entries"]}
     locked = build_stat_index()
+    desecration_reviewed_ids = {
+        row["id"] for row in _desecration_reviewed_stats()["stat_entries"]
+    }
+    v0165_reviewed_stat_text_ids = {
+        row["id"] for row in _v0165_reviewed_stat_texts()["stat_entries"]
+    }
     for row in locked["entries"]:
-        if row["id"] != "rune.stat_3170380905":
+        if (
+            row["id"] != "rune.stat_3170380905"
+            and row["id"] not in desecration_reviewed_ids
+            and row["id"] not in v0165_reviewed_stat_text_ids
+        ):
             assert generated_by_id[row["id"]] == row
     assert EE2_SOUL_CORE_STAT_IDS <= generated_by_id.keys()
     assert EE2_SOUL_CORE_OFFICIAL_STATS.keys() <= generated_by_id.keys()
@@ -92,8 +108,77 @@ def test_generated_stat_index_keeps_locked_snapshot_and_selected_soul_core_stats
 def test_stat_index_contains_reviewed_current_official_stats():
     generated = json.loads((OUTPUT / "stat_index.json").read_text(encoding="utf-8"))
     generated_by_id = {row["id"]: row for row in generated["entries"]}
+    v0165_reviewed_stat_text_ids = {
+        row["id"] for row in _v0165_reviewed_stat_texts()["stat_entries"]
+    }
     for stat_id, override in REVIEWED_OFFICIAL_STAT_OVERRIDES.items():
-        assert generated_by_id[stat_id] == {"id": stat_id, **override}
+        if stat_id not in v0165_reviewed_stat_text_ids:
+            assert generated_by_id[stat_id] == {"id": stat_id, **override}
+
+
+def test_stat_index_contains_reviewed_desecration_stats():
+    reviewed = _desecration_reviewed_stats()
+    assert DESECRATION_REVIEWED_STATS.is_file()
+    assert len(reviewed["stat_entries"]) == 47
+    assert reviewed["source"]["selection"] == {
+        "pob2_revision": "868135ae474ee4014a32e3bd6a4a1d7a6e1ad4e9",
+        "used_stat_hash_count": 416,
+        "reviewed_changed_or_added_count": 47,
+    }
+    assert sum("text_aliases" in row for row in reviewed["stat_entries"]) == 19
+    generated = json.loads((OUTPUT / "stat_index.json").read_text(encoding="utf-8"))
+    generated_by_id = {row["id"]: row for row in generated["entries"]}
+    for row in reviewed["stat_entries"]:
+        assert generated_by_id[row["id"]] == row
+    assert _desecration_source(reviewed) in generated["source_revisions"]
+
+
+def test_stat_index_contains_reviewed_v0165_existing_stat_texts():
+    reviewed = _v0165_reviewed_stat_texts()
+    assert V0165_REVIEWED_STAT_TEXTS.is_file()
+    assert reviewed["source"]["selection"] == {
+        "changed_existing_trade_id_count": 242,
+        "already_current_count": 62,
+        "adopted_stale_count": 174,
+        "distinct_stat_hash_count": 105,
+        "ja_changed_count": 121,
+        "en_changed_count": 112,
+        "officially_absent_unbundled_count": 6,
+        "legacy_alias_count": 229,
+        "legacy_alias_rejected_canonical_collision_count": 4,
+    }
+    generated = json.loads((OUTPUT / "stat_index.json").read_text(encoding="utf-8"))
+    generated_by_id = {row["id"]: row for row in generated["entries"]}
+    for row in reviewed["stat_entries"]:
+        assert generated_by_id[row["id"]] == row
+    assert _v0165_stat_text_source(reviewed) in generated["source_revisions"]
+
+    canonical_ids = {}
+    for row in generated["entries"]:
+        for text in (row.get("text") or {}).values():
+            canonical_ids.setdefault((row["type"], text), set()).add(row["id"])
+    for row in reviewed["stat_entries"]:
+        for aliases in (row.get("text_aliases") or {}).values():
+            for alias in aliases:
+                assert canonical_ids.get((row["type"], alias), {row["id"]}) == {
+                    row["id"],
+                }
+
+
+def test_reviewed_v0165_current_and_legacy_stat_texts_all_resolve():
+    reviewed = _v0165_reviewed_stat_texts()
+    for row in reviewed["stat_entries"]:
+        templates = list(row["text"].values())
+        templates.extend(
+            alias
+            for aliases in (row.get("text_aliases") or {}).values()
+            for alias in aliases
+        )
+        for template in templates:
+            candidates = resolve_stat_line_candidates(
+                template.replace("#", "17"), preferred_type=row["type"],
+            )
+            assert row["id"] in {entry["id"] for entry, _values in candidates}
 
 
 def test_generated_identity_index_keeps_ambiguous_base_fingerprints():
@@ -583,7 +668,6 @@ def test_reviewed_stat_remainder_uses_official_bilingual_text():
         "rune.stat_2174462855": ("Bonded: #% reduced Chill Duration on you", "絆 受ける冷却の持続時間が#%減少する"),
         "rune.stat_2861770798": ("Bonded: #% reduced Freeze Duration on you", "絆 受ける凍結の持続時間が#%減少する"),
         "rune.stat_2511217560": ("#% increased Stun Recovery", "スタン復帰が#%増加する"),
-        "rune.stat_3686997387": ("Double Stun Threshold while Shield is Raised", "盾を掲げている時にスタン閾値が二倍になる"),
     }
     for stat_id, (english, japanese) in expected.items():
         assert by_id[stat_id] == {
@@ -591,6 +675,18 @@ def test_reviewed_stat_remainder_uses_official_bilingual_text():
             "type": "augment",
             "text": {"en": english, "ja": japanese},
         }
+    assert by_id["rune.stat_3686997387"] == {
+        "id": "rune.stat_3686997387",
+        "type": "rune",
+        "text": {
+            "en": "Stun Threshold is Doubled while Blocking",
+            "ja": "ブロック中にスタン閾値が二倍になる",
+        },
+        "text_aliases": {
+            "en": ["Double Stun Threshold while Shield is Raised"],
+            "ja": ["盾を掲げている時にスタン閾値が二倍になる"],
+        },
+    }
 
 
 def test_build_augment_index_keeps_bilingual_effects_and_trade_ids(tmp_path):

@@ -47,6 +47,25 @@ DIRECTION_RULES = (
     ("increased", "reduced", "増加", "減少", "decrease"),
     ("reduced", "increased", "減少", "増加", "increase"),
 )
+SOURCE_RANGE_OVERRIDES = {
+    (
+        "2250681686",
+        "Grenade Skills have +3 Cooldown Uses",
+    ): {
+        "ranges": [[3.0, 3.0]],
+        "evidence": "current PoB2 fixed value; official Trade2 template uses a numeric placeholder",
+    },
+    (
+        "3694078435",
+        "You take {0:+%}% of damage from Blocked Hits while Blocking",
+    ): {
+        "ranges": [[8.0, 15.0]],
+        "evidence": (
+            "PoB2 e7b50fa682e5617aa930bbdbd293f9acb36c1842 preserved range "
+            "before the 1.0 exporter emitted an unresolved placeholder"
+        ),
+    },
+}
 
 
 def quoted_list(text: str) -> list[str]:
@@ -296,6 +315,7 @@ def build_parts(row: dict, stats: dict[str, list[dict]]) -> list[dict]:
                 directional = resolve_directional_part(
                     en_template, ja_template, description,
                 )
+            range_override = SOURCE_RANGE_OVERRIDES.get((hash_value, description))
             part = {
                 "stat_hash": hash_value,
                 "stat_id": f"desecrated.stat_{hash_value}",
@@ -303,11 +323,20 @@ def build_parts(row: dict, stats: dict[str, list[dict]]) -> list[dict]:
                     "en": directional["en"] if directional else en_template,
                     "ja": directional["ja"] if directional else ja_template,
                 },
-                "ranges": directional["ranges"] if directional else ranges,
+                "ranges": (
+                    directional["ranges"] if directional
+                    else range_override["ranges"] if range_override
+                    else ranges
+                ),
                 "source_text": description,
             }
+            text_aliases = stat.get("text_aliases") or {}
+            if text_aliases:
+                part["text_aliases"] = text_aliases
             if directional:
                 part["direction"] = directional["direction"]
+            if range_override:
+                part["range_override_evidence"] = range_override["evidence"]
             parts.append(part)
     return parts
 
@@ -370,12 +399,15 @@ def build(pob2: Path, stat_index: Path, output: Path, expected_revision: str | N
     entries = []
     skipped_parts = []
     polarity_adjusted_rows = []
+    source_range_override_rows = []
     for row in rows:
         parts = build_parts(row, stats)
         if len(parts) != len(row["trade_hashes"]) or any(part["ranges"] is None for part in parts):
             skipped_parts.append(row["mod_id"])
         if any("direction" in part for part in parts):
             polarity_adjusted_rows.append(row["mod_id"])
+        if any("range_override_evidence" in part for part in parts):
+            source_range_override_rows.append(row["mod_id"])
         entries.append({
             "mod_id": row["mod_id"],
             "pool": row["pool"],
@@ -404,6 +436,7 @@ def build(pob2: Path, stat_index: Path, output: Path, expected_revision: str | N
             "fully_matchable_rows": len(entries) - len(skipped_parts),
             "rows_with_unparsed_parts": sorted(skipped_parts),
             "polarity_adjusted_rows": sorted(polarity_adjusted_rows),
+            "source_range_override_rows": sorted(source_range_override_rows),
             **template_audit(entries),
         },
     }

@@ -74,6 +74,15 @@ def _display_number(value: float) -> str:
     return str(int(number)) if number.is_integer() else f"{number:g}"
 
 
+def _part_templates(part: dict, language: str = "ja") -> tuple[str, ...]:
+    """Return the current official template followed by reviewed legacy text."""
+    templates = [str(part["text"][language])]
+    templates.extend(str(value) for value in (
+        (part.get("text_aliases") or {}).get(language) or ()
+    ))
+    return tuple(dict.fromkeys(templates))
+
+
 def _entry_range_labels(
     entry: dict, observed_lines: tuple[str, ...] = (),
 ) -> tuple[str, ...]:
@@ -175,11 +184,17 @@ def _match_part(part: dict, line: str) -> bool:
     ranges = part.get("ranges")
     if ranges is None:
         return False
-    match = _line_pattern(str(part["text"]["ja"])).fullmatch(line.strip())
-    if not match or len(match.groups()) != len(ranges):
-        return False
-    values = [float(value) for value in match.groups()]
-    return all(float(low) <= value <= float(high) for value, (low, high) in zip(values, ranges))
+    for template in _part_templates(part):
+        match = _line_pattern(template).fullmatch(line.strip())
+        if not match or len(match.groups()) != len(ranges):
+            continue
+        values = [float(value) for value in match.groups()]
+        if all(
+            float(low) <= value <= float(high)
+            for value, (low, high) in zip(values, ranges)
+        ):
+            return True
+    return False
 
 
 def _entry_matches(entry: dict, lines: tuple[str, ...]) -> bool:
@@ -289,16 +304,20 @@ def _part_analysis(
     ranges = part.get("ranges")
     if ranges is None:
         return None
-    skeleton = _numeric_skeleton(
-        str(part["text"]["ja"]), observed, ranges,
-        allow_fixed_mismatch=allow_fixed_mismatch,
-    )
-    if skeleton is None:
-        return None
-    expected, actual, fixed_mismatches = skeleton
-    if not expected or not actual:
-        return None
-    return SequenceMatcher(None, expected, actual).ratio(), fixed_mismatches
+    candidates = []
+    for template in _part_templates(part):
+        skeleton = _numeric_skeleton(
+            template, observed, ranges,
+            allow_fixed_mismatch=allow_fixed_mismatch,
+        )
+        if skeleton is None:
+            continue
+        expected, actual, fixed_mismatches = skeleton
+        if expected and actual:
+            candidates.append((
+                SequenceMatcher(None, expected, actual).ratio(), fixed_mismatches,
+            ))
+    return max(candidates, default=None, key=lambda value: value[0])
 
 
 def _part_score(part: dict, observed: str) -> float | None:
@@ -344,12 +363,19 @@ def _fixed_number_rescue_score(entry: dict, lines: tuple[str, ...]) -> float | N
             ranges = part.get("ranges")
             if ranges is None:
                 break
-            skeleton = _numeric_skeleton(
-                str(part["text"]["ja"]), line, ranges,
-                allow_fixed_mismatch=True,
-            )
-            if skeleton is None:
+            analyses = [
+                _numeric_skeleton(
+                    template, line, ranges, allow_fixed_mismatch=True,
+                )
+                for template in _part_templates(part)
+            ]
+            analyses = [analysis for analysis in analyses if analysis is not None]
+            if not analyses:
                 break
+            skeleton = max(
+                analyses,
+                key=lambda value: SequenceMatcher(None, value[0], value[1]).ratio(),
+            )
             expected, actual, mismatches = skeleton
             # Rescue only a numeric OCR error. Any nonnumeric difference must
             # use the separate short-text path or remain unresolved.
@@ -390,9 +416,16 @@ def _short_text_score(entry: dict, lines: tuple[str, ...]) -> float | None:
             ranges = part.get("ranges")
             if ranges is None:
                 break
-            skeleton = _numeric_skeleton(str(part["text"]["ja"]), line, ranges)
-            if skeleton is None:
+            analyses = [
+                _numeric_skeleton(template, line, ranges)
+                for template in _part_templates(part)
+            ]
+            analyses = [analysis for analysis in analyses if analysis is not None]
+            if not analyses:
                 break
+            skeleton = min(
+                analyses, key=lambda value: _edit_distance(value[0], value[1]),
+            )
             expected, actual, _mismatches = skeleton
             distance = _edit_distance(expected, actual)
             if distance == 0:

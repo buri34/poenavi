@@ -310,7 +310,7 @@ def test_controller_keeps_confident_partial_open_result_without_closed_retry():
     controller._grab.assert_called_once()
     ocr.recognize.assert_called_once()
     assert controller._pending is not None
-    assert controller._pending[0].categories == ("boots", "focus", "staff", "wand")
+    assert controller._pending[0].categories == ("boots", "staff", "wand")
     controller.close()
 
 

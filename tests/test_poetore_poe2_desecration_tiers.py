@@ -51,6 +51,20 @@ def test_category_is_required_to_prevent_cross_equipment_guessing():
     assert result.reason == "no_match"
 
 
+def test_match_part_accepts_reviewed_legacy_text_but_keeps_current_ranges():
+    part = {
+        "text": {"ja": "この武器によるヒットは#%の火耐性を貫通する"},
+        "text_aliases": {
+            "ja": ["この武器によるアタックは#%の火耐性を貫通する"],
+        },
+        "ranges": [[15.0, 25.0]],
+    }
+
+    assert _match_part(part, "この武器によるヒットは20%の火耐性を貫通する")
+    assert _match_part(part, "この武器によるアタックは20%の火耐性を貫通する")
+    assert not _match_part(part, "この武器によるアタックは30%の火耐性を貫通する")
+
+
 def test_staff_and_quarterstaff_use_separate_profile_families():
     assert {"staff", "quarterstaff"} <= set(available_categories())
 
@@ -72,9 +86,9 @@ def test_staff_and_quarterstaff_use_separate_profile_families():
 
 def test_database_keeps_unparsed_template_rows_explicitly_diagnostic():
     payload = tier_data()
-    assert len(payload["entries"]) == 1713
-    assert payload["diagnostics"]["fully_matchable_rows"] == 1698
-    assert len(payload["diagnostics"]["rows_with_unparsed_parts"]) == 15
+    assert len(payload["entries"]) == 1667
+    assert payload["diagnostics"]["fully_matchable_rows"] == 1656
+    assert len(payload["diagnostics"]["rows_with_unparsed_parts"]) == 11
 
 
 def test_fuzzy_match_tolerates_one_character_but_keeps_numbers_strict():
@@ -186,7 +200,7 @@ def test_affix_options_keep_different_tiers_linked_to_their_affix():
     )
     assert tuple((row.affix, row.tier, row.range_labels) for row in grenade.affix_options) == (
         ("prefix", 1, ("1",)),
-        ("suffix", 2, ("1",)),
+        ("suffix", (2, 3), ("1",)),
     )
 
 
@@ -218,6 +232,9 @@ def test_all_identical_prefix_suffix_displays_are_limited_to_audited_cases():
         for category in ("amulet", "helmet", "ring")
     } | {
         ("crossbow", ("グレネードスキルのクールダウン使用回数 +#",)),
+        ("staff", ("エレメンタルインフュージョンの最大数 #",)),
+        ("talisman", ("ウォークライはアタックを追加で1回強化する",)),
+        ("body_armour", ("見つかるアイテムのレアリティが#%増加する",)),
     }
 
 
@@ -267,7 +284,7 @@ def test_all_mixed_fixed_and_dynamic_templates_keep_numeric_roles():
             assert _numeric_skeleton(
                 template, wrong_fixed, part["ranges"], allow_fixed_mismatch=True,
             ) is not None
-    assert checked == 59
+    assert checked == 67
     assert diagnostic == 2
 
 
@@ -342,5 +359,6 @@ def test_all_tier_range_overlaps_are_limited_to_the_audited_stat_series():
         ("desecrated.stat_2250681686",),
         ("desecrated.stat_3032590688",),
         ("desecrated.stat_3917489142",),
+        ("desecrated.stat_4097212302",),
         ("desecrated.stat_789117908",),
     }

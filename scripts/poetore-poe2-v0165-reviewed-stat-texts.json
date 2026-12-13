@@ -1,0 +1,2460 @@
+{
+  "schema_version": 1,
+  "source": {
+    "component": "PoE2 1.0 reviewed existing Stat text updates",
+    "verified_at": "2026-12-13T10:27:39+00:00",
+    "ee2": {
+      "repository": "Kvan7/Exiled-Exchange-2",
+      "from": "cca30662bf31eaf38bd711e2ec1a6b899a06c40e",
+      "to": "ea5ef6ea9db83d4248b4e77a8c8f4f6b91f505b5",
+      "release": "v0.16.5"
+    },
+    "official": {
+      "stats_en": {
+        "url": "https://www.pathofexile.com/api/trade2/data/stats",
+        "sha256": "9e9fe959d3e9f2fd12418a5eceb8a4914e08873397c27176f2f621c34555515a"
+      },
+      "stats_ja": {
+        "url": "https://jp.pathofexile.com/api/trade2/data/stats",
+        "sha256": "5641b516608bca9318c64c45a7ace7997b04b5410e505827d9893db6fd05fc00"
+      }
+    },
+    "selection": {
+      "changed_existing_trade_id_count": 242,
+      "already_current_count": 62,
+      "adopted_stale_count": 174,
+      "distinct_stat_hash_count": 105,
+      "ja_changed_count": 121,
+      "en_changed_count": 112,
+      "officially_absent_unbundled_count": 6,
+      "legacy_alias_count": 229,
+      "legacy_alias_rejected_canonical_collision_count": 4
+    },
+    "audit_detail_sha256": "ad99d2902542f4c0bba319f608662a2a0b08e6cec5636b5ff31e82f3b5320983"
+  },
+  "stat_entries": [
+    {
+      "id": "crafted.stat_1002535626",
+      "type": "crafted",
+      "text": {
+        "en": "#% increased Cold Damage if you've collected a Cold Infusion in the past 8 seconds",
+        "ja": "過去8秒間にコールドインフュージョンを拾っていれば冷気ダメージが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Cold Damage if you've collected a Cold Infusion in the last 8 seconds"
+        ]
+      }
+    },
+    {
+      "id": "crafted.stat_1028592286",
+      "type": "crafted",
+      "text": {
+        "en": "Projectile Attacks have #% chance to Chain",
+        "ja": "投射物アタックは#%の確率で連鎖する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to Chain an additional time"
+        ],
+        "ja": [
+          "#%の確率で追加で1回連鎖する"
+        ]
+      }
+    },
+    {
+      "id": "crafted.stat_1823942939",
+      "type": "crafted",
+      "text": {
+        "en": "# to Ballista Totem Limit",
+        "ja": "バリスタトーテムの上限 #"
+      },
+      "text_aliases": {
+        "en": [
+          "# to maximum number of Summoned Ballista Totems"
+        ],
+        "ja": [
+          "バリスタトーテムの最大召喚数 #"
+        ]
+      }
+    },
+    {
+      "id": "crafted.stat_3858572996",
+      "type": "crafted",
+      "text": {
+        "en": "#% increased Fire Damage if you've collected a Fire Infusion in the past 8 seconds",
+        "ja": "過去8秒間にファイヤーインフュージョンを拾っていれば火ダメージが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Fire Damage if you've collected a Fire Infusion in the last 8 seconds"
+        ]
+      }
+    },
+    {
+      "id": "crafted.stat_797289402",
+      "type": "crafted",
+      "text": {
+        "en": "#% increased Lightning Damage if you've collected a Lightning Infusion in the past 8 seconds",
+        "ja": "過去8秒間にライトニングインフュージョンを拾っていれば雷ダメージが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Lightning Damage if you've collected a Lightning Infusion in the last 8 seconds"
+        ]
+      }
+    },
+    {
+      "id": "crafted.stat_933355817",
+      "type": "crafted",
+      "text": {
+        "en": "#% chance to gain Archon of Undeath when you create an Offering",
+        "ja": "オファリングを生成した時に#%の確率で不死のアルコンを獲得する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% to gain Archon of Undeath when you create an Offering"
+        ]
+      }
+    },
+    {
+      "id": "crafted.stat_971590056",
+      "type": "crafted",
+      "text": {
+        "en": "Inflict Anaemia on Hit, increasing additional Life Loss from Corrupted Blood by #%",
+        "ja": "ヒット時に貧血を付与し、穢れた血による追加のライフ喪失を#%増加させる"
+      },
+      "text_aliases": {
+        "en": [
+          "Inflict Anaemia on Hit\nAnaemia allows # Corrupted Blood debuffs to be inflicted on enemies"
+        ],
+        "ja": [
+          "ヒット時に貧血を付与する\n貧血により#スタックの穢れた血のデバフを敵に付与できるようになる"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_1002535626",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Cold Damage if you've collected a Cold Infusion in the past 8 seconds",
+        "ja": "過去8秒間にコールドインフュージョンを拾っていれば冷気ダメージが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Cold Damage if you've collected a Cold Infusion in the last 8 seconds"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_1629357380",
+      "type": "desecrated",
+      "text": {
+        "en": "Players are periodically Cursed with Temporal Chains",
+        "ja": "エリアはテンポラルチェーンで定期的に呪われる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エリアはテンポラルチェーンで呪われている"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_1772929282",
+      "type": "desecrated",
+      "text": {
+        "en": "Enemies you Curse have #% to Chaos Resistance",
+        "ja": "プレイヤーが呪いを付与した敵の混沌耐性 #%"
+      },
+      "text_aliases": {
+        "ja": [
+          "呪いを付与した敵の混沌耐性 #%"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_1800303440",
+      "type": "desecrated",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% Surpassing chance to Pierce a target",
+        "ja": "範囲内のノータブルパッシブスキルは#%の超過可能確率で対象を貫通するも付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "Notable Passive Skills in Radius also grant #% chance to Pierce an Enemy"
+        ],
+        "ja": [
+          "範囲内のノータブルパッシブスキルは#%の確率で敵を貫通するも付与する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_2029171424",
+      "type": "desecrated",
+      "text": {
+        "en": "Players are periodically Cursed with Enfeeble",
+        "ja": "エリアはエンフィーブルで定期的に呪われる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エリアはエンフィーブルで呪われている"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_2174054121",
+      "type": "desecrated",
+      "text": {
+        "en": "#% chance to inflict Bleeding",
+        "ja": "#%の確率で出血を付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to inflict Bleeding on Hit"
+        ],
+        "ja": [
+          "ヒット時に#%の確率で出血を付与する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_314741699",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Attack Speed while a Rare or Unique Enemy is in your Presence",
+        "ja": "レアまたはユニークの敵がプレイヤーの存在下にいればアタックスピードが#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "レアまたはユニークの敵が近くにいればアタックスピードが#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_3394832998",
+      "type": "desecrated",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% faster start of Energy Shield Recharge",
+        "ja": "範囲内のノータブルパッシブスキルはエナジーシールドのリチャージ開始が#%速くなるも付与する"
+      },
+      "text_aliases": {
+        "ja": [
+          "範囲内のノータブルパッシブスキルはエナジーシールドのリチャージが#%速く始まるも付与する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_3513818125",
+      "type": "desecrated",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Shock Duration",
+        "ja": "範囲内のスモールパッシブスキルは感電の持続時間が#%増加するも付与する"
+      },
+      "text_aliases": {
+        "ja": [
+          "範囲内のスモールパッシブスキルは感電持続時間が#%増加するも付与する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_3856744003",
+      "type": "desecrated",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% increased Crossbow Reload speed",
+        "ja": "範囲内のノータブルパッシブスキルはクロスボウのリロードスピードが#%増加するも付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "Notable Passive Skills in Radius also grant #% increased Crossbow Reload Speed"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_3858572996",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Fire Damage if you've collected a Fire Infusion in the past 8 seconds",
+        "ja": "過去8秒間にファイヤーインフュージョンを拾っていれば火ダメージが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Fire Damage if you've collected a Fire Infusion in the last 8 seconds"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_533892981",
+      "type": "desecrated",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Accuracy Rating",
+        "ja": "範囲内のスモールパッシブスキルは命中力が#%増加するも付与する"
+      },
+      "text_aliases": {
+        "ja": [
+          "範囲内のスモールパッシブスキルはグローバル命中力が#%増加するも付与する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_548070846",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased duration of Ailments on you",
+        "ja": "プレイヤーに対する状態異常の持続時間が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Duration of Ailments on You"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_554690751",
+      "type": "desecrated",
+      "text": {
+        "en": "Players are periodically Cursed with Elemental Weakness",
+        "ja": "エリアはエレメンタルウィークネスで定期的に呪われる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エリアはエレメンタルウィークネスで呪われている"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_797289402",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Lightning Damage if you've collected a Lightning Infusion in the past 8 seconds",
+        "ja": "過去8秒間にライトニングインフュージョンを拾っていれば雷ダメージが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Lightning Damage if you've collected a Lightning Infusion in the last 8 seconds"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_933355817",
+      "type": "desecrated",
+      "text": {
+        "en": "#% chance to gain Archon of Undeath when you create an Offering",
+        "ja": "オファリングを生成した時に#%の確率で不死のアルコンを獲得する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% to gain Archon of Undeath when you create an Offering"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_944643028",
+      "type": "desecrated",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% chance to inflict Bleeding",
+        "ja": "範囲内のスモールパッシブスキルは#%の確率で出血を付与するも付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "Small Passive Skills in Radius also grant #% chance to inflict Bleeding on Hit"
+        ],
+        "ja": [
+          "範囲内のスモールパッシブスキルはヒット時に#%の確率で出血を付与するも付与する"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_971590056",
+      "type": "desecrated",
+      "text": {
+        "en": "Inflict Anaemia on Hit, increasing additional Life Loss from Corrupted Blood by #%",
+        "ja": "ヒット時に貧血を付与し、穢れた血による追加のライフ喪失を#%増加させる"
+      },
+      "text_aliases": {
+        "en": [
+          "Inflict Anaemia on Hit\nAnaemia allows # Corrupted Blood debuffs to be inflicted on enemies"
+        ],
+        "ja": [
+          "ヒット時に貧血を付与する\n貧血により#スタックの穢れた血のデバフを敵に付与できるようになる"
+        ]
+      }
+    },
+    {
+      "id": "enchant.stat_1519615863",
+      "type": "enchant",
+      "text": {
+        "en": "#% chance to inflict Bleeding on Hit",
+        "ja": "ヒット時に#%の確率で出血を付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to cause Bleeding on Hit"
+        ]
+      }
+    },
+    {
+      "id": "enchant.stat_1782086450",
+      "type": "enchant",
+      "text": {
+        "en": "#% faster start of Energy Shield Recharge",
+        "ja": "エナジーシールドのリチャージ開始が#%速くなる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エナジーシールドのリチャージが#%速く始まる"
+        ]
+      }
+    },
+    {
+      "id": "enchant.stat_2321178454",
+      "type": "enchant",
+      "text": {
+        "en": "#% Surpassing chance to Pierce a target",
+        "ja": "#%の超過可能確率で対象を貫通する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to Pierce an Enemy"
+        ],
+        "ja": [
+          "#%の確率で敵を貫通する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1002535626",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Cold Damage if you've collected a Cold Infusion in the past 8 seconds",
+        "ja": "過去8秒間にコールドインフュージョンを拾っていれば冷気ダメージが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Cold Damage if you've collected a Cold Infusion in the last 8 seconds"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1027889455",
+      "type": "explicit",
+      "text": {
+        "en": "Non-Channelling Skills deal #% increased Spell Damage per 100 maximum Life",
+        "ja": "最大ライフ100ごとにチャネリング以外のスキルはスペルダメージが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "Non-Channelling Spells deal #% increased Damage per 100 maximum Life"
+        ],
+        "ja": [
+          "チャネリング以外のスペルは最大ライフ100ごとにダメージが#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1028592286",
+      "type": "explicit",
+      "text": {
+        "en": "Projectile Attacks have #% chance to Chain",
+        "ja": "投射物アタックは#%の確率で連鎖する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to Chain an additional time"
+        ],
+        "ja": [
+          "#%の確率で追加で1回連鎖する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1083387327",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Quantity of Expedition Logbooks dropped by Runic Monsters in Map",
+        "ja": "マップでルーニックモンスターのドロップするエクスペディションログブックの数量が#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "マップでルーニックモンスターがドロップするエクスペディションログブックの数量が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1157523820",
+      "type": "explicit",
+      "text": {
+        "en": "#% Surpassing chance for Slam Skills to cause an Aftershock",
+        "ja": "スラムスキルは#%の超過可能確率で余震を1回引き起こす"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance for Slam Skills to cause an additional Aftershock"
+        ],
+        "ja": [
+          "スラムスキルは#%の確率で余震を追加で1回引き起こす"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1269971728",
+      "type": "explicit",
+      "text": {
+        "en": "#% reduced Magnitude of Ignite on you",
+        "ja": "プレイヤーに対する発火の強度が#%減少する"
+      },
+      "text_aliases": {
+        "ja": [
+          "プレイヤーに対する発火の効果が#%減少する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1365232741",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Skill Effect Duration for Grenade Skills",
+        "ja": "グレネードスキルのスキル効果持続時間が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Grenade Duration"
+        ],
+        "ja": [
+          "グレネードの持続時間が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1366840608",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased maximum Charges",
+        "ja": "チャージの最大数が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Charges"
+        ],
+        "ja": [
+          "チャージが#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1367119630",
+      "type": "explicit",
+      "text": {
+        "en": "Curses you inflict can affect Hexproof Enemies",
+        "ja": "プレイヤーの呪いは呪術抵抗の敵にも影響できる"
+      },
+      "text_aliases": {
+        "ja": [
+          "プレイヤーの呪いはヘックスプルーフの敵にも影響できる"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1394184789",
+      "type": "explicit",
+      "text": {
+        "en": "Remove Bleeding on you when you use a Life Flask",
+        "ja": "ライフフラスコ使用した時に出血を取り除く"
+      },
+      "text_aliases": {
+        "en": [
+          "Remove Bleeding when you use a Life Flask"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_145581225",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Cast Speed during any Mana Flask Effect",
+        "ja": "いずれかのフラスコ効果中はキャストスピードが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Cast Speed during any Flask Effect"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1519615863",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance to inflict Bleeding on Hit",
+        "ja": "ヒット時に#%の確率で出血を付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to cause Bleeding on Hit"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1535626285",
+      "type": "explicit",
+      "text": {
+        "en": "# to Strength and Intelligence",
+        "ja": "筋力と知性 #"
+      },
+      "text_aliases": {
+        "ja": [
+          "筋力および知性 #"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1629357380",
+      "type": "explicit",
+      "text": {
+        "en": "Players are periodically Cursed with Temporal Chains",
+        "ja": "エリアはテンポラルチェーンで定期的に呪われる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エリアはテンポラルチェーンで呪われている"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_170426423",
+      "type": "explicit",
+      "text": {
+        "en": "Non-Channelling Skills have #% increased Spell Critical Hit Chance per 100 maximum Life",
+        "ja": "最大ライフ100ごとにチャネリング以外のスキルはスペルクリティカルヒット率が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "Non-Channelling Spells have #% increased Critical Hit Chance per 100 maximum Life"
+        ],
+        "ja": [
+          "チャネリング以外のスペルは最大ライフ100ごとにクリティカルヒット率が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1717295693",
+      "type": "explicit",
+      "text": {
+        "en": "All Damage from Hits against Bleeding targets Contributes to Chill Magnitude",
+        "ja": "出血状態の対象に対するヒットの全てのダメージがその敵に対する冷却の強度に寄与する"
+      },
+      "text_aliases": {
+        "ja": [
+          "出血状態の対象がヒットから受ける全てのダメージがその敵に対する冷却の強度に寄与する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1740229525",
+      "type": "explicit",
+      "text": {
+        "en": "Hits with this Weapon Penetrate #% Cold Resistance",
+        "ja": "この武器によるヒットは#%の冷気耐性を貫通する"
+      },
+      "text_aliases": {
+        "en": [
+          "Attacks with this Weapon Penetrate #% Cold Resistance"
+        ],
+        "ja": [
+          "この武器によるアタックは#%の冷気耐性を貫通する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1772929282",
+      "type": "explicit",
+      "text": {
+        "en": "Enemies you Curse have #% to Chaos Resistance",
+        "ja": "プレイヤーが呪いを付与した敵の混沌耐性 #%"
+      },
+      "text_aliases": {
+        "ja": [
+          "呪いを付与した敵の混沌耐性 #%"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1782086450",
+      "type": "explicit",
+      "text": {
+        "en": "#% faster start of Energy Shield Recharge",
+        "ja": "エナジーシールドのリチャージ開始が#%速くなる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エナジーシールドのリチャージが#%速く始まる"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1800303440",
+      "type": "explicit",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% Surpassing chance to Pierce a target",
+        "ja": "範囲内のノータブルパッシブスキルは#%の超過可能確率で対象を貫通するも付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "Notable Passive Skills in Radius also grant #% chance to Pierce an Enemy"
+        ],
+        "ja": [
+          "範囲内のノータブルパッシブスキルは#%の確率で敵を貫通するも付与する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_1823942939",
+      "type": "explicit",
+      "text": {
+        "en": "# to Ballista Totem Limit",
+        "ja": "バリスタトーテムの上限 #"
+      },
+      "text_aliases": {
+        "en": [
+          "# to maximum number of Summoned Ballista Totems"
+        ],
+        "ja": [
+          "バリスタトーテムの最大召喚数 #"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2029171424",
+      "type": "explicit",
+      "text": {
+        "en": "Players are periodically Cursed with Enfeeble",
+        "ja": "エリアはエンフィーブルで定期的に呪われる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エリアはエンフィーブルで呪われている"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2045949233",
+      "type": "explicit",
+      "text": {
+        "en": "#% Surpassing chance for Slam Skills you use yourself to cause an Aftershock",
+        "ja": "プレイヤーが自身で使用するスラムは#%の超過可能確率で余震を引き起こす"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance for Slam Skills you use yourself to cause an additional Aftershock"
+        ],
+        "ja": [
+          "プレイヤー自らが使用するスラムスキルは#%の確率で余震を追加で1回引き起こす"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2065500219",
+      "type": "explicit",
+      "text": {
+        "en": "Monsters have #% increased Effectiveness",
+        "ja": "モンスターはエフェクティブが#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "モンスターのエフェクティブが#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2091621414",
+      "type": "explicit",
+      "text": {
+        "en": "Inflicts Bleeding on Hit",
+        "ja": "ヒット時に出血を付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "Causes Bleeding on Hit"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2174054121",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance to inflict Bleeding",
+        "ja": "#%の確率で出血を付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_223138829",
+      "type": "explicit",
+      "text": {
+        "en": "Inflict Elemental Exposure to enemies 3 metres in front of you\nfor 4 seconds, every 0.25 seconds while Raised",
+        "ja": "盾を掲げている間、0.25秒ごとに\nプレイヤーの前方3m以内にいる敵に元素の曝露を4秒間付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "Inflict Elemental Exposure to Enemies 3 metres in front of you\nfor 4 seconds, every 0.25 seconds while raised"
+        ],
+        "ja": [
+          "盾を掲げている間プレイヤーの前方3m以内にいる敵に元素の曝露を4秒間付与する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2300185227",
+      "type": "explicit",
+      "text": {
+        "en": "# to Dexterity and Intelligence",
+        "ja": "器用さと知性 #"
+      },
+      "text_aliases": {
+        "ja": [
+          "器用さおよび知性 #"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2321178454",
+      "type": "explicit",
+      "text": {
+        "en": "#% Surpassing chance to Pierce a target",
+        "ja": "#%の超過可能確率で対象を貫通する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to Pierce an Enemy"
+        ],
+        "ja": [
+          "#%の確率で敵を貫通する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2387539034",
+      "type": "explicit",
+      "text": {
+        "en": "Hits with this Weapon Penetrate #% Lightning Resistance",
+        "ja": "この武器によるヒットは#%の雷耐性を貫通する"
+      },
+      "text_aliases": {
+        "en": [
+          "Attacks with this Weapon Penetrate #% Lightning Resistance"
+        ],
+        "ja": [
+          "この武器によるアタックは#%の雷耐性を貫通する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2463230181",
+      "type": "explicit",
+      "text": {
+        "en": "Bow Attacks have #% Surpassing chance to fire an additional Projectile",
+        "ja": "弓アタックは#%の超過可能確率で投射物を追加で1個放つ"
+      },
+      "text_aliases": {
+        "en": [
+          "#% Surpassing chance to fire an additional Arrow"
+        ],
+        "ja": [
+          "矢を追加で1個放つ超過可能確率 #%"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2678924815",
+      "type": "explicit",
+      "text": {
+        "en": "Elemental Damage from Hits Contributes to Flammability, Ignite, and Chill Magnitudes, Freeze Buildup, and Shock Chance",
+        "ja": "ヒットによる元素ダメージが可燃性、発火および冷却の強度、凍結蓄積および感電付与率に寄与する"
+      },
+      "text_aliases": {
+        "ja": [
+          "ヒットによる元素ダメージが可燃性強度、発火強度、冷却強度、凍結蓄積および感電付与率に影響する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2714890129",
+      "type": "explicit",
+      "text": {
+        "en": "Life Leech can Overflow maximum Life",
+        "ja": "ライフリーチは最大ライフをオーバーフローできる"
+      },
+      "text_aliases": {
+        "en": [
+          "Life Leech can Overflow Maximum Life"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2852112245",
+      "type": "explicit",
+      "text": {
+        "en": "Expeditions contain 1 Vaal Relic in Map",
+        "ja": "マップのエクスペディションにヴァールレリックが追加で1個出現する"
+      },
+      "text_aliases": {
+        "ja": [
+          "Expeditions contain 1 Vaal Relic in Map"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_289086688",
+      "type": "explicit",
+      "text": {
+        "en": "Breaks # Armour on Hit",
+        "ja": "ヒットは#のアーマーを破壊する"
+      },
+      "text_aliases": {
+        "en": [
+          "Hits Break # Armour"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2933024469",
+      "type": "explicit",
+      "text": {
+        "en": "Right ring slot: Projectiles from Spells cannot Fork",
+        "ja": "右の指輪スロット: スペルによる投射物は分岐しない"
+      },
+      "text_aliases": {
+        "ja": [
+          "右の指輪スロット: Spellスペルによる投射物は分岐しない"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_295075366",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Strength Requirement",
+        "ja": "筋力の装備要求値が#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "筋力の装備条件が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3039133122",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Expedition Explosive Area of Effect in Map",
+        "ja": "マップのエクスペディションの爆発物の効果範囲が#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "#% increased Expedition Explosive Area of Effect in Map"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3128773415",
+      "type": "explicit",
+      "text": {
+        "en": "Your speed is unaffected by Slows while Sprinting",
+        "ja": "スプリント中にプレイヤーのスピードは減速の影響を受けない"
+      },
+      "text_aliases": {
+        "en": [
+          "Your speed is Unaffected by Slows while Sprinting"
+        ],
+        "ja": [
+          "スプリント中はプレイヤーのスピードは減速の影響を受けない"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_314741699",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Attack Speed while a Rare or Unique Enemy is in your Presence",
+        "ja": "レアまたはユニークの敵がプレイヤーの存在下にいればアタックスピードが#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "レアまたはユニークの敵が近くにいればアタックスピードが#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3192728503",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Crossbow Reload speed",
+        "ja": "クロスボウのリロードスピードが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Crossbow Reload Speed"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_321765853",
+      "type": "explicit",
+      "text": {
+        "en": "# Physical Damage taken from Hits",
+        "ja": "ヒットから受ける物理ダメージ #"
+      },
+      "text_aliases": {
+        "ja": [
+          "ヒットにより受ける物理ダメージ #"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_321970274",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Physical damage taken as Lightning damage while Blocking",
+        "ja": "ブロック中に物理ダメージの#%を雷ダメージとして受ける"
+      },
+      "text_aliases": {
+        "en": [
+          "#% of Physical Damage taken as Lightning while your Shield is raised"
+        ],
+        "ja": [
+          "盾を掲げている間物理ダメージの#%を雷ダメージとして受ける"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_330530785",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Immobilisation Buildup",
+        "ja": "移動不可蓄積が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Immobilisation buildup"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3314057862",
+      "type": "explicit",
+      "text": {
+        "en": "Ignites you inflict spread to other Enemies that\nstay within 1.5 metres for 0.5 seconds",
+        "ja": "付与された発火は\n0.5秒間1.5m以内に留まった他の敵に伝染する"
+      },
+      "text_aliases": {
+        "en": [
+          "Ignites you inflict spread to other Enemies that stay within 1.5 metres for 1 second"
+        ],
+        "ja": [
+          "プレイヤーが付与した発火は1.5m以内に1秒間留まった他の敵にも伝染する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_331648983",
+      "type": "explicit",
+      "text": {
+        "en": "When you Reload, triggers Gemini Surge to alternately\ngain # Cold Surge or # Fire Surge",
+        "ja": "リロードした時にジェム二サージをトリガーし\nコールドサージ#スタックまたはファイヤーサージ#スタックを交互に獲得する"
+      },
+      "text_aliases": {
+        "en": [
+          "When you reload, triggers Gemini Surge to alternately\ngain # Cold Surge or # Fire Surge"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_331731406",
+      "type": "explicit",
+      "text": {
+        "en": "Cannot be Ignited",
+        "ja": "発火状態にならない"
+      },
+      "text_aliases": {
+        "ja": [
+          "発火を付与されることがなくなる"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3394832998",
+      "type": "explicit",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% faster start of Energy Shield Recharge",
+        "ja": "範囲内のノータブルパッシブスキルはエナジーシールドのリチャージ開始が#%速くなるも付与する"
+      },
+      "text_aliases": {
+        "ja": [
+          "範囲内のノータブルパッシブスキルはエナジーシールドのリチャージが#%速く始まるも付与する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3398283493",
+      "type": "explicit",
+      "text": {
+        "en": "Hits with this Weapon Penetrate #% Fire Resistance",
+        "ja": "この武器によるヒットは#%の火耐性を貫通する"
+      },
+      "text_aliases": {
+        "en": [
+          "Attacks with this Weapon Penetrate #% Fire Resistance"
+        ],
+        "ja": [
+          "この武器によるアタックは#%の火耐性を貫通する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3513818125",
+      "type": "explicit",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Shock Duration",
+        "ja": "範囲内のスモールパッシブスキルは感電の持続時間が#%増加するも付与する"
+      },
+      "text_aliases": {
+        "ja": [
+          "範囲内のスモールパッシブスキルは感電持続時間が#%増加するも付与する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3550545679",
+      "type": "explicit",
+      "text": {
+        "en": "Damaging Attacks which do not already consume Endurance Charges consume an Endurance Charges if able to Critically Hit",
+        "ja": "すでにエンデュランスチャージを消費しないダメージを与えるアタックはもし可能ならばエンデュランスチャージを1個消費し、クリティカルヒットを与える"
+      },
+      "text_aliases": {
+        "en": [
+          "Attacks consume an Endurance Charge to Critically Hit"
+        ],
+        "ja": [
+          "アタックはエンデュランスチャージを1個消費し、常にクリティカルヒットを与える"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3602667353",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance to inflict Exposure on Hit",
+        "ja": "ヒット時に#%の確率で曝露を付与する"
+      },
+      "text_aliases": {
+        "ja": [
+          "ヒット時に#%の確率で雷の曝露を付与する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3605721598",
+      "type": "explicit",
+      "text": {
+        "en": "Leeching Life from your Hits causes Allies in your Presence to\nalso Leech the same amount of Life",
+        "ja": "プレイヤーのヒットによるライフリーチはプレイヤーの存在下にいる味方にも同量のライフをリーチするようにする"
+      },
+      "text_aliases": {
+        "en": [
+          "Leeching Life from your Hits causes Allies in your Presence to also Leech the same amount of Life"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3620731914",
+      "type": "explicit",
+      "text": {
+        "en": "Attacks with this Weapon Gain #% of Physical damage as extra damage of each Element",
+        "ja": "この武器によるアタックは物理ダメージの#%をそれぞれの元素属性の追加ダメージとして獲得する"
+      },
+      "text_aliases": {
+        "en": [
+          "Attacks with this Weapon gain #% of Physical damage as Extra damage of each Element"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3668351662",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Shock Duration",
+        "ja": "感電の持続時間が#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "感電持続時間が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3686997387",
+      "type": "explicit",
+      "text": {
+        "en": "Stun Threshold is Doubled while Blocking",
+        "ja": "ブロック中にスタン閾値が二倍になる"
+      },
+      "text_aliases": {
+        "en": [
+          "Double Stun Threshold while Shield is Raised"
+        ],
+        "ja": [
+          "盾を掲げている時にスタン閾値が二倍になる"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3694078435",
+      "type": "explicit",
+      "text": {
+        "en": "You take #% of damage from Blocked Hits while Blocking",
+        "ja": "ブロック宙にブロックしたヒットからダメージの#%を受ける"
+      },
+      "text_aliases": {
+        "en": [
+          "You take #% of damage from Blocked Hits with a raised Shield"
+        ],
+        "ja": [
+          "盾を掲げてブロックしたヒットからダメージの#%を受ける"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3764198549",
+      "type": "explicit",
+      "text": {
+        "en": "Every 3 seconds, Consume a nearby Corpse to Recover #% of maximum Life",
+        "ja": "3秒ごとに近くの死体1体を消費して最大ライフの#%を回復する"
+      },
+      "text_aliases": {
+        "ja": [
+          "3秒ごとに周囲の死体1体を消費してライフの#％を回復する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3835551335",
+      "type": "explicit",
+      "text": {
+        "en": "Cannot be Poisoned",
+        "ja": "毒を付与されなくなる"
+      },
+      "text_aliases": {
+        "ja": [
+          "毒を受けることがない"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3843734793",
+      "type": "explicit",
+      "text": {
+        "en": "Non-Channelling Skills deal #% increased Spell Damage per 100 maximum Mana",
+        "ja": "最大マナ100ごとにチャネリング以外のスキルはスペルダメージが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "Non-Channelling Spells deal #% increased Damage per 100 maximum Mana"
+        ],
+        "ja": [
+          "チャネリング以外のスペルは最大マナ100ごとにダメージが#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3856744003",
+      "type": "explicit",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% increased Crossbow Reload speed",
+        "ja": "範囲内のノータブルパッシブスキルはクロスボウのリロードスピードが#%増加するも付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "Notable Passive Skills in Radius also grant #% increased Crossbow Reload Speed"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3858572996",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Fire Damage if you've collected a Fire Infusion in the past 8 seconds",
+        "ja": "過去8秒間にファイヤーインフュージョンを拾っていれば火ダメージが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Fire Damage if you've collected a Fire Infusion in the last 8 seconds"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_3950000557",
+      "type": "explicit",
+      "text": {
+        "en": "#% Surpassing chance for Mace Slam Skills you use yourself to cause an Aftershock",
+        "ja": "プレイヤー自らが使用するメイススラムスキルは#%の超過可能確率で余震を1回引き起こす"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance for Mace Slam Skills you use yourself to cause an additional Aftershock"
+        ],
+        "ja": [
+          "プレイヤー自らが使用するメイススラムスキルは#%の確率で余震を追加で1回引き起こす"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_4021234281",
+      "type": "explicit",
+      "text": {
+        "en": "Poison inflicted with this weapon is Necrotic",
+        "ja": "この武器で付与する毒は壊死毒になる"
+      },
+      "text_aliases": {
+        "en": [
+          "Any number of Poisons from this Weapon can affect a target at the same time"
+        ],
+        "ja": [
+          "この武器による一度に1体の対象に影響できる毒のスタック数の上限がなくなる"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_4117005593",
+      "type": "explicit",
+      "text": {
+        "en": "Skills Gain #% of Damage as Chaos Damage per 3 Life Cost",
+        "ja": "スキルはライフコスト3ごとにダメージの#%を混沌ダメージとして獲得する"
+      },
+      "text_aliases": {
+        "en": [
+          "Skills gain #% of Damage as Chaos Damage per 3 Life Cost"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_4163415912",
+      "type": "explicit",
+      "text": {
+        "en": "# to Spirit per Socket filled",
+        "ja": "嵌められているソケットごとにスピリット #"
+      },
+      "text_aliases": {
+        "en": [
+          "+# to Spirit per Socket filled"
+        ],
+        "ja": [
+          "嵌められているソケットごとにスピリット +#"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_4164870816",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Critical Damage Bonus per Power Charge",
+        "ja": "パワーチャージ1個ごとにクリティカルダメージボーナスが#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "パワーチャージごとにクリティカルダメージボーナスが#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_491899612",
+      "type": "explicit",
+      "text": {
+        "en": "Cannot be Shocked",
+        "ja": "感電状態にならない"
+      },
+      "text_aliases": {
+        "ja": [
+          "感電を付与されることがなくなる"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_504210122",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance to gain an additional random Charge when you gain a Charge",
+        "ja": "チャージを獲得する時に#%の確率でランダムなチャージを追加で1個獲得する"
+      },
+      "text_aliases": {
+        "ja": [
+          "チャージを1個獲得する時に#%の確率でランダムなチャージ1個を獲得する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_533892981",
+      "type": "explicit",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Accuracy Rating",
+        "ja": "範囲内のスモールパッシブスキルは命中力が#%増加するも付与する"
+      },
+      "text_aliases": {
+        "ja": [
+          "範囲内のスモールパッシブスキルはグローバル命中力が#%増加するも付与する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_538848803",
+      "type": "explicit",
+      "text": {
+        "en": "# to Strength and Dexterity",
+        "ja": "筋力と器用さ #"
+      },
+      "text_aliases": {
+        "ja": [
+          "筋力および器用さ #"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_548070846",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased duration of Ailments on you",
+        "ja": "プレイヤーに対する状態異常の持続時間が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Duration of Ailments on You"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_554690751",
+      "type": "explicit",
+      "text": {
+        "en": "Players are periodically Cursed with Elemental Weakness",
+        "ja": "エリアはエレメンタルウィークネスで定期的に呪われる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エリアはエレメンタルウィークネスで呪われている"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_585231074",
+      "type": "explicit",
+      "text": {
+        "en": "No Movement Speed Penalty from Blocking Skills",
+        "ja": "ブロックスキルから移動スピードペナルティを受けない"
+      },
+      "text_aliases": {
+        "en": [
+          "No Movement Speed Penalty while Shield is Raised"
+        ],
+        "ja": [
+          "盾を掲げている間移動スピードペナルティを受けない"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_613752285",
+      "type": "explicit",
+      "text": {
+        "en": "Sacrifice #% of maximum Life to gain that much Energy Shield when you Cast a Spell",
+        "ja": "プレイヤーがスペルをキャストした時に最大ライフの#%を捧げ、同量のエナジーシールドを獲得する"
+      },
+      "text_aliases": {
+        "ja": [
+          "プレイヤーがスペルをキャストした時にライフの#%を捧げ、同量のエナジーシールドを獲得する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_624954515",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Accuracy Rating",
+        "ja": "命中力が#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "グローバル命中力が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_710476746",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Reload speed",
+        "ja": "リロードスピードが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Reload Speed"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_774222208",
+      "type": "explicit",
+      "text": {
+        "en": "Inflicts Runefather's Challenge on enemies # metres in front of you when Raised, no more than once every 2 seconds",
+        "ja": "盾を構えた時にプレイヤーの前方#m以内の敵にルーンファーザーの挑戦を付与する、2秒に1回だけ起きる"
+      },
+      "text_aliases": {
+        "en": [
+          "Inflicts Runefather's Challenge on enemies # metres in front of you when raised, no more than once every 2 seconds"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_797289402",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Lightning Damage if you've collected a Lightning Infusion in the past 8 seconds",
+        "ja": "過去8秒間にライトニングインフュージョンを拾っていれば雷ダメージが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Lightning Damage if you've collected a Lightning Infusion in the last 8 seconds"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_828533480",
+      "type": "explicit",
+      "text": {
+        "en": "#% Chance to gain a charge when you kill an enemy",
+        "ja": "敵を倒した時に#%の確率でチャージを獲得する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% Chance to gain a Charge when you kill an enemy"
+        ],
+        "ja": [
+          "プレイヤーが敵を倒した時に#%の確率でチャージを1獲得する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_900933517",
+      "type": "explicit",
+      "text": {
+        "en": "Delirium Fog in Map spawns #% increased Mirror Shards",
+        "ja": "マップのデリリウムの霧がスポーンさせる割れた鏡の破片の数が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "Delirium Fog in Map spawns #% increased MirrorShards"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_933355817",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance to gain Archon of Undeath when you create an Offering",
+        "ja": "オファリングを生成した時に#%の確率で不死のアルコンを獲得する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% to gain Archon of Undeath when you create an Offering"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_944643028",
+      "type": "explicit",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% chance to inflict Bleeding",
+        "ja": "範囲内のスモールパッシブスキルは#%の確率で出血を付与するも付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "Small Passive Skills in Radius also grant #% chance to inflict Bleeding on Hit"
+        ],
+        "ja": [
+          "範囲内のスモールパッシブスキルはヒット時に#%の確率で出血を付与するも付与する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_965913123",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance to not destroy Corpses when Consuming them",
+        "ja": "死体を消費する時に#%の確率で死体を破壊しない"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to not destroy Corpses when Consuming Corpses"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_971590056",
+      "type": "explicit",
+      "text": {
+        "en": "Inflict Anaemia on Hit, increasing additional Life Loss from Corrupted Blood by #%",
+        "ja": "ヒット時に貧血を付与し、穢れた血による追加のライフ喪失を#%増加させる"
+      },
+      "text_aliases": {
+        "en": [
+          "Inflict Anaemia on Hit\nAnaemia allows # Corrupted Blood debuffs to be inflicted on enemies"
+        ],
+        "ja": [
+          "ヒット時に貧血を付与する\n貧血により#スタックの穢れた血のデバフを敵に付与できるようになる"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_1028592286",
+      "type": "fractured",
+      "text": {
+        "en": "Projectile Attacks have #% chance to Chain",
+        "ja": "投射物アタックは#%の確率で連鎖する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to Chain an additional time"
+        ],
+        "ja": [
+          "#%の確率で追加で1回連鎖する"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_145581225",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Cast Speed during any Mana Flask Effect",
+        "ja": "いずれかのフラスコ効果中はキャストスピードが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Cast Speed during any Flask Effect"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_1629357380",
+      "type": "fractured",
+      "text": {
+        "en": "Players are periodically Cursed with Temporal Chains",
+        "ja": "エリアはテンポラルチェーンで定期的に呪われる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エリアはテンポラルチェーンで呪われている"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_1782086450",
+      "type": "fractured",
+      "text": {
+        "en": "#% faster start of Energy Shield Recharge",
+        "ja": "エナジーシールドのリチャージ開始が#%速くなる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エナジーシールドのリチャージが#%速く始まる"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_1800303440",
+      "type": "fractured",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% Surpassing chance to Pierce a target",
+        "ja": "範囲内のノータブルパッシブスキルは#%の超過可能確率で対象を貫通するも付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "Notable Passive Skills in Radius also grant #% chance to Pierce an Enemy"
+        ],
+        "ja": [
+          "範囲内のノータブルパッシブスキルは#%の確率で敵を貫通するも付与する"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_1823942939",
+      "type": "fractured",
+      "text": {
+        "en": "# to Ballista Totem Limit",
+        "ja": "バリスタトーテムの上限 #"
+      },
+      "text_aliases": {
+        "en": [
+          "# to maximum number of Summoned Ballista Totems"
+        ],
+        "ja": [
+          "バリスタトーテムの最大召喚数 #"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_2029171424",
+      "type": "fractured",
+      "text": {
+        "en": "Players are periodically Cursed with Enfeeble",
+        "ja": "エリアはエンフィーブルで定期的に呪われる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エリアはエンフィーブルで呪われている"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_2174054121",
+      "type": "fractured",
+      "text": {
+        "en": "#% chance to inflict Bleeding",
+        "ja": "#%の確率で出血を付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to inflict Bleeding on Hit"
+        ],
+        "ja": [
+          "ヒット時に#%の確率で出血を付与する"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_2321178454",
+      "type": "fractured",
+      "text": {
+        "en": "#% Surpassing chance to Pierce a target",
+        "ja": "#%の超過可能確率で対象を貫通する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to Pierce an Enemy"
+        ],
+        "ja": [
+          "#%の確率で敵を貫通する"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_2463230181",
+      "type": "fractured",
+      "text": {
+        "en": "Bow Attacks have #% Surpassing chance to fire an additional Projectile",
+        "ja": "弓アタックは#%の超過可能確率で投射物を追加で1個放つ"
+      },
+      "text_aliases": {
+        "en": [
+          "#% Surpassing chance to fire an additional Arrow"
+        ],
+        "ja": [
+          "矢を追加で1個放つ超過可能確率 #%"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_3192728503",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Crossbow Reload speed",
+        "ja": "クロスボウのリロードスピードが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Crossbow Reload Speed"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_3394832998",
+      "type": "fractured",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% faster start of Energy Shield Recharge",
+        "ja": "範囲内のノータブルパッシブスキルはエナジーシールドのリチャージ開始が#%速くなるも付与する"
+      },
+      "text_aliases": {
+        "ja": [
+          "範囲内のノータブルパッシブスキルはエナジーシールドのリチャージが#%速く始まるも付与する"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_3513818125",
+      "type": "fractured",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Shock Duration",
+        "ja": "範囲内のスモールパッシブスキルは感電の持続時間が#%増加するも付与する"
+      },
+      "text_aliases": {
+        "ja": [
+          "範囲内のスモールパッシブスキルは感電持続時間が#%増加するも付与する"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_3668351662",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Shock Duration",
+        "ja": "感電の持続時間が#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "感電持続時間が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_3856744003",
+      "type": "fractured",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% increased Crossbow Reload speed",
+        "ja": "範囲内のノータブルパッシブスキルはクロスボウのリロードスピードが#%増加するも付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "Notable Passive Skills in Radius also grant #% increased Crossbow Reload Speed"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_3858572996",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Fire Damage if you've collected a Fire Infusion in the past 8 seconds",
+        "ja": "過去8秒間にファイヤーインフュージョンを拾っていれば火ダメージが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Fire Damage if you've collected a Fire Infusion in the last 8 seconds"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_533892981",
+      "type": "fractured",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Accuracy Rating",
+        "ja": "範囲内のスモールパッシブスキルは命中力が#%増加するも付与する"
+      },
+      "text_aliases": {
+        "ja": [
+          "範囲内のスモールパッシブスキルはグローバル命中力が#%増加するも付与する"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_548070846",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased duration of Ailments on you",
+        "ja": "プレイヤーに対する状態異常の持続時間が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Duration of Ailments on You"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_554690751",
+      "type": "fractured",
+      "text": {
+        "en": "Players are periodically Cursed with Elemental Weakness",
+        "ja": "エリアはエレメンタルウィークネスで定期的に呪われる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エリアはエレメンタルウィークネスで呪われている"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_624954515",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Accuracy Rating",
+        "ja": "命中力が#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "グローバル命中力が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_933355817",
+      "type": "fractured",
+      "text": {
+        "en": "#% chance to gain Archon of Undeath when you create an Offering",
+        "ja": "オファリングを生成した時に#%の確率で不死のアルコンを獲得する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% to gain Archon of Undeath when you create an Offering"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_944643028",
+      "type": "fractured",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% chance to inflict Bleeding",
+        "ja": "範囲内のスモールパッシブスキルは#%の確率で出血を付与するも付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "Small Passive Skills in Radius also grant #% chance to inflict Bleeding on Hit"
+        ],
+        "ja": [
+          "範囲内のスモールパッシブスキルはヒット時に#%の確率で出血を付与するも付与する"
+        ]
+      }
+    },
+    {
+      "id": "fractured.stat_971590056",
+      "type": "fractured",
+      "text": {
+        "en": "Inflict Anaemia on Hit, increasing additional Life Loss from Corrupted Blood by #%",
+        "ja": "ヒット時に貧血を付与し、穢れた血による追加のライフ喪失を#%増加させる"
+      },
+      "text_aliases": {
+        "en": [
+          "Inflict Anaemia on Hit\nAnaemia allows # Corrupted Blood debuffs to be inflicted on enemies"
+        ],
+        "ja": [
+          "ヒット時に貧血を付与する\n貧血により#スタックの穢れた血のデバフを敵に付与できるようになる"
+        ]
+      }
+    },
+    {
+      "id": "implicit.stat_1028592286",
+      "type": "implicit",
+      "text": {
+        "en": "Projectile Attacks have #% chance to Chain",
+        "ja": "投射物アタックは#%の確率で連鎖する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to Chain an additional time"
+        ],
+        "ja": [
+          "#%の確率で追加で1回連鎖する"
+        ]
+      }
+    },
+    {
+      "id": "implicit.stat_1519615863",
+      "type": "implicit",
+      "text": {
+        "en": "#% chance to inflict Bleeding on Hit",
+        "ja": "ヒット時に#%の確率で出血を付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to cause Bleeding on Hit"
+        ]
+      }
+    },
+    {
+      "id": "implicit.stat_1782086450",
+      "type": "implicit",
+      "text": {
+        "en": "#% faster start of Energy Shield Recharge",
+        "ja": "エナジーシールドのリチャージ開始が#%速くなる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エナジーシールドのリチャージが#%速く始まる"
+        ]
+      }
+    },
+    {
+      "id": "implicit.stat_2055966527",
+      "type": "implicit",
+      "text": {
+        "en": "Attacks have #% chance to inflict Bleeding",
+        "ja": "アタックは#%の確率で出血を付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "Attacks have #% chance to cause Bleeding"
+        ]
+      }
+    },
+    {
+      "id": "implicit.stat_2264295449",
+      "type": "implicit",
+      "text": {
+        "en": "# metre to Melee Strike Range",
+        "ja": "近接ストライク距離 #m"
+      },
+      "text_aliases": {
+        "en": [
+          "# metres to Melee Strike Range"
+        ]
+      }
+    },
+    {
+      "id": "implicit.stat_2321178454",
+      "type": "implicit",
+      "text": {
+        "en": "#% Surpassing chance to Pierce a target",
+        "ja": "#%の超過可能確率で対象を貫通する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to Pierce an Enemy"
+        ],
+        "ja": [
+          "#%の確率で敵を貫通する"
+        ]
+      }
+    },
+    {
+      "id": "implicit.stat_2463230181",
+      "type": "implicit",
+      "text": {
+        "en": "Bow Attacks have #% Surpassing chance to fire an additional Projectile",
+        "ja": "弓アタックは#%の超過可能確率で投射物を追加で1個放つ"
+      },
+      "text_aliases": {
+        "en": [
+          "#% Surpassing chance to fire an additional Arrow"
+        ],
+        "ja": [
+          "矢を追加で1個放つ超過可能確率 #%"
+        ]
+      }
+    },
+    {
+      "id": "implicit.stat_3828375170",
+      "type": "implicit",
+      "text": {
+        "en": "Bleeding you inflict deals damage #% faster",
+        "ja": "付与した出血がダメージを与える速度が#%速くなる"
+      },
+      "text_aliases": {
+        "en": [
+          "Bleeding you inflict deals Damage #% faster"
+        ]
+      }
+    },
+    {
+      "id": "implicit.stat_624954515",
+      "type": "implicit",
+      "text": {
+        "en": "#% increased Accuracy Rating",
+        "ja": "命中力が#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "グローバル命中力が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_1112792773",
+      "type": "rune",
+      "text": {
+        "en": "Bonded: #% increased Immobilisation Buildup",
+        "ja": "絆 移動不可蓄積が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "Bonded: #% increased Immobilisation buildup"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_1340512754",
+      "type": "rune",
+      "text": {
+        "en": "Bonded: #% increased Accuracy Rating",
+        "ja": "絆 命中力が#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "絆 グローバル命中力が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_1433756169",
+      "type": "rune",
+      "text": {
+        "en": "Minions Gain #% of their Physical Damage as Extra Lightning Damage",
+        "ja": "ミニオンはその物理ダメージの#%を追加雷ダメージとして獲得する"
+      },
+      "text_aliases": {
+        "en": [
+          "Minions gain #% of their Physical Damage as Extra Lightning Damage"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_1457312571",
+      "type": "rune",
+      "text": {
+        "en": "Bonded: #% Surpassing chance for Slam Skills you use yourself to cause an Aftershock",
+        "ja": "絆 プレイヤーが自身で使用するスラムは#%の超過可能確率で余震を引き起こす"
+      },
+      "text_aliases": {
+        "en": [
+          "Bonded: #% chance for Slam Skills you use yourself to cause an additional Aftershock"
+        ],
+        "ja": [
+          "絆 プレイヤー自らが使用するスラムスキルは#%の確率で余震を追加で1回引き起こす"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_1519615863",
+      "type": "rune",
+      "text": {
+        "en": "#% chance to inflict Bleeding on Hit",
+        "ja": "ヒット時に#%の確率で出血を付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to cause Bleeding on Hit"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_1712188793",
+      "type": "rune",
+      "text": {
+        "en": "Bonded: #% chance to gain an additional random Charge when you gain a Charge",
+        "ja": "絆 チャージを獲得する時に#%の確率でランダムなチャージを追加で1個獲得する"
+      },
+      "text_aliases": {
+        "ja": [
+          "絆 チャージを1個獲得する時に#%の確率でランダムなチャージ1個を獲得する"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_1772929282",
+      "type": "rune",
+      "text": {
+        "en": "Enemies you Curse have #% to Chaos Resistance",
+        "ja": "プレイヤーが呪いを付与した敵の混沌耐性 #%"
+      },
+      "text_aliases": {
+        "ja": [
+          "呪いを付与した敵の混沌耐性 #%"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_1782086450",
+      "type": "rune",
+      "text": {
+        "en": "#% faster start of Energy Shield Recharge",
+        "ja": "エナジーシールドのリチャージ開始が#%速くなる"
+      },
+      "text_aliases": {
+        "ja": [
+          "エナジーシールドのリチャージが#%速く始まる"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_1919509054",
+      "type": "rune",
+      "text": {
+        "en": "Your Energy Shield Recharge starts when your Minions are Revived by the timer",
+        "ja": "ミニオンがタイマーにより復活した時にエナジーシールドリチャージを開始する"
+      },
+      "text_aliases": {
+        "en": [
+          "Your Energy Shield Recharge starts when your Minions are Reformed"
+        ],
+        "ja": [
+          "ミニオンが再構成された時にエナジーシールドリチャージを開始する"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_2045949233",
+      "type": "rune",
+      "text": {
+        "en": "#% Surpassing chance for Slam Skills you use yourself to cause an Aftershock",
+        "ja": "プレイヤーが自身で使用するスラムは#%の超過可能確率で余震を引き起こす"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance for Slam Skills you use yourself to cause an additional Aftershock"
+        ],
+        "ja": [
+          "プレイヤー自らが使用するスラムスキルは#%の確率で余震を追加で1回引き起こす"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_2091621414",
+      "type": "rune",
+      "text": {
+        "en": "Inflicts Bleeding on Hit",
+        "ja": "ヒット時に出血を付与する"
+      },
+      "text_aliases": {
+        "en": [
+          "Causes Bleeding on Hit"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_2174054121",
+      "type": "rune",
+      "text": {
+        "en": "#% chance to inflict Bleeding",
+        "ja": "#%の確率で出血を付与する"
+      }
+    },
+    {
+      "id": "rune.stat_2453678274",
+      "type": "rune",
+      "text": {
+        "en": "Bonded: #% increased Crossbow Reload speed",
+        "ja": "絆 クロスボウのリロードスピードが#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "Bonded: #% increased Crossbow Reload Speed"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_2463230181",
+      "type": "rune",
+      "text": {
+        "en": "Bow Attacks have #% Surpassing chance to fire an additional Projectile",
+        "ja": "弓アタックは#%の超過可能確率で投射物を追加で1個放つ"
+      },
+      "text_aliases": {
+        "en": [
+          "#% Surpassing chance to fire an additional Arrow"
+        ],
+        "ja": [
+          "矢を追加で1個放つ超過可能確率 #%"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_2530800730",
+      "type": "rune",
+      "text": {
+        "en": "Bonded: #% increased Skill Effect Duration for Plant Skills",
+        "ja": "絆 プラントスキルのスキル効果持続時間が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "Bonded: #% increased Skill Effect Duration with Plant Skills"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_3128773415",
+      "type": "rune",
+      "text": {
+        "en": "Your speed is unaffected by Slows while Sprinting",
+        "ja": "スプリント中にプレイヤーのスピードは減速の影響を受けない"
+      },
+      "text_aliases": {
+        "en": [
+          "Your speed is Unaffected by Slows while Sprinting"
+        ],
+        "ja": [
+          "スプリント中はプレイヤーのスピードは減速の影響を受けない"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_3286003349",
+      "type": "rune",
+      "text": {
+        "en": "Bonded: Storm Skills have +# to Limit",
+        "ja": "絆 ストームスキルの上限 +#"
+      },
+      "text_aliases": {
+        "ja": [
+          "絆 スキルの上限 +#"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_330530785",
+      "type": "rune",
+      "text": {
+        "en": "#% increased Immobilisation Buildup",
+        "ja": "移動不可蓄積が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Immobilisation buildup"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_331731406",
+      "type": "rune",
+      "text": {
+        "en": "Cannot be Ignited",
+        "ja": "発火状態にならない"
+      },
+      "text_aliases": {
+        "ja": [
+          "発火を付与されることがなくなる"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_3435915371",
+      "type": "rune",
+      "text": {
+        "en": "Bonded: #% increased Spirit Reservation Efficiency",
+        "ja": "絆 スピリットリザーブ効率が#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "絆 スキルのスピリットリザーブ効率が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_3617372509",
+      "type": "rune",
+      "text": {
+        "en": "#% to maximum Block chance if you've Blocked a Hit with a Blocking Skill Recently",
+        "ja": "直近盾を構えてヒットをブロックしてればブロック率の最大値 #%"
+      },
+      "text_aliases": {
+        "en": [
+          "#% to maximum Block chance if you've Blocked with a raised Shield Recently"
+        ],
+        "ja": [
+          "直近盾を構えてブロックしてればブロック率の最大値 #%"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_3686997387",
+      "type": "rune",
+      "text": {
+        "en": "Stun Threshold is Doubled while Blocking",
+        "ja": "ブロック中にスタン閾値が二倍になる"
+      },
+      "text_aliases": {
+        "en": [
+          "Double Stun Threshold while Shield is Raised"
+        ],
+        "ja": [
+          "盾を掲げている時にスタン閾値が二倍になる"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_3985867204",
+      "type": "rune",
+      "text": {
+        "en": "#% increased Pin Duration",
+        "ja": "足止め持続時間が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Pin duration"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_4065951768",
+      "type": "rune",
+      "text": {
+        "en": "#% increased Skill Effect Duration for Plant Skills",
+        "ja": "プラントスキルのスキル効果持続時間が#%増加する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% increased Skill Effect Duration with Plant Skills"
+        ]
+      }
+    },
+    {
+      "id": "rune.stat_624954515",
+      "type": "rune",
+      "text": {
+        "en": "#% increased Accuracy Rating",
+        "ja": "命中力が#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "グローバル命中力が#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "sanctum.stat_2284543592",
+      "type": "sanctum",
+      "text": {
+        "en": "#% chance to Avoid Honour loss from Enemy Hits if you've been Hit Recently",
+        "ja": "直近ヒットを受けていれば#%の確率で名誉喪失を無効化する"
+      },
+      "text_aliases": {
+        "en": [
+          "#% chance to Avoid Resolve loss from Enemy Hits if you've been Hit Recently"
+        ],
+        "ja": [
+          "直近ヒットを受けていれば#%の確率で決心喪失を無効化する"
+        ]
+      }
+    },
+    {
+      "id": "sanctum.stat_3114474137",
+      "type": "sanctum",
+      "text": {
+        "en": "Monsters take #% increased Damage",
+        "ja": "モンスターの受けるダメージが#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "モンスターが受けるダメージが#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "skill.mirage_archer",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Projected Mirage",
+        "ja": "スキルを付与: レベル# プロジェクティドミラージュ"
+      },
+      "text_aliases": {
+        "en": [
+          "Grants Skill: Level # Mirage Archer"
+        ],
+        "ja": [
+          "スキルを付与: レベル# ミラージュアーチャー"
+        ]
+      }
+    },
+    {
+      "id": "skill.summon_spiraling_conspiracy",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Spiralling Conspiracy",
+        "ja": "スキルを付与: レベル# スパイラリングコンスピラシー"
+      },
+      "text_aliases": {
+        "en": [
+          "Grants Skill: Level # Spiraling Conspiracy"
+        ]
+      }
+    }
+  ]
+}
