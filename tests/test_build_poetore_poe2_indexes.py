@@ -9,6 +9,7 @@ import pytest
 
 from scripts.build_poetore_poe2_indexes import (
     DAGGER_REVIEWED_OVERRIDES,
+    DESECRATION_REVIEWED_STATS,
     EE2_REVIEWED_RUNEFORGED_IDENTITIES,
     EE2_REVIEWED_V0161_AUGMENTS,
     EE2_REVIEWED_V0161_IDENTITIES,
@@ -26,6 +27,8 @@ from scripts.build_poetore_poe2_indexes import (
     V0165_REVIEWED_OVERRIDES,
     _aligned,
     _dagger_source,
+    _desecration_reviewed_stats,
+    _desecration_source,
     _gem_source,
     _unique_source,
     _v0165_source,
@@ -80,8 +83,14 @@ def test_generated_stat_index_keeps_locked_snapshot_and_selected_soul_core_stats
     generated = json.loads((OUTPUT / "stat_index.json").read_text(encoding="utf-8"))
     generated_by_id = {row["id"]: row for row in generated["entries"]}
     locked = build_stat_index()
+    desecration_reviewed_ids = {
+        row["id"] for row in _desecration_reviewed_stats()["stat_entries"]
+    }
     for row in locked["entries"]:
-        if row["id"] != "rune.stat_3170380905":
+        if (
+            row["id"] != "rune.stat_3170380905"
+            and row["id"] not in desecration_reviewed_ids
+        ):
             assert generated_by_id[row["id"]] == row
     assert EE2_SOUL_CORE_STAT_IDS <= generated_by_id.keys()
     assert EE2_SOUL_CORE_OFFICIAL_STATS.keys() <= generated_by_id.keys()
@@ -94,6 +103,23 @@ def test_stat_index_contains_reviewed_current_official_stats():
     generated_by_id = {row["id"]: row for row in generated["entries"]}
     for stat_id, override in REVIEWED_OFFICIAL_STAT_OVERRIDES.items():
         assert generated_by_id[stat_id] == {"id": stat_id, **override}
+
+
+def test_stat_index_contains_reviewed_desecration_stats():
+    reviewed = _desecration_reviewed_stats()
+    assert DESECRATION_REVIEWED_STATS.is_file()
+    assert len(reviewed["stat_entries"]) == 47
+    assert reviewed["source"]["selection"] == {
+        "pob2_revision": "868135ae474ee4014a32e3bd6a4a1d7a6e1ad4e9",
+        "used_stat_hash_count": 416,
+        "reviewed_changed_or_added_count": 47,
+    }
+    assert sum("text_aliases" in row for row in reviewed["stat_entries"]) == 19
+    generated = json.loads((OUTPUT / "stat_index.json").read_text(encoding="utf-8"))
+    generated_by_id = {row["id"]: row for row in generated["entries"]}
+    for row in reviewed["stat_entries"]:
+        assert generated_by_id[row["id"]] == row
+    assert _desecration_source(reviewed) in generated["source_revisions"]
 
 
 def test_generated_identity_index_keeps_ambiguous_base_fingerprints():
