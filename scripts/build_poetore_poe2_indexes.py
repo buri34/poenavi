@@ -17,6 +17,7 @@ IDENTITY_JAPANESE_OVERRIDES = ROOT / "scripts" / "poetore-poe2-identity-japanese
 RELATED_JAPANESE_OVERRIDES = ROOT / "scripts" / "poetore-poe2-related-japanese-overrides.json"
 V0165_REVIEWED_OVERRIDES = ROOT / "scripts" / "poetore-poe2-v0165-reviewed-overrides.json"
 DAGGER_REVIEWED_OVERRIDES = ROOT / "scripts" / "poetore-poe2-dagger-reviewed-overrides.json"
+GEM_REVIEWED_OVERRIDES = ROOT / "scripts" / "poetore-poe2-gem-reviewed-overrides.json"
 EE2_SOUL_CORE_REVISION = "cf58adf17a06fe453da47f3672803a33594abcf6"
 EE2_REPOSITORY = "Kvan7/Exiled-Exchange-2"
 IDENTITY_REVIEW_REPORT = ROOT / "build" / "poe2-identity-review.json"
@@ -418,6 +419,25 @@ def _dagger_source(payload: dict) -> dict:
         "component": "PoE2 1.0 reviewed Dagger identities and Stats",
         "verified_at": source["verified_at"],
         "endpoints": source["official"],
+        "classification_cross_check": source["classification_cross_check"],
+    }
+
+
+def _gem_reviewed_overrides() -> dict:
+    payload = json.loads(GEM_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != 1:
+        raise ValueError("unsupported gem reviewed override schema")
+    return payload
+
+
+def _gem_source(payload: dict) -> dict:
+    source = payload["source"]
+    return {
+        "component": "PoE2 1.0 reviewed Gem identities",
+        "verified_at": source["verified_at"],
+        "endpoints": source["official"],
+        "baseline": source["baseline"],
+        "alignment": source["alignment"],
         "classification_cross_check": source["classification_cross_check"],
     }
 
@@ -824,6 +844,16 @@ def apply_reviewed_official_overrides() -> None:
         row for row in identity.get("source_revisions", [])
         if row.get("component") != dagger_source["component"]
     ] + [dagger_source]
+
+    gem_reviewed = _gem_reviewed_overrides()
+    gem_source = _gem_source(gem_reviewed)
+    _replace_reviewed_identity_entries(
+        identity["entries"], gem_reviewed["identity_entries"], label="gem",
+    )
+    identity["source_revisions"] = [
+        row for row in identity.get("source_revisions", [])
+        if row.get("component") != gem_source["component"]
+    ] + [gem_source]
 
     stats = json.loads((OUTPUT / "stat_index.json").read_text(encoding="utf-8"))
     by_id = {row["id"]: row for row in stats["entries"]}

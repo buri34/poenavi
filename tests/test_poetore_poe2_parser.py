@@ -32,6 +32,7 @@ SKYSLIVER_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "skysliver_ja.
 SPECTRAL_KRIS_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "rare_spectral_kris_ja.txt"
 )
+NULL_TRAP_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "null_trap_ja.txt"
 
 KEEPER_OF_THE_ARC_JA = """アイテムクラス: 兜
 レアリティ: ユニーク
@@ -1494,6 +1495,15 @@ def test_phase45_gem_identity_and_socket_property():
     assert item.base_type == "Arc"
     assert item.category == "active_gem"
     assert item.properties["ソケット"] == "S S"
+
+
+def test_null_trap_resolves_from_reviewed_current_official_gem_identity():
+    item = parse_item_text(NULL_TRAP_FIXTURE.read_text(encoding="utf-8"))
+
+    assert item.rarity == "gem"
+    assert item.base_type == "Null Trap"
+    assert item.category == "active_gem"
+    assert item.properties["ソケット"] == "G G G G"
 
 
 @pytest.mark.parametrize("marker", ["\ufeff", "\u200b", "\u2060", "\u202a", "\x00"])

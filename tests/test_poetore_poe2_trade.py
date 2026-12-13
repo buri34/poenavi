@@ -33,6 +33,10 @@ AMBIGUOUS_BASE_FIXTURES = (
 MANA_ON_KILL_JEWEL_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "rare_sapphire_mana_on_kill_ja.txt"
 )
+NULL_TRAP_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "null_trap_ja.txt"
+GEM_REVIEWED_OVERRIDES = (
+    Path(__file__).parents[1] / "scripts" / "poetore-poe2-gem-reviewed-overrides.json"
+)
 
 
 def _range_row(
@@ -2548,6 +2552,42 @@ def test_phase45_gem_socket_uses_official_misc_filter():
     assert payload["query"]["filters"]["misc_filters"]["filters"]["gem_sockets"] == {
         "min": 2.0
     }
+
+
+def test_null_trap_reaches_official_active_gem_trade_payload():
+    item = parse_item_text(NULL_TRAP_FIXTURE.read_text(encoding="utf-8"))
+    payload = build_search_query(item)
+
+    assert payload["query"]["type"] == "Null Trap"
+    assert payload["query"]["filters"]["type_filters"]["filters"]["category"] == {
+        "option": "gem.activegem"
+    }
+
+
+def test_all_reviewed_new_gems_resolve_to_their_official_trade_category():
+    reviewed = json.loads(GEM_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
+    trade_category = {
+        "Active Skill Gem": ("active_gem", "gem.activegem"),
+        "Support Skill Gem": ("support_gem", "gem.supportgem"),
+    }
+
+    for row in reviewed["identity_entries"]:
+        item = parse_item_text(
+            "アイテムクラス: スキルジェム\n"
+            "レアリティ: ジェム\n"
+            f"{row['names']['ja']}\n"
+            "--------\n"
+            "レベル: 1\n"
+        )
+        expected_item_category, expected_trade_category = trade_category[row["category"]]
+        payload = build_search_query(item)
+
+        assert item.base_type == row["ref_name"]
+        assert item.category == expected_item_category
+        assert payload["query"]["type"] == row["ref_name"]
+        assert payload["query"]["filters"]["type_filters"]["filters"][
+            "category"
+        ] == {"option": expected_trade_category}
 
 
 def test_poe2_gem_socket_property_counts_g_markers_like_ee2():

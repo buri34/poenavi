@@ -1,0 +1,2155 @@
+{
+  "schema_version": 1,
+  "source": {
+    "verified_at": "2026-12-12T22:13:18Z",
+    "official": {
+      "items_en": {
+        "url": "https://www.pathofexile.com/api/trade2/data/items",
+        "sha256": "98fcba10bb5c8f277958d5ff74843790296eea7d8eed9cadc408e06e51e498f8"
+      },
+      "items_ja": {
+        "url": "https://jp.pathofexile.com/api/trade2/data/items",
+        "sha256": "6ed1b0e338d5883f32687f47796f7707a1a5aed94a04a3dffa7f406fd07f0109"
+      }
+    },
+    "baseline": {
+      "items_en": {
+        "path": "vendor-sources/poe2-trade-api-2026-08-09/items_en.json",
+        "sha256": "9d107596bfddfac11cc5c6326ed1b5f84453afb0eb646c267848783ce4e7fa0c"
+      },
+      "items_ja": {
+        "path": "vendor-sources/poe2-trade-api-2026-08-09/items_ja.json",
+        "sha256": "6fe73f974fe9f826817043f70b8830dbc40a8f9b14e4178e9411ee1ec4f9c9f4"
+      }
+    },
+    "alignment": {
+      "official_en_count": 1020,
+      "official_ja_count": 1018,
+      "excluded_en_only": [
+        "Heavy Projectiles II",
+        "Pinned"
+      ],
+      "aligned_pair_count": 1018,
+      "new_english_count_since_baseline": 174,
+      "confirmed_bilingual_new_count": 172,
+      "already_present_count": 56,
+      "added_identity_count": 116,
+      "canonical_new_pairs_sha256": "46bdb6238e944f177f4c61cc6a0acb0231e42f46e68ad7f0495af992924a5d57"
+    },
+    "classification_cross_check": {
+      "provider": "PoE2DB",
+      "verified_at": "2026-12-12T23:01:05Z",
+      "active_url": "https://poe2db.tw/us/Skill_Gems",
+      "support_url": "https://poe2db.tw/us/Support_Gems",
+      "classified_added_count": 116,
+      "active_added_count": 55,
+      "support_added_count": 61,
+      "meta_added_count": 0,
+      "canonical_added_classifications_sha256": "05d9a9bef6aad6652b86b7e0e089a13d45e8ef3516117724210b8c1099754122"
+    }
+  },
+  "audited_new_gem_pairs": [
+    {
+      "en": "Arcane Parry",
+      "ja": "アーケインパリィ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Cyclone",
+      "ja": "サイクロン",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Shockburst Shards",
+      "ja": "ショックバーストシャード",
+      "category": "Active Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Projected Mirage",
+      "ja": "プロジェクティドミラージュ",
+      "category": "MetaSkillGem",
+      "status": "already_present"
+    },
+    {
+      "en": "Molten Forge",
+      "ja": "モルテンフォージ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Scrap Collector",
+      "ja": "スクラップコレクター",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Shadow Assault",
+      "ja": "シャドウアサルト",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Galvanic Rounds",
+      "ja": "ガルヴァニックラウンド",
+      "category": "Active Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Blade Conduit",
+      "ja": "ブレードコンジット",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Blade of Night",
+      "ja": "ブレードオブナイト",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Blade Plunge",
+      "ja": "ブレードプランジ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Blade Vortex",
+      "ja": "ブレードヴォーテックス",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Bloodied Blade",
+      "ja": "ブラッディドブレード",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Blood Rage",
+      "ja": "ブラッドレイジ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Charged Slash",
+      "ja": "チャージスラッシュ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Cluster Trap",
+      "ja": "クラスタートラップ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Cobra Lash",
+      "ja": "コブララッシュ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Concussive Trap",
+      "ja": "コンカッシブトラップ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Contingency Plan",
+      "ja": "コンティンジェンシープラン",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Detonate",
+      "ja": "デトネート",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Duplicity",
+      "ja": "デュプリシティ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Earthrend",
+      "ja": "アースレンド",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Echoing Strikes",
+      "ja": "エコーイングストライク",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Eclipse",
+      "ja": "エクリプス",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Electrocution Trap",
+      "ja": "エレクトロキューショントラップ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Engage",
+      "ja": "エンレイジ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Ethereal Knives",
+      "ja": "エセリアルナイフ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Eviscerate",
+      "ja": "イヴィセレート",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Fire Trap",
+      "ja": "ファイヤートラップ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Freezing Trap",
+      "ja": "フリージングトラップ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Gladiator's Prowess",
+      "ja": "グラディエイターズプロウェス",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Grim Bargain",
+      "ja": "グリムバーゲン",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Haemorrhage",
+      "ja": "ヘモレージ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Intimidate",
+      "ja": "インティミデイト",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Jagged Edge",
+      "ja": "ジャグドエッジ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Nightmare",
+      "ja": "ナイトメア",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Null Trap",
+      "ja": "ナルトラップ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Perforate",
+      "ja": "パーフォレイト",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Pestilent Volley",
+      "ja": "ぺシティレントボレー",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Poison Trap",
+      "ja": "ポイズントラップ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Rain of Steel",
+      "ja": "レインオブスティール",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Rending Dash",
+      "ja": "レンディングダッシュ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Sandblast",
+      "ja": "サンドブラスト",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Sand Scour",
+      "ja": "サンドスカー",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Seething Metal",
+      "ja": "シーシングメタル",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Shadow Extraction",
+      "ja": "シャドウエクストラクション",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Shock and Awe",
+      "ja": "ショックアンドオウ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Shroud",
+      "ja": "シュラウド",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Skewer",
+      "ja": "スキュワー",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Slicing Winds",
+      "ja": "スライシングウィンド",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Soul Extraction",
+      "ja": "ソウルエクストラクション",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Spirits of Solerai",
+      "ja": "スピリットオブソレライ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Viper's Bite",
+      "ja": "ヴァイパーズバイト",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Viper Strike",
+      "ja": "ヴァイパーストライク",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Weaver's Trap",
+      "ja": "ウィーバーズトラップ",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Whirling Blades",
+      "ja": "ワーリングブレード",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Whispers of the Damned",
+      "ja": "ウィスパーオブダムド",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Worldcutter",
+      "ja": "ワールドカッター",
+      "category": "Active Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Projectile Acceleration",
+      "ja": "投射物加速",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Ballistics",
+      "ja": "バリスティック",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Phasing",
+      "ja": "非実体化",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Abundant Remnants I",
+      "ja": "豊富なレムナント I",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Abundant Remnants II",
+      "ja": "豊富なレムナント II",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Find Weakness",
+      "ja": "弱点看破",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Amplification",
+      "ja": "増幅",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Ancestral Advantage",
+      "ja": "先祖の加護",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Shifting Rapid Casting",
+      "ja": "変移するキャストスピード増加",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Atmospheric Mana",
+      "ja": "大気のマナ",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Beguiling Shades",
+      "ja": "幻惑のシェード",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Blade Eruption",
+      "ja": "刃噴出",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Surprise Attack",
+      "ja": "奇襲",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Blinding Potency",
+      "ja": "盲目ポテンシャル",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Bloodthirst",
+      "ja": "ブラッドサースト",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Blood Reave",
+      "ja": "血の略奪",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Bounty",
+      "ja": "バウンティ",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Breaking Pin",
+      "ja": "足止め破壊",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Pure Brutality",
+      "ja": "純粋なブルータリティ",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Calculated Traps",
+      "ja": "計算ずくのトラップ",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Chain Reaction",
+      "ja": "連鎖反応",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Cleaving Stance",
+      "ja": "斬撃のスタンス",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Cloud Of Vipers",
+      "ja": "毒蛇の群れ",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Elemental Penetration",
+      "ja": "元素耐性貫通",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Combustion",
+      "ja": "燃焼促進",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Shock Conduction I",
+      "ja": "感電伝染 I",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Ancestral Crescendo",
+      "ja": "先祖のクレッシェンド",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Dark Torture",
+      "ja": "闇の責め苦",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Decay",
+      "ja": "腐敗",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Heavy Projectiles I",
+      "ja": "重量投射物 I",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Defensive Stance",
+      "ja": "防御のスタンス",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Dismember I",
+      "ja": "死体切断 I",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Durability II",
+      "ja": "耐久性 II",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Charged Sparks",
+      "ja": "チャージスパーク",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Polar Sparks",
+      "ja": "ポーラースパーク",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Eroding Sands",
+      "ja": "侵蝕する砂",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Inferno",
+      "ja": "インフェルノ",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Excision",
+      "ja": "切除",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Malignant Growth",
+      "ja": "悪性成長",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Explosive Retreat",
+      "ja": "爆発退却",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Fan The Flames I",
+      "ja": "ファンザフレイム I",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Font of Anger",
+      "ja": "怒りの泉",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Galvanising Blades I",
+      "ja": "活性化の刃 I",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Galvanising Blades II",
+      "ja": "活性化の刃 II",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Glorious Carnage",
+      "ja": "栄光の殺戮",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Gouge",
+      "ja": "えぐり",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Impaling Blade I",
+      "ja": "串刺しの刃 I",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Impaling Blade II",
+      "ja": "串刺しの刃 II",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Imminent Doom",
+      "ja": "イミネントドゥーム",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Inexorable Critical",
+      "ja": "クリティカル蓄積 I",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Avowed Inexorable Critical",
+      "ja": "保証されたクリティカル蓄積 II",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Infernal Empowerment",
+      "ja": "業火の強化",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Inner Rage",
+      "ja": "内なる憤怒",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Jagged Ground",
+      "ja": "ギザギザ領域",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Tectonic Ground",
+      "ja": "地殻変動領域",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Lunar Bombardment",
+      "ja": "月の爆撃",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Mark of Siphoning I",
+      "ja": "吸収の呪印 I",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Frantic Rapid Attacks",
+      "ja": "狂乱のアタックスピード増加",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Multitrap",
+      "ja": "マルチトラップ",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Nova Projectiles",
+      "ja": "ノヴァの投射物",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Burst Nova",
+      "ja": "バーストノヴァ",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Open Wound",
+      "ja": "生傷",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Overchannel",
+      "ja": "オーバーチャネリング",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Overamplification",
+      "ja": "過剰増幅",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Overpowering Fury",
+      "ja": "圧倒する憤怒",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Relentless Stun",
+      "ja": "絶え間なきスタン",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Pin",
+      "ja": "足止め",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Planned Fuse",
+      "ja": "時限フューズ",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Practical Magic",
+      "ja": "実践的魔術",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Elemental Confluence",
+      "ja": "元素コンフルエンス",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Puppet Master I",
+      "ja": "パペットマスター I",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Puppet Master II",
+      "ja": "パペットマスター II",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Quench",
+      "ja": "鎮火",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Reprieve",
+      "ja": "猶予",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Resilient Shades I",
+      "ja": "強靭なシェード I",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Sandstorm",
+      "ja": "サンドストーム",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Searing Flame III",
+      "ja": "灼熱の炎 III",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Sharpened Blades",
+      "ja": "研ぎ澄まされた刃",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Shattering Parry",
+      "ja": "粉砕のパリィ",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Sitting Duck",
+      "ja": "格好の標的",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Skitterbots",
+      "ja": "スキッターボット",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Spectral Staggershot",
+      "ja": "スペクトラルスタッガーショット",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Armour Break",
+      "ja": "アーマー破壊",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Stunforged",
+      "ja": "スタンフォージ",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Thrill of the Kill I",
+      "ja": "スリルオブキル I",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Vampirism",
+      "ja": "吸血",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Volatile Shades",
+      "ja": "ボラタイルシェード",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Wind Blades",
+      "ja": "ウィンドブレード",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Ambrosia I",
+      "ja": "電撃薬品 I",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Measured Ammo Conservation",
+      "ja": "計算された弾薬温存",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Armour Implosion",
+      "ja": "アーマー放出",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Master's Will",
+      "ja": "主人の意志",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Conceal",
+      "ja": "隠蔽",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Durability I",
+      "ja": "耐久性 I",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Innocence's Ambition",
+      "ja": "イノセンスの野望",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Sin's Lament",
+      "ja": "シンの悲嘆",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Fresh Clip",
+      "ja": "新弾倉",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Rapid Clip",
+      "ja": "速射弾倉",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Grounding Rod",
+      "ja": "接地棒",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Infusion Inhibitor",
+      "ja": "インフュージョン消費抑制",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Charge Inhibitor",
+      "ja": "チャージ消費抑制",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Remnant Potency",
+      "ja": "レムナントポテンシャル",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Remnant Resonance",
+      "ja": "レムナントレゾナンス",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Living Lightning I",
+      "ja": "リビングライトニング I",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Profanity",
+      "ja": "死体冒涜",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Pervasive Profanity",
+      "ja": "蔓延する死体冒涜",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Subjugation",
+      "ja": "隷属",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Compound Fracture",
+      "ja": "裂傷",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Mark for Death I",
+      "ja": "死の呪印 I",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Splintering Ice",
+      "ja": "砕ける氷",
+      "category": "Support Skill Gem",
+      "status": "add"
+    },
+    {
+      "en": "Acute Affliction",
+      "ja": "急性アフリクション",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Upheaval",
+      "ja": "隆起",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Seismic Upheaval",
+      "ja": "地震隆起",
+      "category": "Support Skill Gem",
+      "status": "already_present"
+    },
+    {
+      "en": "Wasting Hex",
+      "ja": "蝕みの呪術",
+      "category": "Support Skill Gem",
+      "status": "add"
+    }
+  ],
+  "identity_entries": [
+    {
+      "namespace": "GEM",
+      "ref_name": "Arcane Parry",
+      "names": {
+        "en": "Arcane Parry",
+        "ja": "アーケインパリィ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Cyclone",
+      "names": {
+        "en": "Cyclone",
+        "ja": "サイクロン"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Molten Forge",
+      "names": {
+        "en": "Molten Forge",
+        "ja": "モルテンフォージ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Scrap Collector",
+      "names": {
+        "en": "Scrap Collector",
+        "ja": "スクラップコレクター"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Shadow Assault",
+      "names": {
+        "en": "Shadow Assault",
+        "ja": "シャドウアサルト"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Blade Conduit",
+      "names": {
+        "en": "Blade Conduit",
+        "ja": "ブレードコンジット"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Blade of Night",
+      "names": {
+        "en": "Blade of Night",
+        "ja": "ブレードオブナイト"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Blade Plunge",
+      "names": {
+        "en": "Blade Plunge",
+        "ja": "ブレードプランジ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Blade Vortex",
+      "names": {
+        "en": "Blade Vortex",
+        "ja": "ブレードヴォーテックス"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Bloodied Blade",
+      "names": {
+        "en": "Bloodied Blade",
+        "ja": "ブラッディドブレード"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Blood Rage",
+      "names": {
+        "en": "Blood Rage",
+        "ja": "ブラッドレイジ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Charged Slash",
+      "names": {
+        "en": "Charged Slash",
+        "ja": "チャージスラッシュ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Cluster Trap",
+      "names": {
+        "en": "Cluster Trap",
+        "ja": "クラスタートラップ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Cobra Lash",
+      "names": {
+        "en": "Cobra Lash",
+        "ja": "コブララッシュ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Concussive Trap",
+      "names": {
+        "en": "Concussive Trap",
+        "ja": "コンカッシブトラップ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Contingency Plan",
+      "names": {
+        "en": "Contingency Plan",
+        "ja": "コンティンジェンシープラン"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Detonate",
+      "names": {
+        "en": "Detonate",
+        "ja": "デトネート"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Duplicity",
+      "names": {
+        "en": "Duplicity",
+        "ja": "デュプリシティ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Earthrend",
+      "names": {
+        "en": "Earthrend",
+        "ja": "アースレンド"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Echoing Strikes",
+      "names": {
+        "en": "Echoing Strikes",
+        "ja": "エコーイングストライク"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Eclipse",
+      "names": {
+        "en": "Eclipse",
+        "ja": "エクリプス"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Electrocution Trap",
+      "names": {
+        "en": "Electrocution Trap",
+        "ja": "エレクトロキューショントラップ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Engage",
+      "names": {
+        "en": "Engage",
+        "ja": "エンレイジ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Ethereal Knives",
+      "names": {
+        "en": "Ethereal Knives",
+        "ja": "エセリアルナイフ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Eviscerate",
+      "names": {
+        "en": "Eviscerate",
+        "ja": "イヴィセレート"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Fire Trap",
+      "names": {
+        "en": "Fire Trap",
+        "ja": "ファイヤートラップ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Freezing Trap",
+      "names": {
+        "en": "Freezing Trap",
+        "ja": "フリージングトラップ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Gladiator's Prowess",
+      "names": {
+        "en": "Gladiator's Prowess",
+        "ja": "グラディエイターズプロウェス"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Grim Bargain",
+      "names": {
+        "en": "Grim Bargain",
+        "ja": "グリムバーゲン"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Haemorrhage",
+      "names": {
+        "en": "Haemorrhage",
+        "ja": "ヘモレージ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Intimidate",
+      "names": {
+        "en": "Intimidate",
+        "ja": "インティミデイト"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Jagged Edge",
+      "names": {
+        "en": "Jagged Edge",
+        "ja": "ジャグドエッジ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Nightmare",
+      "names": {
+        "en": "Nightmare",
+        "ja": "ナイトメア"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Null Trap",
+      "names": {
+        "en": "Null Trap",
+        "ja": "ナルトラップ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Perforate",
+      "names": {
+        "en": "Perforate",
+        "ja": "パーフォレイト"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Pestilent Volley",
+      "names": {
+        "en": "Pestilent Volley",
+        "ja": "ぺシティレントボレー"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Poison Trap",
+      "names": {
+        "en": "Poison Trap",
+        "ja": "ポイズントラップ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Rain of Steel",
+      "names": {
+        "en": "Rain of Steel",
+        "ja": "レインオブスティール"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Rending Dash",
+      "names": {
+        "en": "Rending Dash",
+        "ja": "レンディングダッシュ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Sandblast",
+      "names": {
+        "en": "Sandblast",
+        "ja": "サンドブラスト"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Sand Scour",
+      "names": {
+        "en": "Sand Scour",
+        "ja": "サンドスカー"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Seething Metal",
+      "names": {
+        "en": "Seething Metal",
+        "ja": "シーシングメタル"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Shadow Extraction",
+      "names": {
+        "en": "Shadow Extraction",
+        "ja": "シャドウエクストラクション"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Shock and Awe",
+      "names": {
+        "en": "Shock and Awe",
+        "ja": "ショックアンドオウ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Shroud",
+      "names": {
+        "en": "Shroud",
+        "ja": "シュラウド"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Skewer",
+      "names": {
+        "en": "Skewer",
+        "ja": "スキュワー"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Slicing Winds",
+      "names": {
+        "en": "Slicing Winds",
+        "ja": "スライシングウィンド"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Soul Extraction",
+      "names": {
+        "en": "Soul Extraction",
+        "ja": "ソウルエクストラクション"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Spirits of Solerai",
+      "names": {
+        "en": "Spirits of Solerai",
+        "ja": "スピリットオブソレライ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Viper's Bite",
+      "names": {
+        "en": "Viper's Bite",
+        "ja": "ヴァイパーズバイト"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Viper Strike",
+      "names": {
+        "en": "Viper Strike",
+        "ja": "ヴァイパーストライク"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Weaver's Trap",
+      "names": {
+        "en": "Weaver's Trap",
+        "ja": "ウィーバーズトラップ"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Whirling Blades",
+      "names": {
+        "en": "Whirling Blades",
+        "ja": "ワーリングブレード"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Whispers of the Damned",
+      "names": {
+        "en": "Whispers of the Damned",
+        "ja": "ウィスパーオブダムド"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Worldcutter",
+      "names": {
+        "en": "Worldcutter",
+        "ja": "ワールドカッター"
+      },
+      "category": "Active Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Abundant Remnants I",
+      "names": {
+        "en": "Abundant Remnants I",
+        "ja": "豊富なレムナント I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Abundant Remnants II",
+      "names": {
+        "en": "Abundant Remnants II",
+        "ja": "豊富なレムナント II"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Amplification",
+      "names": {
+        "en": "Amplification",
+        "ja": "増幅"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Ancestral Advantage",
+      "names": {
+        "en": "Ancestral Advantage",
+        "ja": "先祖の加護"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Atmospheric Mana",
+      "names": {
+        "en": "Atmospheric Mana",
+        "ja": "大気のマナ"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Beguiling Shades",
+      "names": {
+        "en": "Beguiling Shades",
+        "ja": "幻惑のシェード"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Blade Eruption",
+      "names": {
+        "en": "Blade Eruption",
+        "ja": "刃噴出"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Bloodthirst",
+      "names": {
+        "en": "Bloodthirst",
+        "ja": "ブラッドサースト"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Blood Reave",
+      "names": {
+        "en": "Blood Reave",
+        "ja": "血の略奪"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Breaking Pin",
+      "names": {
+        "en": "Breaking Pin",
+        "ja": "足止め破壊"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Calculated Traps",
+      "names": {
+        "en": "Calculated Traps",
+        "ja": "計算ずくのトラップ"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Chain Reaction",
+      "names": {
+        "en": "Chain Reaction",
+        "ja": "連鎖反応"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Cleaving Stance",
+      "names": {
+        "en": "Cleaving Stance",
+        "ja": "斬撃のスタンス"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Cloud Of Vipers",
+      "names": {
+        "en": "Cloud Of Vipers",
+        "ja": "毒蛇の群れ"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Combustion",
+      "names": {
+        "en": "Combustion",
+        "ja": "燃焼促進"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Dark Torture",
+      "names": {
+        "en": "Dark Torture",
+        "ja": "闇の責め苦"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Decay",
+      "names": {
+        "en": "Decay",
+        "ja": "腐敗"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Defensive Stance",
+      "names": {
+        "en": "Defensive Stance",
+        "ja": "防御のスタンス"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Dismember I",
+      "names": {
+        "en": "Dismember I",
+        "ja": "死体切断 I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Durability II",
+      "names": {
+        "en": "Durability II",
+        "ja": "耐久性 II"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Eroding Sands",
+      "names": {
+        "en": "Eroding Sands",
+        "ja": "侵蝕する砂"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Excision",
+      "names": {
+        "en": "Excision",
+        "ja": "切除"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Explosive Retreat",
+      "names": {
+        "en": "Explosive Retreat",
+        "ja": "爆発退却"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Font of Anger",
+      "names": {
+        "en": "Font of Anger",
+        "ja": "怒りの泉"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Galvanising Blades I",
+      "names": {
+        "en": "Galvanising Blades I",
+        "ja": "活性化の刃 I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Galvanising Blades II",
+      "names": {
+        "en": "Galvanising Blades II",
+        "ja": "活性化の刃 II"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Glorious Carnage",
+      "names": {
+        "en": "Glorious Carnage",
+        "ja": "栄光の殺戮"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Gouge",
+      "names": {
+        "en": "Gouge",
+        "ja": "えぐり"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Impaling Blade I",
+      "names": {
+        "en": "Impaling Blade I",
+        "ja": "串刺しの刃 I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Impaling Blade II",
+      "names": {
+        "en": "Impaling Blade II",
+        "ja": "串刺しの刃 II"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Imminent Doom",
+      "names": {
+        "en": "Imminent Doom",
+        "ja": "イミネントドゥーム"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Infernal Empowerment",
+      "names": {
+        "en": "Infernal Empowerment",
+        "ja": "業火の強化"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Inner Rage",
+      "names": {
+        "en": "Inner Rage",
+        "ja": "内なる憤怒"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Lunar Bombardment",
+      "names": {
+        "en": "Lunar Bombardment",
+        "ja": "月の爆撃"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Multitrap",
+      "names": {
+        "en": "Multitrap",
+        "ja": "マルチトラップ"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Open Wound",
+      "names": {
+        "en": "Open Wound",
+        "ja": "生傷"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Overchannel",
+      "names": {
+        "en": "Overchannel",
+        "ja": "オーバーチャネリング"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Overpowering Fury",
+      "names": {
+        "en": "Overpowering Fury",
+        "ja": "圧倒する憤怒"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Planned Fuse",
+      "names": {
+        "en": "Planned Fuse",
+        "ja": "時限フューズ"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Puppet Master I",
+      "names": {
+        "en": "Puppet Master I",
+        "ja": "パペットマスター I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Puppet Master II",
+      "names": {
+        "en": "Puppet Master II",
+        "ja": "パペットマスター II"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Quench",
+      "names": {
+        "en": "Quench",
+        "ja": "鎮火"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Reprieve",
+      "names": {
+        "en": "Reprieve",
+        "ja": "猶予"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Resilient Shades I",
+      "names": {
+        "en": "Resilient Shades I",
+        "ja": "強靭なシェード I"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Sandstorm",
+      "names": {
+        "en": "Sandstorm",
+        "ja": "サンドストーム"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Searing Flame III",
+      "names": {
+        "en": "Searing Flame III",
+        "ja": "灼熱の炎 III"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Sharpened Blades",
+      "names": {
+        "en": "Sharpened Blades",
+        "ja": "研ぎ澄まされた刃"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Shattering Parry",
+      "names": {
+        "en": "Shattering Parry",
+        "ja": "粉砕のパリィ"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Sitting Duck",
+      "names": {
+        "en": "Sitting Duck",
+        "ja": "格好の標的"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Skitterbots",
+      "names": {
+        "en": "Skitterbots",
+        "ja": "スキッターボット"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Spectral Staggershot",
+      "names": {
+        "en": "Spectral Staggershot",
+        "ja": "スペクトラルスタッガーショット"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Stunforged",
+      "names": {
+        "en": "Stunforged",
+        "ja": "スタンフォージ"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Vampirism",
+      "names": {
+        "en": "Vampirism",
+        "ja": "吸血"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Volatile Shades",
+      "names": {
+        "en": "Volatile Shades",
+        "ja": "ボラタイルシェード"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Wind Blades",
+      "names": {
+        "en": "Wind Blades",
+        "ja": "ウィンドブレード"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Armour Implosion",
+      "names": {
+        "en": "Armour Implosion",
+        "ja": "アーマー放出"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Conceal",
+      "names": {
+        "en": "Conceal",
+        "ja": "隠蔽"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Grounding Rod",
+      "names": {
+        "en": "Grounding Rod",
+        "ja": "接地棒"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Infusion Inhibitor",
+      "names": {
+        "en": "Infusion Inhibitor",
+        "ja": "インフュージョン消費抑制"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Splintering Ice",
+      "names": {
+        "en": "Splintering Ice",
+        "ja": "砕ける氷"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Wasting Hex",
+      "names": {
+        "en": "Wasting Hex",
+        "ja": "蝕みの呪術"
+      },
+      "category": "Support Skill Gem"
+    }
+  ],
+  "excluded_candidates": [
+    {
+      "en": "Heavy Projectiles II",
+      "reason": "intentionally_skipped_duplicate_japanese_localization",
+      "decision": "skip_until_official_japanese_identity_is_unambiguous",
+      "evidence": {
+        "official_trade2_ja": "entry absent",
+        "poe2db_internal_id": "ProjectileDecelerationSupportTwo",
+        "poe2db_ja_base_type": "重量投射物 I",
+        "in_game_ja_ui": "tier I and tier III entries both display 重量投射物 I",
+        "verified_at": "2026-12-13T08:30:41+09:00",
+        "status": "intentionally_skipped"
+      }
+    },
+    {
+      "en": "Pinned",
+      "reason": "removed_gem_stale_english_trade_index_entry",
+      "evidence": {
+        "official_trade2_ja": "entry absent",
+        "poe2db_current_entity": "absent",
+        "status": "excluded"
+      }
+    }
+  ]
+}
