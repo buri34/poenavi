@@ -517,7 +517,9 @@ def _roll_bounds(text: str) -> tuple[float | None, float | None, int | None]:
     # Only expose the convenience slider when larger values are unambiguously
     # beneficial. Ambiguous/inverted lines remain editable as normal min/max.
     lowered = text.casefold()
-    negative_markers = ("reduced", "less", "減少", "低下", "失う", "受ける")
+    negative_markers = (
+        "reduced", "less", "slower", "減少", "低下", "遅く", "失う", "受ける",
+    )
     better = None if any(marker in lowered for marker in negative_markers) else 1
     return minimum, maximum, better
 
@@ -1143,6 +1145,7 @@ def parse_item_text(text: str) -> ParsedItem:
                 re.search(r"\breduced\b", line, re.IGNORECASE) is not None
                 or re.search(r"\bfewer\b", line, re.IGNORECASE) is not None
                 or "減少する" in line or "低下する" in line or "少なくなる" in line
+                or "遅く復活する" in line
             )
             if is_negated_match:
                 if roll_min is not None and roll_max is not None:

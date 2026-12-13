@@ -1,0 +1,1742 @@
+{
+  "schema_version": 1,
+  "source": {
+    "verified_at": "2026-12-13T00:27:22.521484+00:00",
+    "official": {
+      "items_en": {
+        "url": "https://www.pathofexile.com/api/trade2/data/items",
+        "sha256": "0bff53c3ce516cc02d52170fce1a9dab6a6254e4cf70c85e32103282bbfe04b9"
+      },
+      "items_ja": {
+        "url": "https://jp.pathofexile.com/api/trade2/data/items",
+        "sha256": "f8c75582e5087220f41bac5e258e9106a492284bf442d94a1e916b3b96641353"
+      },
+      "stats_en": {
+        "url": "https://www.pathofexile.com/api/trade2/data/stats",
+        "sha256": "9f74ab3908f17d8b27d4377daba3e9d0c49dc738fa3ddd20bfd66138d6889374"
+      },
+      "stats_ja": {
+        "url": "https://jp.pathofexile.com/api/trade2/data/stats",
+        "sha256": "6e3f62a8b64fc6276a58bed3e462e3ff99d6297b37653b00b0d43c1c929ef9af"
+      }
+    },
+    "alignment": {
+      "official_unique_en_count": 835,
+      "official_unique_ja_count": 835,
+      "audited_pair_count": 88,
+      "adopted_unique_pair_count": 78,
+      "adopted_distinct_name_count": 68,
+      "new_base_count": 21,
+      "already_supported_alias_pair_count": 4,
+      "excluded_incomplete_pair_count": 6,
+      "canonical_audit_sha256": "26d5fcb364402da86ba1f1ddbc927f3fcdf8c4b6c66404d3d2c31255145d5967"
+    },
+    "classification_cross_check": {
+      "provider": "official Trade2 items metadata and current-league listings; PoE2DB base metadata used only for the six rate-limited weapon cross-checks",
+      "league": "Conquerors of Wraeclast",
+      "exact_name_base_live_verified_count": 15,
+      "official_identity_verified_count": 78
+    }
+  },
+  "audited_unique_pairs": [
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "accessory",
+      "en": "Bonemeld",
+      "ja": "ボーンメルド",
+      "base_en": "Gold Amulet",
+      "base_ja": "金のアミュレット"
+    },
+    {
+      "decision": "ALREADY_SUPPORTED_ALIAS",
+      "group": "accessory",
+      "en": "Byrnabas",
+      "ja": "バーナバス",
+      "base_en": "Wide Belt",
+      "base_ja": "幅広のベルト"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "accessory",
+      "en": "Dreadroar",
+      "ja": "ドレッドロア",
+      "base_en": "Bloodstone Amulet",
+      "base_ja": "血石のアミュレット"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "accessory",
+      "en": "Fellflight",
+      "ja": "フェルフライト",
+      "base_en": "Stellar Amulet",
+      "base_ja": "星のアミュレット"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "accessory",
+      "en": "Molten Tenet",
+      "ja": "モルテンテネット",
+      "base_en": "Plate Belt",
+      "base_ja": "プレートベルト"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "accessory",
+      "en": "Midnight Braid",
+      "ja": "真夜中の組紐",
+      "base_en": "Linen Belt",
+      "base_ja": "リネンのベルト"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "accessory",
+      "en": "Nighthowl",
+      "ja": "ナイトハウル",
+      "base_en": "Lunar Amulet",
+      "base_ja": "月のアミュレット"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "accessory",
+      "en": "Eshtera's Path",
+      "ja": "エシュテラの道",
+      "base_en": "Ring",
+      "base_ja": "指輪"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "accessory",
+      "en": "Safrin's Resolve",
+      "ja": "サフリンの決意",
+      "base_en": "Ring",
+      "base_ja": "指輪"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "accessory",
+      "en": "Zaida's Longevity",
+      "ja": "ザイダの長寿",
+      "base_en": "Ring",
+      "base_ja": "指輪"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "accessory",
+      "en": "Siegebreaker",
+      "ja": "シージブレイカー",
+      "base_en": "Ornate Belt",
+      "base_ja": "華美なベルト"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "accessory",
+      "en": "Solerai's Radiance",
+      "ja": "ソレライの輝き",
+      "base_en": "Plate Belt",
+      "base_ja": "プレートベルト"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "accessory",
+      "en": "Umbilicus Immortalis",
+      "ja": "不滅の臍帯",
+      "base_en": "Rawhide Belt",
+      "base_ja": "生皮のベルト"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "accessory",
+      "en": "Vile Communion",
+      "ja": "邪悪な交感",
+      "base_en": "Lapis Amulet",
+      "base_ja": "瑠璃のアミュレット"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "armour",
+      "en": "Abyssus",
+      "ja": "アビサス",
+      "base_en": "Goliath Greathelm",
+      "base_ja": "ゴライアスのグレートヘルム"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "armour",
+      "en": "Aegis Aurora",
+      "ja": "イージス・オーロラ",
+      "base_en": "Deified Crest Shield",
+      "base_ja": "神聖なクレストシールド"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Pledge of Absolution",
+      "ja": "赦免の誓約",
+      "base_en": "Burnished Gauntlets",
+      "base_ja": "研磨されたガントレット"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Pledge of Absolution",
+      "ja": "赦免の誓約",
+      "base_en": "Runemastered Burnished Gauntlets",
+      "base_ja": "ルーンマスターの研磨されたガントレット"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Beetlebite",
+      "ja": "ビートルバイト",
+      "base_en": "Threaded Shoes",
+      "base_ja": "スレッドシューズ"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Beetlebite",
+      "ja": "ビートルバイト",
+      "base_en": "Runemastered Threaded Shoes",
+      "base_ja": "ルーンマスターのスレッドシューズ"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Caged Mammoth",
+      "ja": "Caged Mammoth",
+      "base_en": "Titan Mitts",
+      "base_ja": "タイタンのミット"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "armour",
+      "en": "Daresso's Defiance",
+      "ja": "ダレッソの反抗",
+      "base_en": "Gladiator Armour",
+      "base_ja": "剣闘士の鎧"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Dreamer's Benediction",
+      "ja": "夢見人の祝福",
+      "base_en": "Spiral Wraps",
+      "base_ja": "スパイラルラップ"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "armour",
+      "en": "Duskblight",
+      "ja": "ダスクブライト",
+      "base_en": "Bold Sabatons",
+      "base_ja": "剛胆なサバトン"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "armour",
+      "en": "Fidelio",
+      "ja": "フィデリオ",
+      "base_en": "Shaded Mask",
+      "base_ja": "遮光の仮面"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Horns of Brynden",
+      "ja": "ブリンデンの角笛",
+      "base_en": "Rusted Greathelm",
+      "base_ja": "錆びたグレートヘルム"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Horns of Brynden",
+      "ja": "ブリンデンの角笛",
+      "base_en": "Runemastered Rusted Greathelm",
+      "base_ja": "ルーンマスターの錆びたグレートヘルム"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Reverie",
+      "ja": "白昼夢",
+      "base_en": "Shaman Mantle",
+      "base_ja": "シャーマンの外套"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Reverie",
+      "ja": "白昼夢",
+      "base_en": "Runemastered Shaman Mantle",
+      "base_ja": "ルーンマスターのシャーマンの外套"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Irongrasp",
+      "ja": "アイアングラスプ",
+      "base_en": "Knight Armour",
+      "base_ja": "騎士の鎧"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Irongrasp",
+      "ja": "アイアングラスプ",
+      "base_en": "Runemastered Knight Armour",
+      "base_ja": "ルーンマスターの騎士の鎧"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "armour",
+      "en": "Kaom's Roots",
+      "ja": "カオムの根",
+      "base_en": "Monument Greaves",
+      "base_ja": "モニュメントグリーヴ"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Killjoy",
+      "ja": "キルジョイ",
+      "base_en": "Buckled Wraps",
+      "base_ja": "バックル付きのラップ"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "The Biting Gale",
+      "ja": "凍てつく旋風",
+      "base_en": "Full Plate",
+      "base_ja": "フルプレート"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "The Biting Gale",
+      "ja": "凍てつく旋風",
+      "base_en": "Runemastered Full Plate",
+      "base_ja": "ルーンマスターのフルプレート"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Nightwalker",
+      "ja": "ナイトウォーカー",
+      "base_en": "Frayed Shoes",
+      "base_ja": "擦り切れた靴"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "armour",
+      "en": "Pragmatism",
+      "ja": "プラグマティズム",
+      "base_en": "Maji Platemail",
+      "base_ja": "マジのプレートメイル"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "armour",
+      "en": "Seven-League Step",
+      "ja": "セブンリーグ・ステップ",
+      "base_en": "Featherweight Boots",
+      "base_ja": "フェザーウェイトブーツ"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Sorrowshroud",
+      "ja": "ソローシュラウド",
+      "base_en": "Ascetic Garb",
+      "base_ja": "禁欲者の服"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Spinehail",
+      "ja": "スパインヘイル",
+      "base_en": "Penetrating Quiver",
+      "base_ja": "貫通の矢筒"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Stalwart Ode",
+      "ja": "不屈の賛歌",
+      "base_en": "Laminate Buckler",
+      "base_ja": "ラミネートバックラー"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "armour",
+      "en": "The Celestial Brace",
+      "ja": "セレスティアルブレース",
+      "base_en": "Destroyer Mitts",
+      "base_ja": "破壊者のミット"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Vow of Naoma",
+      "ja": "ナオマの誓い",
+      "base_en": "Wayfarer Jacket",
+      "base_ja": "旅人のジャケット"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Vow of Naoma",
+      "ja": "ナオマの誓い",
+      "base_en": "Runemastered Wayfarer Jacket",
+      "base_ja": "ルーンマスターの旅人のジャケット"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "armour",
+      "en": "The Hallowed Monarch",
+      "ja": "神聖なる王",
+      "base_en": "Lavish Crown",
+      "base_ja": "豪華な冠"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "The Honoured Dead",
+      "ja": "誉れある死者",
+      "base_en": "Closed Helm",
+      "base_ja": "クローズヘルム"
+    },
+    {
+      "decision": "ALREADY_SUPPORTED_ALIAS",
+      "group": "armour",
+      "en": "The Road Warrior",
+      "ja": "道の戦士",
+      "base_en": "Raider Plate",
+      "base_ja": "襲撃者のプレート"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "The Leviathan",
+      "ja": "リヴァイアサン",
+      "base_en": "Chieftain Cuirass",
+      "base_ja": "族長の胴鎧"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "The Thaumic Draw",
+      "ja": "魔術の引き絞り",
+      "base_en": "Volant Quiver",
+      "base_ja": "高速の矢筒"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "The Wanderer",
+      "ja": "放浪者",
+      "base_en": "Leather Vest",
+      "base_ja": "革のベスト"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "armour",
+      "en": "Torchoak Step",
+      "ja": "トーチオークの歩み",
+      "base_en": "Reefsteel Greaves",
+      "base_ja": "リーフスチールグリーヴ"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "armour",
+      "en": "Zerphi's Serape",
+      "ja": "ゼルフィのセラーペ",
+      "base_en": "Reckoner Jacket",
+      "base_ja": "審判者のジャケット"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "jewel",
+      "en": "Pale Sovereign's Demand",
+      "ja": "青白い君主の要求",
+      "base_en": "Diamond",
+      "base_ja": "ダイヤモンド"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Agnar",
+      "ja": "アグナー",
+      "base_en": "Vampiric Longsword",
+      "base_ja": "吸血のロングソード"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "weapon",
+      "en": "Agnar",
+      "ja": "アグナー",
+      "base_en": "Runemastered Vampiric Longsword",
+      "base_ja": "ルーンマスターの吸血のロングソード"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Ako's Answer",
+      "ja": "アコの答え",
+      "base_en": "Barrier Quarterstaff",
+      "base_ja": "防壁のクォータースタッフ"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Ancestral Arbalest",
+      "ja": "アンセストラルアルバレスト",
+      "base_en": "Piercing Crossbow",
+      "base_ja": "貫通のクロスボウ"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "weapon",
+      "en": "Ashcaller",
+      "ja": "アッシュコーラー",
+      "base_en": "Searing Wand",
+      "base_ja": "灼熱のワンド"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Benevolence",
+      "ja": "慈愛",
+      "base_en": "Commander Sword",
+      "base_ja": "指揮官の剣"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "weapon",
+      "en": "Death's Hand",
+      "ja": "死の手",
+      "base_en": "Clasped Sceptre",
+      "base_ja": "握拳のセプター"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Edge of Confluence",
+      "ja": "合流の刃",
+      "base_en": "Arced Blade",
+      "base_ja": "アークドブレード"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Elysium",
+      "ja": "エリジウム",
+      "base_en": "Sickle Sword",
+      "base_ja": "シックルソード"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "weapon",
+      "en": "Ervig's Cane",
+      "ja": "エルヴィグの杖",
+      "base_en": "Druidic Staff",
+      "base_ja": "ドルイドスタッフ"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Grasp of Undeath",
+      "ja": "不死の掌握",
+      "base_en": "Galvanic Wand",
+      "base_ja": "電撃のワンド"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Greentusk",
+      "ja": "グリーンタスク",
+      "base_en": "Sanctuary Sword",
+      "base_ja": "サンクチュアリーソード"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Hand of Weeping Black",
+      "ja": "嘆きの黒の手",
+      "base_en": "Rattling Sceptre",
+      "base_ja": "ラトリングセプター"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Hiltless",
+      "ja": "柄無し",
+      "base_en": "Arced Blade",
+      "base_ja": "アークドブレード"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "weapon",
+      "en": "Hiltless",
+      "ja": "柄無し",
+      "base_en": "Runeforged Arced Blade",
+      "base_ja": "ルーンフォージのアークドブレード"
+    },
+    {
+      "decision": "EXCLUDE_INCOMPLETE",
+      "group": "weapon",
+      "en": "INCOMPLETE",
+      "ja": "未完",
+      "base_en": "Light Halberd",
+      "base_ja": "軽量ハルバード"
+    },
+    {
+      "decision": "EXCLUDE_INCOMPLETE",
+      "group": "weapon",
+      "en": "INCOMPLETE",
+      "ja": "未完",
+      "base_en": "Rippled Longsword",
+      "base_ja": "波紋のロングソード"
+    },
+    {
+      "decision": "EXCLUDE_INCOMPLETE",
+      "group": "weapon",
+      "en": "INCOMPLETE",
+      "ja": "未完",
+      "base_en": "Ritual Sword",
+      "base_ja": "リチュアルソード"
+    },
+    {
+      "decision": "EXCLUDE_INCOMPLETE",
+      "group": "weapon",
+      "en": "INCOMPLETE",
+      "ja": "未完",
+      "base_en": "Bastard Sword",
+      "base_ja": "バスタードソード"
+    },
+    {
+      "decision": "EXCLUDE_INCOMPLETE",
+      "group": "weapon",
+      "en": "INCOMPLETE",
+      "ja": "未完",
+      "base_en": "Vampiric Longsword",
+      "base_ja": "吸血のロングソード"
+    },
+    {
+      "decision": "EXCLUDE_INCOMPLETE",
+      "group": "weapon",
+      "en": "INCOMPLETE",
+      "ja": "未完",
+      "base_en": "Sanctuary Sword",
+      "base_ja": "サンクチュアリーソード"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Oro's Sacrifice",
+      "ja": "オロの生贄",
+      "base_en": "Twilight Longsword",
+      "base_ja": "黄昏のロングソード"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Riptide",
+      "ja": "リップタイド",
+      "base_en": "Seaglass Spear",
+      "base_ja": "シーグラススピア"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Screamcatcher",
+      "ja": "スクリームキャッチャー",
+      "base_en": "Roaring Staff",
+      "base_ja": "咆哮のスタッフ"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Seske's Spoon",
+      "ja": "セスケのスプーン",
+      "base_en": "Crone Knife",
+      "base_ja": "老婆のナイフ"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "weapon",
+      "en": "Shattered Moon",
+      "ja": "砕けた月",
+      "base_en": "Frigid Wand",
+      "base_ja": "極寒のワンド"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Shiversting",
+      "ja": "シヴァースティング",
+      "base_en": "Bastard Sword",
+      "base_ja": "バスタードソード"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "weapon",
+      "en": "Shiversting",
+      "ja": "シヴァースティング",
+      "base_en": "Runeforged Bastard Sword",
+      "base_ja": "ルーンフォージのバスタードソード"
+    },
+    {
+      "decision": "ALREADY_SUPPORTED_ALIAS",
+      "group": "weapon",
+      "en": "Splinter of Lorrata",
+      "ja": "ロラッタの破片",
+      "base_en": "Hardwood Spear",
+      "base_ja": "硬材の槍"
+    },
+    {
+      "decision": "ALREADY_SUPPORTED_ALIAS",
+      "group": "weapon",
+      "en": "Splinter of Lorrata",
+      "ja": "ロラッタの破片",
+      "base_en": "Runeforged Hardwood Spear",
+      "base_ja": "ルーンフォージの硬材の槍"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "The Flame of Hope",
+      "ja": "希望の炎",
+      "base_en": "Tribal Bow",
+      "base_ja": "部族の弓"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "weapon",
+      "en": "The Sands of Time",
+      "ja": "時の砂",
+      "base_en": "Chronal Sceptre",
+      "base_ja": "時のセプター"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "weapon",
+      "en": "The Watcher in the Dark",
+      "ja": "闇に潜む監視者",
+      "base_en": "Rotwood Oar",
+      "base_ja": "腐れ木のオール"
+    },
+    {
+      "decision": "ADOPT_IDENTITY",
+      "group": "weapon",
+      "en": "Viper's Pledge",
+      "ja": "毒蛇の誓約",
+      "base_en": "Bloodletting Dagger",
+      "base_ja": "瀉血の短剣"
+    },
+    {
+      "decision": "REVIEW_BASE_CATEGORY",
+      "group": "weapon",
+      "en": "Windripper",
+      "ja": "ウィンドリッパー",
+      "base_en": "Greatbow",
+      "base_ja": "グレートボウ"
+    }
+  ],
+  "identity_entries": [
+    {
+      "namespace": "ITEM",
+      "ref_name": "Goliath Greathelm",
+      "names": {
+        "en": "Goliath Greathelm",
+        "ja": "ゴライアスのグレートヘルム"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Deified Crest Shield",
+      "names": {
+        "en": "Deified Crest Shield",
+        "ja": "神聖なクレストシールド"
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Gladiator Armour",
+      "names": {
+        "en": "Gladiator Armour",
+        "ja": "剣闘士の鎧"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Bold Sabatons",
+      "names": {
+        "en": "Bold Sabatons",
+        "ja": "剛胆なサバトン"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Shaded Mask",
+      "names": {
+        "en": "Shaded Mask",
+        "ja": "遮光の仮面"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Monument Greaves",
+      "names": {
+        "en": "Monument Greaves",
+        "ja": "モニュメントグリーヴ"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Maji Platemail",
+      "names": {
+        "en": "Maji Platemail",
+        "ja": "マジのプレートメイル"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Featherweight Boots",
+      "names": {
+        "en": "Featherweight Boots",
+        "ja": "フェザーウェイトブーツ"
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Destroyer Mitts",
+      "names": {
+        "en": "Destroyer Mitts",
+        "ja": "破壊者のミット"
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Lavish Crown",
+      "names": {
+        "en": "Lavish Crown",
+        "ja": "豪華な冠"
+      },
+      "category": "Helmet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Reckoner Jacket",
+      "names": {
+        "en": "Reckoner Jacket",
+        "ja": "審判者のジャケット"
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Vampiric Longsword",
+      "names": {
+        "en": "Runemastered Vampiric Longsword",
+        "ja": "ルーンマスターの吸血のロングソード"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Searing Wand",
+      "names": {
+        "en": "Searing Wand",
+        "ja": "灼熱のワンド"
+      },
+      "category": "Wand"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Clasped Sceptre",
+      "names": {
+        "en": "Clasped Sceptre",
+        "ja": "握拳のセプター"
+      },
+      "category": "Sceptre"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Druidic Staff",
+      "names": {
+        "en": "Druidic Staff",
+        "ja": "ドルイドスタッフ"
+      },
+      "category": "Staff"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Arced Blade",
+      "names": {
+        "en": "Runeforged Arced Blade",
+        "ja": "ルーンフォージのアークドブレード"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Frigid Wand",
+      "names": {
+        "en": "Frigid Wand",
+        "ja": "極寒のワンド"
+      },
+      "category": "Wand"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Bastard Sword",
+      "names": {
+        "en": "Runeforged Bastard Sword",
+        "ja": "ルーンフォージのバスタードソード"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Chronal Sceptre",
+      "names": {
+        "en": "Chronal Sceptre",
+        "ja": "時のセプター"
+      },
+      "category": "Sceptre"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Rotwood Oar",
+      "names": {
+        "en": "Rotwood Oar",
+        "ja": "腐れ木のオール"
+      },
+      "category": "Staff"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Greatbow",
+      "names": {
+        "en": "Greatbow",
+        "ja": "グレートボウ"
+      },
+      "category": "Bow"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Bonemeld",
+      "names": {
+        "en": "Bonemeld",
+        "ja": "ボーンメルド"
+      },
+      "base_ref": "Gold Amulet"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Dreadroar",
+      "names": {
+        "en": "Dreadroar",
+        "ja": "ドレッドロア"
+      },
+      "base_ref": "Bloodstone Amulet"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Fellflight",
+      "names": {
+        "en": "Fellflight",
+        "ja": "フェルフライト"
+      },
+      "base_ref": "Stellar Amulet"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Molten Tenet",
+      "names": {
+        "en": "Molten Tenet",
+        "ja": "モルテンテネット"
+      },
+      "base_ref": "Plate Belt"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Midnight Braid",
+      "names": {
+        "en": "Midnight Braid",
+        "ja": "真夜中の組紐"
+      },
+      "base_ref": "Linen Belt"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Nighthowl",
+      "names": {
+        "en": "Nighthowl",
+        "ja": "ナイトハウル"
+      },
+      "base_ref": "Lunar Amulet"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Eshtera's Path",
+      "names": {
+        "en": "Eshtera's Path",
+        "ja": "エシュテラの道"
+      },
+      "base_ref": "Ring"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Safrin's Resolve",
+      "names": {
+        "en": "Safrin's Resolve",
+        "ja": "サフリンの決意"
+      },
+      "base_ref": "Ring"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Zaida's Longevity",
+      "names": {
+        "en": "Zaida's Longevity",
+        "ja": "ザイダの長寿"
+      },
+      "base_ref": "Ring"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Siegebreaker",
+      "names": {
+        "en": "Siegebreaker",
+        "ja": "シージブレイカー"
+      },
+      "base_ref": "Ornate Belt"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Solerai's Radiance",
+      "names": {
+        "en": "Solerai's Radiance",
+        "ja": "ソレライの輝き"
+      },
+      "base_ref": "Plate Belt"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Umbilicus Immortalis",
+      "names": {
+        "en": "Umbilicus Immortalis",
+        "ja": "不滅の臍帯"
+      },
+      "base_ref": "Rawhide Belt"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Vile Communion",
+      "names": {
+        "en": "Vile Communion",
+        "ja": "邪悪な交感"
+      },
+      "base_ref": "Lapis Amulet"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Abyssus",
+      "names": {
+        "en": "Abyssus",
+        "ja": "アビサス"
+      },
+      "base_ref": "Goliath Greathelm"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Aegis Aurora",
+      "names": {
+        "en": "Aegis Aurora",
+        "ja": "イージス・オーロラ"
+      },
+      "base_ref": "Deified Crest Shield"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Pledge of Absolution",
+      "names": {
+        "en": "Pledge of Absolution",
+        "ja": "赦免の誓約"
+      },
+      "base_ref": "Burnished Gauntlets"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Pledge of Absolution",
+      "names": {
+        "en": "Pledge of Absolution",
+        "ja": "赦免の誓約"
+      },
+      "base_ref": "Runemastered Burnished Gauntlets"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Beetlebite",
+      "names": {
+        "en": "Beetlebite",
+        "ja": "ビートルバイト"
+      },
+      "base_ref": "Threaded Shoes"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Beetlebite",
+      "names": {
+        "en": "Beetlebite",
+        "ja": "ビートルバイト"
+      },
+      "base_ref": "Runemastered Threaded Shoes"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Caged Mammoth",
+      "names": {
+        "en": "Caged Mammoth",
+        "ja": "Caged Mammoth"
+      },
+      "base_ref": "Titan Mitts"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Daresso's Defiance",
+      "names": {
+        "en": "Daresso's Defiance",
+        "ja": "ダレッソの反抗"
+      },
+      "base_ref": "Gladiator Armour"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Dreamer's Benediction",
+      "names": {
+        "en": "Dreamer's Benediction",
+        "ja": "夢見人の祝福"
+      },
+      "base_ref": "Spiral Wraps"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Duskblight",
+      "names": {
+        "en": "Duskblight",
+        "ja": "ダスクブライト"
+      },
+      "base_ref": "Bold Sabatons"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Fidelio",
+      "names": {
+        "en": "Fidelio",
+        "ja": "フィデリオ"
+      },
+      "base_ref": "Shaded Mask"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Horns of Brynden",
+      "names": {
+        "en": "Horns of Brynden",
+        "ja": "ブリンデンの角笛"
+      },
+      "base_ref": "Rusted Greathelm"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Horns of Brynden",
+      "names": {
+        "en": "Horns of Brynden",
+        "ja": "ブリンデンの角笛"
+      },
+      "base_ref": "Runemastered Rusted Greathelm"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Reverie",
+      "names": {
+        "en": "Reverie",
+        "ja": "白昼夢"
+      },
+      "base_ref": "Shaman Mantle"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Reverie",
+      "names": {
+        "en": "Reverie",
+        "ja": "白昼夢"
+      },
+      "base_ref": "Runemastered Shaman Mantle"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Irongrasp",
+      "names": {
+        "en": "Irongrasp",
+        "ja": "アイアングラスプ"
+      },
+      "base_ref": "Knight Armour"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Irongrasp",
+      "names": {
+        "en": "Irongrasp",
+        "ja": "アイアングラスプ"
+      },
+      "base_ref": "Runemastered Knight Armour"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Kaom's Roots",
+      "names": {
+        "en": "Kaom's Roots",
+        "ja": "カオムの根"
+      },
+      "base_ref": "Monument Greaves"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Killjoy",
+      "names": {
+        "en": "Killjoy",
+        "ja": "キルジョイ"
+      },
+      "base_ref": "Buckled Wraps"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "The Biting Gale",
+      "names": {
+        "en": "The Biting Gale",
+        "ja": "凍てつく旋風"
+      },
+      "base_ref": "Full Plate"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "The Biting Gale",
+      "names": {
+        "en": "The Biting Gale",
+        "ja": "凍てつく旋風"
+      },
+      "base_ref": "Runemastered Full Plate"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Nightwalker",
+      "names": {
+        "en": "Nightwalker",
+        "ja": "ナイトウォーカー"
+      },
+      "base_ref": "Frayed Shoes"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Pragmatism",
+      "names": {
+        "en": "Pragmatism",
+        "ja": "プラグマティズム"
+      },
+      "base_ref": "Maji Platemail"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Seven-League Step",
+      "names": {
+        "en": "Seven-League Step",
+        "ja": "セブンリーグ・ステップ"
+      },
+      "base_ref": "Featherweight Boots"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Sorrowshroud",
+      "names": {
+        "en": "Sorrowshroud",
+        "ja": "ソローシュラウド"
+      },
+      "base_ref": "Ascetic Garb"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Spinehail",
+      "names": {
+        "en": "Spinehail",
+        "ja": "スパインヘイル"
+      },
+      "base_ref": "Penetrating Quiver"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Stalwart Ode",
+      "names": {
+        "en": "Stalwart Ode",
+        "ja": "不屈の賛歌"
+      },
+      "base_ref": "Laminate Buckler"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "The Celestial Brace",
+      "names": {
+        "en": "The Celestial Brace",
+        "ja": "セレスティアルブレース"
+      },
+      "base_ref": "Destroyer Mitts"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Vow of Naoma",
+      "names": {
+        "en": "Vow of Naoma",
+        "ja": "ナオマの誓い"
+      },
+      "base_ref": "Wayfarer Jacket"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Vow of Naoma",
+      "names": {
+        "en": "Vow of Naoma",
+        "ja": "ナオマの誓い"
+      },
+      "base_ref": "Runemastered Wayfarer Jacket"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "The Hallowed Monarch",
+      "names": {
+        "en": "The Hallowed Monarch",
+        "ja": "神聖なる王"
+      },
+      "base_ref": "Lavish Crown"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "The Honoured Dead",
+      "names": {
+        "en": "The Honoured Dead",
+        "ja": "誉れある死者"
+      },
+      "base_ref": "Closed Helm"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "The Leviathan",
+      "names": {
+        "en": "The Leviathan",
+        "ja": "リヴァイアサン"
+      },
+      "base_ref": "Chieftain Cuirass"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "The Thaumic Draw",
+      "names": {
+        "en": "The Thaumic Draw",
+        "ja": "魔術の引き絞り"
+      },
+      "base_ref": "Volant Quiver"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "The Wanderer",
+      "names": {
+        "en": "The Wanderer",
+        "ja": "放浪者"
+      },
+      "base_ref": "Leather Vest"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Torchoak Step",
+      "names": {
+        "en": "Torchoak Step",
+        "ja": "トーチオークの歩み"
+      },
+      "base_ref": "Reefsteel Greaves"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Zerphi's Serape",
+      "names": {
+        "en": "Zerphi's Serape",
+        "ja": "ゼルフィのセラーペ"
+      },
+      "base_ref": "Reckoner Jacket"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Pale Sovereign's Demand",
+      "names": {
+        "en": "Pale Sovereign's Demand",
+        "ja": "青白い君主の要求"
+      },
+      "base_ref": "Diamond"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Agnar",
+      "names": {
+        "en": "Agnar",
+        "ja": "アグナー"
+      },
+      "base_ref": "Vampiric Longsword"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Agnar",
+      "names": {
+        "en": "Agnar",
+        "ja": "アグナー"
+      },
+      "base_ref": "Runemastered Vampiric Longsword"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Ako's Answer",
+      "names": {
+        "en": "Ako's Answer",
+        "ja": "アコの答え"
+      },
+      "base_ref": "Barrier Quarterstaff"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Ancestral Arbalest",
+      "names": {
+        "en": "Ancestral Arbalest",
+        "ja": "アンセストラルアルバレスト"
+      },
+      "base_ref": "Piercing Crossbow"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Ashcaller",
+      "names": {
+        "en": "Ashcaller",
+        "ja": "アッシュコーラー"
+      },
+      "base_ref": "Searing Wand"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Benevolence",
+      "names": {
+        "en": "Benevolence",
+        "ja": "慈愛"
+      },
+      "base_ref": "Commander Sword"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Death's Hand",
+      "names": {
+        "en": "Death's Hand",
+        "ja": "死の手"
+      },
+      "base_ref": "Clasped Sceptre"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Edge of Confluence",
+      "names": {
+        "en": "Edge of Confluence",
+        "ja": "合流の刃"
+      },
+      "base_ref": "Arced Blade"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Elysium",
+      "names": {
+        "en": "Elysium",
+        "ja": "エリジウム"
+      },
+      "base_ref": "Sickle Sword"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Ervig's Cane",
+      "names": {
+        "en": "Ervig's Cane",
+        "ja": "エルヴィグの杖"
+      },
+      "base_ref": "Druidic Staff"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Grasp of Undeath",
+      "names": {
+        "en": "Grasp of Undeath",
+        "ja": "不死の掌握"
+      },
+      "base_ref": "Galvanic Wand"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Greentusk",
+      "names": {
+        "en": "Greentusk",
+        "ja": "グリーンタスク"
+      },
+      "base_ref": "Sanctuary Sword"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Hand of Weeping Black",
+      "names": {
+        "en": "Hand of Weeping Black",
+        "ja": "嘆きの黒の手"
+      },
+      "base_ref": "Rattling Sceptre"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Hiltless",
+      "names": {
+        "en": "Hiltless",
+        "ja": "柄無し"
+      },
+      "base_ref": "Arced Blade"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Hiltless",
+      "names": {
+        "en": "Hiltless",
+        "ja": "柄無し"
+      },
+      "base_ref": "Runeforged Arced Blade"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Oro's Sacrifice",
+      "names": {
+        "en": "Oro's Sacrifice",
+        "ja": "オロの生贄"
+      },
+      "base_ref": "Twilight Longsword"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Riptide",
+      "names": {
+        "en": "Riptide",
+        "ja": "リップタイド"
+      },
+      "base_ref": "Seaglass Spear"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Screamcatcher",
+      "names": {
+        "en": "Screamcatcher",
+        "ja": "スクリームキャッチャー"
+      },
+      "base_ref": "Roaring Staff"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Seske's Spoon",
+      "names": {
+        "en": "Seske's Spoon",
+        "ja": "セスケのスプーン"
+      },
+      "base_ref": "Crone Knife"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Shattered Moon",
+      "names": {
+        "en": "Shattered Moon",
+        "ja": "砕けた月"
+      },
+      "base_ref": "Frigid Wand"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Shiversting",
+      "names": {
+        "en": "Shiversting",
+        "ja": "シヴァースティング"
+      },
+      "base_ref": "Bastard Sword"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Shiversting",
+      "names": {
+        "en": "Shiversting",
+        "ja": "シヴァースティング"
+      },
+      "base_ref": "Runeforged Bastard Sword"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "The Flame of Hope",
+      "names": {
+        "en": "The Flame of Hope",
+        "ja": "希望の炎"
+      },
+      "base_ref": "Tribal Bow"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "The Sands of Time",
+      "names": {
+        "en": "The Sands of Time",
+        "ja": "時の砂"
+      },
+      "base_ref": "Chronal Sceptre"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "The Watcher in the Dark",
+      "names": {
+        "en": "The Watcher in the Dark",
+        "ja": "闇に潜む監視者"
+      },
+      "base_ref": "Rotwood Oar"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Viper's Pledge",
+      "names": {
+        "en": "Viper's Pledge",
+        "ja": "毒蛇の誓約"
+      },
+      "base_ref": "Bloodletting Dagger"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Windripper",
+      "names": {
+        "en": "Windripper",
+        "ja": "ウィンドリッパー"
+      },
+      "base_ref": "Greatbow"
+    }
+  ],
+  "identity_alias_updates": [
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Bloodbarrier",
+      "names": {
+        "ja": "ブラッドバリア"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "血の関門"
+        ]
+      }
+    }
+  ],
+  "stat_entries": [
+    {
+      "id": "explicit.stat_931878318",
+      "type": "explicit",
+      "text": {
+        "en": "#% Chance to Block per Undead Minion",
+        "ja": "アンデッドミニオンごとにブロック率 #%"
+      }
+    },
+    {
+      "id": "explicit.stat_2831903641",
+      "type": "explicit",
+      "text": {
+        "en": "# to Armour per Undead Minion",
+        "ja": "アンデッドミニオンごとのアーマー #"
+      }
+    }
+  ],
+  "already_supported_aliases": [
+    {
+      "en": "Byrnabas",
+      "ja": "バーナバス",
+      "base_en": "Wide Belt",
+      "base_ja": "幅広のベルト"
+    },
+    {
+      "en": "The Road Warrior",
+      "ja": "道の戦士",
+      "base_en": "Raider Plate",
+      "base_ja": "襲撃者のプレート"
+    },
+    {
+      "en": "Splinter of Lorrata",
+      "ja": "ロラッタの破片",
+      "base_en": "Hardwood Spear",
+      "base_ja": "硬材の槍"
+    },
+    {
+      "en": "Splinter of Lorrata",
+      "ja": "ロラッタの破片",
+      "base_en": "Runeforged Hardwood Spear",
+      "base_ja": "ルーンフォージの硬材の槍"
+    }
+  ],
+  "excluded_candidates": [
+    {
+      "en": "INCOMPLETE",
+      "ja": "未完",
+      "base_en": "Light Halberd",
+      "base_ja": "軽量ハルバード",
+      "reason": "official_incomplete_identity"
+    },
+    {
+      "en": "INCOMPLETE",
+      "ja": "未完",
+      "base_en": "Rippled Longsword",
+      "base_ja": "波紋のロングソード",
+      "reason": "official_incomplete_identity"
+    },
+    {
+      "en": "INCOMPLETE",
+      "ja": "未完",
+      "base_en": "Ritual Sword",
+      "base_ja": "リチュアルソード",
+      "reason": "official_incomplete_identity"
+    },
+    {
+      "en": "INCOMPLETE",
+      "ja": "未完",
+      "base_en": "Bastard Sword",
+      "base_ja": "バスタードソード",
+      "reason": "official_incomplete_identity"
+    },
+    {
+      "en": "INCOMPLETE",
+      "ja": "未完",
+      "base_en": "Vampiric Longsword",
+      "base_ja": "吸血のロングソード",
+      "reason": "official_incomplete_identity"
+    },
+    {
+      "en": "INCOMPLETE",
+      "ja": "未完",
+      "base_en": "Sanctuary Sword",
+      "base_ja": "サンクチュアリーソード",
+      "reason": "official_incomplete_identity"
+    }
+  ]
+}

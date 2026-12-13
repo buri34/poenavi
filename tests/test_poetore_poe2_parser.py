@@ -33,6 +33,25 @@ SPECTRAL_KRIS_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "rare_spectral_kris_ja.txt"
 )
 NULL_TRAP_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "null_trap_ja.txt"
+BONEMELD_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "bonemeld_ja.txt"
+UNIQUE_REVIEWED = json.loads(
+    (Path(__file__).parents[1] / "scripts" / "poetore-poe2-unique-reviewed-overrides.json")
+    .read_text(encoding="utf-8")
+)
+REVIEWED_UNIQUE_CASES = tuple(
+    row for row in UNIQUE_REVIEWED["audited_unique_pairs"]
+    if row["decision"] in {"ADOPT_IDENTITY", "REVIEW_BASE_CATEGORY"}
+)
+UNIQUE_BASE_CLASS = {
+    "Amulet": "Amulets", "Belt": "Belts", "Body Armour": "Body Armours",
+    "Boots": "Boots", "Bow": "Bows", "Buckler": "Bucklers",
+    "Crossbow": "Crossbows", "Dagger": "Daggers", "Gloves": "Gloves",
+    "Helmet": "Helmets", "Jewel": "Jewels", "One Hand Sword": "One Hand Swords",
+    "Quiver": "Quivers", "Ring": "Rings", "Sceptre": "Sceptres",
+    "Shield": "Shields", "Spear": "Spears", "Staff": "Staves",
+    "Two Hand Sword": "Two Hand Swords", "Wand": "Wands",
+    "Warstaff": "Quarterstaves",
+}
 
 KEEPER_OF_THE_ARC_JA = """アイテムクラス: 兜
 レアリティ: ユニーク
@@ -1504,6 +1523,60 @@ def test_null_trap_resolves_from_reviewed_current_official_gem_identity():
     assert item.base_type == "Null Trap"
     assert item.category == "active_gem"
     assert item.properties["ソケット"] == "G G G G"
+
+
+def test_user_captured_bonemeld_resolves_identity_stats_and_trade_query():
+    item = parse_item_text(BONEMELD_FIXTURE.read_text(encoding="utf-8"))
+
+    assert (item.name, item.base_type, item.category, item.item_level) == (
+        "Bonemeld", "Gold Amulet", "amulet", 72,
+    )
+    assert len(item.modifiers) == 6
+    by_id = {modifier.stat_id: modifier for modifier in item.modifiers}
+    assert set(by_id) == {
+        "implicit.stat_3917489142",
+        "explicit.stat_2162097452",
+        "explicit.stat_1379411836",
+        "explicit.stat_931878318",
+        "explicit.stat_2639966148",
+        "explicit.stat_2831903641",
+    }
+    assert by_id["explicit.stat_2639966148"].values == (-46.0,)
+    assert (
+        by_id["explicit.stat_2639966148"].roll_min,
+        by_id["explicit.stat_2639966148"].roll_max,
+    ) == (-50.0, -30.0)
+
+    payload = build_search_query(item, stat_filters=poe2_trade_filters(item))["query"]
+    assert (payload["name"], payload["type"]) == ("Bonemeld", "Gold Amulet")
+    assert payload["filters"]["type_filters"]["filters"]["category"] == {
+        "option": "accessory.amulet",
+    }
+
+
+@pytest.mark.parametrize(
+    "reviewed", REVIEWED_UNIQUE_CASES,
+    ids=lambda row: f"{row['en']}::{row['base_en']}",
+)
+def test_all_reviewed_new_uniques_resolve_japanese_identity_and_trade_payload(reviewed):
+    base_candidates = poe2_parser.resolve_identity_candidates(
+        reviewed["base_ja"], "ITEM",
+    )
+    base = next(
+        row for row in base_candidates if row["ref_name"] == reviewed["base_en"]
+    )
+    item_class = UNIQUE_BASE_CLASS[base["category"]]
+    item = parse_item_text(
+        f"アイテムクラス: {item_class}\nレアリティ: ユニーク\n"
+        f"{reviewed['ja']}\n{reviewed['base_ja']}\n--------\n"
+        "アイテムレベル: 70\n"
+    )
+    payload = build_search_query(item)["query"]
+
+    assert (item.name, item.base_type) == (reviewed["en"], reviewed["base_en"])
+    assert (payload["name"], payload["type"]) == (
+        reviewed["en"], reviewed["base_en"],
+    )
 
 
 @pytest.mark.parametrize("marker", ["\ufeff", "\u200b", "\u2060", "\u202a", "\x00"])
