@@ -19,6 +19,9 @@ V0165_REVIEWED_OVERRIDES = ROOT / "scripts" / "poetore-poe2-v0165-reviewed-overr
 DAGGER_REVIEWED_OVERRIDES = ROOT / "scripts" / "poetore-poe2-dagger-reviewed-overrides.json"
 GEM_REVIEWED_OVERRIDES = ROOT / "scripts" / "poetore-poe2-gem-reviewed-overrides.json"
 UNIQUE_REVIEWED_OVERRIDES = ROOT / "scripts" / "poetore-poe2-unique-reviewed-overrides.json"
+ALL_CATEGORY_REVIEWED_OVERRIDES = (
+    ROOT / "scripts" / "poetore-poe2-all-category-reviewed-overrides.json"
+)
 EE2_SOUL_CORE_REVISION = "cf58adf17a06fe453da47f3672803a33594abcf6"
 EE2_REPOSITORY = "Kvan7/Exiled-Exchange-2"
 IDENTITY_REVIEW_REPORT = ROOT / "build" / "poe2-identity-review.json"
@@ -458,6 +461,24 @@ def _unique_source(payload: dict) -> dict:
         "endpoints": source["official"],
         "alignment": source["alignment"],
         "classification_cross_check": source["classification_cross_check"],
+    }
+
+
+def _all_category_reviewed_overrides() -> dict:
+    payload = json.loads(ALL_CATEGORY_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != 1:
+        raise ValueError("unsupported all-category reviewed override schema")
+    return payload
+
+
+def _all_category_source(payload: dict) -> dict:
+    source = payload["source"]
+    return {
+        "component": "PoE2 1.0 reviewed all-category identities",
+        "verified_at": source["verified_at"],
+        "endpoints": source["official"],
+        "alignment": source["alignment"],
+        "classification_cross_check": source["poe2db"],
     }
 
 
@@ -917,6 +938,23 @@ def apply_reviewed_official_overrides() -> None:
         row for row in identity.get("source_revisions", [])
         if row.get("component") != unique_source["component"]
     ] + [unique_source]
+
+    all_category_reviewed = _all_category_reviewed_overrides()
+    all_category_source = _all_category_source(all_category_reviewed)
+    _replace_reviewed_identity_entries(
+        identity["entries"],
+        all_category_reviewed["identity_entries"],
+        label="all-category",
+    )
+    _apply_reviewed_identity_alias_updates(
+        identity["entries"],
+        all_category_reviewed["identity_alias_updates"],
+        label="all-category",
+    )
+    identity["source_revisions"] = [
+        row for row in identity.get("source_revisions", [])
+        if row.get("component") != all_category_source["component"]
+    ] + [all_category_source]
 
     stats = json.loads((OUTPUT / "stat_index.json").read_text(encoding="utf-8"))
     by_id = {row["id"]: row for row in stats["entries"]}

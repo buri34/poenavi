@@ -227,6 +227,7 @@ _CLASS_CATEGORY = {
     "Rings": "ring", "指輪": "ring",
     "Amulets": "amulet", "アミュレット": "amulet",
     "Belts": "belt", "ベルト": "belt",
+    "Coins": "coin", "Coin": "coin", "コイン": "coin",
     "Charms": "charm", "Charm": "charm", "チャーム": "charm",
     "Tablets": "tablet", "Tablet": "tablet", "石板": "tablet", "タブレット": "tablet",
     "Relics": "relic", "Relic": "relic", "レリック": "relic",
@@ -263,6 +264,7 @@ TRADE_CATEGORY_BY_CATEGORY = {
     "helmet": "armour.helmet", "gloves": "armour.gloves", "boots": "armour.boots",
     "quiver": "armour.quiver", "ring": "accessory.ring", "amulet": "accessory.amulet",
     "belt": "accessory.belt",
+    "coin": "accessory",
     "charm": "flask.charm",
     "life_flask": "flask.life",
     "mana_flask": "flask.mana",
@@ -528,8 +530,6 @@ def _mod_kind_from_heading(heading: str, previous: str | None) -> str | None:
     lowered = heading.casefold()
     if "冒涜" in heading or "desecrated" in lowered:
         return "desecrated"
-    if "聖別" in heading or "sanctified" in lowered:
-        return "sanctified"
     if "破砕" in heading or "フラクチャー" in heading or "fractured" in lowered:
         return "fractured"
     if "クラフト" in heading or "crafted" in lowered:

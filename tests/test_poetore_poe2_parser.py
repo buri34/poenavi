@@ -34,6 +34,9 @@ SPECTRAL_KRIS_FIXTURE = (
 )
 NULL_TRAP_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "null_trap_ja.txt"
 BONEMELD_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "bonemeld_ja.txt"
+AEGIS_AURORA_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "poe2" / "aegis_aurora_ja.txt"
+)
 UNIQUE_REVIEWED = json.loads(
     (Path(__file__).parents[1] / "scripts" / "poetore-poe2-unique-reviewed-overrides.json")
     .read_text(encoding="utf-8")
@@ -1350,6 +1353,24 @@ def test_reported_japanese_rare_body_armour_prefers_local_evasion_stats():
     assert {"augment", "desecrated", "crafted", "corrupted"} <= set(item.flags)
 
 
+def test_sanctified_affix_name_does_not_mark_plain_item_as_sanctified():
+    text = (
+        Path(__file__).parent
+        / "fixtures"
+        / "poe2"
+        / "sanctified_affix_name_body_armour_ja.txt"
+    ).read_text(encoding="utf-8")
+
+    item = parse_item_text(text)
+
+    assert "sanctified" not in item.flags
+    sanctified_affix = next(
+        mod for mod in item.modifiers if mod.text.startswith("アーマー +119")
+    )
+    assert sanctified_affix.kind == "explicit"
+    assert sanctified_affix.affix == "prefix"
+
+
 def test_phase45_sceptre_parses_spirit_augment_sockets_and_sanctified_state():
     text = (Path(__file__).parent / "fixtures" / "poe2" / "phase45_sceptre_ja.txt").read_text(
         encoding="utf-8"
@@ -1554,6 +1575,39 @@ def test_user_captured_bonemeld_resolves_identity_stats_and_trade_query():
     }
 
 
+def test_user_captured_aegis_aurora_resolves_current_recovery_stat_and_trade_query():
+    item = parse_item_text(AEGIS_AURORA_FIXTURE.read_text(encoding="utf-8"))
+
+    assert (item.name, item.base_type, item.category, item.item_level) == (
+        "Aegis Aurora", "Deified Crest Shield", "shield", 75,
+    )
+    assert len(item.modifiers) == 5
+    by_id = {modifier.stat_id: modifier for modifier in item.modifiers}
+    assert set(by_id) == {
+        "skill.shield_block",
+        "explicit.stat_3321629045",
+        "explicit.stat_3676141501",
+        "explicit.stat_2901986750",
+        "explicit.stat_1574714713",
+    }
+    assert by_id["explicit.stat_1574714713"].values == (2.0,)
+
+    rows = tuple(
+        replace(row, enabled=True)
+        if row.stat_id == "explicit.stat_1574714713" else row
+        for row in poe2_trade_filters(item)
+    )
+    payload = build_search_query(item, stat_filters=rows)["query"]
+    assert (payload["name"], payload["type"]) == (
+        "Aegis Aurora", "Deified Crest Shield",
+    )
+    payload_ids = {
+        row["id"]
+        for row in payload["stats"][0]["filters"]
+    }
+    assert "explicit.stat_1574714713" in payload_ids
+
+
 @pytest.mark.parametrize(
     "reviewed", REVIEWED_UNIQUE_CASES,
     ids=lambda row: f"{row['en']}::{row['base_en']}",
@@ -1670,3 +1724,80 @@ def test_magic_poe2_flask_resolves_affixed_name_to_base():
         "--------\nQuality: +20%\n"
     )
     assert (item.base_type, item.category) == ("Ultimate Life Flask", "life_flask")
+
+
+def test_reported_magic_embroidered_boots_resolve_base_mods_and_trade_query():
+    item = parse_item_text("""アイテムクラス: 靴
+レアリティ: マジック
+蜃気楼の 雷雨の 刺繍入りブーツ
+--------
+品質: +12% (augmented)
+回避力: 459 (augmented)
+--------
+装備条件：レベル 61, 81 器用さ
+--------
+アイテムレベル: 76
+--------
+{ プレフィックスモッド「蜃気楼の」 (ティア: 1) — 回避力 }
+回避力が96(92-100)%増加する
+{ サフィックスモッド 「雷雨の」 (ティア: 4) — 元素, 雷, 耐性 }
+雷耐性 +29(26-30)%
+""")
+
+    assert (item.base_type, item.category, item.rarity) == (
+        "Embroidered Boots", "boots", "magic",
+    )
+    assert {modifier.stat_id for modifier in item.modifiers} == {
+        "explicit.stat_124859000",
+        "explicit.stat_1671376347",
+    }
+    query = build_search_query(item)["query"]
+    assert query["type"] == "Embroidered Boots"
+    assert query["filters"]["type_filters"]["filters"]["category"] == {
+        "option": "armour.boots",
+    }
+
+
+def test_prosperos_coin_uses_generic_accessory_trade_category():
+    item = parse_item_text(
+        "アイテムクラス: コイン\nレアリティ: マジック\n"
+        "プロスペロのコイン\n--------\nアイテムレベル: 1\n"
+    )
+
+    assert (item.base_type, item.category, item.rarity) == (
+        "Prospero's Coin", "coin", "magic",
+    )
+    query = build_search_query(item)["query"]
+    assert query["type"] == "Prospero's Coin"
+    assert query["filters"]["type_filters"]["filters"]["category"] == {
+        "option": "accessory",
+    }
+
+
+def test_every_reviewed_all_category_identity_resolves_to_its_canonical_base():
+    reviewed = json.loads(
+        (
+            Path(__file__).parents[1]
+            / "scripts"
+            / "poetore-poe2-all-category-reviewed-overrides.json"
+        ).read_text(encoding="utf-8")
+    )
+
+    for row in reviewed["identity_entries"]:
+        if row["namespace"] == "UNIQUE":
+            text = (
+                f"Item Class: Amulets\nRarity: Unique\n{row['names']['en']}\n"
+                f"{row['base_ref']}\n"
+            )
+            expected_base = row["base_ref"]
+        else:
+            category = row["category"]
+            item_class = category if category.endswith("s") else f"{category}s"
+            rarity = "Gem" if row["namespace"] == "GEM" else "Normal"
+            text = (
+                f"Item Class: {item_class}\nRarity: {rarity}\n"
+                f"{row['names']['en']}\n"
+            )
+            expected_base = row["ref_name"]
+
+        assert parse_item_text(text).base_type == expected_base, row["ref_name"]

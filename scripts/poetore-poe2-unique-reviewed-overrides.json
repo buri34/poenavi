@@ -1667,6 +1667,14 @@
         "en": "# to Armour per Undead Minion",
         "ja": "アンデッドミニオンごとのアーマー #"
       }
+    },
+    {
+      "id": "explicit.stat_1574714713",
+      "type": "explicit",
+      "text": {
+        "en": "Recover Energy Shield equal to #% of Armour over 4 seconds when you Block",
+        "ja": "ブロック時にアーマーの#%と同量のエナジーシールドを4秒かけて回復する"
+      }
     }
   ],
   "already_supported_aliases": [

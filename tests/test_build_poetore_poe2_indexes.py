@@ -387,6 +387,7 @@ def test_reviewed_new_unique_metadata_is_complete_and_runtime_ready():
     assert len(reviewed["excluded_candidates"]) == 6
     assert {row["id"] for row in stats} == {
         "explicit.stat_931878318", "explicit.stat_2831903641",
+        "explicit.stat_1574714713",
     }
 
     canonical = json.dumps(
