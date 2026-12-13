@@ -10,7 +10,11 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from src.ui.dialog_theme import POENAVI_DIALOG_THEME, POETORE_DIALOG_THEME
+from src.ui.dialog_theme import (
+    POENAVI_DIALOG_THEME,
+    POETORE_DIALOG_THEME,
+    apply_dialog_theme,
+)
 from src.ui.styles import Styles
 from src.update.release_client import ReleaseInfo
 
@@ -125,8 +129,12 @@ class UpdateProgressDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("ぽえなび アップデート")
         self.setModal(True)
+        self.setMinimumWidth(360)
+        apply_dialog_theme(self, _update_message_theme(parent))
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(10)
         self.label = QLabel(f"v{version} をダウンロードしています…")
         self.progress = QProgressBar()
         self.cancel_button = QPushButton("キャンセル")
