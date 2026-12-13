@@ -34,6 +34,9 @@ SPECTRAL_KRIS_FIXTURE = (
 )
 NULL_TRAP_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "null_trap_ja.txt"
 BONEMELD_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "bonemeld_ja.txt"
+AEGIS_AURORA_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "poe2" / "aegis_aurora_ja.txt"
+)
 UNIQUE_REVIEWED = json.loads(
     (Path(__file__).parents[1] / "scripts" / "poetore-poe2-unique-reviewed-overrides.json")
     .read_text(encoding="utf-8")
@@ -1552,6 +1555,39 @@ def test_user_captured_bonemeld_resolves_identity_stats_and_trade_query():
     assert payload["filters"]["type_filters"]["filters"]["category"] == {
         "option": "accessory.amulet",
     }
+
+
+def test_user_captured_aegis_aurora_resolves_current_recovery_stat_and_trade_query():
+    item = parse_item_text(AEGIS_AURORA_FIXTURE.read_text(encoding="utf-8"))
+
+    assert (item.name, item.base_type, item.category, item.item_level) == (
+        "Aegis Aurora", "Deified Crest Shield", "shield", 75,
+    )
+    assert len(item.modifiers) == 5
+    by_id = {modifier.stat_id: modifier for modifier in item.modifiers}
+    assert set(by_id) == {
+        "skill.shield_block",
+        "explicit.stat_3321629045",
+        "explicit.stat_3676141501",
+        "explicit.stat_2901986750",
+        "explicit.stat_1574714713",
+    }
+    assert by_id["explicit.stat_1574714713"].values == (2.0,)
+
+    rows = tuple(
+        replace(row, enabled=True)
+        if row.stat_id == "explicit.stat_1574714713" else row
+        for row in poe2_trade_filters(item)
+    )
+    payload = build_search_query(item, stat_filters=rows)["query"]
+    assert (payload["name"], payload["type"]) == (
+        "Aegis Aurora", "Deified Crest Shield",
+    )
+    payload_ids = {
+        row["id"]
+        for row in payload["stats"][0]["filters"]
+    }
+    assert "explicit.stat_1574714713" in payload_ids
 
 
 @pytest.mark.parametrize(
