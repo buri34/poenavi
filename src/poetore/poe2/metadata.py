@@ -220,6 +220,13 @@ def _freeze_matcher_index(
     return {key: tuple(value) for key, value in index.items()}
 
 
+def _stat_text_templates(entry: dict):
+    """Yield canonical bilingual Stat text followed by reviewed legacy aliases."""
+    yield from (entry.get("text") or {}).values()
+    for aliases in (entry.get("text_aliases") or {}).values():
+        yield from aliases
+
+
 def stat_matchers() -> tuple[tuple[dict, re.Pattern], ...]:
     global _STAT_MATCHERS, _STAT_MATCHER_INDEX
     if _STAT_MATCHERS is not None:
@@ -232,7 +239,7 @@ def stat_matchers() -> tuple[tuple[dict, re.Pattern], ...]:
             for entry in stat_entries():
                 if entry.get("type") == "pseudo":
                     continue
-                for text in (entry.get("text") or {}).values():
+                for text in _stat_text_templates(entry):
                     if text:
                         template = str(text)
                         row = (entry, _template_pattern(template))
@@ -290,7 +297,7 @@ def local_stat_matchers() -> tuple[tuple[dict, re.Pattern], ...]:
             for entry in stat_entries():
                 if entry.get("type") == "pseudo":
                     continue
-                for template in (entry.get("text") or {}).values():
+                for template in _stat_text_templates(entry):
                     if not template:
                         continue
                     template = str(template)
@@ -335,7 +342,7 @@ def scoped_stat_matchers(category: str) -> tuple[tuple[dict, re.Pattern], ...]:
                 for entry in stat_entries():
                     if entry.get("type") == "pseudo":
                         continue
-                    for template in (entry.get("text") or {}).values():
+                    for template in _stat_text_templates(entry):
                         if not template:
                             continue
                         template = str(template)

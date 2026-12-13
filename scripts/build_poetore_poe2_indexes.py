@@ -25,6 +25,9 @@ ALL_CATEGORY_REVIEWED_OVERRIDES = (
 DESECRATION_REVIEWED_STATS = (
     ROOT / "scripts" / "poetore-poe2-desecration-reviewed-stats.json"
 )
+V0165_REVIEWED_STAT_TEXTS = (
+    ROOT / "scripts" / "poetore-poe2-v0165-reviewed-stat-texts.json"
+)
 EE2_SOUL_CORE_REVISION = "cf58adf17a06fe453da47f3672803a33594abcf6"
 EE2_REPOSITORY = "Kvan7/Exiled-Exchange-2"
 IDENTITY_REVIEW_REPORT = ROOT / "build" / "poe2-identity-review.json"
@@ -533,6 +536,48 @@ def _desecration_reviewed_stats() -> dict:
     return payload
 
 
+def _v0165_reviewed_stat_texts() -> dict:
+    payload = json.loads(V0165_REVIEWED_STAT_TEXTS.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != 1:
+        raise ValueError("unsupported v0.16.5 reviewed Stat text schema")
+    entries = payload.get("stat_entries")
+    if not isinstance(entries, list) or not entries:
+        raise ValueError("v0.16.5 reviewed Stat texts must not be empty")
+    ids = [row.get("id") for row in entries]
+    if not all(ids) or len(ids) != len(set(ids)):
+        raise ValueError("v0.16.5 reviewed Stat text ids must be present and unique")
+    for row in entries:
+        text = row.get("text") or {}
+        if not all(isinstance(text.get(language), str) and text[language]
+                   for language in ("en", "ja")):
+            raise ValueError("v0.16.5 reviewed Stats require bilingual text")
+        aliases = row.get("text_aliases") or {}
+        if any(
+            language not in {"en", "ja"}
+            or not isinstance(values, list)
+            or not values
+            or not all(isinstance(value, str) and value for value in values)
+            or any(value.count("#") != text[language].count("#") for value in values)
+            for language, values in aliases.items()
+        ):
+            raise ValueError(
+                "v0.16.5 reviewed Stat aliases must preserve numeric placeholders"
+            )
+    return payload
+
+
+def _v0165_stat_text_source(payload: dict) -> dict:
+    source = payload["source"]
+    return {
+        "component": source["component"],
+        "verified_at": source["verified_at"],
+        "ee2": source["ee2"],
+        "official": source["official"],
+        "selection": source["selection"],
+        "audit_detail_sha256": source["audit_detail_sha256"],
+    }
+
+
 def _desecration_source(payload: dict) -> dict:
     source = payload["source"]
     return {
@@ -1027,6 +1072,10 @@ def apply_reviewed_official_overrides() -> None:
         by_id[row["id"]] = row
     for row in unique_reviewed["stat_entries"]:
         by_id[row["id"]] = row
+    v0165_stat_texts = _v0165_reviewed_stat_texts()
+    v0165_stat_text_source = _v0165_stat_text_source(v0165_stat_texts)
+    for row in v0165_stat_texts["stat_entries"]:
+        by_id[row["id"]] = row
     desecration_reviewed = _desecration_reviewed_stats()
     desecration_source = _desecration_source(desecration_reviewed)
     for row in desecration_reviewed["stat_entries"]:
@@ -1048,6 +1097,10 @@ def apply_reviewed_official_overrides() -> None:
         row for row in stats.get("source_revisions", [])
         if row.get("component") != unique_source["component"]
     ] + [unique_source]
+    stats["source_revisions"] = [
+        row for row in stats.get("source_revisions", [])
+        if row.get("component") != v0165_stat_text_source["component"]
+    ] + [v0165_stat_text_source]
     stats["source_revisions"] = [
         row for row in stats.get("source_revisions", [])
         if row.get("component") != desecration_source["component"]
