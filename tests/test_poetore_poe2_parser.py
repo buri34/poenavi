@@ -571,6 +571,30 @@ def test_runemastered_and_unidentified_unique_are_preserved_as_distinct_states()
         assert "unidentified" in item.flags
 
 
+def test_japanese_unidentified_tier_state_is_parsed_with_its_tier():
+    item = parse_item_text("""アイテムクラス: 弓
+レアリティ: マジック
+ウォーボウ
+--------
+物理ダメージ: 46-77
+クリティカルヒット率: 5.00%
+秒間アタック回数: 1.10
+--------
+装備条件：41 筋力, 153 (unmet) 器用さ
+--------
+アイテムレベル: 81
+--------
+{ 暗黙モッド }
+品質の最大値 +20%
+投射物の範囲が50%減少する
+--------
+未鑑定 (ティア2)""")
+
+    assert item.base_type == "Warbow"
+    assert "unidentified" in item.flags
+    assert item.unidentified_tier == 2
+
+
 @pytest.mark.parametrize("fixture", _fixtures(), ids=lambda row: row["id"])
 def test_parse_minimal_poe2_fixtures(fixture):
     item = parse_item_text(fixture["text"])

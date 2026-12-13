@@ -2414,6 +2414,22 @@ def test_phase45_waystone_properties_use_official_map_and_misc_filters():
     }
 
 
+def test_unidentified_tier_item_sends_identified_false_and_exact_tier():
+    item = parse_item_text("""アイテムクラス: 弓
+レアリティ: マジック
+ウォーボウ
+--------
+アイテムレベル: 81
+--------
+未鑑定 (ティア2)""")
+
+    payload = build_search_query(item, stat_filters=poe2_trade_filters(item))
+    misc = payload["query"]["filters"]["misc_filters"]["filters"]
+
+    assert misc["identified"] == {"option": "false"}
+    assert misc["unidentified_tier"] == {"min": 2.0, "max": 2.0}
+
+
 def test_reported_magic_waystone_uses_tier_packsize_bonus_and_three_mods():
     item = _phase45_item("magic_waystone_ja.txt")
     modifier_rows = tuple(
