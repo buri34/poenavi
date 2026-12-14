@@ -26,6 +26,7 @@ from scripts.build_poetore_poe2_indexes import (
     UNIQUE_REVIEWED_OVERRIDES,
     V0165_REVIEWED_OVERRIDES,
     V0165_REVIEWED_STAT_TEXTS,
+    V101_REVIEWED_OVERRIDES,
     _aligned,
     _dagger_source,
     _desecration_reviewed_stats,
@@ -33,8 +34,10 @@ from scripts.build_poetore_poe2_indexes import (
     _gem_source,
     _unique_source,
     _v0165_reviewed_stat_texts,
-    _v0165_stat_text_source,
     _v0165_source,
+    _v0165_stat_text_source,
+    _v101_reviewed_overrides,
+    _v101_source,
     build_augment_index,
     build_identity_index,
     build_related_item_groups,
@@ -360,6 +363,114 @@ def test_reviewed_v0165_official_metadata_is_complete_and_runtime_ready():
     assert source in runtime_stats["source_revisions"]
 
 
+def test_reviewed_v101_metadata_is_complete_and_runtime_ready():
+    reviewed = _v101_reviewed_overrides()
+    identities = reviewed["identity_entries"]
+    stats = reviewed["stat_entries"]
+    augments = reviewed["augment_entries"]
+
+    assert V101_REVIEWED_OVERRIDES.is_file()
+    assert reviewed["source"]["selection"] == {
+        "identity_keys": 29,
+        "identity_rows": 30,
+        "stat": 710,
+        "augment_new": 11,
+        "augment_existing_updates": 3,
+    }
+    assert len({
+        (row["namespace"], row["ref_name"], row.get("base_ref", ""))
+        for row in identities
+    }) == 29
+    assert sum(row["ref_name"] == "Sevira's Third Signet" for row in identities) == 2
+    assert len({row["id"] for row in stats}) == 710
+    assert {
+        row["id"].split(".", 1)[0] for row in stats
+    } == {
+        "crafted", "desecrated", "enchant", "explicit", "fractured",
+        "implicit", "rune", "skill",
+    }
+    assert len({row["ref_name"] for row in augments}) == 13
+    assert len(reviewed["augment_new_ref_names"]) == 11
+    assert reviewed["augment_updated_ref_names"] == [
+        "Legacy of Edyrn's Tusks", "Legacy of Lifesprig",
+        "Legacy of Trampletoe",
+    ]
+
+    runtime_identity = json.loads(
+        (OUTPUT / "identity_index.json").read_text(encoding="utf-8")
+    )
+    runtime_identity_variants = {
+        (
+            row.get("namespace", ""), row.get("ref_name", ""),
+            row.get("base_ref", ""), tuple(row.get("tags") or ()),
+            json.dumps(row.get("armour") or {}, sort_keys=True, separators=(",", ":")),
+            row.get("category", ""),
+        ): row
+        for row in runtime_identity["entries"]
+    }
+    for row in identities:
+        key = (
+            row.get("namespace", ""), row.get("ref_name", ""),
+            row.get("base_ref", ""), tuple(row.get("tags") or ()),
+            json.dumps(row.get("armour") or {}, sort_keys=True, separators=(",", ":")),
+            row.get("category", ""),
+        )
+        assert runtime_identity_variants[key] == row
+
+    runtime_stats = json.loads(
+        (OUTPUT / "stat_index.json").read_text(encoding="utf-8")
+    )
+    runtime_stats_by_id = {row["id"]: row for row in runtime_stats["entries"]}
+    for row in stats:
+        assert runtime_stats_by_id[row["id"]] == row
+
+    runtime_augments = json.loads(
+        (OUTPUT / "augment_index.json").read_text(encoding="utf-8")
+    )
+    runtime_augments_by_ref = {
+        row["ref_name"]: row for row in runtime_augments["entries"]
+    }
+    for row in augments:
+        assert runtime_augments_by_ref[row["ref_name"]] == row
+    assert runtime_augments_by_ref["Legacy of Edyrn's Tusks"]["effects"][0][
+        "trade_ids"
+    ] == ["rune.stat_2881298780"]
+    assert runtime_augments_by_ref["Legacy of Lifesprig"]["effects"][0][
+        "trade_ids"
+    ] == ["rune.stat_4185805262"]
+    assert runtime_augments_by_ref["Legacy of Trampletoe"]["effects"][0][
+        "trade_ids"
+    ] == ["rune.stat_1993713050"]
+
+    source = _v101_source(reviewed)
+    assert source in runtime_identity["source_revisions"]
+    assert source in runtime_stats["source_revisions"]
+    assert source in runtime_augments["source_revisions"]
+
+
+def test_reviewed_v101_identity_and_stat_texts_all_resolve():
+    reviewed = _v101_reviewed_overrides()
+    for row in reviewed["identity_entries"]:
+        for name in row["names"].values():
+            candidates = resolve_identity_candidates(name, row["namespace"])
+            assert row["ref_name"] in {
+                candidate["ref_name"] for candidate in candidates
+            }
+    for row in reviewed["stat_entries"]:
+        for template in row["text"].values():
+            rendered = template
+            value = 1
+            while "#" in rendered:
+                rendered = rendered.replace("#", str(value), 1)
+                value += 1
+            candidates = resolve_stat_line_candidates(
+                rendered, preferred_type=row["type"],
+            )
+            assert row["id"] in {
+                candidate["id"] for candidate, _values in candidates
+            }
+
+
 def test_reviewed_dagger_metadata_is_complete_and_runtime_ready():
     reviewed = json.loads(DAGGER_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
     audited = reviewed["audited_dagger_pairs"]
@@ -462,7 +573,9 @@ def test_reviewed_new_gem_metadata_is_complete_and_runtime_ready():
         key = (row["namespace"], row["ref_name"], row.get("base_ref", ""))
         assert runtime_by_key[key] == row
     assert ("GEM", "Heavy Projectiles II", "") not in runtime_by_key
-    assert ("GEM", "Pinned", "") not in runtime_by_key
+    # Pinned was intentionally excluded by this older snapshot, then restored
+    # only after the v1.0.101 review confirmed the bilingual official identity.
+    assert runtime_by_key[("GEM", "Pinned", "")]["names"]["ja"] == "足止め"
     assert resolve_identity("重量投射物 I", "GEM")["ref_name"] == "Heavy Projectiles I"
     heavy_projectiles_ii = next(
         row for row in excluded if row["en"] == "Heavy Projectiles II"
@@ -589,9 +702,9 @@ def test_reviewed_japanese_identity_resolves(namespace, japanese, ref_name):
 def test_generated_augment_index_has_fixed_source_and_trade_ids():
     generated = json.loads((OUTPUT / "augment_index.json").read_text(encoding="utf-8"))
     assert EE2_SOUL_CORE_REVISION in generated["source"]
-    assert len(generated["entries"]) == 293
+    assert len(generated["entries"]) == 304
     effects = [effect for row in generated["entries"] for effect in row["effects"]]
-    assert len(effects) == 516
+    assert len(effects) == 530
     assert all(effect["categories"] and effect["trade_ids"] for effect in effects)
     by_ref = {row["ref_name"]: row for row in generated["entries"]}
     automation = by_ref["Jiquani's Soul Core of Automation"]["effects"][0]

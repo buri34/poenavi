@@ -28,6 +28,9 @@ DESECRATION_REVIEWED_STATS = (
 V0165_REVIEWED_STAT_TEXTS = (
     ROOT / "scripts" / "poetore-poe2-v0165-reviewed-stat-texts.json"
 )
+V101_REVIEWED_OVERRIDES = (
+    ROOT / "scripts" / "poetore-poe2-v101-reviewed-overrides.json"
+)
 EE2_SOUL_CORE_REVISION = "cf58adf17a06fe453da47f3672803a33594abcf6"
 EE2_REPOSITORY = "Kvan7/Exiled-Exchange-2"
 IDENTITY_REVIEW_REPORT = ROOT / "build" / "poe2-identity-review.json"
@@ -590,6 +593,65 @@ def _v0165_stat_text_source(payload: dict) -> dict:
     }
 
 
+def _v101_reviewed_overrides() -> dict:
+    payload = json.loads(V101_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != 1:
+        raise ValueError("unsupported v1.0.101 reviewed override schema")
+    identities = payload.get("identity_entries")
+    stats = payload.get("stat_entries")
+    augments = payload.get("augment_entries")
+    if not isinstance(identities, list) or len(identities) != 30:
+        raise ValueError("v1.0.101 reviewed identities must contain 30 rows")
+    identity_keys = {
+        (row.get("namespace"), row.get("ref_name"), row.get("base_ref", ""))
+        for row in identities
+    }
+    if len(identity_keys) != 29:
+        raise ValueError("v1.0.101 reviewed identities must contain 29 keys")
+    if not isinstance(stats, list) or len(stats) != 710:
+        raise ValueError("v1.0.101 reviewed Stats must contain 710 IDs")
+    if len({row.get("id") for row in stats}) != len(stats):
+        raise ValueError("v1.0.101 reviewed Stat IDs must be unique")
+    if not isinstance(augments, list) or len(augments) != 13:
+        raise ValueError("v1.0.101 reviewed Augments must contain 13 definitions")
+    if len({row.get("ref_name") for row in augments}) != len(augments):
+        raise ValueError("v1.0.101 reviewed Augment refNames must be unique")
+    for row in stats:
+        text = row.get("text") or {}
+        if not row.get("id") or not all(text.get(language) for language in ("en", "ja")):
+            raise ValueError("v1.0.101 reviewed Stats require IDs and bilingual text")
+    for row in augments:
+        if not row.get("ref_name") or not row.get("effects"):
+            raise ValueError("v1.0.101 reviewed Augments require effects")
+        for effect in row["effects"]:
+            text = effect.get("text") or {}
+            if (
+                not effect.get("categories")
+                or not effect.get("trade_ids")
+                or not all(text.get(language) for language in ("en", "ja"))
+                or "values" not in effect
+                or "socket_bound" not in effect
+            ):
+                raise ValueError("v1.0.101 reviewed Augment effects are incomplete")
+    return payload
+
+
+def _v101_source(payload: dict) -> dict:
+    source = payload["source"]
+    return {
+        "component": "EE2 v1.0.101 reviewed identities, Stats, and Augments",
+        "verified_at": source["verified_at"],
+        "ee2": {
+            "repository": source["ee2_repository"],
+            "from": source["ee2_from"],
+            "to": source["ee2_to"],
+            "release": source["release"],
+        },
+        "official_sha256": source["official_sha256"],
+        "selection": source["selection"],
+    }
+
+
 def _desecration_source(payload: dict) -> dict:
     source = payload["source"]
     return {
@@ -970,6 +1032,27 @@ def _replace_reviewed_identity_entries(
     ] + list(reviewed_by_key.values())
 
 
+def _reviewed_identity_variant_key(row: dict) -> tuple:
+    return (
+        row.get("namespace", ""), row.get("ref_name", ""),
+        row.get("base_ref", ""), tuple(row.get("tags") or ()),
+        json.dumps(row.get("armour") or {}, sort_keys=True, separators=(",", ":")),
+        row.get("category", ""),
+    )
+
+
+def _replace_reviewed_identity_variants(
+    entries: list[dict], reviewed_entries: list[dict], *, label: str,
+) -> None:
+    reviewed_keys = {_reviewed_identity_variant_key(row) for row in reviewed_entries}
+    if len(reviewed_keys) != len(reviewed_entries):
+        raise ValueError(f"{label} reviewed identity variants must be unique")
+    entries[:] = [
+        row for row in entries
+        if _reviewed_identity_variant_key(row) not in reviewed_keys
+    ] + list(reviewed_entries)
+
+
 def _apply_reviewed_identity_alias_updates(
     entries: list[dict], updates: list[dict], *, label: str,
 ) -> None:
@@ -1118,8 +1201,37 @@ def apply_reviewed_official_overrides() -> None:
         if row.get("component") != desecration_source["component"]
     ] + [desecration_source]
 
+    v101_reviewed = _v101_reviewed_overrides()
+    v101_source = _v101_source(v101_reviewed)
+    _replace_reviewed_identity_variants(
+        identity["entries"], v101_reviewed["identity_entries"],
+        label="v1.0.101",
+    )
+    identity["source_revisions"] = [
+        row for row in identity.get("source_revisions", [])
+        if row.get("component") != v101_source["component"]
+    ] + [v101_source]
+    for row in v101_reviewed["stat_entries"]:
+        by_id[row["id"]] = row
+    stats["entries"] = list(by_id.values())
+    stats["source_revisions"] = [
+        row for row in stats.get("source_revisions", [])
+        if row.get("component") != v101_source["component"]
+    ] + [v101_source]
+
+    augment = json.loads((OUTPUT / "augment_index.json").read_text(encoding="utf-8"))
+    by_augment = {row["ref_name"]: row for row in augment["entries"]}
+    for row in v101_reviewed["augment_entries"]:
+        by_augment[row["ref_name"]] = row
+    augment["entries"] = list(by_augment.values())
+    augment["source_revisions"] = [
+        row for row in augment.get("source_revisions", [])
+        if row.get("component") != v101_source["component"]
+    ] + [v101_source]
+
     for name, payload in (
         ("identity_index.json", identity), ("stat_index.json", stats),
+        ("augment_index.json", augment),
     ):
         (OUTPUT / name).write_text(
             json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n",

@@ -1,0 +1,6528 @@
+{
+  "schema_version": 1,
+  "source": {
+    "ee2_repository": "Kvan7/Exiled-Exchange-2",
+    "ee2_from": "ea5ef6ea9db83d4248b4e77a8c8f4f6b91f505b5",
+    "ee2_to": "dc2a099b925dd3812540d1cf4188a3da0a8f68ea",
+    "release": "v1.0.101",
+    "verified_at": "2026-12-14T22:18:00+09:00",
+    "official_sha256": {
+      "items-en.json": "11b1dfa01fc0901c673699d8bd7cd2e16cb875507f99d70688a498b2e538be6c",
+      "items-ja.json": "9631404d309b95c79aac0b631ec4a03dd927e8114378e846641e6f6902688e3a",
+      "stats-en.json": "c57fa92bf570f53d9445915354585c63c42ce2a52af071ca16ffbabd01bf8468",
+      "stats-ja.json": "dffe0937c7fb32e3bc79c157ff66df8ed067d52d61dc732dadde2d02f3fc44f4"
+    },
+    "selection": {
+      "identity_keys": 29,
+      "identity_rows": 30,
+      "stat": 710,
+      "augment_new": 11,
+      "augment_existing_updates": 3
+    }
+  },
+  "identity_entries": [
+    {
+      "namespace": "GEM",
+      "ref_name": "Ancestral Inferno",
+      "names": {
+        "en": "Ancestral Inferno",
+        "ja": "先祖の業火"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Cold Inhibitor",
+      "names": {
+        "en": "Cold Inhibitor",
+        "ja": "コールド消費抑制"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Darktongue's Reproach",
+      "names": {
+        "en": "Darktongue's Reproach",
+        "ja": "ダークタングの叱責"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Dismember II",
+      "names": {
+        "en": "Dismember II",
+        "ja": "死体切断 II"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Escalating Totems",
+      "names": {
+        "en": "Escalating Totems",
+        "ja": "増幅するトーテム"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "From the Icy Brink",
+      "names": {
+        "en": "From the Icy Brink",
+        "ja": "氷の淵より"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Ngamahu's Fire",
+      "names": {
+        "en": "Ngamahu's Fire",
+        "ja": "ナマフの炎"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Pinned",
+      "names": {
+        "en": "Pinned",
+        "ja": "足止め"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Resilient Shades II",
+      "names": {
+        "en": "Resilient Shades II",
+        "ja": "強靭なシェード II"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Spectral Twinshot",
+      "names": {
+        "en": "Spectral Twinshot",
+        "ja": "スペクトラルツインショット"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Bloodvial of Sevira",
+      "names": {
+        "en": "Bloodvial of Sevira",
+        "ja": "セヴィラの血の小瓶"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Conscripted Instrument",
+      "names": {
+        "en": "Conscripted Instrument",
+        "ja": "徴用された道具"
+      },
+      "tags": [
+        "maraketh_basetype"
+      ],
+      "category": "Crossbow"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Cursed Blade",
+      "names": {
+        "en": "Cursed Blade",
+        "ja": "呪いの刃"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Eternal Gold",
+      "names": {
+        "en": "Eternal Gold",
+        "ja": "永遠の金"
+      },
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Legacy of The Fallen Formation",
+      "names": {
+        "en": "Legacy of The Fallen Formation",
+        "ja": "堕ちたる陣形の遺産"
+      },
+      "tags": [
+        "rune",
+        "aldurs_legacy_dex"
+      ],
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Legacy of Winter's Bite",
+      "names": {
+        "en": "Legacy of Winter's Bite",
+        "ja": "冬の牙の遺産"
+      },
+      "tags": [
+        "rune",
+        "aldurs_legacy_dex"
+      ],
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Loaded Belt",
+      "names": {
+        "en": "Loaded Belt",
+        "ja": "ロードベルト"
+      },
+      "category": "Belt"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Arcane Raiment",
+      "names": {
+        "en": "Runeforged Arcane Raiment",
+        "ja": "ルーンフォージのアーケインの装束"
+      },
+      "tags": [
+        "int_armour",
+        "runeforged"
+      ],
+      "armour": {
+        "es": [
+          113,
+          113
+        ]
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Blacksteel Tower Shield",
+      "names": {
+        "en": "Runeforged Blacksteel Tower Shield",
+        "ja": "ルーンフォージの黒鉄のタワーシールド"
+      },
+      "tags": [
+        "str_armour",
+        "str_shield",
+        "runeforged"
+      ],
+      "armour": {
+        "ar": [
+          153,
+          153
+        ]
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Corvus Mantle",
+      "names": {
+        "en": "Runeforged Corvus Mantle",
+        "ja": "ルーンフォージの鴉の外套"
+      },
+      "tags": [
+        "str_int_armour",
+        "runeforged"
+      ],
+      "armour": {
+        "ar": [
+          223,
+          223
+        ],
+        "es": [
+          62,
+          62
+        ]
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Deified Crest Shield",
+      "names": {
+        "en": "Runeforged Deified Crest Shield",
+        "ja": "ルーンフォージの神聖なクレストシールド"
+      },
+      "tags": [
+        "str_int_armour",
+        "str_int_shield",
+        "runeforged"
+      ],
+      "armour": {
+        "ar": [
+          84,
+          84
+        ],
+        "es": [
+          24,
+          24
+        ]
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Empyreal Crest Shield",
+      "names": {
+        "en": "Runeforged Empyreal Crest Shield",
+        "ja": "ルーンフォージの天上のクレストシールド"
+      },
+      "tags": [
+        "str_int_armour",
+        "str_int_shield",
+        "runeforged"
+      ],
+      "armour": {
+        "ar": [
+          89,
+          89
+        ],
+        "es": [
+          25,
+          25
+        ]
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Enlightened Robe",
+      "names": {
+        "en": "Runeforged Enlightened Robe",
+        "ja": "ルーンフォージの悟りのローブ"
+      },
+      "tags": [
+        "int_armour",
+        "runeforged"
+      ],
+      "armour": {
+        "es": [
+          62,
+          62
+        ]
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Magus Focus",
+      "names": {
+        "en": "Runeforged Magus Focus",
+        "ja": "ルーンフォージの魔導士のフォーカス"
+      },
+      "tags": [
+        "int_armour",
+        "runeforged"
+      ],
+      "armour": {
+        "es": [
+          43,
+          43
+        ]
+      },
+      "category": "Focus"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Mosaic Targe",
+      "names": {
+        "en": "Runeforged Mosaic Targe",
+        "ja": "ルーンフォージのモザイクタージ"
+      },
+      "tags": [
+        "str_dex_armour",
+        "str_dex_shield",
+        "karui_basetype",
+        "runeforged"
+      ],
+      "armour": {
+        "ar": [
+          94,
+          94
+        ],
+        "ev": [
+          85,
+          85
+        ]
+      },
+      "category": "Targe"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Stoic Crest Shield",
+      "names": {
+        "en": "Runeforged Stoic Crest Shield",
+        "ja": "ルーンフォージの不動のクレストシールド"
+      },
+      "tags": [
+        "str_int_armour",
+        "str_int_shield",
+        "runeforged"
+      ],
+      "armour": {
+        "ar": [
+          94,
+          94
+        ],
+        "es": [
+          27,
+          27
+        ]
+      },
+      "category": "Shield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Scarlet Pendant",
+      "names": {
+        "en": "Scarlet Pendant",
+        "ja": "緋色のペンダント"
+      },
+      "category": "Amulet"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sevira's Third Signet",
+      "names": {
+        "en": "Sevira's Third Signet",
+        "ja": "セヴィラの第三の印章"
+      },
+      "category": "PinnacleKey"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sevira's Third Signet",
+      "names": {
+        "en": "Sevira's Third Signet",
+        "ja": "セヴィラの第三の印章"
+      },
+      "category": "QuestItem"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Undying Hide",
+      "names": {
+        "en": "Undying Hide",
+        "ja": "不死の皮"
+      },
+      "category": "Currency"
+    }
+  ],
+  "stat_entries": [
+    {
+      "id": "crafted.stat_1060572482",
+      "type": "crafted",
+      "text": {
+        "en": "#% increased Effect of Small Passive Skills in Radius",
+        "ja": "範囲内のスモールパッシブスキルの効果が#%増加する"
+      }
+    },
+    {
+      "id": "crafted.stat_1321104829",
+      "type": "crafted",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% increased Magnitude of Ailments you inflict",
+        "ja": "範囲内のノータブルパッシブスキルはプレイヤーが付与した状態異常の強度が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "crafted.stat_2359002191",
+      "type": "crafted",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% increased Critical Damage Bonus",
+        "ja": "範囲内のノータブルパッシブスキルはクリティカルダメージボーナスが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_1365966703",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Immobilisation Buildup with Ambushing Skills",
+        "ja": "奇襲スキルの移動不可蓄積が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_138409382",
+      "type": "desecrated",
+      "text": {
+        "en": "Traps have #% Surpassing Chance to Rearm",
+        "ja": "トラップは#%の超過可能確率で再武装する"
+      }
+    },
+    {
+      "id": "desecrated.stat_1441232665",
+      "type": "desecrated",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Damage with Daggers",
+        "ja": "範囲内のスモールパッシブスキルは短剣によるダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_1441405520",
+      "type": "desecrated",
+      "text": {
+        "en": "Dagger Skills have #% chance to double number of Projectiles fired",
+        "ja": "#%の確率で短剣スキルで二倍の数の投射物を放つ"
+      }
+    },
+    {
+      "id": "desecrated.stat_1669696904",
+      "type": "desecrated",
+      "text": {
+        "en": "Sword Skills used from Ready Stance have #% chance to be Echoed",
+        "ja": "レディスタンス状態で使用した剣スキルはそのスキル使用時に#%の確率でエコーする"
+      }
+    },
+    {
+      "id": "desecrated.stat_179271999",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Mana Cost Efficiency of Channelling Skills",
+        "ja": "チャネリングスキルのマナコスト効率が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2069915863",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Critical Hit chance with Ambushing Skills",
+        "ja": "奇襲スキルのクリティカルヒット率が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2087242495",
+      "type": "desecrated",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant Sand Disks have #% increased Area of Effect",
+        "ja": "範囲内のノータブルパッシブスキルはサンドディスクの効果範囲が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_218095694",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased damage with Shades",
+        "ja": "シェードのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_227374493",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Movement Speed Penalty while Readied",
+        "ja": "移動中にレディスタンス状態で使用することによる移動スピードペナルティが#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2293903600",
+      "type": "desecrated",
+      "text": {
+        "en": "# to Buried Blade Limit",
+        "ja": "埋もれし刃の上限 #"
+      }
+    },
+    {
+      "id": "desecrated.stat_2328443419",
+      "type": "desecrated",
+      "text": {
+        "en": "#% chance to create an additional Remnant",
+        "ja": "#%の確率でレムナントを追加で1個生成する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2340699696",
+      "type": "desecrated",
+      "text": {
+        "en": "# metres to Melee Strike Range with Daggers",
+        "ja": "ダガー装備中の近接ストライク距離 #m"
+      }
+    },
+    {
+      "id": "desecrated.stat_2504304878",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Damage while at least 5 Buried Blades are in your Presence",
+        "ja": "プレイヤーの存在下に埋もれし刃が最低5本ある間ダメージが#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2733285506",
+      "type": "desecrated",
+      "text": {
+        "en": "Channelling Skills deal #% increased Damage",
+        "ja": "チャネリングスキルのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2879725899",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Attack Damage while Surrounded",
+        "ja": "包囲されている間アタックダメージが#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2880337602",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Hazard Area of Effect",
+        "ja": "ハザードの効果範囲が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2941585404",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Trap Damage",
+        "ja": "トラップダメージが#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_2952321065",
+      "type": "desecrated",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant Shades have #% increased maximum Life",
+        "ja": "範囲内のスモールパッシブスキルはシェードの最大ライフが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3127297696",
+      "type": "desecrated",
+      "text": {
+        "en": "Fragment Skills deal #% increased Damage",
+        "ja": "フラグメントスキルのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3491867636",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Damage if you have used a skill from Ready Stance Recently",
+        "ja": "直近レディスタンスでスキルを使用していればダメージが#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3537994888",
+      "type": "desecrated",
+      "text": {
+        "en": "#% chance when you gain a Power Charge to gain an additional Power Charge",
+        "ja": "パワーチャージを獲得する時に#%の確率でパワーチャージを追加で1個獲得する"
+      }
+    },
+    {
+      "id": "desecrated.stat_4001105802",
+      "type": "desecrated",
+      "text": {
+        "en": "Skills which Throw Traps have +# Cooldown Use",
+        "ja": "トラップを投げるスキルのクールダウン使用回数 +#回"
+      }
+    },
+    {
+      "id": "desecrated.stat_4042144317",
+      "type": "desecrated",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Shade duration",
+        "ja": "範囲内のスモールパッシブスキルはシェードの持続時間が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_4122972282",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Hazard Immobilisation buildup",
+        "ja": "ハザードの移動不可蓄積が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_530097047",
+      "type": "desecrated",
+      "text": {
+        "en": "Skills used while Readied have #% increased Area of Effect",
+        "ja": "レディスタンス状態で使用したスキルの効果範囲が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_731781020",
+      "type": "desecrated",
+      "text": {
+        "en": "Flasks gain # charges per Second",
+        "ja": "フラスコは毎秒#のチャージを獲得する"
+      }
+    },
+    {
+      "id": "desecrated.stat_787297801",
+      "type": "desecrated",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant Fragment Skills deal #% increased Damage",
+        "ja": "範囲内のスモールパッシブスキルはフラグメントスキルのダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_836472423",
+      "type": "desecrated",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Trap Damage",
+        "ja": "範囲内のスモールパッシブスキルはトラップダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_909236563",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Surrounded Area of Effect",
+        "ja": "包囲状態の効果範囲が#%増加する"
+      }
+    },
+    {
+      "id": "desecrated.stat_93265040",
+      "type": "desecrated",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% increased Cooldown Recovery Rate for throwing Traps",
+        "ja": "範囲内のノータブルパッシブスキルはトラップ投擲のクールダウン解消レートが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "enchant.stat_1030618737",
+      "type": "enchant",
+      "text": {
+        "en": "When stealing #, instead gain a random Rare Monster Modifier for 20 seconds",
+        "ja": "#を盗む時に代わりにランダムなレアモンスターモッドを20秒間獲得する"
+      }
+    },
+    {
+      "id": "enchant.stat_1263439668",
+      "type": "enchant",
+      "text": {
+        "en": "When stealing #, instead gain a random Shrine buff for 20 seconds",
+        "ja": "#を盗む時に代わりにランダムなシュラインバフを20秒間獲得する"
+      }
+    },
+    {
+      "id": "enchant.stat_3139889462",
+      "type": "enchant",
+      "text": {
+        "en": "When stealing #, instead gain a random Abyss Modifier for 20 seconds",
+        "ja": "#を盗む時に代わりにランダムなアビスモッドを20秒間獲得する"
+      }
+    },
+    {
+      "id": "enchant.stat_4029996157",
+      "type": "enchant",
+      "text": {
+        "en": "When stealing #, instead become possessed by a random Azmerian Spirit for 20 seconds",
+        "ja": "#を盗む時に代わりにランダムなアズメリの精霊に20秒間憑依される"
+      }
+    },
+    {
+      "id": "enchant.stat_507999380",
+      "type": "enchant",
+      "text": {
+        "en": "When stealing #, instead gain a random Runic Modifier for 20 seconds",
+        "ja": "#を盗む時に代わりにランダムなルーニックモッドを20秒間獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_1004313259",
+      "type": "explicit",
+      "text": {
+        "en": "Allies in your Presence gain #% of the total Armour on your equipped Armour Items\nAllies in your Presence gain #% of the total Evasion on your equipped Armour Items",
+        "ja": "プレイヤーの存在下の味方はプレイヤーの装備中の防具アイテムの合計アーマーの#%を獲得する\nプレイヤーの存在下の味方はプレイヤーの装備中の防具アイテムの合計回避力の#%を獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_101185621",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Accelerated Growth when you Drench an enemy",
+        "ja": "敵をずぶ濡れにした時に成長の加速をトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_1015911408",
+      "type": "explicit",
+      "text": {
+        "en": "Damaging Attacks which do not already consume Endurance Charges consume an Endurance Charges if able to Gain #% of damage as Chaos damage",
+        "ja": "すでにエンデュランスチャージを消費しないダメージを与えるアタックはもし可能ならばエンデュランスチャージを1個消費し、ダメージの#%を混沌ダメージとして獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_1024202721",
+      "type": "explicit",
+      "text": {
+        "en": "Lose all Rage when you use a Warcry to empower 1 additional Attack per # Rage Lost",
+        "ja": "ウォークライを使用した時に憤怒をすべて失い、失った憤怒#ごとに追加で1回のアタックを強化する"
+      }
+    },
+    {
+      "id": "explicit.stat_1066797965",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Raise Husk if a Minion is killed this way",
+        "ja": "ミニオンがこの方法で倒された時にハスク蘇生をトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_1094683419",
+      "type": "explicit",
+      "text": {
+        "en": "Skills which can be boosted by Elemental Ground Surfaces can\nalso be Boosted by Blood Ground",
+        "ja": "元素領域によりブーストできるスキルは\n出血領域によりブーストできる"
+      }
+    },
+    {
+      "id": "explicit.stat_113503923",
+      "type": "explicit",
+      "text": {
+        "en": "Melee Skills have #% increased Detonation Time",
+        "ja": "近接スキルの起爆時間が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1156833964",
+      "type": "explicit",
+      "text": {
+        "en": "Parried Debuff lasts for an additional # second",
+        "ja": "パリィのデバフは追加で#秒持続する"
+      }
+    },
+    {
+      "id": "explicit.stat_1161309333",
+      "type": "explicit",
+      "text": {
+        "en": "Sword Skills Convert #% of Physical Damage to Chaos Damage",
+        "ja": "剣スキルは物理ダメージの#%を混沌ダメージに変換する"
+      }
+    },
+    {
+      "id": "explicit.stat_1181142821",
+      "type": "explicit",
+      "text": {
+        "en": "Hits against you Break Armour equal to #% of Physical Damage",
+        "ja": "プレイヤーに対するヒットは物理ダメージの#%と同量のアーマーを破壊する"
+      }
+    },
+    {
+      "id": "explicit.stat_1188823771",
+      "type": "explicit",
+      "text": {
+        "en": "# to maximum Life per Charm",
+        "ja": "チャームの数ごとに最大ライフ #"
+      }
+    },
+    {
+      "id": "explicit.stat_1189760108",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Cold Damage from Hits taken as Fire Damage",
+        "ja": "ヒットによる冷気ダメージの#%を火ダメージとして受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_1202697865",
+      "type": "explicit",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Damage with Ambushing Skills",
+        "ja": "範囲内のスモールパッシブスキルは奇襲スキルのダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_1207517985",
+      "type": "explicit",
+      "text": {
+        "en": "Use a Random Charm when you Deflect a Hit",
+        "ja": "ヒットを受け流した時にランダムなチャームを1個使用する"
+      }
+    },
+    {
+      "id": "explicit.stat_1228682002",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance when you gain an Endurance Charge to gain an additional Endurance Charge",
+        "ja": "エンデュランスチャージを獲得する時に#%の確率でエンデュランスチャージを追加で1個獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_1240366329",
+      "type": "explicit",
+      "text": {
+        "en": "Gain Deflection Rating equal to #% of Missing Armour",
+        "ja": "アーマー喪失量の#%と同量の受け流し力を獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_1264234372",
+      "type": "explicit",
+      "text": {
+        "en": "#% more Damage against Heavy Stunned Enemies",
+        "ja": "ヘビースタン状態の敵に対するダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_1270348759",
+      "type": "explicit",
+      "text": {
+        "en": "Gain # Mana Flask Charges when you Consume a Corpse",
+        "ja": "死体を消費した時にマナフラスコチャージを#獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_1292410993",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased effect of Small Passive Skills",
+        "ja": "スモールパッシブスキルの効果が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_130984807",
+      "type": "explicit",
+      "text": {
+        "en": "#% less Damage taken of each Elemental Damage Type per matching Adaptation",
+        "ja": "一致する属性の適応のスタックごとにそれぞれの元素ダメージ属性から受けるダメージが#%低下する"
+      }
+    },
+    {
+      "id": "explicit.stat_1311723478",
+      "type": "explicit",
+      "text": {
+        "en": "Ignore all Movement Penalties from Armour",
+        "ja": "防具による移動スピードのペナルティの全てを無視する"
+      }
+    },
+    {
+      "id": "explicit.stat_1350284505",
+      "type": "explicit",
+      "text": {
+        "en": "Spells you cast remove #% of your maximum Life from a nearby \nMinion to deal #% more Damage",
+        "ja": "プレイヤーがキャストするスペルはプレイヤーの最大ライフの#%を\n近くのミニオンから取り除きダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_1355293865",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance when you Reload an empty clip for that Crossbow skill to not expend Ammunition for 4 seconds",
+        "ja": "空のクリップをリロードした時に#%の確率でそのクロスボウスキルが4秒間弾薬を使用しない"
+      }
+    },
+    {
+      "id": "explicit.stat_1356088065",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance for Recouped Life or Mana to have #% increased Recoup Speed",
+        "ja": "ライフまたはマナの回収は#%の確率で回収スピードが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1356652854",
+      "type": "explicit",
+      "text": {
+        "en": "Strike skills which create Bells are Ancestrally Boosted",
+        "ja": "鐘を生成するストライクスキルは先祖の加護を受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_1365966703",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Immobilisation Buildup with Ambushing Skills",
+        "ja": "奇襲スキルの移動不可蓄積が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1374233449",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Blood Nova when you use a Life Flask",
+        "ja": "ライフフラスコを使用した時にブラッドノヴァをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_138409382",
+      "type": "explicit",
+      "text": {
+        "en": "Traps have #% Surpassing Chance to Rearm",
+        "ja": "トラップは#%の超過可能確率で再武装する"
+      }
+    },
+    {
+      "id": "explicit.stat_1390227996",
+      "type": "explicit",
+      "text": {
+        "en": "Hits from your Sand Disks inflict # Wind Blade",
+        "ja": "サンドディスクによるヒットはウィンドブレードを#付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_1397301201",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Cost Efficiency of Skills used by Totems",
+        "ja": "トーテムによって使用されるスキルのコスト効率が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1417549986",
+      "type": "explicit",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Damage with Swords",
+        "ja": "範囲内のスモールパッシブスキルは剣によるダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_1427421137",
+      "type": "explicit",
+      "text": {
+        "en": "Enemies in your Storms have #% to all Elemental Resistances",
+        "ja": "ストーム内の敵のすべての元素耐性 #%"
+      }
+    },
+    {
+      "id": "explicit.stat_1428343098",
+      "type": "explicit",
+      "text": {
+        "en": "Gain additional maximum Life equal to #% of the Item Energy Shield on Equipped Body Armour",
+        "ja": "装備中の鎧のアイテムエナジーシールドの#%と同量の追加最大ライフを獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_1435748744",
+      "type": "explicit",
+      "text": {
+        "en": "Curse Skills have #% increased Skill Effect Duration",
+        "ja": "呪いスキルのスキル効果持続時間が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1441232665",
+      "type": "explicit",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Damage with Daggers",
+        "ja": "範囲内のスモールパッシブスキルは短剣によるダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_1441405520",
+      "type": "explicit",
+      "text": {
+        "en": "Dagger Skills have #% chance to double number of Projectiles fired",
+        "ja": "#%の確率で短剣スキルで二倍の数の投射物を放つ"
+      }
+    },
+    {
+      "id": "explicit.stat_1465017524",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Experience gained per 5 Player levels",
+        "ja": "プレイヤーレベル5ごとに獲得経験値が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_146924886",
+      "type": "explicit",
+      "text": {
+        "en": "# to Level of all Skills with a Dexterity requirement",
+        "ja": "器用さの装備要求を持つ全てのスキルのレベル #"
+      }
+    },
+    {
+      "id": "explicit.stat_1471804875",
+      "type": "explicit",
+      "text": {
+        "en": "#% more Spell Damage while wielding a Melee Weapon",
+        "ja": "近接武器装備中にスペルダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_1482170859",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Damage while on Low Mana",
+        "ja": "低マナ時にダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1482706356",
+      "type": "explicit",
+      "text": {
+        "en": "Inactive Ammunition Skills Overload a bolt every second",
+        "ja": "アクティブでない弾薬スキルは1秒ごとにボルトを1本過装填する"
+      }
+    },
+    {
+      "id": "explicit.stat_1499447468",
+      "type": "explicit",
+      "text": {
+        "en": "Consume a Corpse in your Presence every # seconds",
+        "ja": "#秒ごとにプレイヤーの存在下の死体を1体消費する"
+      }
+    },
+    {
+      "id": "explicit.stat_151300265",
+      "type": "explicit",
+      "text": {
+        "en": "Bow Attacks Sacrifice a random Reviving Minion to fire # additional Arrows",
+        "ja": "弓アタックはランダムな復活するミニオンを捧げ、矢を追加で#本放つ"
+      }
+    },
+    {
+      "id": "explicit.stat_1524607418",
+      "type": "explicit",
+      "text": {
+        "en": "Extra blood",
+        "ja": "追加出血表現"
+      }
+    },
+    {
+      "id": "explicit.stat_1527117256",
+      "type": "explicit",
+      "text": {
+        "en": "Leech #% of Physical Attack Damage as Life against Ignited Enemies",
+        "ja": "発火状態の敵に対して物理アタックダメージの#%をライフとしてリーチする"
+      }
+    },
+    {
+      "id": "explicit.stat_153446468",
+      "type": "explicit",
+      "text": {
+        "en": "-# seconds to Minion Revival timer when you cast Bunkerbuster",
+        "ja": "バンカーバスターをキャストした時にミニオンの復活タイマー -#秒"
+      }
+    },
+    {
+      "id": "explicit.stat_1538237135",
+      "type": "explicit",
+      "text": {
+        "en": "Has No Spirit",
+        "ja": "スピリットがなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_1545988421",
+      "type": "explicit",
+      "text": {
+        "en": "#% more Spell Cold Damage",
+        "ja": "スペル冷気ダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_1549421412",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Flesh Chunks on kill",
+        "ja": "キル時にフレッシュチャンクをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_1549929584",
+      "type": "explicit",
+      "text": {
+        "en": "Hits which inflict Wind Blades on Unique targets inflict # Wind Blade",
+        "ja": "ユニークの敵に対してウィンドブレードを付与したヒットはウィンドブレードを#付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_1555892157",
+      "type": "explicit",
+      "text": {
+        "en": "Wind Skills which can be boosted by Elemental Ground Surfaces have #% chance\nto count as being boosted by Ignited Ground",
+        "ja": "元素領域効果によってブーストを受けられるウィンドスキルは\n#%の確率で発火領域によってブーストされたと見なされる"
+      }
+    },
+    {
+      "id": "explicit.stat_1559012627",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Life Recovery from Flasks also applies to Mana",
+        "ja": "フラスコによるライフ回復の#%はマナにも適用される"
+      }
+    },
+    {
+      "id": "explicit.stat_1571939898",
+      "type": "explicit",
+      "text": {
+        "en": "Skills have #% chance to not expend their Cooldowns when used",
+        "ja": "スキルは使用時に#%の確率でそのクールダウン使用回数を使用しない"
+      }
+    },
+    {
+      "id": "explicit.stat_1572579203",
+      "type": "explicit",
+      "text": {
+        "en": "Gain 1 Frenzy Charge every # second while at maximum Sacrificial Flame",
+        "ja": "生贄の炎が最大数の間#秒ごとにフレンジーチャージを1獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_157422034",
+      "type": "explicit",
+      "text": {
+        "en": "Hits with this Weapon always Ignite targets that are on Full Life",
+        "ja": "この武器によるヒットはフルライフ状態の対象を常に発火させる"
+      }
+    },
+    {
+      "id": "explicit.stat_1574835914",
+      "type": "explicit",
+      "text": {
+        "en": "Losing Life causes you to gain that much Corrupted Blood",
+        "ja": "ライフを失うとプレイヤーに同量の穢れた血を獲得させる"
+      }
+    },
+    {
+      "id": "explicit.stat_1589610893",
+      "type": "explicit",
+      "text": {
+        "en": "Recover # Mana when you Kill an Enemy with a Critical Hit",
+        "ja": "クリティカルヒットで敵を倒した時に#のマナを回復する"
+      }
+    },
+    {
+      "id": "explicit.stat_1593330890",
+      "type": "explicit",
+      "text": {
+        "en": "Hits with this weapon have # to # Added Physical Damage per 10 Spirit",
+        "ja": "この武器によるヒットはスピリット10ごとに#から#の追加物理ダメージを持つ"
+      }
+    },
+    {
+      "id": "explicit.stat_1610325947",
+      "type": "explicit",
+      "text": {
+        "en": "Grants Skill: Spellslinger",
+        "ja": "スキルを付与: スペルスリンガー"
+      }
+    },
+    {
+      "id": "explicit.stat_1614925008",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Freeze Buildup inflicted on Parried targets",
+        "ja": "パリィのデバフ状態の対象に付与する凍結蓄積が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1631992509",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Skill Speed while in Storm Skills you use yourself",
+        "ja": "プレイヤー自身が使用するストームスキルのスキルスピードが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1637915465",
+      "type": "explicit",
+      "text": {
+        "en": "Gain Sand-Ingrained after inflicting a total of # Wind Blades",
+        "ja": "ウィンドブレードを合計#付与すると砂まみれを獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_1669696904",
+      "type": "explicit",
+      "text": {
+        "en": "Sword Skills used from Ready Stance have #% chance to be Echoed",
+        "ja": "レディスタンス状態で使用した剣スキルはそのスキル使用時に#%の確率でエコーする"
+      }
+    },
+    {
+      "id": "explicit.stat_1672384027",
+      "type": "explicit",
+      "text": {
+        "en": "Meta Skills have #% increased Reservation Efficiency",
+        "ja": "メタスキルはリザーブ効率が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1687516250",
+      "type": "explicit",
+      "text": {
+        "en": "Undead Minions cannot be killed",
+        "ja": "アンデッドミニオンは死ななくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_1702986429",
+      "type": "explicit",
+      "text": {
+        "en": "Generate # Glory when you kill an enemy",
+        "ja": "敵を倒した時に#のグローリーを生成する"
+      }
+    },
+    {
+      "id": "explicit.stat_1742371845",
+      "type": "explicit",
+      "text": {
+        "en": "Raise Zombie does not Consume a Corpse or Power Charge",
+        "ja": "ゾンビ蘇生は死体またはパワーチャージを消費しない"
+      }
+    },
+    {
+      "id": "explicit.stat_1745542449",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased bonuses gained from Shapeshifting forms",
+        "ja": "シェープシフト形態から獲得するボーナスが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1752964332",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance to gain a Frenzy Charge when you Consume a Corpse",
+        "ja": "死体を消費する時に#%の確率でフレンジーチャージを獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_177874018",
+      "type": "explicit",
+      "text": {
+        "en": "Ignore Strength Requirements of main hand Weapon",
+        "ja": "メインハンド武器を装備するための筋力装備要求を無視する"
+      }
+    },
+    {
+      "id": "explicit.stat_179271999",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Mana Cost Efficiency of Channelling Skills",
+        "ja": "チャネリングスキルのマナコスト効率が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1799386149",
+      "type": "explicit",
+      "text": {
+        "en": "Projectiles deal #% more Hit damage to targets in the first 3.5 metres of their movement, scaling down with distance travelled to reach 0% after 7 metres",
+        "ja": "投射物は飛行の始めに最初の3.5m以内の対象に対してヒットダメ―ジが#%上昇し、より遠くへ飛ぶほどスケールダウンし、7m以降は0%になる"
+      }
+    },
+    {
+      "id": "explicit.stat_1799735797",
+      "type": "explicit",
+      "text": {
+        "en": "Freeze you inflict can be Consumed # times before being removed",
+        "ja": "付与した凍結を追加で#回消費できるようになる"
+      }
+    },
+    {
+      "id": "explicit.stat_1811098987",
+      "type": "explicit",
+      "text": {
+        "en": "Engage applies Parried on Hit while in Off-hand\n Hits do not remove the Parried Debuff while in your Main Hand\n All Hits count as Consuming the Parried Debuff while in your Main Hand",
+        "ja": "エンゲージはオフハンドでのヒット時にパリィのデバフを付与する\nメインハンドでのヒットはパリィのデバフを取り除かない\nメインハンド中すべてのヒットはそのパリィのデバフを消費したと見なされる"
+      }
+    },
+    {
+      "id": "explicit.stat_183811881",
+      "type": "explicit",
+      "text": {
+        "en": "# to Stun and Ailment Threshold",
+        "ja": "スタンおよび状態異常閾値 #"
+      }
+    },
+    {
+      "id": "explicit.stat_1853099731",
+      "type": "explicit",
+      "text": {
+        "en": "Maximum base Critical Hit Chance for Spells is 15%",
+        "ja": "スペルの最大基礎クリティカルヒット率は15%"
+      }
+    },
+    {
+      "id": "explicit.stat_1854619184",
+      "type": "explicit",
+      "text": {
+        "en": "Ignites you inflict deal Damage #% faster per Ignite you\nhave inflicted Recently, up to a maximum of 200%",
+        "ja": "直近付与した発火の数ごとに\n付与した発火がダメージを与える速度が#%速くなる、最大200%"
+      }
+    },
+    {
+      "id": "explicit.stat_1855381243",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Damage over Time per 100 maximum Life",
+        "ja": "最大ライフ100ごとに継続ダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1857497347",
+      "type": "explicit",
+      "text": {
+        "en": "Consume all Power Charges every 8 seconds to cause Mana Flasks to gain # Flask Charges per Power Charge Consumed",
+        "ja": "8秒ごとにパワーチャージをすべて消費し、消費したパワーチャージごとにマナフラスコがフラスコチャージを#獲得するようにする"
+      }
+    },
+    {
+      "id": "explicit.stat_1861029758",
+      "type": "explicit",
+      "text": {
+        "en": "Every Rage also Grants #% increased Freeze Buildup",
+        "ja": "憤怒のそれぞれのスタックは凍結蓄積#%増加も付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_1870879728",
+      "type": "explicit",
+      "text": {
+        "en": "Deflecting grants a Frenzy Charge if you haven't Deflected Recently",
+        "ja": "直近受け流ししていなければ受け流しを行うとフレンジーチャージを付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_187400278",
+      "type": "explicit",
+      "text": {
+        "en": "# to Spirit for each of your empty Charm slots",
+        "ja": "空のチャームスロットの数ごとにスピリット #"
+      }
+    },
+    {
+      "id": "explicit.stat_1875900720",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Electrocution Duration",
+        "ja": "麻痺の持続時間が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1876670776",
+      "type": "explicit",
+      "text": {
+        "en": "Sand Disks have #% increased Area of Effect",
+        "ja": "サンドディスクの効果範囲が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1885303552",
+      "type": "explicit",
+      "text": {
+        "en": "Projectile Attacks with this weapon advance Death's Chords",
+        "ja": "この武器による投射物アタックは死の和音を進行させる"
+      }
+    },
+    {
+      "id": "explicit.stat_1888494262",
+      "type": "explicit",
+      "text": {
+        "en": "Cold Damage from Hits also Contributes to Flammability and Ignite Magnitudes",
+        "ja": "ヒットによる冷気ダメージが可燃性および発火の強度に寄与する"
+      }
+    },
+    {
+      "id": "explicit.stat_1893592604",
+      "type": "explicit",
+      "text": {
+        "en": "Hits with this Weapon have # to # Added Cold Damage per Player Level",
+        "ja": "この武器によるヒットはプレイヤーのレベルごとに#から#の追加冷気ダメージを持つ"
+      }
+    },
+    {
+      "id": "explicit.stat_189682386",
+      "type": "explicit",
+      "text": {
+        "en": "Hits with this weapon Penetrate infinite Cold Resistance of Chilled monsters",
+        "ja": "この武器によるヒットは冷却状態のモンスターの無限大の冷気耐性を貫通する"
+      }
+    },
+    {
+      "id": "explicit.stat_1903717236",
+      "type": "explicit",
+      "text": {
+        "en": "Enemies you Hinder are Dazed",
+        "ja": "阻害を付与された敵は眩暈状態になる"
+      }
+    },
+    {
+      "id": "explicit.stat_1908417550",
+      "type": "explicit",
+      "text": {
+        "en": "Deflect all Hits you take while you have Endurance Charges",
+        "ja": "エンデュランスチャージを持っている間受けたヒットの全てを受け流す"
+      }
+    },
+    {
+      "id": "explicit.stat_1909899819",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Evasion Rating also grants Chaos Damage reduction",
+        "ja": "回避力の#%は混沌ダメージ軽減も付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_1921812304",
+      "type": "explicit",
+      "text": {
+        "en": "Lose #% of maximum Life per second while you have a Soul",
+        "ja": "ソウルを持っている間毎秒最大ライフの#%を失う"
+      }
+    },
+    {
+      "id": "explicit.stat_1926991362",
+      "type": "explicit",
+      "text": {
+        "en": "Warcries inflict Blind",
+        "ja": "ウォークライは盲目を付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_1927418181",
+      "type": "explicit",
+      "text": {
+        "en": "Grants Skill: Sigil of Power",
+        "ja": "スキルを付与: シギルオブパワー"
+      }
+    },
+    {
+      "id": "explicit.stat_1936645603",
+      "type": "explicit",
+      "text": {
+        "en": "Gain #% of Physical Damage as Extra Fire Damage",
+        "ja": "物理ダメージの#%を追加火ダメージとして獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_1943936136",
+      "type": "explicit",
+      "text": {
+        "en": "Skills have #% increased Skill Speed per Connected Green Support Gem",
+        "ja": "スキルは連結された緑色サポートジェムごとにスキルスピードが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1948890843",
+      "type": "explicit",
+      "text": {
+        "en": "You count as on Low Life",
+        "ja": "低ライフとみなされる"
+      }
+    },
+    {
+      "id": "explicit.stat_1953405407",
+      "type": "explicit",
+      "text": {
+        "en": "# to Maximum Darkness",
+        "ja": "ダークネスの最大数 #"
+      }
+    },
+    {
+      "id": "explicit.stat_1969228249",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Decay inflicted per 100 maximum Life",
+        "ja": "最大ライフ100ごとに付与する腐敗が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2004772241",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Magnitude of Critical Weakness inflicted",
+        "ja": "付与されたクリティカルウィークネスの強度が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2037855018",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Damage with Unarmed Attacks",
+        "ja": "素手によるアタックのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2053574682",
+      "type": "explicit",
+      "text": {
+        "en": "Insufficient Mana doesn't prevent your Sword Skills",
+        "ja": "マナの量が不十分でもプレイヤーは剣を使用できる"
+      }
+    },
+    {
+      "id": "explicit.stat_2069349537",
+      "type": "explicit",
+      "text": {
+        "en": "Benefits granted by Mana Tempest also apply to Attacks",
+        "ja": "マナテンペストにより付与される恩恵はアタックにも適用される"
+      }
+    },
+    {
+      "id": "explicit.stat_2069915863",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Critical Hit chance with Ambushing Skills",
+        "ja": "奇襲スキルのクリティカルヒット率が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2070767599",
+      "type": "explicit",
+      "text": {
+        "en": "Bow Attacks that Sacrifice a Minion are Pinning",
+        "ja": "ミニオンを捧げた弓アタックは足止めする"
+      }
+    },
+    {
+      "id": "explicit.stat_207478342",
+      "type": "explicit",
+      "text": {
+        "en": "Recover #% of maximum Life per maximum Rage over 4 seconds when you Warcry while at maximum Rage",
+        "ja": "憤怒が最大数の間にウォークライした時に憤怒の最大数ごとに最大ライフの#%を4秒かけて回復する"
+      }
+    },
+    {
+      "id": "explicit.stat_2075618365",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Spell Damage per 10 Unreserved Spirit",
+        "ja": "未リザーブスピリット10ごとにスペルダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2079437353",
+      "type": "explicit",
+      "text": {
+        "en": "The next # Fire Spell you cast after gaining a Fire Infusion is Ancestrally Boosted",
+        "ja": "ファイヤーインフュージョンを獲得した後に次回キャストする#回分のファイヤースペルは先祖の加護を受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_2083919829",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Elemental Discharge when you Consume Ignite",
+        "ja": "発火を消費した時にエレメンタルディスチャージをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_2087242495",
+      "type": "explicit",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant Sand Disks have #% increased Area of Effect",
+        "ja": "範囲内のノータブルパッシブスキルはサンドディスクの効果範囲が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_2091914619",
+      "type": "explicit",
+      "text": {
+        "en": "Surprise enemies in your Presence when you break Stealth",
+        "ja": "ステルスを解除した時にプレイヤーの存在下の敵に不意打ちする"
+      }
+    },
+    {
+      "id": "explicit.stat_2092597503",
+      "type": "explicit",
+      "text": {
+        "en": "Your Sand Disks are Vampiric",
+        "ja": "サンドディスクは吸血になる"
+      }
+    },
+    {
+      "id": "explicit.stat_2111569791",
+      "type": "explicit",
+      "text": {
+        "en": "Raised Zombies have infinite Duration",
+        "ja": "ゾンビ蘇生は無限の持続時間を持つ"
+      }
+    },
+    {
+      "id": "explicit.stat_2127869466",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Eternal Screams when you Pin a target",
+        "ja": "対象を足止めした時にエターナルスクリームをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_2136270435",
+      "type": "explicit",
+      "text": {
+        "en": "#% to all Elemental Resistances per Rune in your Equipment",
+        "ja": "装備品のルーンごとに全ての元素耐性 #%"
+      }
+    },
+    {
+      "id": "explicit.stat_2143941402",
+      "type": "explicit",
+      "text": {
+        "en": "Gain # Life Flask Charges when you Consume a Corpse",
+        "ja": "死体を消費した時にライフフラスコチャージを#獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_2148999925",
+      "type": "explicit",
+      "text": {
+        "en": "# to Level of all Warcry Skill Gems",
+        "ja": "全てのウォークライスキルジェムのレベル #"
+      }
+    },
+    {
+      "id": "explicit.stat_2158964500",
+      "type": "explicit",
+      "text": {
+        "en": "#% Surpassing chance to extract an additional Impale",
+        "ja": "#%の超過可能確率で串刺しを追加で1個取り出す"
+      }
+    },
+    {
+      "id": "explicit.stat_2166516938",
+      "type": "explicit",
+      "text": {
+        "en": "You have Executioner",
+        "ja": "処刑人を持つ"
+      }
+    },
+    {
+      "id": "explicit.stat_2177148618",
+      "type": "explicit",
+      "text": {
+        "en": "You are Cursed with Despair",
+        "ja": "プレイヤーはディスペアの呪いを受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_218095694",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased damage with Shades",
+        "ja": "シェードのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_219621047",
+      "type": "explicit",
+      "text": {
+        "en": "Enemies in your Presence are Slowed by #%",
+        "ja": "プレイヤーの存在下にいる敵は#%減速を受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_221714616",
+      "type": "explicit",
+      "text": {
+        "en": "Enemies take #% increased Cold Damage for each time you have Consumed Freeze from them in the past 8 seconds",
+        "ja": "過去8秒間に敵から凍結を消費した回数ごとにその敵が受ける冷気ダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_22175330",
+      "type": "explicit",
+      "text": {
+        "en": "Critical Hits Break # Armour",
+        "ja": "クリティカルヒットは#のアーマーを破壊する"
+      }
+    },
+    {
+      "id": "explicit.stat_2227042420",
+      "type": "explicit",
+      "text": {
+        "en": "Physical Damage from Hits also Contributes to Chill Magnitude",
+        "ja": "ヒットによる物理ダメージが冷却の強度にも寄与する"
+      }
+    },
+    {
+      "id": "explicit.stat_2244366478",
+      "type": "explicit",
+      "text": {
+        "en": "Treat Cold Damage as though it was Physical for determining Impale Magnitude",
+        "ja": "串刺しの強度を決定する時に冷気ダメージを物理ダメージと仮定して扱う"
+      }
+    },
+    {
+      "id": "explicit.stat_2256799691",
+      "type": "explicit",
+      "text": {
+        "en": "Enemies killed with this Weapon explode, dealing #% of their maximum Life as Physical Damage per Impale on them to targets within 2 metres",
+        "ja": "この武器で倒した敵は爆発し、その対象の串刺しのスタック数ごとにその最大ライフの#%を2m以内の対象に物理ダメージとして与える"
+      }
+    },
+    {
+      "id": "explicit.stat_227374493",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Movement Speed Penalty while Readied",
+        "ja": "移動中にレディスタンス状態で使用することによる移動スピードペナルティが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2274473678",
+      "type": "explicit",
+      "text": {
+        "en": "Gain Combo from all Attack Hits",
+        "ja": "全てのアタックヒットでコンボを獲得できるようになる"
+      }
+    },
+    {
+      "id": "explicit.stat_2280697754",
+      "type": "explicit",
+      "text": {
+        "en": "Apply # Critical Weakness to Enemies when Consuming a Mark on them",
+        "ja": "敵に付与した呪印を消費した時にその敵にクリティカルウィークネスを#スタック付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_228082522",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Fire Damage prevented Recouped as Life",
+        "ja": "防いだ火ダメージの#%をライフとして回収する"
+      }
+    },
+    {
+      "id": "explicit.stat_2287006936",
+      "type": "explicit",
+      "text": {
+        "en": "Aftershocks of Slam skills have #% chance to create Jagged Ground",
+        "ja": "スラムスキルの余震は#%の確率でギザギザ領域を生成する"
+      }
+    },
+    {
+      "id": "explicit.stat_2288454660",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Movement Speed while in Stealth",
+        "ja": "ステルス状態の間移動スピードが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2293903600",
+      "type": "explicit",
+      "text": {
+        "en": "# to Buried Blade Limit",
+        "ja": "埋もれし刃の上限 #"
+      }
+    },
+    {
+      "id": "explicit.stat_2314406354",
+      "type": "explicit",
+      "text": {
+        "en": "All Damage dealt by Minions Contributes to Freeze Buildup",
+        "ja": "ミニオンによって与えられたすべてのダメージ属性が凍結蓄積に寄与する"
+      }
+    },
+    {
+      "id": "explicit.stat_2316395378",
+      "type": "explicit",
+      "text": {
+        "en": "Gain 1 Entropic Wasting every # seconds if you haven't Perfectly Timed a Skill Recently",
+        "ja": "直近スキルを完璧なタイミングで使用していない場合#秒ごとにエントロピーの消耗を1失う"
+      }
+    },
+    {
+      "id": "explicit.stat_2328443419",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance to create an additional Remnant",
+        "ja": "#%の確率でレムナントを追加で1個生成する"
+      }
+    },
+    {
+      "id": "explicit.stat_2337511657",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Curtain Call when your Marks Activate",
+        "ja": "呪印が起動した時にカーテンコールをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_2339012908",
+      "type": "explicit",
+      "text": {
+        "en": "# to Level of all Skills with a Strength requirement",
+        "ja": "筋力の装備要求を持つ全てのスキルのレベル #"
+      }
+    },
+    {
+      "id": "explicit.stat_2340699696",
+      "type": "explicit",
+      "text": {
+        "en": "# metres to Melee Strike Range with Daggers",
+        "ja": "ダガー装備中の近接ストライク距離 #m"
+      }
+    },
+    {
+      "id": "explicit.stat_2353271269",
+      "type": "explicit",
+      "text": {
+        "en": "Take Physical Damage equal to #% of your maximum Life plus maximum Energy Shield when you Raise a Zombie",
+        "ja": "ゾンビを蘇生した時に最大ライフおよび最大エナジシールドの#%と同量の物理ダメージを受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_2366265328",
+      "type": "explicit",
+      "text": {
+        "en": "You are Blood-Soaked",
+        "ja": "血塗れになる"
+      }
+    },
+    {
+      "id": "explicit.stat_2380815789",
+      "type": "explicit",
+      "text": {
+        "en": "Hits with this Weapon Impale Frozen Enemies",
+        "ja": "この武器によるヒットは凍結状態の敵に串刺しを付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_2401517567",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Shade duration",
+        "ja": "シェードの持続時間が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2439995214",
+      "type": "explicit",
+      "text": {
+        "en": "Fissures Branch an additional time",
+        "ja": "亀裂は追加で1回枝分かれする"
+      }
+    },
+    {
+      "id": "explicit.stat_2443492284",
+      "type": "explicit",
+      "text": {
+        "en": "Ignites you inflict deal Damage #% faster",
+        "ja": "プレイヤーが付与した発火がダメージを与える速度が#%速くなる"
+      }
+    },
+    {
+      "id": "explicit.stat_2446730294",
+      "type": "explicit",
+      "text": {
+        "en": "Ancestral Boost has #% increased effect on your skills per summoned Spirit of Ngamahu",
+        "ja": "先祖の加護は召喚中のナマフの霊魂の数ごとにスキルに対する効果が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2459521163",
+      "type": "explicit",
+      "text": {
+        "en": "Hits with Empowered Attacks Impale",
+        "ja": "強化されたアタックによるヒットは串刺しを1回付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_2468063514",
+      "type": "explicit",
+      "text": {
+        "en": "Gain Unholy Might for # second when your Minions Revive",
+        "ja": "ミニオンが復活した時にアンホーリーマイトを#秒間獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_2472650718",
+      "type": "explicit",
+      "text": {
+        "en": "Companions deal #% increased damage per Idol in your Equipment",
+        "ja": "装備品にはめたアイドルの数ごとにコンパニオンのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2473123772",
+      "type": "explicit",
+      "text": {
+        "en": "Modifiers which make Ignite deal damage faster also affect how quickly it Spreads",
+        "ja": "発火がダメージを与える速度のモッドは発火が伝染する速度にも影響する"
+      }
+    },
+    {
+      "id": "explicit.stat_2473828449",
+      "type": "explicit",
+      "text": {
+        "en": "#% more Spell Damage with Spells that cost Life",
+        "ja": "ライフをコストとするスペルのスペルダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_2504304878",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Damage while at least 5 Buried Blades are in your Presence",
+        "ja": "プレイヤーの存在下に埋もれし刃が最低5本ある間ダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_251272389",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance when collecting an Elemental Infusion to gain another different Elemental Infusion",
+        "ja": "エレメンタルインフュージョンを拾った時に#%の確率で異なる属性のエレメンタルインフュージョンをもう一個獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_2519878906",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Hazard Critical Hit Chance",
+        "ja": "ハザードのクリティカルヒット率が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2523260499",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance to double Projectiles of Merging Skills",
+        "ja": "マージスキルは#%の確率で投射物の数が二倍になる"
+      }
+    },
+    {
+      "id": "explicit.stat_2528874562",
+      "type": "explicit",
+      "text": {
+        "en": "Minions cause #% increased Stun Buildup",
+        "ja": "ミニオンが引き起こすスタン蓄積が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2530234429",
+      "type": "explicit",
+      "text": {
+        "en": "Ambushing Hits are Corrupting",
+        "ja": "奇襲ヒットは穢れを付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_2544310707",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance to Knock Back Bleeding Enemies with Hits",
+        "ja": "ヒットで出血状態の敵を#%の確率でノックバックする"
+      }
+    },
+    {
+      "id": "explicit.stat_2550130596",
+      "type": "explicit",
+      "text": {
+        "en": "Critical Hits ignore non-negative Enemy Monster Elemental Resistances",
+        "ja": "クリティカルヒットは敵モンスターのマイナスでない元素耐性を無視する"
+      }
+    },
+    {
+      "id": "explicit.stat_2568794419",
+      "type": "explicit",
+      "text": {
+        "en": "Gain a Power Charge every # seconds while Sprinting",
+        "ja": "スプリント中に#秒ごとにパワーチャージを1個獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_2577026752",
+      "type": "explicit",
+      "text": {
+        "en": "Regenerate # Life per second if you have cast a Spell Recently",
+        "ja": "直近スペルをキャストしていれば毎秒#のライフを自動回復する"
+      }
+    },
+    {
+      "id": "explicit.stat_2578739902",
+      "type": "explicit",
+      "text": {
+        "en": "Life Leech recovers based on your Cold damage as well as Physical damage",
+        "ja": "ライフリーチによる回復はプレイヤーの与えた物理ダメージだけでなく冷気ダメージにも基づく"
+      }
+    },
+    {
+      "id": "explicit.stat_2587176568",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Reservation Efficiency of Skills",
+        "ja": "スキルのリザーブ効率が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2601181360",
+      "type": "explicit",
+      "text": {
+        "en": "Gain Sand-Ingrained after using a Skill from Ready Stance",
+        "ja": "レディスタンス状態でスキルを使用すると砂まみれを獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_2604813697",
+      "type": "explicit",
+      "text": {
+        "en": "Every Rage also grants # Life gained per enemy killed",
+        "ja": "憤怒のスタックごとに倒した敵1体ごとに#のライフ獲得を付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_2606784727",
+      "type": "explicit",
+      "text": {
+        "en": "On Freezing Enemies create Chilled Ground",
+        "ja": "敵を凍結させた時に冷却領域を生成する"
+      }
+    },
+    {
+      "id": "explicit.stat_2614054500",
+      "type": "explicit",
+      "text": {
+        "en": "Increases and Reductions to Light Radius also\napply to Ignite Magnitude",
+        "ja": "光半径の増減のモッドは\n発火強度にも適用される"
+      }
+    },
+    {
+      "id": "explicit.stat_2619717864",
+      "type": "explicit",
+      "text": {
+        "en": "Ignites inflicted with this Weapon Spread to other\nEnemies that stay within 2 metres for 0.5 seconds",
+        "ja": "この武器により付与された発火は\n0.5秒間2m以内に留まった他の敵に伝染する"
+      }
+    },
+    {
+      "id": "explicit.stat_2624631072",
+      "type": "explicit",
+      "text": {
+        "en": "Spells have # second to Total Cast Time",
+        "ja": "スペルの合計キャストタイム #秒"
+      }
+    },
+    {
+      "id": "explicit.stat_265561984",
+      "type": "explicit",
+      "text": {
+        "en": "Enemies in your Presence have double Power",
+        "ja": "プレイヤーの存在下にいる敵はパワーが二倍になる"
+      }
+    },
+    {
+      "id": "explicit.stat_2658030522",
+      "type": "explicit",
+      "text": {
+        "en": "Life Regeneration can Overflow Maximum Life",
+        "ja": "ライフ自動回復は最大ライフのオーバーフローできる"
+      }
+    },
+    {
+      "id": "explicit.stat_266106022",
+      "type": "explicit",
+      "text": {
+        "en": "Cannot cause Immobilisation buildup",
+        "ja": "移動不可蓄積を引き起こすことができなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_2679696726",
+      "type": "explicit",
+      "text": {
+        "en": "Gain #% of Damage as Extra Cold Damage against Frozen targets",
+        "ja": "凍結状態の敵に対してダメージの#%を追加冷気ダメージとして獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_2684397842",
+      "type": "explicit",
+      "text": {
+        "en": "Take # Chaos Damage per second per Entropic Wasting while not on Low Life",
+        "ja": "低ライフ状態でない間、エントロピーの消耗ごとに毎秒#の混沌ダメージを受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_2689440364",
+      "type": "explicit",
+      "text": {
+        "en": "Your Minions Gain Unholy Might for # second when they Revive",
+        "ja": "ミニオンは復活した時にアンホーリーマイトを#秒間獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_2694936384",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Life Loss from Hits is prevented, then that much Life is lost over 4 seconds instead",
+        "ja": "ヒットによるライフ喪失の#%を防ぎ、同量のライフを代わりに4秒間かけて失う"
+      }
+    },
+    {
+      "id": "explicit.stat_2712223935",
+      "type": "explicit",
+      "text": {
+        "en": "#% reduced Armour Break taken",
+        "ja": "受けるアーマー破壊が#%減少する"
+      }
+    },
+    {
+      "id": "explicit.stat_2725099819",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Skill Speed while on Full Mana",
+        "ja": "フルマナ状態の間スキルスピードが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2733285506",
+      "type": "explicit",
+      "text": {
+        "en": "Channelling Skills deal #% increased Damage",
+        "ja": "チャネリングスキルのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2733471571",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Evasion Rating also grants Elemental Damage reduction",
+        "ja": "回避力の#%は元素ダメージ軽減も付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_2736592050",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Life and Mana Regeneration Rate",
+        "ja": "ライフおよびマナの自動回復レートが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2745872050",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Sand Disk Travel Distance",
+        "ja": "サンドディスクの飛行距離が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2746605664",
+      "type": "explicit",
+      "text": {
+        "en": "Place up to your Totem Limit when placing a Ballista Totem",
+        "ja": "バリスタトーテムを設置した時にトーテムの上限まで設置する"
+      }
+    },
+    {
+      "id": "explicit.stat_2759282717",
+      "type": "explicit",
+      "text": {
+        "en": "Grants Skill: Purity of Ice",
+        "ja": "スキルを付与: ピュリティオブアイス"
+      }
+    },
+    {
+      "id": "explicit.stat_2759547262",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Armour also applies to Elemental Damage per 5% Chance to Deflect that Hit",
+        "ja": "ヒット受け流し率5%ごとにアーマーの#%が元素ダメージにも適用される"
+      }
+    },
+    {
+      "id": "explicit.stat_2760493352",
+      "type": "explicit",
+      "text": {
+        "en": "Every Rage also grants # to # Added Physical Damage to Melee Attacks",
+        "ja": "憤怒のスタックごとに#から#の追加物理ダメージを近接アタックに追加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2762445213",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Damage from Hits is taken from your nearest Totem's Life before you",
+        "ja": "ヒットによるダメージの#%をプレイヤーより先に最寄りのトーテムのライフで受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_276836516",
+      "type": "explicit",
+      "text": {
+        "en": "Gain #% increased Critical Hit Chance each second, up to #%. This Critical Hit Chance is lost whenever you Critically Hit",
+        "ja": "1秒ごとにクリティカルヒット率が#%増加する、最大#%。このクリティカルヒット率はクリティカルヒットを与えた時に失われる"
+      }
+    },
+    {
+      "id": "explicit.stat_277471322",
+      "type": "explicit",
+      "text": {
+        "en": "Skills which create Bells have # to Limit",
+        "ja": "鐘を生成するスキルの上限 #"
+      }
+    },
+    {
+      "id": "explicit.stat_2781016368",
+      "type": "explicit",
+      "text": {
+        "en": "Gain # Reaper's Touch per Power of slain Rare or Unique Enemies",
+        "ja": "倒したレアまたはユニークの敵のパワーごとにリーパータッチを#獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_2796170852",
+      "type": "explicit",
+      "text": {
+        "en": "Wayfarer",
+        "ja": "ウェイフェアラー"
+      }
+    },
+    {
+      "id": "explicit.stat_2799651041",
+      "type": "explicit",
+      "text": {
+        "en": "Ignites you inflict on Blinded targets deal Damage #% faster",
+        "ja": "盲目状態の対象に付与した発火はダメージを与える速度が#%速くなる"
+      }
+    },
+    {
+      "id": "explicit.stat_283649372",
+      "type": "explicit",
+      "text": {
+        "en": "Cannot be Chilled",
+        "ja": "冷却を付与されることがなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_2839577586",
+      "type": "explicit",
+      "text": {
+        "en": "Hits have #% chance to ignore Enemy Monster Physical Damage Reduction",
+        "ja": "ヒットは#%の確率で敵モンスターの物理ダメージ軽減を無視する"
+      }
+    },
+    {
+      "id": "explicit.stat_2850904452",
+      "type": "explicit",
+      "text": {
+        "en": "Inflict # Critical Weakness on Enemies within 3 metres of Shades you create",
+        "ja": "生成したシェードの3m以内の敵にクリティカルウィークネスを#付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_2852392113",
+      "type": "explicit",
+      "text": {
+        "en": "Impales # time on Hit with Slam Skills",
+        "ja": "スラムスキルはヒット時に串刺しを#回付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_2853293879",
+      "type": "explicit",
+      "text": {
+        "en": "Lose all Entropic Wasting when you Perfectly Time a Skill",
+        "ja": "スキルを完璧なタイミングで使用した時にすべてのエントロピーの消耗を失う"
+      }
+    },
+    {
+      "id": "explicit.stat_2869634113",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Non-Fire Damage is taken as Fire damage",
+        "ja": "火ダメージ以外のダメージの#%を火ダメージとして受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_2880337602",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Hazard Area of Effect",
+        "ja": "ハザードの効果範囲が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2880620593",
+      "type": "explicit",
+      "text": {
+        "en": "Final Strikes can be performed twice in succession",
+        "ja": "最終ストライクを2回連続して行えるようになる"
+      }
+    },
+    {
+      "id": "explicit.stat_2916861134",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge",
+        "ja": "フレンジーチャージを獲得する時に#%の確率でフレンジーチャージを追加で1個獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_2945444968",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Mana Cost Efficiency of Curses",
+        "ja": "呪いのマナコスト効率が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2949855061",
+      "type": "explicit",
+      "text": {
+        "en": "Gain Redblade Ferocity for # second when your Warcry counts at least # Power",
+        "ja": "ウォークライのカウントするパワーが最低#以上だった時にレッドブレードの獰猛さを#秒間獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_2951841104",
+      "type": "explicit",
+      "text": {
+        "en": "Shrine Buffs you gain become Vampiric Shrine Buffs",
+        "ja": "獲得するシュラインのバフは吸血のシュラインのバフになる"
+      }
+    },
+    {
+      "id": "explicit.stat_2952321065",
+      "type": "explicit",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant Shades have #% increased maximum Life",
+        "ja": "範囲内のスモールパッシブスキルはシェードの最大ライフが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_2957328852",
+      "type": "explicit",
+      "text": {
+        "en": "Your Strikes are Vampirically Boosted once every 6 seconds",
+        "ja": "ストライクは6秒ごとに吸血の加護を受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_2976823491",
+      "type": "explicit",
+      "text": {
+        "en": "Inflict Haunted for # second on Blinding an enemy",
+        "ja": "敵に盲目を付与した時に心霊憑きを#秒間付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_2996445420",
+      "type": "explicit",
+      "text": {
+        "en": "Critical Strikes have Culling Strike",
+        "ja": "クリティカルストライクはカリングストライクになる"
+      }
+    },
+    {
+      "id": "explicit.stat_300027826",
+      "type": "explicit",
+      "text": {
+        "en": "Cannot be Heavy Stunned while Sprinting",
+        "ja": "スプリント中にヘビースタンを受けることがなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_3000747923",
+      "type": "explicit",
+      "text": {
+        "en": "Hits with this weapon do not count towards the number of Hits Bells take to destroy",
+        "ja": "この武器によるヒットは鐘が破壊されるまでに受けるヒット数に数えられない"
+      }
+    },
+    {
+      "id": "explicit.stat_3004635554",
+      "type": "explicit",
+      "text": {
+        "en": "Feral",
+        "ja": "フェラル"
+      }
+    },
+    {
+      "id": "explicit.stat_3011624672",
+      "type": "explicit",
+      "text": {
+        "en": "Deal Physical damage equal to #% of target's Corrupted Blood when inflicting Parried",
+        "ja": "パリィのデバフを付与した時に対象の穢れた血の#%と同量の物理ダメージを与える"
+      }
+    },
+    {
+      "id": "explicit.stat_3013194536",
+      "type": "explicit",
+      "text": {
+        "en": "Evasion Rating is doubled while Sprinting",
+        "ja": "スプリント中に回避力が二倍になる"
+      }
+    },
+    {
+      "id": "explicit.stat_3013347982",
+      "type": "explicit",
+      "text": {
+        "en": "Hits with this weapon Penetrate infinite Lightning Resistance of Shocked monsters",
+        "ja": "この武器によるヒットはShocked状態のモンスターの無限大の雷耐性を貫通する"
+      }
+    },
+    {
+      "id": "explicit.stat_3031500682",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Geyser Skill when you use a Flask",
+        "ja": "フラスコを使用した時にゲイザースキルをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_3041288981",
+      "type": "explicit",
+      "text": {
+        "en": "Recover #% of your maximum Mana when you Block",
+        "ja": "ブロック時に最大マナの#%を回復する"
+      }
+    },
+    {
+      "id": "explicit.stat_3076544644",
+      "type": "explicit",
+      "text": {
+        "en": "#% more Mana Recovery from Flasks",
+        "ja": "フラスコによるマナ回復が#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_309313137",
+      "type": "explicit",
+      "text": {
+        "en": "Grants Skill: Heart of Ice",
+        "ja": "スキルを付与: ハートオブアイス"
+      }
+    },
+    {
+      "id": "explicit.stat_3114348029",
+      "type": "explicit",
+      "text": {
+        "en": "Spend an Endurance Charge if able when you Slam to Trigger Crater",
+        "ja": "スラムした時に可能ならばエンデュランスチャージを1個消費し、埋もれた刃をトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_3117350999",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Damage while Channelling",
+        "ja": "チャネリング中はダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3121643068",
+      "type": "explicit",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% Surpassing chance to extract an additional Impale",
+        "ja": "範囲内のノータブルパッシブスキルは#%の超過可能確率で串刺しを追加で1個取り出すも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_3129377932",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased bonuses gained from Equipped Rings and Amulets",
+        "ja": "装備中の指輪およびアミュレットから得られるボーナスが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3140122343",
+      "type": "explicit",
+      "text": {
+        "en": "Lose # Daresso's Dance when you take damage from a Hit",
+        "ja": "ヒットからダメージを受けた時にダレッソの舞を#失う"
+      }
+    },
+    {
+      "id": "explicit.stat_3148791135",
+      "type": "explicit",
+      "text": {
+        "en": "Consume all Power Charges when you enter Stealth to gain equivalent Reaper's Touch",
+        "ja": "ステルス状態になった時にパワーチャージをすべて消費し、同量のリーパーズタッチを獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_3182919012",
+      "type": "explicit",
+      "text": {
+        "en": "Repeatable Attacks have #% chance to Repeat an additional time",
+        "ja": "繰り返し可能なアタックは#%の確率で追加で1回繰り返す"
+      }
+    },
+    {
+      "id": "explicit.stat_3193713651",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Life Recovery rate per 5% missing Unreserved Life",
+        "ja": "喪失中の未リザーブライフ5%ごとにライフ回復レートが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3197803470",
+      "type": "explicit",
+      "text": {
+        "en": "Gain #% of Damage as Extra Fire Damage per Sacrificial Flame",
+        "ja": "生贄の炎のスタック数ごとにダメージの#%を追加火ダメージとして獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_3201613524",
+      "type": "explicit",
+      "text": {
+        "en": "Grants Skill: Withering Presence",
+        "ja": "スキルを付与: ウィザリングプレゼンス"
+      }
+    },
+    {
+      "id": "explicit.stat_3215540405",
+      "type": "explicit",
+      "text": {
+        "en": "Grants Skill: Purity of Lightning",
+        "ja": "スキルを付与: ピュリティオブライトニング"
+      }
+    },
+    {
+      "id": "explicit.stat_3220658658",
+      "type": "explicit",
+      "text": {
+        "en": "Skills which require Glory generate # Glory every\nsecond if you have used a Life Flask Recently",
+        "ja": "直近ライフフラスコを使用していれば\nグローリーを必要とするスキルは1秒ごとにグローリーを#生成する"
+      }
+    },
+    {
+      "id": "explicit.stat_3239849486",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Block chance while Sprinting",
+        "ja": "スプリント中にブロック率が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3248534916",
+      "type": "explicit",
+      "text": {
+        "en": "Ancestrally Boosted Attacks deal #% increased Damage",
+        "ja": "先祖の加護を受けたアタックのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3255641592",
+      "type": "explicit",
+      "text": {
+        "en": "Enemies you Heavy Stun are permanently Crushed",
+        "ja": "ヘビースタンを付与された敵は永続的にクラッシュ状態になる"
+      }
+    },
+    {
+      "id": "explicit.stat_3265772980",
+      "type": "explicit",
+      "text": {
+        "en": "Life Leech recovers based on your Fire damage as well as Physical damage",
+        "ja": "ライフリーチの回復量は物理ダメージだけでなく火ダメージにも基づくようになる"
+      }
+    },
+    {
+      "id": "explicit.stat_3268291281",
+      "type": "explicit",
+      "text": {
+        "en": "Bells you create are Immune to Elemental Ailments",
+        "ja": "プレイヤーが生成した鐘は元素系状態異常に完全無効化になる"
+      }
+    },
+    {
+      "id": "explicit.stat_3304468325",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Reservation Efficiency of Totem Skills",
+        "ja": "トーテムスキルのリザーブ効率が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3305101652",
+      "type": "explicit",
+      "text": {
+        "en": "Hits that Freeze targets always inflict Bleeding",
+        "ja": "対象を凍結させたヒットは常に出血を付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_331546874",
+      "type": "explicit",
+      "text": {
+        "en": "Gain Fortified when you Block a Hit while your Shield is Raised",
+        "ja": "盾を掲げている間、ヒットをブロックした時に堅牢化を獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_3322550838",
+      "type": "explicit",
+      "text": {
+        "en": "Your current Energy Shield is added to your Armour for\ndetermining your Physical Damage Reduction from Armour",
+        "ja": "アーマーによる物理ダメージ軽減率計算時に\n現在のエナジーシールドの数値をアーマーに加算する"
+      }
+    },
+    {
+      "id": "explicit.stat_3326644072",
+      "type": "explicit",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant Hazards have #% Surpassing Chance to Rearm",
+        "ja": "範囲内のノータブルパッシブスキルはハザードは#%の超過可能確率で再武装するも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_3332968253",
+      "type": "explicit",
+      "text": {
+        "en": "Grants Wildwood Empowerment Bonuses based on your Charms",
+        "ja": "チャームに基づいてワイルドウッドの強化ボーナスを付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_3342433734",
+      "type": "explicit",
+      "text": {
+        "en": "Gain # Rage when any Life Flask effect ends if you have at least 200 Strength",
+        "ja": "筋力が最低200ある場合にいずれかのライフフラスコの効果が切れた時に憤怒を#獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_3342989455",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Physical Damage from Hits taken as Fire Damage",
+        "ja": "ヒットによる物理ダメージの#%を火ダメージとして受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_3353271318",
+      "type": "explicit",
+      "text": {
+        "en": "#% more Spell Physical Damage",
+        "ja": "スペル物理ダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_3375859421",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Lightning Damage from Hits taken as Fire Damage",
+        "ja": "ヒットによる雷ダメージの#%を火ダメージとして受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_3379340589",
+      "type": "explicit",
+      "text": {
+        "en": "You can apply # Maximum Impales on targets",
+        "ja": "対象に付与できる串刺しの最大数 #"
+      }
+    },
+    {
+      "id": "explicit.stat_3403461239",
+      "type": "explicit",
+      "text": {
+        "en": "Extra gore",
+        "ja": "追加ゴア表現"
+      }
+    },
+    {
+      "id": "explicit.stat_3419511257",
+      "type": "explicit",
+      "text": {
+        "en": "Break #% of Armour on Heavy Stunning an Enemy",
+        "ja": "敵をヘビースタンさせた時にアーマーの#%を破壊する"
+      }
+    },
+    {
+      "id": "explicit.stat_3427544844",
+      "type": "explicit",
+      "text": {
+        "en": "Prevent #% of Damage from Deflected Hits while you have a Magic Barrier",
+        "ja": "マジックバリアがある間、受け流したヒットから防ぐダメージ割合が#%される"
+      }
+    },
+    {
+      "id": "explicit.stat_3434405819",
+      "type": "explicit",
+      "text": {
+        "en": "Inevitable Attack Critical Hits",
+        "ja": "アタッククリティカルヒット必然"
+      }
+    },
+    {
+      "id": "explicit.stat_3445551832",
+      "type": "explicit",
+      "text": {
+        "en": "Gain Arcane Surge when you use a Mana Flask",
+        "ja": "マナフラスコを使用した時にアーケインサージを獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_3459470913",
+      "type": "explicit",
+      "text": {
+        "en": "Hazards have #% Surpassing Chance to Rearm",
+        "ja": "ハザードは#%の超過可能確率で再武装する"
+      }
+    },
+    {
+      "id": "explicit.stat_3481131474",
+      "type": "explicit",
+      "text": {
+        "en": "+1% to Maximum Cold Resistance per Blue Support Gem Socketed",
+        "ja": "いずれかの場所にソケットされた青サポートジェム1個ごとに冷気耐性の最大値 +1%"
+      }
+    },
+    {
+      "id": "explicit.stat_3491867636",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Damage if you have used a skill from Ready Stance Recently",
+        "ja": "直近レディスタンスでスキルを使用していればダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3504276588",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Suspend in Time on casting a Spell",
+        "ja": "スペルキャスト時にサスペンドインタイムをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_3510243006",
+      "type": "explicit",
+      "text": {
+        "en": "Immune to Chill",
+        "ja": "冷却に対する完全無効化を獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_3544019921",
+      "type": "explicit",
+      "text": {
+        "en": "Chance to Deflect Hits is Lucky if Stealth has broken Recently",
+        "ja": "直近ステルスを解除していればヒット受け流し確率が幸運になる"
+      }
+    },
+    {
+      "id": "explicit.stat_3559405923",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Mana Recovery from Flasks also applies to Life",
+        "ja": "フラスコによるマナ回復の#%がライフにも適用される"
+      }
+    },
+    {
+      "id": "explicit.stat_3559798747",
+      "type": "explicit",
+      "text": {
+        "en": "Skills which leap into the air grant Agility when you land",
+        "ja": "空中に飛ぶスキルは着地した時に敏捷性を付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_3560171665",
+      "type": "explicit",
+      "text": {
+        "en": "Chaos Incarnate",
+        "ja": "カオスインカーネート"
+      }
+    },
+    {
+      "id": "explicit.stat_3563595647",
+      "type": "explicit",
+      "text": {
+        "en": "Undead Minions deal #% more damage per 5% of maximum Life they have missing",
+        "ja": "アンデッドミニオンはその喪失しているライフが最大ライフの5%に相当するごとにダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_356428267",
+      "type": "explicit",
+      "text": {
+        "en": "Adapt to the highest Elemental Damage Type of each Hit you take",
+        "ja": "受けたそれぞれのヒットの最も高い元素ダメージ属性に適応する"
+      }
+    },
+    {
+      "id": "explicit.stat_3566888924",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Impaling Blade when you Heavy Stun an enemy",
+        "ja": "敵をヘビースタンさせた時にインペイリングブレードをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_3578019404",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance on Shocking Enemies to created Shocked Ground",
+        "ja": "敵を感電させた時に#%の確率で感電領域を生成する"
+      }
+    },
+    {
+      "id": "explicit.stat_3586984690",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Damage with Daggers",
+        "ja": "短剣によるダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3587689189",
+      "type": "explicit",
+      "text": {
+        "en": "Physical Damage with Hits is Lucky",
+        "ja": "ヒットによる物理ダメージは幸運になる"
+      }
+    },
+    {
+      "id": "explicit.stat_3595175826",
+      "type": "explicit",
+      "text": {
+        "en": "The final bolt of Crossbow Attacks inflicts Bleeding on Hit",
+        "ja": "クロスボウアタックの最終ボルトはヒット時に出血を付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_3597004637",
+      "type": "explicit",
+      "text": {
+        "en": "Benefits granted by Archmage also apply to Attacks",
+        "ja": "アークメイジにより付与される恩恵はアタックにも適用される"
+      }
+    },
+    {
+      "id": "explicit.stat_3614871769",
+      "type": "explicit",
+      "text": {
+        "en": "DNT-UNUSED Life Recovery from Flasks applies to Runic Ward instead during Effect",
+        "ja": "DNT-UNUSED Life Recovery from Flasks applies to Runic Ward instead during Effect"
+      }
+    },
+    {
+      "id": "explicit.stat_3626423489",
+      "type": "explicit",
+      "text": {
+        "en": "#% more Life Regeneration Rate",
+        "ja": "ライフ自動回復レートが#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_3633615598",
+      "type": "explicit",
+      "text": {
+        "en": "Gain # Valour for every metre travelled",
+        "ja": "1m移動するごとに勇猛を#獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_3634268666",
+      "type": "explicit",
+      "text": {
+        "en": "Minions Revive #% faster if all your Minions are Companions",
+        "ja": "プレイヤーのミニオンがコンパニオンだけである場合ミニオンの復活速度が#%速くなる"
+      }
+    },
+    {
+      "id": "explicit.stat_3645995347",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance to Intimidate enemies in your Presence on kill",
+        "ja": "キル時に#%の確率でプレイヤーの存在下の敵を威嚇する"
+      }
+    },
+    {
+      "id": "explicit.stat_3659499601",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Decay inflicted",
+        "ja": "付与される腐敗が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3679978192",
+      "type": "explicit",
+      "text": {
+        "en": "Targets Cursed by you have #% increased Life Regeneration Rate",
+        "ja": "プレイヤーによって呪いを付与された敵はライフ自動回復レートが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3686924792",
+      "type": "explicit",
+      "text": {
+        "en": "Alternating every 5 seconds:\n#% increased Armour\n#% increased Evasion Rating",
+        "ja": "5秒ごとに以下の効果が切り替わる:\nアーマーが#%増加する\n回避力が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3708215182",
+      "type": "explicit",
+      "text": {
+        "en": "You have Divine Strikes while your Armour is Fully Broken",
+        "ja": "アーマーが完全破壊状態の間ディバインストライクを持つ"
+      }
+    },
+    {
+      "id": "explicit.stat_3710790978",
+      "type": "explicit",
+      "text": {
+        "en": "Invocated Spells deal #% more Damage",
+        "ja": "インボークされたスペルのダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_3712175671",
+      "type": "explicit",
+      "text": {
+        "en": "Possessed by Spirit Of The Boar",
+        "ja": "イノシシの精霊に憑依される"
+      }
+    },
+    {
+      "id": "explicit.stat_3725547027",
+      "type": "explicit",
+      "text": {
+        "en": "Shades have #% increased maximum Life",
+        "ja": "シェードの最大ライフが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3793216008",
+      "type": "explicit",
+      "text": {
+        "en": "Pinned you inflict on Rare or Unique targets can be Consumed # time before being removed",
+        "ja": "レアまたはユニークの対象に付与した足止めは取り除かれるまでに#回消費できる"
+      }
+    },
+    {
+      "id": "explicit.stat_3799657280",
+      "type": "explicit",
+      "text": {
+        "en": "Skills which leap into the air Trigger Thunderous Impact when you land",
+        "ja": "上空に跳躍するスキルは着地した時にサンダラスインパクトをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_3809218322",
+      "type": "explicit",
+      "text": {
+        "en": "Mana Leech recovers based on Lightning Damage as well as Physical Damage",
+        "ja": "マナリーチによる回復は物理ダメージだけでなく雷ダメージにも基づくようになる"
+      }
+    },
+    {
+      "id": "explicit.stat_3810671395",
+      "type": "explicit",
+      "text": {
+        "en": "+1% to Maximum Fire Resistance per Red Support Gem Socketed",
+        "ja": "いずれかの場所にソケットされた赤サポートジェム1個ごとに火耐性の最大値 +1%"
+      }
+    },
+    {
+      "id": "explicit.stat_3813829651",
+      "type": "explicit",
+      "text": {
+        "en": "Repeatable Spells have #% chance to Repeat an additional time",
+        "ja": "繰り返し可能スペルは#%の確率で繰り返すする"
+      }
+    },
+    {
+      "id": "explicit.stat_3845528966",
+      "type": "explicit",
+      "text": {
+        "en": "Break your Armour equal to #% of Physical Damage you deal with Hits",
+        "ja": "ヒットで与えた物理ダメージの#%と同量のアーマーを破壊する"
+      }
+    },
+    {
+      "id": "explicit.stat_3846708615",
+      "type": "explicit",
+      "text": {
+        "en": "Gain #% of Evasion Rating as extra Ailment Threshold",
+        "ja": "回避力の#%を追加の状態異常閾値として獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_3848047105",
+      "type": "explicit",
+      "text": {
+        "en": "Physical Damage from Hits also Contributes to Shock Chance",
+        "ja": "ヒットによる物理ダメージが感電確率にも寄与する"
+      }
+    },
+    {
+      "id": "explicit.stat_3863309166",
+      "type": "explicit",
+      "text": {
+        "en": "Gain # Tailwind when you enter Stealth",
+        "ja": "ステルス状態になった時に追い風を#獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_3867758038",
+      "type": "explicit",
+      "text": {
+        "en": "#% more Energy Shield Recharge Rate while on Low Energy Shield",
+        "ja": "低エナジーシールド時にエナジーシールドリチャージレートが#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_3867813601",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Blood Moon Crystals on Hitting a Bleeding and Frozen target",
+        "ja": "出血かつ凍結状態の対象に対するヒット時にブラッドムーンクリスタルをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_3868419741",
+      "type": "explicit",
+      "text": {
+        "en": "Allies in your Presence gain added Attack Damage equal\nto #% of your main hand Weapon's damage",
+        "ja": "プレイヤーの存在下にいる味方はプレイヤーのメインハンド武器の#%と同量の\n追加アタックダメージを獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_3882978883",
+      "type": "explicit",
+      "text": {
+        "en": "Hits treat Frozen Enemy Monster Elemental Resistance values as inverted",
+        "ja": "ヒットは凍結状態の敵モンスターの元素耐性を反転したものとして取り扱う"
+      }
+    },
+    {
+      "id": "explicit.stat_3895681968",
+      "type": "explicit",
+      "text": {
+        "en": "Take Physical Damage equal to #% of your maximum Life when you use an Attack\n Physical damage taken this way causes Blood Loss",
+        "ja": "アタックを使用した時に最大ライフの#%と同量の物理ダメージを受ける\nこの方法で受けた物理ダメージは失血を引き起こす"
+      }
+    },
+    {
+      "id": "explicit.stat_3896179999",
+      "type": "explicit",
+      "text": {
+        "en": "#% more Freeze Duration on Enemies",
+        "ja": "敵に対する凍結の持続時間が#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_3897831687",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Armour also applies to Fire Damage",
+        "ja": "アーマーの#%が火ダメージにも適用される"
+      }
+    },
+    {
+      "id": "explicit.stat_3919642001",
+      "type": "explicit",
+      "text": {
+        "en": "Projectiles have #% additional chance to Chain",
+        "ja": "投射物は#%の追加確率で連鎖する"
+      }
+    },
+    {
+      "id": "explicit.stat_3945050822",
+      "type": "explicit",
+      "text": {
+        "en": "Grants Skill: Decompose",
+        "ja": "スキルを付与: デコンポーズ"
+      }
+    },
+    {
+      "id": "explicit.stat_3947148752",
+      "type": "explicit",
+      "text": {
+        "en": "Skills deal #% increased Damage per Connected Red Support Gem",
+        "ja": "スキルは連結された赤色サポートジェムごとにダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3973628518",
+      "type": "explicit",
+      "text": {
+        "en": "Raised Zombies are always empowered",
+        "ja": "ゾンビ蘇生は常に強化される"
+      }
+    },
+    {
+      "id": "explicit.stat_3983164891",
+      "type": "explicit",
+      "text": {
+        "en": "Flammability cannot be inflicted on you",
+        "ja": "プレイヤーに可燃性を付与されなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_3985867204",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Pin Duration",
+        "ja": "足止め持続時間が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_3986672321",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Anchor Drop Skill when you Heavy Stun Rare and Unique Enemies",
+        "ja": "レアまたはユニークの敵をヘビースタンさせた時にアンカードロップスキルをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_4001105802",
+      "type": "explicit",
+      "text": {
+        "en": "Skills which Throw Traps have +# Cooldown Use",
+        "ja": "トラップを投げるスキルのクールダウン使用回数 +#回"
+      }
+    },
+    {
+      "id": "explicit.stat_400688688",
+      "type": "explicit",
+      "text": {
+        "en": "#% to Block chance per 10% of maximum Mana you have",
+        "ja": "最大マナの10%のマナごとにブロック率 #%"
+      }
+    },
+    {
+      "id": "explicit.stat_4014597130",
+      "type": "explicit",
+      "text": {
+        "en": "Your Totems Ignite Enemies within a radius of 2 metres as though dealing Base Fire Damage equal to #% of their maximum Life",
+        "ja": "トーテムはその最大ライフの#%と同量の基礎火ダメージを与えたと仮定して半径2m以内の敵を発火する"
+      }
+    },
+    {
+      "id": "explicit.stat_4015291326",
+      "type": "explicit",
+      "text": {
+        "en": "Cascadable Spells have #% chance to Echo",
+        "ja": "カスケード可能スペルは#%の確率でエコーする"
+      }
+    },
+    {
+      "id": "explicit.stat_4025030804",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Magnitude of Poison you inflict per Shade you have",
+        "ja": "使役しているシェードの数ごとに付与する毒の強度が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_4025171873",
+      "type": "explicit",
+      "text": {
+        "en": "Shades cannot be damaged by enemies while you have no Equipped Helmet",
+        "ja": "ヘルメットを装備していない間、シェードは敵からダメージを受けなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_4042144317",
+      "type": "explicit",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Shade duration",
+        "ja": "範囲内のスモールパッシブスキルはシェードの持続時間が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_4055634389",
+      "type": "explicit",
+      "text": {
+        "en": "Minions deal #% increased Damage per 100 of your maximum Life",
+        "ja": "ミニオンはプレイヤーの最大ライフ100ごとにダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_4084872391",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Blood Pool when your Sand Disks expire",
+        "ja": "サンドディスクの効果が切れた時にブラッドプールをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_4085211790",
+      "type": "explicit",
+      "text": {
+        "en": "# to Shade Limit",
+        "ja": "シェードの上限 #"
+      }
+    },
+    {
+      "id": "explicit.stat_4088220207",
+      "type": "explicit",
+      "text": {
+        "en": "Gain 1 Crushing Pressure every # seconds while stationary, up to a maximum of 15",
+        "ja": "静止状態の時#秒ごとに押しつぶす圧力を1スタック獲得する、最大15"
+      }
+    },
+    {
+      "id": "explicit.stat_4097332380",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Engulf In Darkness on Hit with Chaos Skills",
+        "ja": "混沌スキルによるヒット時にエンガルフインダークネスをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_4097623660",
+      "type": "explicit",
+      "text": {
+        "en": "Projectiles deal 0% more Hit damage to targets in the first 3.5 metres of their movement, scaling up with distance travelled to reach #% after 7 metres",
+        "ja": "投射物は飛行の始めに最初の3.5m以内の対象に対してヒットダメ―ジが0%上昇し、より遠くへ飛ぶほどスケールアっプし、7m以降は#%になる"
+      }
+    },
+    {
+      "id": "explicit.stat_4122481434",
+      "type": "explicit",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Impale Magnitude",
+        "ja": "範囲内のスモールパッシブスキルは串刺しの強度が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_4122972282",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Hazard Immobilisation buildup",
+        "ja": "ハザードの移動不可蓄積が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_4128314868",
+      "type": "explicit",
+      "text": {
+        "en": "Gain 1 Leviathan Scale every # seconds",
+        "ja": "#秒ごとにリヴァイアサンスケールを1獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_4145229342",
+      "type": "explicit",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% Surpassing Chance to create an additional Fissure",
+        "ja": "範囲内のノータブルパッシブスキルは#%の超過可能確率で亀裂を追加で1個引き起こすも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_4149302743",
+      "type": "explicit",
+      "text": {
+        "en": "Banners gain # Glory per second",
+        "ja": "バナーは毎秒#のグローリーを獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_4154227677",
+      "type": "explicit",
+      "text": {
+        "en": "Grants Skill: Unleash",
+        "ja": "スキルを付与: アンリーシュ"
+      }
+    },
+    {
+      "id": "explicit.stat_4154621190",
+      "type": "explicit",
+      "text": {
+        "en": "Hits with this Weapon Penetrate #% Cold Resistance against Frozen Enemies",
+        "ja": "この武器によるヒットは凍結状態の敵に対して#%の冷気耐性を貫通する"
+      }
+    },
+    {
+      "id": "explicit.stat_4155166839",
+      "type": "explicit",
+      "text": {
+        "en": "+1% to Maximum Lightning Resistance per Green Support Gem Socketed",
+        "ja": "いずれかの場所にソケットされた緑サポートジェム1個ごとに雷耐性の最大値 +1%"
+      }
+    },
+    {
+      "id": "explicit.stat_4166288804",
+      "type": "explicit",
+      "text": {
+        "en": "Minions explode on death, dealing #% of their maximum\nlife as Physical Damage to enemies within 2 metres",
+        "ja": "ミニオンは死亡時に爆発しその最大ライフの#%を\n2m以内の敵に物理ダメージとして与える"
+      }
+    },
+    {
+      "id": "explicit.stat_4172329735",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Ice Fragments when you Hit a Frozen enemy",
+        "ja": "凍結状態の敵にヒットした時にアイスフラグメントをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_4174155542",
+      "type": "explicit",
+      "text": {
+        "en": "Packleader",
+        "ja": "パックリーダー"
+      }
+    },
+    {
+      "id": "explicit.stat_4185805262",
+      "type": "explicit",
+      "text": {
+        "en": "After spending 200 mana your next Plant skill will be Overgrown",
+        "ja": "マナを200使用した後に次回使用するプラントスキルは生い茂る"
+      }
+    },
+    {
+      "id": "explicit.stat_4191110791",
+      "type": "explicit",
+      "text": {
+        "en": "Companions gain added Attack damage equal to #% of your main hand Weapon's damage",
+        "ja": "コンパニオンはプレイヤーのメインハンド武器ダメージの#%と同量の追加アタックダメージを与える"
+      }
+    },
+    {
+      "id": "explicit.stat_4191816293",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Mana Regeneration Rate per 10 Reserved Spirit",
+        "ja": "リザーブ済みスピリット10ごとにマナ自動回復レートが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_4193188499",
+      "type": "explicit",
+      "text": {
+        "en": "Benefits from consuming Frenzy Charges for your Skills have #% chance to be doubled",
+        "ja": "プレイヤーのスキルのためにフレンジーチャージを消費することによる恩恵が#%の確率で二倍になる"
+      }
+    },
+    {
+      "id": "explicit.stat_420762674",
+      "type": "explicit",
+      "text": {
+        "en": "Allies in your Presence Regenerate Mana equal to #% of your maximum Mana per second",
+        "ja": "プレイヤーの存在下の味方はプレイヤーの最大マナの#%と同量のマナを毎秒自動回復する"
+      }
+    },
+    {
+      "id": "explicit.stat_4212255859",
+      "type": "explicit",
+      "text": {
+        "en": "Cannot be Knocked Back",
+        "ja": "ノックバックを受けることがない"
+      }
+    },
+    {
+      "id": "explicit.stat_4223521575",
+      "type": "explicit",
+      "text": {
+        "en": "Charms cannot be Used",
+        "ja": "チャームを使用できなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_4227400694",
+      "type": "explicit",
+      "text": {
+        "en": "Cannot be Light Stunned while Channeling",
+        "ja": "チャネリング中はライトスタンを受けなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_4228756144",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Physical Damage taken as Chaos Damage",
+        "ja": "物理ダメージの#%を混沌ダメージとして受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_4231559485",
+      "type": "explicit",
+      "text": {
+        "en": "-# second to base Energy Shield Recharge delay",
+        "ja": "エナジーシールドリチャージの基礎遅延時間 -#秒"
+      }
+    },
+    {
+      "id": "explicit.stat_4236459278",
+      "type": "explicit",
+      "text": {
+        "en": "Slam Skills you use yourself have #% increased Aftershock Area of Effect",
+        "ja": "プレイヤー自らが使用するスラムは余震の効果範囲が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_4239475342",
+      "type": "explicit",
+      "text": {
+        "en": "Minions have #% increased Critical Hit Chance per 100 of your maximum Life",
+        "ja": "ミニオンはプレイヤーの最大ライフ100ごとにクリティカルヒット率が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_4245807640",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Damage with Ambushing Skills",
+        "ja": "奇襲スキルのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_4253949808",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Magnitude of Ignite inflicted with this weapon",
+        "ja": "この武器で付与した発火の強度が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_4260011184",
+      "type": "explicit",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% increased Sand Disk Travel Distance",
+        "ja": "範囲内のノータブルパッシブスキルはサンドディスクの飛行距離が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_4264461288",
+      "type": "explicit",
+      "text": {
+        "en": "Skills generate # Glory when you Warcry",
+        "ja": "ウォークライした時にスキルは#のグローリーを生成する"
+      }
+    },
+    {
+      "id": "explicit.stat_4272554393",
+      "type": "explicit",
+      "text": {
+        "en": "Inflicts Corrupted Blood equal to #% of Physical Hit Damage",
+        "ja": "物理ヒットダメージの#%と同量の穢れた血を付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_4290456298",
+      "type": "explicit",
+      "text": {
+        "en": "Storm Skills have +# to Limit",
+        "ja": "ストームスキルの上限 +#"
+      }
+    },
+    {
+      "id": "explicit.stat_433306972",
+      "type": "explicit",
+      "text": {
+        "en": "Inflict Sundered Armour on Knocking back enemies with\nFully Broken Armour",
+        "ja": "完全アーマー破壊状態の敵を\nノックバックした時にアーマー分断を付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_445314012",
+      "type": "explicit",
+      "text": {
+        "en": "Targets Blinded by you cannot inflict Damaging Ailments",
+        "ja": "プレイヤーにより盲目を付与された対象はダメージ性状態異常を付与できなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_446715255",
+      "type": "explicit",
+      "text": {
+        "en": "Attacks that consume Blood-Soaked deal # to # Added Physical \nDamage per 10 Blood Loss on you",
+        "ja": "血塗れを消費したアタックはプレイヤーの失血10ごとに\n#から#の追加物理ダメージを与える"
+      }
+    },
+    {
+      "id": "explicit.stat_451088309",
+      "type": "explicit",
+      "text": {
+        "en": "Pinned enemies cannot perform actions",
+        "ja": "足止めを付与された敵は行動を行えなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_453218056",
+      "type": "explicit",
+      "text": {
+        "en": "Regenerate # Life per second per 10 Corrupted Blood removed by your Hits Recently",
+        "ja": "直近ヒットで取り除いた穢れた血10ごとに毎秒#のライフを自動回復する"
+      }
+    },
+    {
+      "id": "explicit.stat_458230294",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance to inflict Bleeding on Critical Hit with Spells",
+        "ja": "スペルによるクリティカルヒット時に#%の確率で出血を付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_468239242",
+      "type": "explicit",
+      "text": {
+        "en": "Enemies in your Presence Gain #% of their Physical Damage as Extra Fire Damage",
+        "ja": "プレイヤーの存在下にいる敵はその物理ダメージの#%を追加火ダメージとして獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_469662523",
+      "type": "explicit",
+      "text": {
+        "en": "Regenerate Mana equal to #% of maximum Life per second",
+        "ja": "毎秒最大ライフの#%と同量のマナを自動回復する"
+      }
+    },
+    {
+      "id": "explicit.stat_482932755",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased additional Life Loss from Corrupted Blood",
+        "ja": "穢れた血による追加のライフ喪失が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_485544159",
+      "type": "explicit",
+      "text": {
+        "en": "Enemies Pinned by you are Pacified",
+        "ja": "プレイヤーによって足止めを付与された敵は鎮静状態になる"
+      }
+    },
+    {
+      "id": "explicit.stat_493812998",
+      "type": "explicit",
+      "text": {
+        "en": "# to Level of all Skills with an Intelligence requirement",
+        "ja": "知性の装備要求を持つ全てのスキルのレベル #"
+      }
+    },
+    {
+      "id": "explicit.stat_49738426",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Reservation Efficiency of Skills per Idol in your Equipment",
+        "ja": "装備品のアイドルの数ごとにリザーブ効率が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_502237650",
+      "type": "explicit",
+      "text": {
+        "en": "Lose # Endurance Charge when you take Damage from a Deflected Hit",
+        "ja": "受け流したヒットからダメージを受けた時にエンデュランスチャージを#個失う"
+      }
+    },
+    {
+      "id": "explicit.stat_513139186",
+      "type": "explicit",
+      "text": {
+        "en": "Gain 1 Magic Barrier when you inflict Parried",
+        "ja": "パリィのデバフを付与した時にマジックバリアを1獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_517280174",
+      "type": "explicit",
+      "text": {
+        "en": "On Killing a Rare monster, a random Linked Minion gains its Modifiers for # seconds",
+        "ja": "レアモンスターを倒した時にランダムなリンク状態のミニオンはそのモッドを#秒間獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_519646095",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Mana Cost Efficiency of Skills used by Totems",
+        "ja": "トーテムによって使用されるスキルのマナコスト効率が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_530097047",
+      "type": "explicit",
+      "text": {
+        "en": "Skills used while Readied have #% increased Area of Effect",
+        "ja": "レディスタンス状態で使用したスキルの効果範囲が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_543290148",
+      "type": "explicit",
+      "text": {
+        "en": "#% chance when you spawn a Remnant for it to\nbe a Power Charge Remnant instead",
+        "ja": "レムナントをスポーンさせた時に#%の確率で\n代わりにパワーチャージレムナントをスポーンさせる"
+      }
+    },
+    {
+      "id": "explicit.stat_544018851",
+      "type": "explicit",
+      "text": {
+        "en": "Consume 1 Crushing Pressure to Trigger Mountain's Wake every # seconds while moving",
+        "ja": "移動中に#ごとに押しつぶす圧力を1スタック消費し山の目覚めをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_555644318",
+      "type": "explicit",
+      "text": {
+        "en": "Lose #% of current Runic Ward when Effect ends to gain\n#% of that amount as Guard for # seconds",
+        "ja": "効果が終了した時に現在のルーンワードの#%を失い\nその数値の#%をガードとして#秒間獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_59125586",
+      "type": "explicit",
+      "text": {
+        "en": "Gain # Leviathan Scales for each Endurance Charge you consume",
+        "ja": "消費したエンデュランスチャージ1個ごとにリヴァイアサンスケールを#獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_605045744",
+      "type": "explicit",
+      "text": {
+        "en": "# to Limit for Fire Skills",
+        "ja": "火スキルの上限 #"
+      }
+    },
+    {
+      "id": "explicit.stat_608798325",
+      "type": "explicit",
+      "text": {
+        "en": "Spend a Power Charge if able when you Hit an enemy to Trigger Moonbeams",
+        "ja": "敵をヒットした時に可能ならばパワーチャージを1個消費し、ムーンビームをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_610095670",
+      "type": "explicit",
+      "text": {
+        "en": "Skills have #% increased Critical Hit Chance per Connected Blue Support Gem",
+        "ja": "スキルは連結された青色サポートジェムごとにクリティカルヒット率が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_619764700",
+      "type": "explicit",
+      "text": {
+        "en": "When you cast a Spell, set a Mana Flask with greater than 50% of maximum Charges remaining to 50%\nThat Spell deals #% more Chaos Damage over Time per Flask Charge removed this way",
+        "ja": "スペルをキャストした時にチャージが最大チャージの50%より多いマナフラスコのチャージを50%に設定する\nそのスペルはこの方法で取り除いたフラスコチャージごとに混沌継続ダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_623135279",
+      "type": "explicit",
+      "text": {
+        "en": "When Corrupted Blood reaches half your maximum Life, remove it to gain Petrified Blood",
+        "ja": "穢れた血がプレイヤーの最大ライフの半分に達した時にペトリファイドブラッドを獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_62819277",
+      "type": "explicit",
+      "text": {
+        "en": "Targets you Fully Armour Break count as on Full Life",
+        "ja": "完全アーマー破壊状態の敵はフルライフ状態であると見なされる"
+      }
+    },
+    {
+      "id": "explicit.stat_630587372",
+      "type": "explicit",
+      "text": {
+        "en": "Gain # Rage per second while Sprinting",
+        "ja": "スプリント中に毎秒#の憤怒を獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_631174205",
+      "type": "explicit",
+      "text": {
+        "en": "Shade duration is infinite",
+        "ja": "シェードの持続時間が無限になる"
+      }
+    },
+    {
+      "id": "explicit.stat_650991853",
+      "type": "explicit",
+      "text": {
+        "en": "Skills can build and retain Combo regardless of Weapon Set",
+        "ja": "スキルはどの武器セットを使用しているかに関わらずコンボを構築し維持できる"
+      }
+    },
+    {
+      "id": "explicit.stat_653358410",
+      "type": "explicit",
+      "text": {
+        "en": "# to Level of all Wind Skill Gems",
+        "ja": "全てのウィンドスキルジェムのレベル #"
+      }
+    },
+    {
+      "id": "explicit.stat_672677301",
+      "type": "explicit",
+      "text": {
+        "en": "Totems gain Fire Thorns damage equal to #% of their maximum Life",
+        "ja": "トーテムはその最大ライフの#%と同量の火棘ダメージを獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_69016033",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Hazard Critical Damage Bonus",
+        "ja": "ハザードのクリティカルダメージボーナスが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_696675164",
+      "type": "explicit",
+      "text": {
+        "en": "Bow Attacks that Sacrifice a Minion Gain #% of Damage as Extra Physical Damage",
+        "ja": "弓アタックはランダムなミニオンを1体捧げ、ダメージの#%を追加物理ダメージとして獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_70236565",
+      "type": "explicit",
+      "text": {
+        "en": "Every Rage also grants #% increased physical Damage Taken",
+        "ja": "憤怒のそれぞれのスタックは受ける物理ダメージ#%増加も付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_727004782",
+      "type": "explicit",
+      "text": {
+        "en": "Cold Damage also Contributes to Bleeding Magnitude",
+        "ja": "冷気ダメージは出血強度にも寄与する"
+      }
+    },
+    {
+      "id": "explicit.stat_755071031",
+      "type": "explicit",
+      "text": {
+        "en": "Attacks gain added Physical damage equal to #% of their Life Cost",
+        "ja": "アタックはそのライフコストの#%と同量の追加物理ダメージを持つ"
+      }
+    },
+    {
+      "id": "explicit.stat_763210054",
+      "type": "explicit",
+      "text": {
+        "en": "# to Armour and Evasion Rating",
+        "ja": "アーマーおよび回避力 #"
+      }
+    },
+    {
+      "id": "explicit.stat_77150784",
+      "type": "explicit",
+      "text": {
+        "en": "Aggravate Bleeding on targets you Freeze",
+        "ja": "凍結させた対象の出血を悪化させる"
+      }
+    },
+    {
+      "id": "explicit.stat_774600046",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Life Regeneration rate per Soul",
+        "ja": "喰らったソウルごとにライフ自動回復レートが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_782230869",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Magnitude of Non-Damaging Ailments you inflict",
+        "ja": "プレイヤーが付与した非ダメージ性状態異常の強度が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_784771706",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Toxic Pustule when you Poison an enemy",
+        "ja": "敵に毒を付与した時にトキシックパストゥールをトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_785351631",
+      "type": "explicit",
+      "text": {
+        "en": "#% less Poison Duration",
+        "ja": "毒持続時間が#%低下する"
+      }
+    },
+    {
+      "id": "explicit.stat_787297801",
+      "type": "explicit",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant Fragment Skills deal #% increased Damage",
+        "ja": "範囲内のスモールパッシブスキルはフラグメントスキルのダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_791835907",
+      "type": "explicit",
+      "text": {
+        "en": "#% to Spell Critical Hit Chance",
+        "ja": "スペルクリティカルヒット率 #%"
+      }
+    },
+    {
+      "id": "explicit.stat_817816863",
+      "type": "explicit",
+      "text": {
+        "en": "Your Armour cannot be Broken",
+        "ja": "プレイヤーのアーマーは破壊されなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_821104260",
+      "type": "explicit",
+      "text": {
+        "en": "You have no Lightning Resistance",
+        "ja": "雷耐性が0になる"
+      }
+    },
+    {
+      "id": "explicit.stat_839061788",
+      "type": "explicit",
+      "text": {
+        "en": "Allies in your Presence Regenerate Life equal to #% of your maximum Life per second",
+        "ja": "プレイヤーの存在下の味方はプレイヤーの最大ライフの#%と同量のライフを毎秒自動回復する"
+      }
+    },
+    {
+      "id": "explicit.stat_859094198",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Impale Magnitude",
+        "ja": "串刺しの強度が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_860496443",
+      "type": "explicit",
+      "text": {
+        "en": "Physical Spell Hits inflict Bleeding",
+        "ja": "物理スペルヒットは出血を付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_876831634",
+      "type": "explicit",
+      "text": {
+        "en": "Cannot be Frozen",
+        "ja": "凍結を付与されることがなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_881917501",
+      "type": "explicit",
+      "text": {
+        "en": "Bleeding Enemies you Kill with Hits Shatter",
+        "ja": "プレイヤーがヒットで倒した出血状態の敵は粉砕される"
+      }
+    },
+    {
+      "id": "explicit.stat_888649875",
+      "type": "explicit",
+      "text": {
+        "en": "Attacks using your Weapons have Added Physical Damage equal\nto #% of the Accuracy Rating on the Weapon",
+        "ja": "武器を使用してのアタックは武器の命中力の#%と同量の\n追加物理ダメージを持つ"
+      }
+    },
+    {
+      "id": "explicit.stat_889764165",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Blood Loss on enemies Leeched as Life on Killing Blow",
+        "ja": "キリングブロー時に敵の失血の#%をライフとしてリーチする"
+      }
+    },
+    {
+      "id": "explicit.stat_890105549",
+      "type": "explicit",
+      "text": {
+        "en": "# to Limit for Lightning Skills",
+        "ja": "雷スキルの上限 #"
+      }
+    },
+    {
+      "id": "explicit.stat_904670092",
+      "type": "explicit",
+      "text": {
+        "en": "+# to maximum Fire Infusions",
+        "ja": "ファイヤーインフュージョンの最大スタック数が+#追加される"
+      }
+    },
+    {
+      "id": "explicit.stat_919602716",
+      "type": "explicit",
+      "text": {
+        "en": "# to Limit for Cold Skills",
+        "ja": "冷気スキルの上限 #"
+      }
+    },
+    {
+      "id": "explicit.stat_934192761",
+      "type": "explicit",
+      "text": {
+        "en": "Gain Guard for 4 seconds equal to #% of Damage Blocked",
+        "ja": "ブロックしたダメージの#%と同量のガードを4秒間獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_939568070",
+      "type": "explicit",
+      "text": {
+        "en": "Cursed Enemies you kill have a #% chance to explode, dealing a quarter of their maximum Life as Chaos damage",
+        "ja": "プレイヤーが倒した呪い状態の敵は#%の確率で爆発し、その最大ライフの4分の1を混沌ダメージとして与える"
+      }
+    },
+    {
+      "id": "explicit.stat_960127487",
+      "type": "explicit",
+      "text": {
+        "en": "Lightning damage from Hits does not Contribute to Shock Chance",
+        "ja": "ヒットによる雷ダメージが感電確率に寄与しない"
+      }
+    },
+    {
+      "id": "explicit.stat_964903593",
+      "type": "explicit",
+      "text": {
+        "en": "#% more Armour from Equipped Body Armour",
+        "ja": "装備中の鎧から得られるアーマーが#%上昇する"
+      }
+    },
+    {
+      "id": "explicit.stat_969061981",
+      "type": "explicit",
+      "text": {
+        "en": "Grants Skill: Impurity",
+        "ja": "スキルを付与: インピュリティ"
+      }
+    },
+    {
+      "id": "explicit.stat_969736502",
+      "type": "explicit",
+      "text": {
+        "en": "Projectiles from Dagger Skills can Chain from any number of Bleeding targets",
+        "ja": "短剣スキルによる投射物は]出血状態の対象から何回でも[Chain|連鎖できる"
+      }
+    },
+    {
+      "id": "explicit.stat_973826230",
+      "type": "explicit",
+      "text": {
+        "en": "Hits Daze enemies that are on full life",
+        "ja": "ヒットはフルライフ状態の敵に眩暈を与える"
+      }
+    },
+    {
+      "id": "explicit.stat_985081054",
+      "type": "explicit",
+      "text": {
+        "en": "Gain # Daresso's Dance whenever you Consume a Frenzy Charge",
+        "ja": "フレンジーチャージを1個消費した時は常にダレッソの舞を#獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_990861711",
+      "type": "explicit",
+      "text": {
+        "en": "Every Rage also grants # Life Regeneration per second",
+        "ja": "憤怒のそれぞれのスタックは毎秒#のライフ自動回復を付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_992803088",
+      "type": "explicit",
+      "text": {
+        "en": "Chaos Resistance of Enemies in your Presence is 0",
+        "ja": "プレイヤーの存在下にいる敵の混沌耐性は0になる"
+      }
+    },
+    {
+      "id": "explicit.stat_993866933",
+      "type": "explicit",
+      "text": {
+        "en": "You cannot increase the Rarity of Items found",
+        "ja": "見つかるアイテムのレアリティを増加させることができない"
+      }
+    },
+    {
+      "id": "explicit.stat_997712883",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Electrocute Buildup",
+        "ja": "麻痺蓄積が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_998711981",
+      "type": "explicit",
+      "text": {
+        "en": "Runic Influx",
+        "ja": "ルーニックインフラックス"
+      }
+    },
+    {
+      "id": "fractured.stat_101185621",
+      "type": "fractured",
+      "text": {
+        "en": "Trigger Accelerated Growth when you Drench an enemy",
+        "ja": "敵をずぶ濡れにした時に成長の加速をトリガーする"
+      }
+    },
+    {
+      "id": "fractured.stat_1094683419",
+      "type": "fractured",
+      "text": {
+        "en": "Skills which can be boosted by Elemental Ground Surfaces can\nalso be Boosted by Blood Ground",
+        "ja": "元素領域によりブーストできるスキルは\n出血領域によりブーストできる"
+      }
+    },
+    {
+      "id": "fractured.stat_1228337241",
+      "type": "fractured",
+      "text": {
+        "en": "Gain #% of maximum Life as Extra maximum Energy Shield",
+        "ja": "最大ライフの#%を追加の最大エナジーシールドとして獲得する"
+      }
+    },
+    {
+      "id": "fractured.stat_1228682002",
+      "type": "fractured",
+      "text": {
+        "en": "#% chance when you gain an Endurance Charge to gain an additional Endurance Charge",
+        "ja": "エンデュランスチャージを獲得する時に#%の確率でエンデュランスチャージを追加で1個獲得する"
+      }
+    },
+    {
+      "id": "fractured.stat_1374233449",
+      "type": "fractured",
+      "text": {
+        "en": "Trigger Blood Nova when you use a Life Flask",
+        "ja": "ライフフラスコを使用した時にブラッドノヴァをトリガーする"
+      }
+    },
+    {
+      "id": "fractured.stat_1381474422",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Magnitude of Damaging Ailments you inflict",
+        "ja": "プレイヤーが付与したダメージ性状態異常の強度が#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_1427421137",
+      "type": "fractured",
+      "text": {
+        "en": "Enemies in your Storms have #% to all Elemental Resistances",
+        "ja": "ストーム内の敵のすべての元素耐性 #%"
+      }
+    },
+    {
+      "id": "fractured.stat_1434716233",
+      "type": "fractured",
+      "text": {
+        "en": "Warcries Empower an additional Attack",
+        "ja": "ウォークライはアタックを追加で1回強化する"
+      }
+    },
+    {
+      "id": "fractured.stat_1435748744",
+      "type": "fractured",
+      "text": {
+        "en": "Curse Skills have #% increased Skill Effect Duration",
+        "ja": "呪いスキルのスキル効果持続時間が#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_1441232665",
+      "type": "fractured",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Damage with Daggers",
+        "ja": "範囲内のスモールパッシブスキルは短剣によるダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_1549421412",
+      "type": "fractured",
+      "text": {
+        "en": "Trigger Flesh Chunks on kill",
+        "ja": "キル時にフレッシュチャンクをトリガーする"
+      }
+    },
+    {
+      "id": "fractured.stat_1610325947",
+      "type": "fractured",
+      "text": {
+        "en": "Grants Skill: Spellslinger",
+        "ja": "スキルを付与: スペルスリンガー"
+      }
+    },
+    {
+      "id": "fractured.stat_1631992509",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Skill Speed while in Storm Skills you use yourself",
+        "ja": "プレイヤー自身が使用するストームスキルのスキルスピードが#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_1658498488",
+      "type": "fractured",
+      "text": {
+        "en": "Corrupted Blood cannot be inflicted on you",
+        "ja": "穢れた血を付与されることがなくなる"
+      }
+    },
+    {
+      "id": "fractured.stat_1702986429",
+      "type": "fractured",
+      "text": {
+        "en": "Generate # Glory when you kill an enemy",
+        "ja": "敵を倒した時に#のグローリーを生成する"
+      }
+    },
+    {
+      "id": "fractured.stat_1745542449",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased bonuses gained from Shapeshifting forms",
+        "ja": "シェープシフト形態から獲得するボーナスが#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_1799735797",
+      "type": "fractured",
+      "text": {
+        "en": "Freeze you inflict can be Consumed # times before being removed",
+        "ja": "付与した凍結を追加で#回消費できるようになる"
+      }
+    },
+    {
+      "id": "fractured.stat_1876670776",
+      "type": "fractured",
+      "text": {
+        "en": "Sand Disks have #% increased Area of Effect",
+        "ja": "サンドディスクの効果範囲が#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_1926991362",
+      "type": "fractured",
+      "text": {
+        "en": "Warcries inflict Blind",
+        "ja": "ウォークライは盲目を付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_1927418181",
+      "type": "fractured",
+      "text": {
+        "en": "Grants Skill: Sigil of Power",
+        "ja": "スキルを付与: シギルオブパワー"
+      }
+    },
+    {
+      "id": "fractured.stat_1953405407",
+      "type": "fractured",
+      "text": {
+        "en": "# to Maximum Darkness",
+        "ja": "ダークネスの最大数 #"
+      }
+    },
+    {
+      "id": "fractured.stat_2045949233",
+      "type": "fractured",
+      "text": {
+        "en": "#% Surpassing chance for Slam Skills you use yourself to cause an Aftershock",
+        "ja": "プレイヤーが自身で使用するスラムは#%の超過可能確率で余震を引き起こす"
+      }
+    },
+    {
+      "id": "fractured.stat_2083919829",
+      "type": "fractured",
+      "text": {
+        "en": "Trigger Elemental Discharge when you Consume Ignite",
+        "ja": "発火を消費した時にエレメンタルディスチャージをトリガーする"
+      }
+    },
+    {
+      "id": "fractured.stat_2092597503",
+      "type": "fractured",
+      "text": {
+        "en": "Your Sand Disks are Vampiric",
+        "ja": "サンドディスクは吸血になる"
+      }
+    },
+    {
+      "id": "fractured.stat_2148999925",
+      "type": "fractured",
+      "text": {
+        "en": "# to Level of all Warcry Skill Gems",
+        "ja": "全てのウォークライスキルジェムのレベル #"
+      }
+    },
+    {
+      "id": "fractured.stat_2158964500",
+      "type": "fractured",
+      "text": {
+        "en": "#% Surpassing chance to extract an additional Impale",
+        "ja": "#%の超過可能確率で串刺しを追加で1個取り出す"
+      }
+    },
+    {
+      "id": "fractured.stat_2401517567",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Shade duration",
+        "ja": "シェードの持続時間が#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_2523260499",
+      "type": "fractured",
+      "text": {
+        "en": "#% chance to double Projectiles of Merging Skills",
+        "ja": "マージスキルは#%の確率で投射物の数が二倍になる"
+      }
+    },
+    {
+      "id": "fractured.stat_2530234429",
+      "type": "fractured",
+      "text": {
+        "en": "Ambushing Hits are Corrupting",
+        "ja": "奇襲ヒットは穢れを付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_2544540062",
+      "type": "fractured",
+      "text": {
+        "en": "Skills which create Fissures have a #% chance to create an additional Fissure",
+        "ja": "亀裂を生成するスキルは#%の確率で亀裂を追加で1個生成する"
+      }
+    },
+    {
+      "id": "fractured.stat_2587176568",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Reservation Efficiency of Skills",
+        "ja": "スキルのリザーブ効率が#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_2590797182",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Movement Speed Penalty from using Skills while moving",
+        "ja": "移動中にスキルを使用することによる移動スピードペナルティが#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_2712223935",
+      "type": "fractured",
+      "text": {
+        "en": "#% reduced Armour Break taken",
+        "ja": "受けるアーマー破壊が#%減少する"
+      }
+    },
+    {
+      "id": "fractured.stat_2733471571",
+      "type": "fractured",
+      "text": {
+        "en": "#% of Evasion Rating also grants Elemental Damage reduction",
+        "ja": "回避力の#%は元素ダメージ軽減も付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_2745872050",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Sand Disk Travel Distance",
+        "ja": "サンドディスクの飛行距離が#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_2759282717",
+      "type": "fractured",
+      "text": {
+        "en": "Grants Skill: Purity of Ice",
+        "ja": "スキルを付与: ピュリティオブアイス"
+      }
+    },
+    {
+      "id": "fractured.stat_2852392113",
+      "type": "fractured",
+      "text": {
+        "en": "Impales # time on Hit with Slam Skills",
+        "ja": "スラムスキルはヒット時に串刺しを#回付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_2910761524",
+      "type": "fractured",
+      "text": {
+        "en": "#% chance for Spell Skills to fire 2 additional Projectiles",
+        "ja": "#%の確率でスペルスキルは投射物を追加で2個放つ"
+      }
+    },
+    {
+      "id": "fractured.stat_2916861134",
+      "type": "fractured",
+      "text": {
+        "en": "#% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge",
+        "ja": "フレンジーチャージを獲得する時に#%の確率でフレンジーチャージを追加で1個獲得する"
+      }
+    },
+    {
+      "id": "fractured.stat_2941585404",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Trap Damage",
+        "ja": "トラップダメージが#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_2951841104",
+      "type": "fractured",
+      "text": {
+        "en": "Shrine Buffs you gain become Vampiric Shrine Buffs",
+        "ja": "獲得するシュラインのバフは吸血のシュラインのバフになる"
+      }
+    },
+    {
+      "id": "fractured.stat_2952321065",
+      "type": "fractured",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant Shades have #% increased maximum Life",
+        "ja": "範囲内のスモールパッシブスキルはシェードの最大ライフが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_2976823491",
+      "type": "fractured",
+      "text": {
+        "en": "Inflict Haunted for # second on Blinding an enemy",
+        "ja": "敵に盲目を付与した時に心霊憑きを#秒間付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_2996445420",
+      "type": "fractured",
+      "text": {
+        "en": "Critical Strikes have Culling Strike",
+        "ja": "クリティカルストライクはカリングストライクになる"
+      }
+    },
+    {
+      "id": "fractured.stat_309313137",
+      "type": "fractured",
+      "text": {
+        "en": "Grants Skill: Heart of Ice",
+        "ja": "スキルを付与: ハートオブアイス"
+      }
+    },
+    {
+      "id": "fractured.stat_3114348029",
+      "type": "fractured",
+      "text": {
+        "en": "Spend an Endurance Charge if able when you Slam to Trigger Crater",
+        "ja": "スラムした時に可能ならばエンデュランスチャージを1個消費し、埋もれた刃をトリガーする"
+      }
+    },
+    {
+      "id": "fractured.stat_3121643068",
+      "type": "fractured",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% Surpassing chance to extract an additional Impale",
+        "ja": "範囲内のノータブルパッシブスキルは#%の超過可能確率で串刺しを追加で1個取り出すも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_3127297696",
+      "type": "fractured",
+      "text": {
+        "en": "Fragment Skills deal #% increased Damage",
+        "ja": "フラグメントスキルのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_316295639",
+      "type": "fractured",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Ailment Threshold",
+        "ja": "範囲内のスモールパッシブスキルは最大エナジーシールドの#%を状態異常閾値に追加するも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_3182919012",
+      "type": "fractured",
+      "text": {
+        "en": "Repeatable Attacks have #% chance to Repeat an additional time",
+        "ja": "繰り返し可能なアタックは#%の確率で追加で1回繰り返す"
+      }
+    },
+    {
+      "id": "fractured.stat_3201613524",
+      "type": "fractured",
+      "text": {
+        "en": "Grants Skill: Withering Presence",
+        "ja": "スキルを付与: ウィザリングプレゼンス"
+      }
+    },
+    {
+      "id": "fractured.stat_3215540405",
+      "type": "fractured",
+      "text": {
+        "en": "Grants Skill: Purity of Lightning",
+        "ja": "スキルを付与: ピュリティオブライトニング"
+      }
+    },
+    {
+      "id": "fractured.stat_3231324164",
+      "type": "fractured",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant Add #% of maximum Energy Shield to your Stun Threshold",
+        "ja": "範囲内のスモールパッシブスキルは最大エナジーシールドの#%をスタン閾値に追加するも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_3248607513",
+      "type": "fractured",
+      "text": {
+        "en": "Add #% of maximum Energy Shield to your Ailment Threshold",
+        "ja": "最大エナジーシールドの#%を状態異常閾値に追加する"
+      }
+    },
+    {
+      "id": "fractured.stat_3326644072",
+      "type": "fractured",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant Hazards have #% Surpassing Chance to Rearm",
+        "ja": "範囲内のノータブルパッシブスキルはハザードは#%の超過可能確率で再武装するも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_3419511257",
+      "type": "fractured",
+      "text": {
+        "en": "Break #% of Armour on Heavy Stunning an Enemy",
+        "ja": "敵をヘビースタンさせた時にアーマーの#%を破壊する"
+      }
+    },
+    {
+      "id": "fractured.stat_3459470913",
+      "type": "fractured",
+      "text": {
+        "en": "Hazards have #% Surpassing Chance to Rearm",
+        "ja": "ハザードは#%の超過可能確率で再武装する"
+      }
+    },
+    {
+      "id": "fractured.stat_3510243006",
+      "type": "fractured",
+      "text": {
+        "en": "Immune to Chill",
+        "ja": "冷却に対する完全無効化を獲得する"
+      }
+    },
+    {
+      "id": "fractured.stat_3537994888",
+      "type": "fractured",
+      "text": {
+        "en": "#% chance when you gain a Power Charge to gain an additional Power Charge",
+        "ja": "パワーチャージを獲得する時に#%の確率でパワーチャージを追加で1個獲得する"
+      }
+    },
+    {
+      "id": "fractured.stat_3566888924",
+      "type": "fractured",
+      "text": {
+        "en": "Trigger Impaling Blade when you Heavy Stun an enemy",
+        "ja": "敵をヘビースタンさせた時にインペイリングブレードをトリガーする"
+      }
+    },
+    {
+      "id": "fractured.stat_3586984690",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Damage with Daggers",
+        "ja": "短剣によるダメージが#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_3595175826",
+      "type": "fractured",
+      "text": {
+        "en": "The final bolt of Crossbow Attacks inflicts Bleeding on Hit",
+        "ja": "クロスボウアタックの最終ボルトはヒット時に出血を付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_3659499601",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Decay inflicted",
+        "ja": "付与される腐敗が#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_3675300253",
+      "type": "fractured",
+      "text": {
+        "en": "Strikes deal Splash Damage",
+        "ja": "ストライクはスプラッシュダメージを与える"
+      }
+    },
+    {
+      "id": "fractured.stat_3725547027",
+      "type": "fractured",
+      "text": {
+        "en": "Shades have #% increased maximum Life",
+        "ja": "シェードの最大ライフが#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_3793216008",
+      "type": "fractured",
+      "text": {
+        "en": "Pinned you inflict on Rare or Unique targets can be Consumed # time before being removed",
+        "ja": "レアまたはユニークの対象に付与した足止めは取り除かれるまでに#回消費できる"
+      }
+    },
+    {
+      "id": "fractured.stat_3885501357",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased bonuses gained from right Equipped Ring",
+        "ja": "右手に装備中の指輪から得られるボーナスが#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_3945050822",
+      "type": "fractured",
+      "text": {
+        "en": "Grants Skill: Decompose",
+        "ja": "スキルを付与: デコンポーズ"
+      }
+    },
+    {
+      "id": "fractured.stat_3954735777",
+      "type": "fractured",
+      "text": {
+        "en": "#% chance to Poison on Hit with Attacks",
+        "ja": "アタックによるヒット時に#%の確率で毒を付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_4084872391",
+      "type": "fractured",
+      "text": {
+        "en": "Trigger Blood Pool when your Sand Disks expire",
+        "ja": "サンドディスクの効果が切れた時にブラッドプールをトリガーする"
+      }
+    },
+    {
+      "id": "fractured.stat_4085211790",
+      "type": "fractured",
+      "text": {
+        "en": "# to Shade Limit",
+        "ja": "シェードの上限 #"
+      }
+    },
+    {
+      "id": "fractured.stat_4097332380",
+      "type": "fractured",
+      "text": {
+        "en": "Trigger Engulf In Darkness on Hit with Chaos Skills",
+        "ja": "混沌スキルによるヒット時にエンガルフインダークネスをトリガーする"
+      }
+    },
+    {
+      "id": "fractured.stat_4154227677",
+      "type": "fractured",
+      "text": {
+        "en": "Grants Skill: Unleash",
+        "ja": "スキルを付与: アンリーシュ"
+      }
+    },
+    {
+      "id": "fractured.stat_4172329735",
+      "type": "fractured",
+      "text": {
+        "en": "Trigger Ice Fragments when you Hit a Frozen enemy",
+        "ja": "凍結状態の敵にヒットした時にアイスフラグメントをトリガーする"
+      }
+    },
+    {
+      "id": "fractured.stat_4260011184",
+      "type": "fractured",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% increased Sand Disk Travel Distance",
+        "ja": "範囲内のノータブルパッシブスキルはサンドディスクの飛行距離が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_4264461288",
+      "type": "fractured",
+      "text": {
+        "en": "Skills generate # Glory when you Warcry",
+        "ja": "ウォークライした時にスキルは#のグローリーを生成する"
+      }
+    },
+    {
+      "id": "fractured.stat_4272554393",
+      "type": "fractured",
+      "text": {
+        "en": "Inflicts Corrupted Blood equal to #% of Physical Hit Damage",
+        "ja": "物理ヒットダメージの#%と同量の穢れた血を付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_513747733",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased bonuses gained from left Equipped Ring",
+        "ja": "左手に装備中の指輪から得られるボーナスが#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_554899692",
+      "type": "fractured",
+      "text": {
+        "en": "# Charm Slot (Global)",
+        "ja": "チャームスロット # (グローバル)"
+      }
+    },
+    {
+      "id": "fractured.stat_608798325",
+      "type": "fractured",
+      "text": {
+        "en": "Spend a Power Charge if able when you Hit an enemy to Trigger Moonbeams",
+        "ja": "敵をヒットした時に可能ならばパワーチャージを1個消費し、ムーンビームをトリガーする"
+      }
+    },
+    {
+      "id": "fractured.stat_653358410",
+      "type": "fractured",
+      "text": {
+        "en": "# to Level of all Wind Skill Gems",
+        "ja": "全てのウィンドスキルジェムのレベル #"
+      }
+    },
+    {
+      "id": "fractured.stat_784771706",
+      "type": "fractured",
+      "text": {
+        "en": "Trigger Toxic Pustule when you Poison an enemy",
+        "ja": "敵に毒を付与した時にトキシックパストゥールをトリガーする"
+      }
+    },
+    {
+      "id": "fractured.stat_787297801",
+      "type": "fractured",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant Fragment Skills deal #% increased Damage",
+        "ja": "範囲内のスモールパッシブスキルはフラグメントスキルのダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_860496443",
+      "type": "fractured",
+      "text": {
+        "en": "Physical Spell Hits inflict Bleeding",
+        "ja": "物理スペルヒットは出血を付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_876831634",
+      "type": "fractured",
+      "text": {
+        "en": "Cannot be Frozen",
+        "ja": "凍結を付与されることがなくなる"
+      }
+    },
+    {
+      "id": "fractured.stat_969061981",
+      "type": "fractured",
+      "text": {
+        "en": "Grants Skill: Impurity",
+        "ja": "スキルを付与: インピュリティ"
+      }
+    },
+    {
+      "id": "implicit.stat_1000739259",
+      "type": "implicit",
+      "text": {
+        "en": "Cannot be Light Stunned",
+        "ja": "ライトスタン状態になることがない"
+      }
+    },
+    {
+      "id": "implicit.stat_1004011302",
+      "type": "implicit",
+      "text": {
+        "en": "#% increased Cooldown Recovery Rate",
+        "ja": "クールダウン解消レートが#%増加する"
+      }
+    },
+    {
+      "id": "implicit.stat_1058934731",
+      "type": "implicit",
+      "text": {
+        "en": "Temporary Minion Skills have # to Limit of Minions summoned",
+        "ja": "一時的ミニオンスキルは召喚できるミニオンの上限 #"
+      }
+    },
+    {
+      "id": "implicit.stat_1133045724",
+      "type": "implicit",
+      "text": {
+        "en": "You are Immune to Bleeding",
+        "ja": "出血に対して完全無効化になる"
+      }
+    },
+    {
+      "id": "implicit.stat_1156833964",
+      "type": "implicit",
+      "text": {
+        "en": "Parried Debuff lasts for an additional # second",
+        "ja": "パリィのデバフは追加で#秒持続する"
+      }
+    },
+    {
+      "id": "implicit.stat_116621037",
+      "type": "implicit",
+      "text": {
+        "en": "Immune to Curses",
+        "ja": "呪いを完全無効化する"
+      }
+    },
+    {
+      "id": "implicit.stat_1197524343",
+      "type": "implicit",
+      "text": {
+        "en": "Buried Blades are Ancestrally Boosted",
+        "ja": "埋もれし刃は先祖の加護を受ける"
+      }
+    },
+    {
+      "id": "implicit.stat_1311723478",
+      "type": "implicit",
+      "text": {
+        "en": "Ignore all Movement Penalties from Armour",
+        "ja": "防具による移動スピードのペナルティの全てを無視する"
+      }
+    },
+    {
+      "id": "implicit.stat_1415421363",
+      "type": "implicit",
+      "text": {
+        "en": "Grants #% of this item's Armour to Allies in your Presence",
+        "ja": "このアイテムのアーマーの#%をプレイヤーの存在下の味方に付与する"
+      }
+    },
+    {
+      "id": "implicit.stat_1453687670",
+      "type": "implicit",
+      "text": {
+        "en": "Mark Skills have +# to Limit",
+        "ja": "呪印スキルの上限 +#"
+      }
+    },
+    {
+      "id": "implicit.stat_1510714129",
+      "type": "implicit",
+      "text": {
+        "en": "Attacks have #% chance to Maim on Hit",
+        "ja": "アタックはヒット時に#%の確率で重傷を付与する"
+      }
+    },
+    {
+      "id": "implicit.stat_1531223780",
+      "type": "implicit",
+      "text": {
+        "en": "Warcries grant # Rage per 5 Power of Enemies in range",
+        "ja": "ウォークライは範囲内の敵のパワー5ごとに憤怒を#付与する"
+      }
+    },
+    {
+      "id": "implicit.stat_1544773869",
+      "type": "implicit",
+      "text": {
+        "en": "#% increased Cooldown Recovery Rate for Grenade Skills",
+        "ja": "グレネードスキルのクールダウン解消レートが#%増加する"
+      }
+    },
+    {
+      "id": "implicit.stat_1546604934",
+      "type": "implicit",
+      "text": {
+        "en": "Gain #% of Evasion Rating as extra Armour",
+        "ja": "回避力の#%を追加のアーマーとして獲得する"
+      }
+    },
+    {
+      "id": "implicit.stat_1702986429",
+      "type": "implicit",
+      "text": {
+        "en": "Generate # Glory when you kill an enemy",
+        "ja": "敵を倒した時に#のグローリーを生成する"
+      }
+    },
+    {
+      "id": "implicit.stat_1755296234",
+      "type": "implicit",
+      "text": {
+        "en": "Targets can be affected by # of your Poisons at the same time",
+        "ja": "一度に対象に付与できる毒のスタック数 #"
+      }
+    },
+    {
+      "id": "implicit.stat_1799735797",
+      "type": "implicit",
+      "text": {
+        "en": "Freeze you inflict can be Consumed # times before being removed",
+        "ja": "付与した凍結を追加で#回消費できるようになる"
+      }
+    },
+    {
+      "id": "implicit.stat_1823942939",
+      "type": "implicit",
+      "text": {
+        "en": "# to Ballista Totem Limit",
+        "ja": "バリスタトーテムの上限 #"
+      }
+    },
+    {
+      "id": "implicit.stat_1847989409",
+      "type": "implicit",
+      "text": {
+        "en": "Generate # Glory when Hit by an Enemy",
+        "ja": "敵からヒットを受けた時にグローリーを#生成する"
+      }
+    },
+    {
+      "id": "implicit.stat_1870821854",
+      "type": "implicit",
+      "text": {
+        "en": "Gain Accuracy Rating equal to your Intelligence",
+        "ja": "知性と同量の命中力を獲得する"
+      }
+    },
+    {
+      "id": "implicit.stat_1946176676",
+      "type": "implicit",
+      "text": {
+        "en": "#% chance for Slam Skills to create Jagged Ground",
+        "ja": "スラムスキルは#%の確率でギザギザ領域を生成する"
+      }
+    },
+    {
+      "id": "implicit.stat_2041668411",
+      "type": "implicit",
+      "text": {
+        "en": "Physical Damage is Pinning",
+        "ja": "物理ダメージは足止めできる"
+      }
+    },
+    {
+      "id": "implicit.stat_2115536152",
+      "type": "implicit",
+      "text": {
+        "en": "#% increased Broken Stance Magnitude",
+        "ja": "姿勢崩しの強度が#%増加する"
+      }
+    },
+    {
+      "id": "implicit.stat_2163604775",
+      "type": "implicit",
+      "text": {
+        "en": "Intimidate enemies when they Hit you",
+        "ja": "敵がプレイヤーにヒットした時にその敵を威嚇する"
+      }
+    },
+    {
+      "id": "implicit.stat_2177210146",
+      "type": "implicit",
+      "text": {
+        "en": "Culling Strike against Unique Enemies",
+        "ja": "ユニークの敵に対してカリングストライク"
+      }
+    },
+    {
+      "id": "implicit.stat_2250681686",
+      "type": "implicit",
+      "text": {
+        "en": "Grenade Skills have +# Cooldown Use",
+        "ja": "グレネードスキルのクールダウン使用回数 +#"
+      }
+    },
+    {
+      "id": "implicit.stat_2415342869",
+      "type": "implicit",
+      "text": {
+        "en": "Your Strikes are Holyflame Boosted once every # seconds",
+        "ja": "ストライクは#秒ごとに聖なる炎の加護を受ける"
+      }
+    },
+    {
+      "id": "implicit.stat_2427429583",
+      "type": "implicit",
+      "text": {
+        "en": "Parried lasts for an additional # second",
+        "ja": "パリィのデバフは追加で#秒持続する"
+      }
+    },
+    {
+      "id": "implicit.stat_2439995214",
+      "type": "implicit",
+      "text": {
+        "en": "Fissures Branch an additional time",
+        "ja": "亀裂は追加で1回枝分かれする"
+      }
+    },
+    {
+      "id": "implicit.stat_2480498143",
+      "type": "implicit",
+      "text": {
+        "en": "#% of Skill Mana Costs Converted to Life Costs",
+        "ja": "スキルのマナコストの#%がライフコストに変換される"
+      }
+    },
+    {
+      "id": "implicit.stat_2487305362",
+      "type": "implicit",
+      "text": {
+        "en": "#% increased Magnitude of Poison you inflict",
+        "ja": "プレイヤーが付与した毒の強度が#%増加する"
+      }
+    },
+    {
+      "id": "implicit.stat_2515915065",
+      "type": "implicit",
+      "text": {
+        "en": "Fangs of Agnar inflicts Bleeding",
+        "ja": "ファングオブアグナ―は出血を付与する"
+      }
+    },
+    {
+      "id": "implicit.stat_2523260499",
+      "type": "implicit",
+      "text": {
+        "en": "#% chance to double Projectiles of Merging Skills",
+        "ja": "マージスキルは#%の確率で投射物の数が二倍になる"
+      }
+    },
+    {
+      "id": "implicit.stat_2674287432",
+      "type": "implicit",
+      "text": {
+        "en": "Gain # Reckoning when Hit by an Enemy",
+        "ja": "敵からヒットを受けた時にやり返しを#獲得する"
+      }
+    },
+    {
+      "id": "implicit.stat_2729804981",
+      "type": "implicit",
+      "text": {
+        "en": "Banner Skills have #% increased Aura Magnitudes",
+        "ja": "バナースキルはオーラ強度が#%増加する"
+      }
+    },
+    {
+      "id": "implicit.stat_2794334449",
+      "type": "implicit",
+      "text": {
+        "en": "#% Surpassing chance for Empowered Slams to cause an Aftershock",
+        "ja": "強化されたスラムスキルは#%の超過可能確率で余震を1回引き起こす"
+      }
+    },
+    {
+      "id": "implicit.stat_2880620593",
+      "type": "implicit",
+      "text": {
+        "en": "Final Strikes can be performed twice in succession",
+        "ja": "最終ストライクを2回連続して行えるようになる"
+      }
+    },
+    {
+      "id": "implicit.stat_289086688",
+      "type": "implicit",
+      "text": {
+        "en": "Breaks # Armour on Hit",
+        "ja": "ヒットは#のアーマーを破壊する"
+      }
+    },
+    {
+      "id": "implicit.stat_2995685461",
+      "type": "implicit",
+      "text": {
+        "en": "#% chance to Sunder Fully Broken Armour on hit",
+        "ja": "ヒット時に#%の確率で完全アーマー破壊を分断する"
+      }
+    },
+    {
+      "id": "implicit.stat_3033371881",
+      "type": "implicit",
+      "text": {
+        "en": "Gain Deflection Rating equal to #% of Evasion Rating",
+        "ja": "回避力の#%と同量の受け流し力を獲得する"
+      }
+    },
+    {
+      "id": "implicit.stat_30642521",
+      "type": "implicit",
+      "text": {
+        "en": "You can apply # additional Curses",
+        "ja": "呪いを追加で#個付与できる"
+      }
+    },
+    {
+      "id": "implicit.stat_3182919012",
+      "type": "implicit",
+      "text": {
+        "en": "Repeatable Attacks have #% chance to Repeat an additional time",
+        "ja": "繰り返し可能なアタックは#%の確率で追加で1回繰り返す"
+      }
+    },
+    {
+      "id": "implicit.stat_3191479793",
+      "type": "implicit",
+      "text": {
+        "en": "Offering Skills have #% increased Buff effect",
+        "ja": "オファリングのバフ効果が#%増加する"
+      }
+    },
+    {
+      "id": "implicit.stat_3314057862",
+      "type": "implicit",
+      "text": {
+        "en": "Ignites you inflict spread to other Enemies that\nstay within 1.5 metres for 0.5 seconds",
+        "ja": "付与された発火は\n0.5秒間1.5m以内に留まった他の敵に伝染する"
+      }
+    },
+    {
+      "id": "implicit.stat_3324146951",
+      "type": "implicit",
+      "text": {
+        "en": "Your Sand Disks deal #% more Damage against Frozen enemies",
+        "ja": "サンドディスクは凍結状態の敵に対してダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "implicit.stat_3397399321",
+      "type": "implicit",
+      "text": {
+        "en": "Gains # to # Added Chaos damage per Rage",
+        "ja": "憤怒のスタックごとに#から#の追加混沌ダメージを獲得する"
+      }
+    },
+    {
+      "id": "implicit.stat_3421276212",
+      "type": "implicit",
+      "text": {
+        "en": "Hits have #% chance to refresh Bleeding Duration",
+        "ja": "ヒットは#%の確率で出血持続時間を更新する"
+      }
+    },
+    {
+      "id": "implicit.stat_3461972910",
+      "type": "implicit",
+      "text": {
+        "en": "Snares targets Hit",
+        "ja": "ヒットを与えた対象にスネアを付与する"
+      }
+    },
+    {
+      "id": "implicit.stat_3480095574",
+      "type": "implicit",
+      "text": {
+        "en": "Charms applied to you have #% increased Effect",
+        "ja": "プレイヤーに適用されたチャームの効果が#%増加する"
+      }
+    },
+    {
+      "id": "implicit.stat_349309988",
+      "type": "implicit",
+      "text": {
+        "en": "Rain Skills fire an additional Projectile",
+        "ja": "レインスキルは投射物を追加で1個放つ"
+      }
+    },
+    {
+      "id": "implicit.stat_3587689189",
+      "type": "implicit",
+      "text": {
+        "en": "Physical Damage with Hits is Lucky",
+        "ja": "ヒットによる物理ダメージは幸運になる"
+      }
+    },
+    {
+      "id": "implicit.stat_3596849253",
+      "type": "implicit",
+      "text": {
+        "en": "Ready Stance has #% more Movement Speed Penalty",
+        "ja": "レディスタンスの移動スピードが#%上昇する"
+      }
+    },
+    {
+      "id": "implicit.stat_3645995347",
+      "type": "implicit",
+      "text": {
+        "en": "#% chance to Intimidate enemies in your Presence on kill",
+        "ja": "キル時に#%の確率でプレイヤーの存在下の敵を威嚇する"
+      }
+    },
+    {
+      "id": "implicit.stat_3722723498",
+      "type": "implicit",
+      "text": {
+        "en": "Ammunition Skills load #% increased number of Bolts",
+        "ja": "弾薬スキルが装填するボルトの数が#%増加する"
+      }
+    },
+    {
+      "id": "implicit.stat_374638744",
+      "type": "implicit",
+      "text": {
+        "en": "Impaling Hits with this Weapon Impale # time",
+        "ja": "この武器による串刺しを与えるヒットは串刺しを#回付与する"
+      }
+    },
+    {
+      "id": "implicit.stat_3776010149",
+      "type": "implicit",
+      "text": {
+        "en": "Bejewelled",
+        "ja": "ジュエルで着飾った"
+      }
+    },
+    {
+      "id": "implicit.stat_3863309166",
+      "type": "implicit",
+      "text": {
+        "en": "Gain # Tailwind when you enter Stealth",
+        "ja": "ステルス状態になった時に追い風を#獲得する"
+      }
+    },
+    {
+      "id": "implicit.stat_3950762415",
+      "type": "implicit",
+      "text": {
+        "en": "Your Strikes are Vampirically Boosted once every # seconds",
+        "ja": "ストライクは#秒ごとに吸血の加護を受ける"
+      }
+    },
+    {
+      "id": "implicit.stat_4097212302",
+      "type": "implicit",
+      "text": {
+        "en": "# to maximum number of Elemental Infusions",
+        "ja": "エレメンタルインフュージョンの最大数 #"
+      }
+    },
+    {
+      "id": "implicit.stat_4196525409",
+      "type": "implicit",
+      "text": {
+        "en": "Rallies for #% of Weapon Damage",
+        "ja": "武器ダメージの#%のラリィを行う"
+      }
+    },
+    {
+      "id": "implicit.stat_4264461288",
+      "type": "implicit",
+      "text": {
+        "en": "Skills generate # Glory when you Warcry",
+        "ja": "ウォークライした時にスキルは#のグローリーを生成する"
+      }
+    },
+    {
+      "id": "implicit.stat_515817883",
+      "type": "implicit",
+      "text": {
+        "en": "Strikes are Ancestrally Boosted, no more than once every # seconds",
+        "ja": "ストライクは先祖の加護を受ける、#秒に一度だけ起きる"
+      }
+    },
+    {
+      "id": "implicit.stat_518587835",
+      "type": "implicit",
+      "text": {
+        "en": "Gain 1 Tailwind after expending a total of # Combo",
+        "ja": "合計で#のコンボを使用した後に追い風を1獲得する"
+      }
+    },
+    {
+      "id": "implicit.stat_530097047",
+      "type": "implicit",
+      "text": {
+        "en": "Skills used while Readied have #% increased Area of Effect",
+        "ja": "レディスタンス状態で使用したスキルの効果範囲が#%増加する"
+      }
+    },
+    {
+      "id": "implicit.stat_55876295",
+      "type": "implicit",
+      "text": {
+        "en": "Leeches #% of Physical Damage as Life",
+        "ja": "物理ダメージの#%をライフとしてリーチする"
+      }
+    },
+    {
+      "id": "implicit.stat_625824234",
+      "type": "implicit",
+      "text": {
+        "en": "Bow Rain Skills fire #% increased number of Projectiles",
+        "ja": "弓レインスキルは放つ投射物の数が#%増加する"
+      }
+    },
+    {
+      "id": "implicit.stat_712554801",
+      "type": "implicit",
+      "text": {
+        "en": "#% increased Effect of your Mark Skills",
+        "ja": "プレイヤーの呪印スキルの効果が#%増加する"
+      }
+    },
+    {
+      "id": "implicit.stat_727004782",
+      "type": "implicit",
+      "text": {
+        "en": "Cold Damage also Contributes to Bleeding Magnitude",
+        "ja": "冷気ダメージは出血強度にも寄与する"
+      }
+    },
+    {
+      "id": "implicit.stat_815981827",
+      "type": "implicit",
+      "text": {
+        "en": "Aimed Shot",
+        "ja": "エイムショット"
+      }
+    },
+    {
+      "id": "implicit.stat_818877178",
+      "type": "implicit",
+      "text": {
+        "en": "#% increased Parried Debuff Magnitude",
+        "ja": "パリィのデバフの強度が#%増加する"
+      }
+    },
+    {
+      "id": "implicit.stat_824444452",
+      "type": "implicit",
+      "text": {
+        "en": "Purifies on Killing Blow",
+        "ja": "キリングブロー時に浄化する"
+      }
+    },
+    {
+      "id": "implicit.stat_850366087",
+      "type": "implicit",
+      "text": {
+        "en": "Bolts Pierce # additional target",
+        "ja": "ボルトは対象を追加で#体貫通する"
+      }
+    },
+    {
+      "id": "implicit.stat_889764165",
+      "type": "implicit",
+      "text": {
+        "en": "#% of Blood Loss on enemies Leeched as Life on Killing Blow",
+        "ja": "キリングブロー時に敵の失血の#%をライフとしてリーチする"
+      }
+    },
+    {
+      "id": "implicit.stat_955611304",
+      "type": "implicit",
+      "text": {
+        "en": "Maintain Ready Stance when you Parry",
+        "ja": "パリィした時にレディスタンスを維持する"
+      }
+    },
+    {
+      "id": "implicit.stat_962347445",
+      "type": "implicit",
+      "text": {
+        "en": "# to maximum Sockets",
+        "ja": "ソケットの最大数 #"
+      }
+    },
+    {
+      "id": "rune.stat_138409382",
+      "type": "augment",
+      "text": {
+        "en": "Traps have #% Surpassing Chance to Rearm",
+        "ja": "トラップは#%の超過可能確率で再武装する"
+      }
+    },
+    {
+      "id": "rune.stat_1551750347",
+      "type": "augment",
+      "text": {
+        "en": "Bonded: #% increased Decay inflicted",
+        "ja": "絆 付与される腐敗が#%増加する"
+      }
+    },
+    {
+      "id": "rune.stat_1993713050",
+      "type": "augment",
+      "text": {
+        "en": "Deal #% of Overkill damage to enemies within 2 metres of the enemy killed",
+        "ja": "オーバーキルダメージの#%を倒した敵の2m以内の敵に与える"
+      }
+    },
+    {
+      "id": "rune.stat_2158964500",
+      "type": "augment",
+      "text": {
+        "en": "#% Surpassing chance to extract an additional Impale",
+        "ja": "#%の超過可能確率で串刺しを追加で1個取り出す"
+      }
+    },
+    {
+      "id": "rune.stat_227374493",
+      "type": "augment",
+      "text": {
+        "en": "#% increased Movement Speed Penalty while Readied",
+        "ja": "移動中にレディスタンス状態で使用することによる移動スピードペナルティが#%増加する"
+      }
+    },
+    {
+      "id": "rune.stat_2881298780",
+      "type": "augment",
+      "text": {
+        "en": "# to # Physical Thorns damage",
+        "ja": "#から#の物理棘ダメージ"
+      }
+    },
+    {
+      "id": "rune.stat_3493515042",
+      "type": "augment",
+      "text": {
+        "en": "Bonded: Sword Skills used from Ready Stance have #% chance to be Echoed",
+        "ja": "絆 レディスタンス状態で使用した剣スキルはそのスキル使用時に#%の確率でエコーする"
+      }
+    },
+    {
+      "id": "rune.stat_4185805262",
+      "type": "augment",
+      "text": {
+        "en": "After spending 200 mana your next Plant skill will be Overgrown",
+        "ja": "マナを200使用した後に次回使用するプラントスキルは生い茂る"
+      }
+    },
+    {
+      "id": "rune.stat_4267287107",
+      "type": "augment",
+      "text": {
+        "en": "Bonded: #% increased effects of Rage",
+        "ja": "絆 憤怒の効果が#%増加する"
+      }
+    },
+    {
+      "id": "rune.stat_970154089",
+      "type": "augment",
+      "text": {
+        "en": "Bonded: #% increased Impale Magnitude",
+        "ja": "絆 串刺しの強度が#%増加する"
+      }
+    },
+    {
+      "id": "skill.abyssal_pact",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Abyssal Pact",
+        "ja": "スキルを付与: レベル# アビサルパクト"
+      }
+    },
+    {
+      "id": "skill.anchor_drop",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Anchor Drop",
+        "ja": "スキルを付与: レベル# アンカードロップ"
+      }
+    },
+    {
+      "id": "skill.arctic_cyclone",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Arctic Cyclone",
+        "ja": "スキルを付与: レベル# アークティックサイクロン"
+      }
+    },
+    {
+      "id": "skill.arctic_tomb",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Arctic Tomb",
+        "ja": "スキルを付与: レベル# アークティックトゥーム"
+      }
+    },
+    {
+      "id": "skill.arohongui_blood_moon",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Arohongui's Bloodmoon",
+        "ja": "スキルを付与: レベル# アロホングイズブラッドムーン"
+      }
+    },
+    {
+      "id": "skill.bastion_of_light",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Bastion of Light",
+        "ja": "スキルを付与: レベル# バスティオンオブライト"
+      }
+    },
+    {
+      "id": "skill.bear_maul",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Maul",
+        "ja": "スキルを付与: レベル# モール"
+      }
+    },
+    {
+      "id": "skill.beetle_swarm",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Beetle Swarm",
+        "ja": "スキルを付与: レベル# ビートルスウォーム"
+      }
+    },
+    {
+      "id": "skill.blazing_glare",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Blazing Glare",
+        "ja": "スキルを付与: レベル# ブレイジンググレア"
+      }
+    },
+    {
+      "id": "skill.blazing_vortex",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Blazing Vortex",
+        "ja": "スキルを付与: レベル# ブレイジングヴォーテックス"
+      }
+    },
+    {
+      "id": "skill.blessing_of_lunaris",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Blessing of Lunaris",
+        "ja": "スキルを付与: レベル# ブレッシングオブルナリス"
+      }
+    },
+    {
+      "id": "skill.blood_sacrifice",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Blood Sacrifice",
+        "ja": "スキルを付与: レベル# ブラッドサクリファイス"
+      }
+    },
+    {
+      "id": "skill.bonespear_field",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Bonespear Field",
+        "ja": "スキルを付与: レベル# ボーンスピアフィールド"
+      }
+    },
+    {
+      "id": "skill.bunkerbuster",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Bunkerbuster",
+        "ja": "スキルを付与: レベル# バンカーバスター"
+      }
+    },
+    {
+      "id": "skill.byrnabas_tornado_cold",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Storm Caster",
+        "ja": "スキルを付与: レベル# ストームキャスター"
+      }
+    },
+    {
+      "id": "skill.byrnabas_tornado_lightning",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Storm Caster",
+        "ja": "スキルを付与: レベル# ストームキャスター"
+      }
+    },
+    {
+      "id": "skill.candlemakers_incinerate_player",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Candlemaker's Incinerate",
+        "ja": "スキルを付与: レベル# キャンドルメーカーインシネレート"
+      }
+    },
+    {
+      "id": "skill.chayulas_grasp",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Chayula's Grasp",
+        "ja": "スキルを付与: レベル# チャユラズグラスプ"
+      }
+    },
+    {
+      "id": "skill.cloak_of_darkness",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Cloak of Darkness",
+        "ja": "スキルを付与: レベル# クロークオブダークネス"
+      }
+    },
+    {
+      "id": "skill.crushing_earth",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Crushing Earth",
+        "ja": "スキルを付与: レベル# クラッシングアース"
+      }
+    },
+    {
+      "id": "skill.curtain_call",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Curtain Call",
+        "ja": "スキルを付与: レベル# カーテンコール"
+      }
+    },
+    {
+      "id": "skill.dancing_mirages",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Dancing Mirages",
+        "ja": "スキルを付与: レベル# ダンシングミラージュ"
+      }
+    },
+    {
+      "id": "skill.empowered_medallion",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Empower Medallion",
+        "ja": "スキルを付与: レベル# エンパワーメダリオン"
+      }
+    },
+    {
+      "id": "skill.enduring_legacy_reservation",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Enduring Legacy",
+        "ja": "スキルを付与: レベル# エンデュアリングレガシー"
+      }
+    },
+    {
+      "id": "skill.engulfed_in_darkness",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Grasp of Darkness",
+        "ja": "スキルを付与: レベル# グラスプオブダークネス"
+      }
+    },
+    {
+      "id": "skill.eternal_screams",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Eternal Screams",
+        "ja": "スキルを付与: レベル# エターナルスクリーム"
+      }
+    },
+    {
+      "id": "skill.fangs_of_agnar",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Fangs of Agnar",
+        "ja": "スキルを付与: レベル# ファングオブアグナ―"
+      }
+    },
+    {
+      "id": "skill.flame_effigy",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Burning Effigy",
+        "ja": "スキルを付与: レベル# バーニングエフィジー"
+      }
+    },
+    {
+      "id": "skill.flamewalker",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Flamewalker",
+        "ja": "スキルを付与: レベル# フレイムウォーカー"
+      }
+    },
+    {
+      "id": "skill.frostflame_reservation",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Frostflame",
+        "ja": "スキルを付与: レベル# フロストフレイム"
+      }
+    },
+    {
+      "id": "skill.fungal_terrain",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Fungal Terrain",
+        "ja": "スキルを付与: レベル# フンガルテレイン"
+      }
+    },
+    {
+      "id": "skill.geyser",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Geyser",
+        "ja": "スキルを付与: レベル# ゲイザー"
+      }
+    },
+    {
+      "id": "skill.graven_stakes_ammo",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Load Graven Stakes",
+        "ja": "スキルを付与: レベル# グレイヴンの杭装填"
+      }
+    },
+    {
+      "id": "skill.grim_bargain",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Grim Bargain",
+        "ja": "スキルを付与: レベル# グリムバーゲン"
+      }
+    },
+    {
+      "id": "skill.guillotine_drop",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Guillotine",
+        "ja": "スキルを付与: レベル# ギロチン"
+      }
+    },
+    {
+      "id": "skill.holyflame_link",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Holyflame Link",
+        "ja": "スキルを付与: レベル# ホーリーフレイムリンク"
+      }
+    },
+    {
+      "id": "skill.idle_hands",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Idle Hands",
+        "ja": "スキルを付与: レベル# アイドルハンド"
+      }
+    },
+    {
+      "id": "skill.infernal_step",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Infernal Step",
+        "ja": "スキルを付与: レベル# インファーナルステップ"
+      }
+    },
+    {
+      "id": "skill.jagged_edge",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Jagged Edge",
+        "ja": "スキルを付与: レベル# ジャグドエッジ"
+      }
+    },
+    {
+      "id": "skill.lightless_stalker",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Lightless Stalker",
+        "ja": "スキルを付与: レベル# ライトレスストーカー"
+      }
+    },
+    {
+      "id": "skill.mana_tempest",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Mana Tempest",
+        "ja": "スキルを付与: レベル# マナテンペスト"
+      }
+    },
+    {
+      "id": "skill.oaksworn_flame",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Oaksworn Flame",
+        "ja": "スキルを付与: レベル# オークスウォーンフレイム"
+      }
+    },
+    {
+      "id": "skill.parts_scavenger",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Scrap Collector",
+        "ja": "スキルを付与: レベル# スクラップコレクター"
+      }
+    },
+    {
+      "id": "skill.perfect_draw",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Perfect Draw",
+        "ja": "スキルを付与: レベル# パーフェクトドロー"
+      }
+    },
+    {
+      "id": "skill.perfect_squall",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Perfect Squall",
+        "ja": "スキルを付与: レベル# パーフェクトスコール"
+      }
+    },
+    {
+      "id": "skill.poison_coating",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # DNT Poison Coating",
+        "ja": "スキルを付与: レベル# DNT Poison Coating"
+      }
+    },
+    {
+      "id": "skill.power_leylines",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Power Leylines",
+        "ja": "スキルを付与: レベル# パワーレイライン"
+      }
+    },
+    {
+      "id": "skill.radiance",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Radiance",
+        "ja": "スキルを付与: レベル# ラディアンス"
+      }
+    },
+    {
+      "id": "skill.raise_husk",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Raise Husk",
+        "ja": "スキルを付与: レベル# ハスク蘇生"
+      }
+    },
+    {
+      "id": "skill.release_toxins",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Release Toxins",
+        "ja": "スキルを付与: レベル# 毒素解放"
+      }
+    },
+    {
+      "id": "skill.rend",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Rend",
+        "ja": "スキルを付与: レベル# レンド"
+      }
+    },
+    {
+      "id": "skill.seething_metal",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Seething Metal",
+        "ja": "スキルを付与: レベル# シーシングメタル"
+      }
+    },
+    {
+      "id": "skill.self_sacrifice",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Self Sacrifice",
+        "ja": "スキルを付与: レベル# セルフサクリファイス"
+      }
+    },
+    {
+      "id": "skill.serpent_bearer",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Serpent Bearer",
+        "ja": "スキルを付与: レベル# サーペントベアラー"
+      }
+    },
+    {
+      "id": "skill.shadow_illusion",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Shadow Illusion",
+        "ja": "スキルを付与: レベル# シャドウイリュージョン"
+      }
+    },
+    {
+      "id": "skill.shadowstep",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Shadowstep",
+        "ja": "スキルを付与: レベル# シャドウステップ"
+      }
+    },
+    {
+      "id": "skill.shard_of_winter",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Shard of Winter",
+        "ja": "スキルを付与: レベル# シャードオブウィンター"
+      }
+    },
+    {
+      "id": "skill.shred",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Shred",
+        "ja": "スキルを付与: レベル# シュレッド"
+      }
+    },
+    {
+      "id": "skill.siege_of_sands",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Siege of Sands",
+        "ja": "スキルを付与: レベル# シージオブサンド"
+      }
+    },
+    {
+      "id": "skill.sirens_scales",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Siren's Scales",
+        "ja": "スキルを付与: レベル# サイレンスケール"
+      }
+    },
+    {
+      "id": "skill.soulrend",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Soulrend",
+        "ja": "スキルを付与: レベル# ソウルレンド"
+      }
+    },
+    {
+      "id": "skill.spirits_of_solerai",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Spirits of Solerai",
+        "ja": "スキルを付与: レベル# スプリットオブソレライ"
+      }
+    },
+    {
+      "id": "skill.stone_ward",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Stone Ward",
+        "ja": "スキルを付与: レベル# ストーンワード"
+      }
+    },
+    {
+      "id": "skill.summon_spirit_of_ngamahu",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Spirits of Ngamahu",
+        "ja": "スキルを付与: レベル# スピリットオブナマフ"
+      }
+    },
+    {
+      "id": "skill.suspend_in_time",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Suspend in Time",
+        "ja": "スキルを付与: レベル# サスペンドインタイム"
+      }
+    },
+    {
+      "id": "skill.tasalios_charge",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Tasalio's Charge",
+        "ja": "スキルを付与: レベル# タサリオズチャージ"
+      }
+    },
+    {
+      "id": "skill.tear_through_reality",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Tear Through Reality",
+        "ja": "スキルを付与: レベル# ティアスルーリアリティ"
+      }
+    },
+    {
+      "id": "skill.transience",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Transience",
+        "ja": "スキルを付与: レベル# トランジエンス"
+      }
+    },
+    {
+      "id": "skill.trap_lightning_beam",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Conduit",
+        "ja": "スキルを付与: レベル# コンジット"
+      }
+    },
+    {
+      "id": "skill.triggered_blood_moon_crystal",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Bloodmoon Crystals",
+        "ja": "スキルを付与: レベル# ブラッドムーンクリスタル"
+      }
+    },
+    {
+      "id": "skill.triggered_blood_nova_from_life_flask",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Blood Nova",
+        "ja": "スキルを付与: レベル# ブラッドノヴァ"
+      }
+    },
+    {
+      "id": "skill.triggered_crater_from_endurance_charge",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Crater",
+        "ja": "スキルを付与: レベル# クレーター"
+      }
+    },
+    {
+      "id": "skill.triggered_elemental_discharge_on_consume_ignite",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Elemental Discharge",
+        "ja": "スキルを付与: レベル# エレメンタルディスチャージ"
+      }
+    },
+    {
+      "id": "skill.triggered_empowered_moonbeam_from_power_charge",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Moonbeam",
+        "ja": "スキルを付与: レベル# ムーンビーム"
+      }
+    },
+    {
+      "id": "skill.triggered_explosive_growth_spell_on_drench",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Accelerated Growth",
+        "ja": "スキルを付与: レベル# 成長の加速"
+      }
+    },
+    {
+      "id": "skill.triggered_flesh_chunks_on_kill",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Flesh Chunks",
+        "ja": "スキルを付与: レベル# フレッシュチャンク"
+      }
+    },
+    {
+      "id": "skill.triggered_ice_fragments_attack_on_hit",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Ice Fragments",
+        "ja": "スキルを付与: レベル# アイスフラグメント"
+      }
+    },
+    {
+      "id": "skill.triggered_impaling_blade_on_stun",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Impaling Blade",
+        "ja": "スキルを付与: レベル# 串刺しの刃"
+      }
+    },
+    {
+      "id": "skill.triggered_mountains_wake",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Mountain's Wake",
+        "ja": "スキルを付与: レベル# マウンテンズウェーク"
+      }
+    },
+    {
+      "id": "skill.triggered_sand_disk_blood_ground",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Blood Pool",
+        "ja": "スキルを付与: レベル# ブラッドプール"
+      }
+    },
+    {
+      "id": "skill.triggered_thunderous_impact",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Thunderous Impact",
+        "ja": "スキルを付与: レベル# サンダラスインパクト"
+      }
+    },
+    {
+      "id": "skill.triggered_toxic_pustule_on_poison",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Poison Pustule",
+        "ja": "スキルを付与: レベル# ポイズンパストゥール"
+      }
+    },
+    {
+      "id": "skill.warmth",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Warmth",
+        "ja": "スキルを付与: レベル# ウォームス"
+      }
+    },
+    {
+      "id": "skill.werewolf_pack",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Werewolf Pack",
+        "ja": "スキルを付与: レベル# ウェアウルフパック"
+      }
+    }
+  ],
+  "augment_entries": [
+    {
+      "ref_name": "Ancient Rune of Blades",
+      "names": {
+        "en": "Ancient Rune of Blades",
+        "ja": "刃の古代ルーン"
+      },
+      "effects": [
+        {
+          "categories": [
+            "One Hand Sword",
+            "Two Hand Sword"
+          ],
+          "text": {
+            "en": "#% increased Movement Speed Penalty while Readied",
+            "ja": "移動中にレディスタンス状態で使用することによる移動スピードペナルティが#%増加する"
+          },
+          "values": [
+            -20
+          ],
+          "trade_ids": [
+            "rune.stat_227374493"
+          ],
+          "socket_bound": false
+        }
+      ]
+    },
+    {
+      "ref_name": "Ancient Rune of Extraction",
+      "names": {
+        "en": "Ancient Rune of Extraction",
+        "ja": "抽出の古代ルーン"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Dagger"
+          ],
+          "text": {
+            "en": "#% Surpassing chance to extract an additional Impale",
+            "ja": "#%の超過可能確率で串刺しを追加で1個取り出す"
+          },
+          "values": [
+            30
+          ],
+          "trade_ids": [
+            "rune.stat_2158964500"
+          ],
+          "socket_bound": false
+        }
+      ]
+    },
+    {
+      "ref_name": "Ancient Rune of Mechanism",
+      "names": {
+        "en": "Ancient Rune of Mechanism",
+        "ja": "機構の古代ルーン"
+      },
+      "effects": [
+        {
+          "categories": [
+            "TrapTool"
+          ],
+          "text": {
+            "en": "Traps have #% Surpassing Chance to Rearm",
+            "ja": "トラップは#%の超過可能確率で再武装する"
+          },
+          "values": [
+            15
+          ],
+          "trade_ids": [
+            "rune.stat_138409382"
+          ],
+          "socket_bound": false
+        }
+      ]
+    },
+    {
+      "ref_name": "Jiquani's Soul Core of Radiance",
+      "names": {
+        "en": "Jiquani's Soul Core of Radiance",
+        "ja": "ジクアニの光輝のソウルコア"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Wand",
+            "Staff",
+            "Sceptre"
+          ],
+          "text": {
+            "en": "# to Level of all Herald Skill Gems",
+            "ja": "全てのヘラルドスキルジェムのレベル #"
+          },
+          "values": [
+            1
+          ],
+          "trade_ids": [
+            "rune.stat_776287420"
+          ],
+          "socket_bound": false
+        }
+      ]
+    },
+    {
+      "ref_name": "Jiquani's Soul Core of Snares",
+      "names": {
+        "en": "Jiquani's Soul Core of Snares",
+        "ja": "ジクアニの罠のソウルコア"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Wand",
+            "Staff",
+            "Sceptre"
+          ],
+          "text": {
+            "en": "# to Level of all Hazard Skill Gems",
+            "ja": "全てのハザードスキルジェムのレベル #"
+          },
+          "values": [
+            1
+          ],
+          "trade_ids": [
+            "rune.stat_1078570138"
+          ],
+          "socket_bound": false
+        }
+      ]
+    },
+    {
+      "ref_name": "Legacy of Edyrn's Tusks",
+      "names": {
+        "en": "Legacy of Edyrn's Tusks",
+        "ja": "エディルンの牙の遺産"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Body Armour"
+          ],
+          "text": {
+            "en": "# to # Physical Thorns damage",
+            "ja": "#から#の物理棘ダメージ"
+          },
+          "values": [
+            120,
+            160
+          ],
+          "trade_ids": [
+            "rune.stat_2881298780"
+          ],
+          "socket_bound": true
+        }
+      ],
+      "max_count": 1
+    },
+    {
+      "ref_name": "Legacy of Eyes of the Runefather",
+      "names": {
+        "en": "Legacy of Eyes of the Runefather",
+        "ja": "ルーンファーザーの目の遺産"
+      },
+      "effects": [
+        {
+          "categories": [
+            "TowerShield",
+            "Targe",
+            "CrestShield",
+            "Buckler"
+          ],
+          "text": {
+            "en": "Off-hand Hits inflict Runefather's Challenge",
+            "ja": "オフハンドのヒットはルーンファザーの挑戦を付与する"
+          },
+          "values": [
+            1
+          ],
+          "trade_ids": [
+            "rune.stat_3430033313"
+          ],
+          "socket_bound": true
+        }
+      ],
+      "max_count": 1
+    },
+    {
+      "ref_name": "Legacy of Greymake",
+      "names": {
+        "en": "Legacy of Greymake",
+        "ja": "グレイメイクの遺産"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Helmet"
+          ],
+          "text": {
+            "en": "# to all Attributes",
+            "ja": "全ての能力値 #"
+          },
+          "values": [
+            50
+          ],
+          "trade_ids": [
+            "rune.stat_2897413282"
+          ],
+          "socket_bound": true
+        }
+      ],
+      "max_count": 1
+    },
+    {
+      "ref_name": "Legacy of Horns of Brynden",
+      "names": {
+        "en": "Legacy of Horns of Brynden",
+        "ja": "ブリンデンの角笛の遺産"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Helmet"
+          ],
+          "text": {
+            "en": "Every Rage also grants #% increased Armour",
+            "ja": "憤怒のそれぞれのスタックはアーマーの#%増加も付与する"
+          },
+          "values": [
+            1
+          ],
+          "trade_ids": [
+            "rune.stat_2995914769"
+          ],
+          "socket_bound": true
+        },
+        {
+          "categories": [
+            "Helmet"
+          ],
+          "text": {
+            "en": "Gain # Rage on Melee Hit",
+            "ja": "近接ヒット時に憤怒を#獲得する"
+          },
+          "values": [
+            1
+          ],
+          "trade_ids": [
+            "rune.stat_2709367754"
+          ],
+          "socket_bound": true
+        }
+      ],
+      "max_count": 1
+    },
+    {
+      "ref_name": "Legacy of Lifesprig",
+      "names": {
+        "en": "Legacy of Lifesprig",
+        "ja": "ライフスプリグの遺産"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Wand"
+          ],
+          "text": {
+            "en": "After spending 200 mana your next Plant skill will be Overgrown",
+            "ja": "マナを200使用した後に次回使用するプラントスキルは生い茂る"
+          },
+          "values": [
+            1
+          ],
+          "trade_ids": [
+            "rune.stat_4185805262"
+          ],
+          "socket_bound": true
+        }
+      ],
+      "max_count": 1
+    },
+    {
+      "ref_name": "Legacy of Trampletoe",
+      "names": {
+        "en": "Legacy of Trampletoe",
+        "ja": "踏みつぶす爪先の遺産"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Boots"
+          ],
+          "text": {
+            "en": "Deal #% of Overkill damage to enemies within 2 metres of the enemy killed",
+            "ja": "オーバーキルダメージの#%を倒した敵の2m以内の敵に与える"
+          },
+          "values": [
+            10
+          ],
+          "trade_ids": [
+            "rune.stat_1993713050"
+          ],
+          "socket_bound": true
+        }
+      ],
+      "max_count": 1
+    },
+    {
+      "ref_name": "Rune of Liberation",
+      "names": {
+        "en": "Rune of Liberation",
+        "ja": "解放のルーン"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Wand",
+            "Staff",
+            "Sceptre"
+          ],
+          "text": {
+            "en": "# Charm Slots",
+            "ja": "チャームスロット #"
+          },
+          "values": [
+            1
+          ],
+          "trade_ids": [
+            "rune.stat_554899692"
+          ],
+          "socket_bound": false
+        },
+        {
+          "categories": [
+            "Boots"
+          ],
+          "text": {
+            "en": "# metres to Dodge Roll distance",
+            "ja": "ドッジロールの距離 #m"
+          },
+          "values": [
+            0.03
+          ],
+          "trade_ids": [
+            "rune.stat_258119672"
+          ],
+          "socket_bound": false
+        }
+      ]
+    },
+    {
+      "ref_name": "Soul Core of Vizoma",
+      "names": {
+        "en": "Soul Core of Vizoma",
+        "ja": "ヴィゾマのソウルコア"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Bow",
+            "Claw",
+            "Crossbow",
+            "Dagger",
+            "Flail",
+            "One Hand Axe",
+            "One Hand Mace",
+            "One Hand Sword",
+            "Spear",
+            "Talisman",
+            "Two Hand Axe",
+            "Two Hand Mace",
+            "Two Hand Sword",
+            "Warstaff"
+          ],
+          "text": {
+            "en": "# to Accuracy Rating",
+            "ja": "命中力 #"
+          },
+          "values": [
+            150
+          ],
+          "trade_ids": [
+            "rune.stat_691932474"
+          ],
+          "socket_bound": false
+        },
+        {
+          "categories": [
+            "Wand",
+            "Staff"
+          ],
+          "text": {
+            "en": "#% increased Critical Hit Chance for Spells",
+            "ja": "スペルのクリティカルヒット率が#%増加する"
+          },
+          "values": [
+            20
+          ],
+          "trade_ids": [
+            "rune.stat_737908626"
+          ],
+          "socket_bound": false
+        }
+      ]
+    }
+  ],
+  "augment_new_ref_names": [
+    "Ancient Rune of Blades",
+    "Ancient Rune of Extraction",
+    "Ancient Rune of Mechanism",
+    "Jiquani's Soul Core of Radiance",
+    "Jiquani's Soul Core of Snares",
+    "Legacy of Edyrn's Tusks",
+    "Legacy of Eyes of the Runefather",
+    "Legacy of Greymake",
+    "Legacy of Horns of Brynden",
+    "Rune of Liberation",
+    "Soul Core of Vizoma"
+  ],
+  "augment_updated_ref_names": [
+    "Legacy of Edyrn's Tusks",
+    "Legacy of Lifesprig",
+    "Legacy of Trampletoe"
+  ]
+}

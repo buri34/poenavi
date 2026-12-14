@@ -91,6 +91,33 @@ def test_installed_augment_recovery_hides_when_any_required_price_is_missing():
     ) is None
 
 
+def test_v101_reviewed_legacy_rune_stats_identify_installed_augments():
+    cases = (
+        (
+            "body_armour", "Legacy of Edyrn's Tusks",
+            "rune.stat_2881298780", (120.0, 160.0),
+        ),
+        (
+            "wand", "Legacy of Lifesprig",
+            "rune.stat_4185805262", (),
+        ),
+        (
+            "boots", "Legacy of Trampletoe",
+            "rune.stat_1993713050", (10.0,),
+        ),
+    )
+    for category, ref_name, stat_id, values in cases:
+        item = ParsedItem(
+            "", "normal", "", "", category,
+            properties={"ソケット": "S"},
+            modifiers=(ItemModifier(
+                ref_name, values, "augment", stat_id=stat_id,
+            ),),
+            augment_count=1,
+        )
+        assert installed_augment_refs(item) == (ref_name,)
+
+
 def test_listing_conversion_rejects_unpriced_and_unsupported_currency():
     assert listing_price_in_exalted(
         PriceListing(1, "exalted", pricing_method="unpriced"),
