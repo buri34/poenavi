@@ -503,6 +503,19 @@ class PoetoreSettingsDialog(QDialog):
         display_note.setProperty("uiRole", "muted")
         display_note.setWordWrap(True)
         display_form.addRow("", display_note)
+        self.keep_normal_search_open_on_focus_loss_cb = QCheckBox(
+            "フォーカスが外れても通常検索を閉じない\n"
+            "（コントローラー併用向け）"
+        )
+        self.keep_normal_search_open_on_focus_loss_cb.setChecked(
+            bool(poetore.get("keep_normal_search_open_on_focus_loss", False))
+        )
+        self.keep_normal_search_open_on_focus_loss_cb.setToolTip(
+            "通常検索の結果はフォーカス移動だけでは閉じず、"
+            "ぽえとれ外のクリックまたは閉じる操作で閉じます。"
+            "AUTO-HIDEの動作は変わりません。"
+        )
+        display_form.addRow("", self.keep_normal_search_open_on_focus_loss_cb)
         self._reset_result_positions = False
         self.reset_result_positions_button = QPushButton("手動位置をリセット")
         self.reset_result_positions_button.setToolTip(
@@ -863,6 +876,9 @@ class PoetoreSettingsDialog(QDialog):
         )
         poetore["capture_error_notification_enabled"] = (
             self.capture_error_notification_cb.isChecked()
+        )
+        poetore["keep_normal_search_open_on_focus_loss"] = (
+            self.keep_normal_search_open_on_focus_loss_cb.isChecked()
         )
         hideout_settings = normalize_hideout_notification_settings({
             "duration_seconds": (

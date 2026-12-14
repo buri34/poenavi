@@ -1497,6 +1497,63 @@ def test_poetore_closes_when_window_loses_focus(qapp):
         outside.close()
 
 
+def test_controller_focus_compatibility_keeps_normal_search_open(qapp):
+    window = PoetoreWindow(app_config={"poetore": {
+        "keep_normal_search_open_on_focus_loss": True,
+    }})
+    outside = QPushButton()
+    try:
+        window.show()
+        window._close_when_focus_leaves_panel(window.input_edit, outside)
+        qapp.processEvents()
+
+        assert window.isVisible()
+        with patch.object(window, "_close_if_focus_is_still_outside") as close_outside:
+            QApplication.sendEvent(window, QEvent(QEvent.WindowDeactivate))
+            qapp.processEvents()
+            close_outside.assert_not_called()
+
+        QTest.keyClick(window, Qt.Key_Escape)
+        qapp.processEvents()
+        assert not window.isVisible()
+    finally:
+        window.close()
+        outside.close()
+
+
+def test_controller_focus_compatibility_does_not_change_auto_hide(qapp):
+    window = PoetoreWindow(app_config={"poetore": {
+        "keep_normal_search_open_on_focus_loss": True,
+    }})
+    outside = QPushButton()
+    try:
+        window._capture_auto_hide = True
+        window.show()
+        window._close_when_focus_leaves_panel(window.input_edit, outside)
+        qapp.processEvents()
+
+        assert not window.isVisible()
+    finally:
+        window.close()
+        outside.close()
+
+
+def test_controller_focus_compatibility_keeps_outside_click_close(qapp):
+    window = PoetoreWindow(app_config={"poetore": {
+        "keep_normal_search_open_on_focus_loss": True,
+    }})
+    try:
+        window.setGeometry(100, 100, 720, 1039)
+        window.show()
+        qapp.processEvents()
+
+        window._handle_global_mouse_press(50, 50)
+
+        assert not window.isVisible()
+    finally:
+        window.close()
+
+
 @pytest.mark.parametrize("combo_name", [
     "trade_league_combo",
     "trade_status_combo",

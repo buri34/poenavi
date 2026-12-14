@@ -467,6 +467,25 @@ def test_poetore_settings_saves_capture_error_notification_preference():
     dialog.close()
 
 
+def test_poetore_settings_saves_controller_focus_compatibility_preference():
+    QApplication.instance() or QApplication([])
+    dialog = PoetoreSettingsDialog(current_config={"poetore": {}})
+    try:
+        checkbox = dialog.keep_normal_search_open_on_focus_loss_cb
+        assert not checkbox.isChecked()
+        assert checkbox.text() == (
+            "フォーカスが外れても通常検索を閉じない\n"
+            "（コントローラー併用向け）"
+        )
+
+        checkbox.setChecked(True)
+        assert dialog.get_settings()["poetore"][
+            "keep_normal_search_open_on_focus_loss"
+        ] is True
+    finally:
+        dialog.close()
+
+
 def test_poetore_capture_error_notification_is_disabled_by_default():
     QApplication.instance() or QApplication([])
     dialog = PoetoreSettingsDialog(current_config={})
