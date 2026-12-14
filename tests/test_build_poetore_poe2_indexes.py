@@ -473,6 +473,7 @@ def test_reviewed_new_unique_metadata_is_complete_and_runtime_ready():
     assert {row["id"] for row in stats} == {
         "explicit.stat_931878318", "explicit.stat_2831903641",
         "explicit.stat_1574714713",
+        "explicit.stat_2808883319", "explicit.stat_1513447578",
     }
 
     canonical = json.dumps(

@@ -13,6 +13,7 @@ from src.poetore.poe2.metadata import resolve_stat_line_candidates
 from src.poetore.poe2.parser import Poe2ItemParseError, TRADE_CATEGORY_BY_CATEGORY, parse_item_text
 from src.poetore.poe2.trade import build_search_query, poe2_trade_filters
 from src.poetore.poe2.fixture_loader import load_real_copy_rows
+from src.poetore.trade import unresolved_modifier_warnings
 
 
 FIXTURES = Path(__file__).parent / "fixtures" / "poe2" / "minimal_items.json"
@@ -593,6 +594,32 @@ def test_japanese_unidentified_tier_state_is_parsed_with_its_tier():
     assert item.base_type == "Warbow"
     assert "unidentified" in item.flags
     assert item.unidentified_tier == 2
+
+
+def test_redbeak_low_life_unique_mods_resolve_to_current_official_stats():
+    item = parse_item_text("""アイテムクラス: 片手剣
+レアリティ: ユニーク
+レッドビーク
+ショートソード
+--------
+アイテムレベル: 41
+--------
+{ ユニークモッド — 物理 }
+13(13-16)から24(21-24)の物理ダメージを追加する
+{ ユニークモッド — クリティカル }
+クリティカルヒット率 +5%
+{ ユニークモッド — アタック, スピード }
+アタックスピードが10%増加する
+{ ユニークモッド }
+過去20秒間に低ライフ状態になっていれば低ライフ状態であると見なされる
+{ ユニークモッド — ダメージ }
+低ライフ時にダメージが100%増加する""")
+
+    by_id = {modifier.stat_id: modifier for modifier in item.modifiers}
+    assert by_id["explicit.stat_2808883319"].values == (20.0,)
+    assert by_id["explicit.stat_1513447578"].values == (100.0,)
+    assert all(modifier.stat_id for modifier in item.modifiers)
+    assert unresolved_modifier_warnings(item, poe2_trade_filters(item)) == ()
 
 
 @pytest.mark.parametrize("fixture", _fixtures(), ids=lambda row: row["id"])
