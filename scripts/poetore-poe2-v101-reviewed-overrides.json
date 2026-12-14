@@ -13,8 +13,8 @@
       "stats-ja.json": "dffe0937c7fb32e3bc79c157ff66df8ed067d52d61dc732dadde2d02f3fc44f4"
     },
     "selection": {
-      "identity_keys": 29,
-      "identity_rows": 30,
+      "identity_keys": 33,
+      "identity_rows": 34,
       "stat": 710,
       "augment_new": 11,
       "augment_existing_updates": 3
@@ -417,6 +417,42 @@
         "ja": "不死の皮"
       },
       "category": "Currency"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Belmund's Bandolier",
+      "names": {
+        "en": "Belmund's Bandolier",
+        "ja": "ベルムンドの弾帯"
+      },
+      "base_ref": "Loaded Belt"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Makoto",
+      "names": {
+        "en": "Makoto",
+        "ja": "マコト"
+      },
+      "base_ref": "Cursed Blade"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Penance",
+      "names": {
+        "en": "Penance",
+        "ja": "苦行"
+      },
+      "base_ref": "Conscripted Instrument"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Reins of the Lord",
+      "names": {
+        "en": "Reins of the Lord",
+        "ja": "君主の手綱"
+      },
+      "base_ref": "Scarlet Pendant"
     }
   ],
   "stat_entries": [

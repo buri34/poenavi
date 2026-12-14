@@ -371,8 +371,8 @@ def test_reviewed_v101_metadata_is_complete_and_runtime_ready():
 
     assert V101_REVIEWED_OVERRIDES.is_file()
     assert reviewed["source"]["selection"] == {
-        "identity_keys": 29,
-        "identity_rows": 30,
+        "identity_keys": 33,
+        "identity_rows": 34,
         "stat": 710,
         "augment_new": 11,
         "augment_existing_updates": 3,
@@ -380,8 +380,17 @@ def test_reviewed_v101_metadata_is_complete_and_runtime_ready():
     assert len({
         (row["namespace"], row["ref_name"], row.get("base_ref", ""))
         for row in identities
-    }) == 29
+    }) == 33
     assert sum(row["ref_name"] == "Sevira's Third Signet" for row in identities) == 2
+    assert {
+        (row["ref_name"], row["names"]["ja"], row.get("base_ref"))
+        for row in identities if row["namespace"] == "UNIQUE"
+    } == {
+        ("Belmund's Bandolier", "ベルムンドの弾帯", "Loaded Belt"),
+        ("Makoto", "マコト", "Cursed Blade"),
+        ("Penance", "苦行", "Conscripted Instrument"),
+        ("Reins of the Lord", "君主の手綱", "Scarlet Pendant"),
+    }
     assert len({row["id"] for row in stats}) == 710
     assert {
         row["id"].split(".", 1)[0] for row in stats

@@ -600,14 +600,14 @@ def _v101_reviewed_overrides() -> dict:
     identities = payload.get("identity_entries")
     stats = payload.get("stat_entries")
     augments = payload.get("augment_entries")
-    if not isinstance(identities, list) or len(identities) != 30:
-        raise ValueError("v1.0.101 reviewed identities must contain 30 rows")
+    if not isinstance(identities, list) or len(identities) != 34:
+        raise ValueError("v1.0.101 reviewed identities must contain 34 rows")
     identity_keys = {
         (row.get("namespace"), row.get("ref_name"), row.get("base_ref", ""))
         for row in identities
     }
-    if len(identity_keys) != 29:
-        raise ValueError("v1.0.101 reviewed identities must contain 29 keys")
+    if len(identity_keys) != 33:
+        raise ValueError("v1.0.101 reviewed identities must contain 33 keys")
     if not isinstance(stats, list) or len(stats) != 710:
         raise ValueError("v1.0.101 reviewed Stats must contain 710 IDs")
     if len({row.get("id") for row in stats}) != len(stats):

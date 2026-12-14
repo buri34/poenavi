@@ -1703,6 +1703,49 @@ def test_all_reviewed_new_uniques_resolve_japanese_identity_and_trade_payload(re
     )
 
 
+def test_v101_reviewed_uniques_resolve_japanese_identity_and_trade_payload():
+    reviewed = json.loads(
+        (
+            Path(__file__).parents[1]
+            / "scripts"
+            / "poetore-poe2-v101-reviewed-overrides.json"
+        ).read_text(encoding="utf-8")
+    )
+    uniques = [
+        row for row in reviewed["identity_entries"]
+        if row["namespace"] == "UNIQUE"
+    ]
+
+    assert len(uniques) == 4
+    for unique in uniques:
+        base_candidates = poe2_parser.resolve_identity_candidates(
+            next(
+                row["names"]["ja"]
+                for row in reviewed["identity_entries"]
+                if row["namespace"] == "ITEM"
+                and row["ref_name"] == unique["base_ref"]
+            ),
+            "ITEM",
+        )
+        base = next(
+            row for row in base_candidates
+            if row["ref_name"] == unique["base_ref"]
+        )
+        item = parse_item_text(
+            f"アイテムクラス: {UNIQUE_BASE_CLASS[base['category']]}\n"
+            f"レアリティ: ユニーク\n{unique['names']['ja']}\n"
+            f"{base['names']['ja']}\n--------\nアイテムレベル: 70\n"
+        )
+        payload = build_search_query(item)["query"]
+
+        assert (item.name, item.base_type) == (
+            unique["ref_name"], unique["base_ref"],
+        )
+        assert (payload["name"], payload["type"]) == (
+            unique["ref_name"], unique["base_ref"],
+        )
+
+
 @pytest.mark.parametrize("marker", ["\ufeff", "\u200b", "\u2060", "\u202a", "\x00"])
 def test_real_meta_gem_without_item_class_accepts_windows_leading_marker(marker):
     item = parse_item_text(marker + """レアリティ: ジェム
