@@ -13,6 +13,7 @@ from src.poetore.poe2.metadata import resolve_stat_line_candidates
 from src.poetore.poe2.parser import Poe2ItemParseError, TRADE_CATEGORY_BY_CATEGORY, parse_item_text
 from src.poetore.poe2.trade import build_search_query, poe2_trade_filters
 from src.poetore.poe2.fixture_loader import load_real_copy_rows
+from src.poetore.trade import unresolved_modifier_warnings
 
 
 FIXTURES = Path(__file__).parent / "fixtures" / "poe2" / "minimal_items.json"
@@ -569,6 +570,56 @@ def test_runemastered_and_unidentified_unique_are_preserved_as_distinct_states()
         item = parse_item_text(unidentified[language])
         assert (item.name, item.base_type, item.category) == ("", "Nettle Talisman", "talisman")
         assert "unidentified" in item.flags
+
+
+def test_japanese_unidentified_tier_state_is_parsed_with_its_tier():
+    item = parse_item_text("""アイテムクラス: 弓
+レアリティ: マジック
+ウォーボウ
+--------
+物理ダメージ: 46-77
+クリティカルヒット率: 5.00%
+秒間アタック回数: 1.10
+--------
+装備条件：41 筋力, 153 (unmet) 器用さ
+--------
+アイテムレベル: 81
+--------
+{ 暗黙モッド }
+品質の最大値 +20%
+投射物の範囲が50%減少する
+--------
+未鑑定 (ティア2)""")
+
+    assert item.base_type == "Warbow"
+    assert "unidentified" in item.flags
+    assert item.unidentified_tier == 2
+
+
+def test_redbeak_low_life_unique_mods_resolve_to_current_official_stats():
+    item = parse_item_text("""アイテムクラス: 片手剣
+レアリティ: ユニーク
+レッドビーク
+ショートソード
+--------
+アイテムレベル: 41
+--------
+{ ユニークモッド — 物理 }
+13(13-16)から24(21-24)の物理ダメージを追加する
+{ ユニークモッド — クリティカル }
+クリティカルヒット率 +5%
+{ ユニークモッド — アタック, スピード }
+アタックスピードが10%増加する
+{ ユニークモッド }
+過去20秒間に低ライフ状態になっていれば低ライフ状態であると見なされる
+{ ユニークモッド — ダメージ }
+低ライフ時にダメージが100%増加する""")
+
+    by_id = {modifier.stat_id: modifier for modifier in item.modifiers}
+    assert by_id["explicit.stat_2808883319"].values == (20.0,)
+    assert by_id["explicit.stat_1513447578"].values == (100.0,)
+    assert all(modifier.stat_id for modifier in item.modifiers)
+    assert unresolved_modifier_warnings(item, poe2_trade_filters(item)) == ()
 
 
 @pytest.mark.parametrize("fixture", _fixtures(), ids=lambda row: row["id"])
@@ -1353,6 +1404,25 @@ def test_reported_japanese_rare_body_armour_prefers_local_evasion_stats():
     assert {"augment", "desecrated", "crafted", "corrupted"} <= set(item.flags)
 
 
+def test_elemental_damage_recouped_as_life_is_not_reported_unresolved():
+    fixture = Path(__file__).parent / "fixtures" / "poe2" / "rare_body_armour_ja.txt"
+    text = fixture.read_text(encoding="utf-8").replace(
+        "--------\nコラプト状態",
+        "{ サフィックスモッド — 元素, ライフ }\n"
+        "受けた元素ダメージの16(15-20)%をライフとして回収する\n"
+        "--------\nコラプト状態",
+    )
+
+    item = parse_item_text(text)
+    modifier = next(
+        mod for mod in item.modifiers
+        if mod.stat_id == "explicit.stat_3348123876"
+    )
+
+    assert modifier.values == (16.0,)
+    assert unresolved_modifier_warnings(item, poe2_trade_filters(item)) == ()
+
+
 def test_sanctified_affix_name_does_not_mark_plain_item_as_sanctified():
     text = (
         Path(__file__).parent
@@ -1631,6 +1701,49 @@ def test_all_reviewed_new_uniques_resolve_japanese_identity_and_trade_payload(re
     assert (payload["name"], payload["type"]) == (
         reviewed["en"], reviewed["base_en"],
     )
+
+
+def test_v101_reviewed_uniques_resolve_japanese_identity_and_trade_payload():
+    reviewed = json.loads(
+        (
+            Path(__file__).parents[1]
+            / "scripts"
+            / "poetore-poe2-v101-reviewed-overrides.json"
+        ).read_text(encoding="utf-8")
+    )
+    uniques = [
+        row for row in reviewed["identity_entries"]
+        if row["namespace"] == "UNIQUE"
+    ]
+
+    assert len(uniques) == 4
+    for unique in uniques:
+        base_candidates = poe2_parser.resolve_identity_candidates(
+            next(
+                row["names"]["ja"]
+                for row in reviewed["identity_entries"]
+                if row["namespace"] == "ITEM"
+                and row["ref_name"] == unique["base_ref"]
+            ),
+            "ITEM",
+        )
+        base = next(
+            row for row in base_candidates
+            if row["ref_name"] == unique["base_ref"]
+        )
+        item = parse_item_text(
+            f"アイテムクラス: {UNIQUE_BASE_CLASS[base['category']]}\n"
+            f"レアリティ: ユニーク\n{unique['names']['ja']}\n"
+            f"{base['names']['ja']}\n--------\nアイテムレベル: 70\n"
+        )
+        payload = build_search_query(item)["query"]
+
+        assert (item.name, item.base_type) == (
+            unique["ref_name"], unique["base_ref"],
+        )
+        assert (payload["name"], payload["type"]) == (
+            unique["ref_name"], unique["base_ref"],
+        )
 
 
 @pytest.mark.parametrize("marker", ["\ufeff", "\u200b", "\u2060", "\u202a", "\x00"])

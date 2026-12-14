@@ -2211,13 +2211,23 @@ def test_v0162_jiquani_soul_core_is_available_and_sends_reviewed_rune_stat():
     assert rows[0].stat_id == "rune.stat_1992191903"
     assert rows[0].min_value == 1.0
 
-    unavailable = {
-        "Jiquani's Soul Core of Radiance",
-        "Jiquani's Soul Core of Snares",
+    expected_new = {
+        "Jiquani's Soul Core of Radiance": (
+            "ジクアニの光輝のソウルコア", "rune.stat_776287420",
+        ),
+        "Jiquani's Soul Core of Snares": (
+            "ジクアニの罠のソウルコア", "rune.stat_1078570138",
+        ),
     }
-    assert unavailable.isdisjoint(
-        row["ref_name"] for row in available_virtual_augments(item)
-    )
+    available = {
+        row["ref_name"]: row for row in available_virtual_augments(item)
+    }
+    for ref_name, (japanese, stat_id) in expected_new.items():
+        assert available[ref_name]["names"]["ja"] == japanese
+        rows = virtual_augment_filters(item, ref_name)
+        assert len(rows) == 1
+        assert rows[0].stat_id == stat_id
+        assert rows[0].min_value == 1.0
 
 
 def test_reviewed_legacy_caps_label_and_trade_value_at_one_item():
@@ -2412,6 +2422,22 @@ def test_phase45_waystone_properties_use_official_map_and_misc_filters():
         "area_level": {"min": 79.0},
         "unidentified_tier": {"min": 5.0},
     }
+
+
+def test_unidentified_tier_item_sends_identified_false_and_exact_tier():
+    item = parse_item_text("""アイテムクラス: 弓
+レアリティ: マジック
+ウォーボウ
+--------
+アイテムレベル: 81
+--------
+未鑑定 (ティア2)""")
+
+    payload = build_search_query(item, stat_filters=poe2_trade_filters(item))
+    misc = payload["query"]["filters"]["misc_filters"]["filters"]
+
+    assert misc["identified"] == {"option": "false"}
+    assert misc["unidentified_tier"] == {"min": 2.0, "max": 2.0}
 
 
 def test_reported_magic_waystone_uses_tier_packsize_bonus_and_three_mods():

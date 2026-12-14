@@ -1675,6 +1675,22 @@
         "en": "Recover Energy Shield equal to #% of Armour over 4 seconds when you Block",
         "ja": "ブロック時にアーマーの#%と同量のエナジーシールドを4秒かけて回復する"
       }
+    },
+    {
+      "id": "explicit.stat_2808883319",
+      "type": "explicit",
+      "text": {
+        "en": "You count as on Low Life if you reached Low Life in the past # second",
+        "ja": "過去#秒間に低ライフ状態になっていれば低ライフ状態であると見なされる"
+      }
+    },
+    {
+      "id": "explicit.stat_1513447578",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Damage while on Low Life",
+        "ja": "低ライフ時にダメージが#%増加する"
+      }
     }
   ],
   "already_supported_aliases": [

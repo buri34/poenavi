@@ -759,12 +759,22 @@ def poe2_search_filters(item: ParsedItem) -> tuple[TradeStatFilter, ...]:
     awakened_defaults = _uses_awakened_rare_defaults(item)
     for stat_id, label, names, kind, enabled in _POE2_PROPERTY_SPECS:
         value = _property_float(item, *names)
+        state_unidentified_tier = (
+            stat_id == "property.unidentified_tier"
+            and item.unidentified_tier is not None
+        )
+        if state_unidentified_tier:
+            value = float(item.unidentified_tier)
         if value is not None:
             enabled = enabled and awakened_defaults
+            if state_unidentified_tier:
+                enabled = True
             if stat_id == "property.area_level" and item.category in {"barya", "ultimatum"}:
                 enabled = True
             rows.append(TradeStatFilter(
-                stat_id, label, value, kind, enabled=enabled, read_value=value,
+                stat_id, label, value, kind, enabled=enabled,
+                max_value=value if state_unidentified_tier else None,
+                read_value=value,
                 # ジンのバリャ／刻まれたアルティメイタムはエリアレベル自体が
                 # 報酬段階を決めるため、共通のMod許容幅で80→72のように緩めない。
                 exact=(

@@ -180,6 +180,10 @@ _LABELS = {
     "レアリティ": "rarity",
 }
 _ITEM_LEVEL = re.compile(r"^(?:Item Level|アイテムレベル):\s*(\d+)\s*$")
+_UNIDENTIFIED_TIER_LINE = re.compile(
+    r"^(?:Unidentified|未鑑定)\s*[（(]\s*(?:Tier|ティア)\s*[:：]?\s*(\d+)\s*[）)]$",
+    re.IGNORECASE,
+)
 _CLASS_CATEGORY = {
     "Currency": "currency",
     "カレンシー": "currency",
@@ -910,9 +914,17 @@ def parse_item_text(text: str) -> ParsedItem:
             "PoE2 identity未取得: 先頭区画にアイテム名またはベース名がありません"
         )
     category = _CLASS_CATEGORY.get(item_class)
-    unidentified = any(
-        line.strip() in {"Unidentified", "未鑑定"} for line in text.splitlines()
-    )
+    unidentified = False
+    unidentified_tier = None
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if line in {"Unidentified", "未鑑定"}:
+            unidentified = True
+            continue
+        unidentified_tier_match = _UNIDENTIFIED_TIER_LINE.fullmatch(line)
+        if unidentified_tier_match:
+            unidentified = True
+            unidentified_tier = int(unidentified_tier_match.group(1))
     if not item_class and rarity == "gem" and len(identity_lines) == 1:
         # PoE2 omits Item Class for Meta Gems. EE2 accepts this nameplate shape
         # without inspecting the later tag section. Keep the identity lookup
@@ -1182,6 +1194,7 @@ def parse_item_text(text: str) -> ParsedItem:
         flags=tuple(sorted(flags)),
         raw_text=text,
         augment_count=augment_count,
+        unidentified_tier=unidentified_tier,
     )
     if identity_namespace == "ITEM":
         refined = _refine_base_identity(
