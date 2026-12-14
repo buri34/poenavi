@@ -116,6 +116,27 @@ def test_stat_index_contains_reviewed_current_official_stats():
             assert generated_by_id[stat_id] == {"id": stat_id, **override}
 
 
+@pytest.mark.parametrize(
+    ("preferred_type", "stat_id"),
+    [
+        ("explicit", "explicit.stat_3348123876"),
+        ("fractured", "fractured.stat_3348123876"),
+    ],
+)
+def test_elemental_damage_recouped_as_life_resolves_current_official_stat(
+    preferred_type, stat_id,
+):
+    candidates = resolve_stat_line_candidates(
+        "受けた元素ダメージの16(15-20)%をライフとして回収する",
+        preferred_type=preferred_type,
+    )
+
+    assert any(
+        row["id"] == stat_id and values == (16.0,)
+        for row, values in candidates
+    )
+
+
 def test_stat_index_contains_reviewed_desecration_stats():
     reviewed = _desecration_reviewed_stats()
     assert DESECRATION_REVIEWED_STATS.is_file()

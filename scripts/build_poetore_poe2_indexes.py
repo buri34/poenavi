@@ -146,6 +146,18 @@ EE2_SOUL_CORE_OFFICIAL_STATS = {
     },
 }
 REVIEWED_OFFICIAL_STAT_OVERRIDES = {
+    "explicit.stat_3348123876": {
+        "type": "explicit", "text": {
+            "en": "#% of Elemental Damage taken Recouped as Life",
+            "ja": "受けた元素ダメージの#%をライフとして回収する",
+        },
+    },
+    "fractured.stat_3348123876": {
+        "type": "fractured", "text": {
+            "en": "#% of Elemental Damage taken Recouped as Life",
+            "ja": "受けた元素ダメージの#%をライフとして回収する",
+        },
+    },
     "explicit.stat_2081918629": {
         "type": "explicit", "text": {
             "en": "#% increased effect of Socketed Augment Items",

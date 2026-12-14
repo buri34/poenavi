@@ -1404,6 +1404,25 @@ def test_reported_japanese_rare_body_armour_prefers_local_evasion_stats():
     assert {"augment", "desecrated", "crafted", "corrupted"} <= set(item.flags)
 
 
+def test_elemental_damage_recouped_as_life_is_not_reported_unresolved():
+    fixture = Path(__file__).parent / "fixtures" / "poe2" / "rare_body_armour_ja.txt"
+    text = fixture.read_text(encoding="utf-8").replace(
+        "--------\nコラプト状態",
+        "{ サフィックスモッド — 元素, ライフ }\n"
+        "受けた元素ダメージの16(15-20)%をライフとして回収する\n"
+        "--------\nコラプト状態",
+    )
+
+    item = parse_item_text(text)
+    modifier = next(
+        mod for mod in item.modifiers
+        if mod.stat_id == "explicit.stat_3348123876"
+    )
+
+    assert modifier.values == (16.0,)
+    assert unresolved_modifier_warnings(item, poe2_trade_filters(item)) == ()
+
+
 def test_sanctified_affix_name_does_not_mark_plain_item_as_sanctified():
     text = (
         Path(__file__).parent
