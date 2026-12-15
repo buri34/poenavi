@@ -473,9 +473,20 @@ def test_poetore_settings_saves_controller_focus_compatibility_preference():
     try:
         checkbox = dialog.keep_normal_search_open_on_focus_loss_cb
         assert not checkbox.isChecked()
-        assert checkbox.text() == (
-            "フォーカスが外れても通常検索を閉じない\n"
-            "（コントローラー併用向け）"
+        assert checkbox.text() == "フォーカスが外れても表示を維持する"
+        display_group = next(
+            group
+            for group in dialog.findChildren(QGroupBox)
+            if group.title() == "検索結果・マップチェック画面"
+        )
+        assert display_group.layout().labelForField(checkbox).text() == (
+            "検索結果の表示:"
+        )
+        note = dialog.findChild(QLabel, "keepSearchOpenOnFocusLossNote")
+        assert note is not None
+        assert note.text() == (
+            "コントローラー併用時などに使用します。"
+            "Esc・画面外クリックでは閉じます。"
         )
 
         checkbox.setChecked(True)
