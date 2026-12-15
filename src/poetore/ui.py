@@ -3838,6 +3838,8 @@ class PoetoreWindow(QWidget):
             return
         if self._listing_detail_interaction_is_protected():
             return
+        if self._keep_normal_search_open_on_focus_loss():
+            return
         old_belongs = self._widget_belongs_to_panel(old)
         new_belongs = self._widget_belongs_to_panel(new)
         if new is None and self._widget_is_panel_popup(old):
@@ -3856,6 +3858,8 @@ class PoetoreWindow(QWidget):
             return
         if self._listing_detail_interaction_is_protected():
             return
+        if self._keep_normal_search_open_on_focus_loss():
+            return
         if not self.isVisible():
             return
         if self._widget_belongs_to_panel(app.focusWidget()):
@@ -3865,6 +3869,15 @@ class PoetoreWindow(QWidget):
         if app.activeWindow() is self:
             return
         self._dismiss_result()
+
+    def _keep_normal_search_open_on_focus_loss(self) -> bool:
+        """Keep interactive results open while controller input returns focus to PoE."""
+        poetore_config = self._app_config.get("poetore", {})
+        return bool(
+            not self._capture_auto_hide
+            and isinstance(poetore_config, dict)
+            and poetore_config.get("keep_normal_search_open_on_focus_loss", False)
+        )
 
     def _widget_belongs_to_panel(self, widget) -> bool:
         """QComboBoxの別ウィンドウPopupも、親コンボ経由でパネル内とみなす。"""
@@ -4993,6 +5006,7 @@ class PoetoreWindow(QWidget):
             and self.isVisible()
             and not getattr(self, "_obs_collapsed", False)
             and not getattr(self, "_obs_transitioning", False)
+            and not self._keep_normal_search_open_on_focus_loss()
         ):
             # Windows上でPoEなど別プロセスをクリックした場合、Qt内の
             # focusChangedが発生しないことがあるため非アクティブ化も拾う。
