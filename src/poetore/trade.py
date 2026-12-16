@@ -860,6 +860,19 @@ def apply_search_range(
         "property.augment_sockets",
         "property.gem_sockets",
     }
+
+    def relaxed_integer(bound: float, row: TradeStatFilter, *, upper: bool) -> int:
+        """Round step-valued stats without exceeding the selected tolerance."""
+        # Skill levels are step values: +3 with 10% tolerance is 2.7, so a
+        # minimum of 2 would silently broaden the search to -33%. Keep the
+        # percentage rule, but round inward to the nearest valid level.
+        discrete = "to level of" in str(row.ref or "").casefold()
+        if discrete:
+            epsilon = 1e-9 if upper else -1e-9
+            method = math.floor if upper else math.ceil
+            return method(bound + epsilon)
+        return math.ceil(bound) if upper else math.floor(bound)
+
     for row in filters:
         if poe2_rules and row.read_value is not None and row.better == 0:
             adjusted.append(replace(
@@ -952,13 +965,15 @@ def apply_search_range(
         if minimum is not None:
             minimum = (
                 api_value if row_percent == 0
-                else math.floor(api_value - delta) if not row.decimal
+                else relaxed_integer(api_value - delta, row, upper=False)
+                if not row.decimal
                 else api_value - delta
             )
         if maximum is not None:
             maximum = (
                 api_value if row_percent == 0
-                else math.ceil(api_value + delta) if not row.decimal
+                else relaxed_integer(api_value + delta, row, upper=True)
+                if not row.decimal
                 else api_value + delta
             )
         adjusted.append(replace(row, min_value=minimum, max_value=maximum))
