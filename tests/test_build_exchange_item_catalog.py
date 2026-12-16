@@ -1,5 +1,7 @@
 from scripts.build_exchange_item_catalog import (
     POE1_REMOVED_EXCHANGE_ITEM_IDS,
+    POE2_CONFIRMED_OBSERVED_ITEMS,
+    POE2_CONFIRMED_STATIC_ID_TO_ITEM_ID,
     _category,
     build_realm,
 )
@@ -156,6 +158,24 @@ def test_confirmed_poe2_in_game_category_overrides_are_deterministic():
     assert (
         _category(
             POE2,
+            "Forgemarks",
+            "Metadata/Items/Currency/ConquerorsReforgeWeaponLow",
+            "Crimson Iron",
+        )
+        == "conquerors"
+    )
+    assert (
+        _category(
+            POE2,
+            "Fragments",
+            "Metadata/Items/Currency/Conquerors/EzomyteKey",
+            "Sevira's First Signet",
+        )
+        == "conquerors"
+    )
+    assert (
+        _category(
+            POE2,
             "Fragments",
             "Metadata/Items/Currency/Abyss/AbyssPinnacleKey",
             "Kulemak's Invitation",
@@ -198,6 +218,57 @@ def test_confirmed_poe2_in_game_category_overrides_are_deterministic():
         )
         == "idols"
     )
+
+
+def test_current_conqueror_exchange_category_contains_all_22_official_items():
+    forge_slugs = [
+        slug for slug in POE2_CONFIRMED_STATIC_ID_TO_ITEM_ID
+        if not slug.startswith("seviras-")
+    ]
+    signet_slugs = [
+        slug for slug in POE2_CONFIRMED_STATIC_ID_TO_ITEM_ID
+        if slug.startswith("seviras-")
+    ]
+    en = {"result": [
+        {"id": "Forgemarks", "entries": [
+            {"id": slug, "text": f"Forge {index}"}
+            for index, slug in enumerate(forge_slugs)
+        ]},
+        {"id": "Fragments", "entries": [
+            {"id": slug, "text": f"Signet {index}"}
+            for index, slug in enumerate(signet_slugs)
+        ]},
+    ]}
+    ja = {"result": [
+        {"id": "Forgemarks", "entries": [
+            {"id": slug, "text": f"鍛造 {index}"}
+            for index, slug in enumerate(forge_slugs)
+        ]},
+        {"id": "Fragments", "entries": [
+            {"id": slug, "text": f"印章 {index}"}
+            for index, slug in enumerate(signet_slugs)
+        ]},
+    ]}
+    mark_id = "Metadata/Items/Currency/ConquerorsBloodmoon"
+    result = build_realm(POE2, {}, en, ja, {mark_id}, {})
+    conquerors = [
+        row for row in result["items"] if row["category"] == "conquerors"
+    ]
+
+    assert len(POE2_CONFIRMED_STATIC_ID_TO_ITEM_ID) == 21
+    assert {row["id"] for row in conquerors} == {
+        *POE2_CONFIRMED_STATIC_ID_TO_ITEM_ID.values(), mark_id,
+    }
+    assert next(
+        row for row in conquerors if row["id"] == mark_id
+    ) == {
+        "id": mark_id,
+        **POE2_CONFIRMED_OBSERVED_ITEMS[mark_id],
+        "category_order": 14,
+    }
+    assert result["categories"][-1] == {
+        "id": "conquerors", "label": "征服者", "order": 14,
+    }
 
 
 def test_confirmed_poe1_in_game_category_overrides_are_deterministic():

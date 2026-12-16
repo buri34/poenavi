@@ -51,7 +51,38 @@ def test_catalog_uses_confirmed_in_game_category_labels_and_order():
         "ジェムの原石",
         "エクスペディション",
         "ジェム",
+        "征服者",
     )
+
+
+def test_poe2_conqueror_category_has_all_current_exchange_items():
+    conquerors = [
+        item for item in exchange_catalog_items(POE2)
+        if item.category == "conquerors"
+    ]
+    by_name = {item.english_name: item for item in conquerors}
+
+    assert len(conquerors) == 22
+    assert {
+        "Crimson Iron",
+        "Bloodstone of Sevira",
+        "Sevira's First Signet",
+        "Sevira's Second Signet",
+        "Sevira's Third Signet",
+        "Mark of Silas",
+    } <= set(by_name)
+    assert by_name["Sevira's First Signet"].japanese_name == "セヴィラの第一の印章"
+    assert by_name["Mark of Silas"].japanese_name == "サイラスの印"
+    assert sum(item.icon_kind == "remote" for item in conquerors) == 21
+    assert by_name["Mark of Silas"].icon_kind == "placeholder"
+
+    payload = json.loads(
+        (ROOT / "data/poetore/currency_exchange/exchange_item_catalog.json")
+        .read_text(encoding="utf-8")
+    )
+    sources = payload["supplemental_sources"]["poe2_conquerors"]
+    assert set(sources) == {"static_en", "static_ja", "market", "item_names"}
+    assert all(len(source["sha256"]) == 64 for source in sources.values())
 
 
 def test_catalog_items_have_unique_ids_verified_japanese_and_safe_icons():

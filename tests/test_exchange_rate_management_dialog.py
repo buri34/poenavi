@@ -28,6 +28,7 @@ from src.ui.exchange_rate_management_dialog import (
     CANDIDATE_ICON_SIZE,
     CANDIDATE_ROW_HEIGHT,
     CATEGORY_ROW_HEIGHT,
+    CATEGORY_VISIBLE_ROWS,
     DIALOG_DEFAULT_HEIGHT,
     DIALOG_MINIMUM_HEIGHT,
     RATE_PAIR_DRAG_MIME,
@@ -178,6 +179,29 @@ def test_poe2_corrected_categories_and_triskelions_are_visible(qapp, tmp_path):
             assert len(matches) == 1
             dialog.category_list.setCurrentItem(matches[0])
             assert expected_ids <= candidate_ids(dialog)
+    finally:
+        dialog.close()
+
+
+def test_poe2_conqueror_category_shows_all_22_current_items(qapp, tmp_path):
+    expected_ids = {
+        item.item_id for item in exchange_catalog_items(POE2)
+        if item.category == "conquerors"
+    }
+    dialog, *_ = make_dialog(
+        qapp,
+        tmp_path,
+        available_ids=list(expected_ids),
+        poe_version=POE2,
+    )
+    try:
+        matches = dialog.category_list.findItems("征服者", Qt.MatchExactly)
+        assert len(matches) == 1
+        dialog.category_list.setCurrentItem(matches[0])
+        assert len(expected_ids) == 22
+        assert candidate_ids(dialog) == expected_ids
+        assert dialog.category_list.count() > CATEGORY_VISIBLE_ROWS
+        assert dialog.category_list.verticalScrollBar().maximum() > 0
     finally:
         dialog.close()
 

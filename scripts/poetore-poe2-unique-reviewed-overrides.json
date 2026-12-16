@@ -29,14 +29,23 @@
       "new_base_count": 21,
       "already_supported_alias_pair_count": 4,
       "excluded_incomplete_pair_count": 6,
-      "canonical_audit_sha256": "26d5fcb364402da86ba1f1ddbc927f3fcdf8c4b6c66404d3d2c31255145d5967"
+      "canonical_audit_sha256": "9eafab5ea47fb5b29b6a3164472f08306750fb7b0ae24ed557346cb68b02651c"
     },
     "classification_cross_check": {
       "provider": "official Trade2 items metadata and current-league listings; PoE2DB base metadata used only for the six rate-limited weapon cross-checks",
       "league": "Conquerors of Wraeclast",
       "exact_name_base_live_verified_count": 15,
       "official_identity_verified_count": 78
-    }
+    },
+    "corrections": [
+      {
+        "verified_at": "2026-12-16T12:10:12.060250+00:00",
+        "identity": "Caged Mammoth / Titan Mitts",
+        "reason": "The prior reviewed row preserved the English name in the Japanese field.",
+        "official_items_en_sha256": "8470b208724a28f133c1ef871ee333de421de77d8072e12143993b4c7f37835d",
+        "official_items_ja_sha256": "db13eca32b6c94211da2487a80df7cceee5ad6685dcb75afbbabfa61cdec357b"
+      }
+    ]
   },
   "audited_unique_pairs": [
     {
@@ -203,7 +212,7 @@
       "decision": "ADOPT_IDENTITY",
       "group": "armour",
       "en": "Caged Mammoth",
-      "ja": "Caged Mammoth",
+      "ja": "檻に入れられたマンモス",
       "base_en": "Titan Mitts",
       "base_ja": "タイタンのミット"
     },
@@ -1110,7 +1119,7 @@
       "ref_name": "Caged Mammoth",
       "names": {
         "en": "Caged Mammoth",
-        "ja": "Caged Mammoth"
+        "ja": "檻に入れられたマンモス"
       },
       "base_ref": "Titan Mitts"
     },
