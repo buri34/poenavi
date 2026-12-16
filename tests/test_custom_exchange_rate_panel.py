@@ -161,6 +161,34 @@ def test_rate_rows_share_the_same_units_and_decimal_anchor(qapp, tmp_path):
         panel.close()
 
 
+def test_locked_optional_value_cache_does_not_break_rate_rendering(
+    qapp, tmp_path, capsys,
+):
+    pair = RatePair(DIVINE_ORB_ID, CHAOS_ORB_ID)
+    service = FakeService({
+        (pair.left_item_id, pair.right_item_id): DirectPairPrice(
+            "available", pair.left_item_id, pair.right_item_id, 203.9, 720,
+        ),
+    })
+
+    with (
+        patch(
+            "src.poetore.exchange_rate_cache.os.replace",
+            side_effect=PermissionError(13, "locked", tmp_path / "rates.json"),
+        ),
+        patch("src.poetore.exchange_rate_cache.time.sleep"),
+    ):
+        panel, *_ = make_panel(qapp, tmp_path, pairs=[pair], service=service)
+
+    try:
+        value = panel.findChild(DecimalAlignedRateLabel, "customRateValue0")
+        assert value.text() == "1 ＝ 203.9"
+        assert "レートキャッシュの保存を見送りました" in capsys.readouterr().err
+    finally:
+        panel.stop()
+        panel.close()
+
+
 @pytest.mark.parametrize("count", (0, 1, 6, 7, 10, 19, 20))
 def test_zero_through_twenty_rows_scroll_only_past_six_and_plus_until_limit(
     qapp, tmp_path, count,
@@ -186,14 +214,14 @@ def test_rate_list_temporarily_collapses_but_management_stays_available(
     panel, *_ = make_panel(qapp, tmp_path, pairs=pairs)
     try:
         assert panel.title_label.text() == "カレンシー交換レート（10件）"
-        assert panel.collapse_button.text() == "▲"
+        assert panel.collapse_button.text() == "一覧を隠す"
         assert panel.rate_scroll.isVisibleTo(panel)
         assert panel.footer_widget.isVisibleTo(panel)
 
         panel.collapse_button.click()
         qapp.processEvents()
 
-        assert panel.collapse_button.text() == "▼"
+        assert panel.collapse_button.text() == "一覧を表示"
         assert panel.collapse_button.accessibleName() == "交換レート一覧を展開"
         assert panel.rate_scroll.isHidden()
         assert panel.footer_widget.isHidden()
@@ -202,7 +230,7 @@ def test_rate_list_temporarily_collapses_but_management_stays_available(
         panel.collapse_button.click()
         qapp.processEvents()
 
-        assert panel.collapse_button.text() == "▲"
+        assert panel.collapse_button.text() == "一覧を隠す"
         assert panel.rate_scroll.isVisibleTo(panel)
         assert panel.footer_widget.isVisibleTo(panel)
     finally:
