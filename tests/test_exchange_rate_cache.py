@@ -1,4 +1,5 @@
 import json
+from unittest.mock import patch
 
 import pytest
 
@@ -98,3 +99,70 @@ def test_non_list_entries_are_treated_as_an_empty_cache(tmp_path):
     cache = ExchangeRateValueCache(path, clock=lambda: 1001)
 
     assert cache.get(POE1, "League", LEFT, RIGHT) is None
+
+
+def test_unchanged_official_value_does_not_rewrite_the_cache(tmp_path):
+    path = tmp_path / "rates.json"
+    cache = ExchangeRateValueCache(path)
+    original = cache.put(
+        POE1, "League", LEFT, RIGHT, 12.5, 720, confirmed_at=1000,
+    )
+
+    with patch("src.poetore.exchange_rate_cache.os.replace") as replace:
+        repeated = cache.put(
+            POE1, "League", LEFT, RIGHT, 12.5, 720, confirmed_at=1001,
+        )
+
+    replace.assert_not_called()
+    assert repeated == original
+
+
+def test_transient_windows_replace_denial_is_retried(tmp_path):
+    path = tmp_path / "rates.json"
+    cache = ExchangeRateValueCache(path)
+    real_replace = __import__("os").replace
+    calls = 0
+
+    def intermittently_locked(source, destination):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise PermissionError(13, "temporarily locked", destination)
+        real_replace(source, destination)
+
+    with (
+        patch(
+            "src.poetore.exchange_rate_cache.os.replace",
+            side_effect=intermittently_locked,
+        ),
+        patch("src.poetore.exchange_rate_cache.time.sleep"),
+    ):
+        cache.put(POE1, "League", LEFT, RIGHT, 12.5, 720)
+
+    assert calls == 2
+    assert cache.get(POE1, "League", LEFT, RIGHT).price == 12.5
+
+
+def test_persistent_cache_replace_denial_does_not_break_the_caller(
+    tmp_path, capsys,
+):
+    path = tmp_path / "rates.json"
+    cache = ExchangeRateValueCache(path)
+    cache.put(POE1, "League", LEFT, RIGHT, 12.5, 720, confirmed_at=1000)
+    before = path.read_bytes()
+
+    with (
+        patch(
+            "src.poetore.exchange_rate_cache.os.replace",
+            side_effect=PermissionError(13, "locked", path),
+        ),
+        patch("src.poetore.exchange_rate_cache.time.sleep"),
+    ):
+        value = cache.put(
+            POE1, "League", RIGHT, LEFT, 0.08, 720, confirmed_at=1001,
+        )
+
+    assert value.price == 0.08
+    assert path.read_bytes() == before
+    assert list(tmp_path.iterdir()) == [path]
+    assert "レートキャッシュの保存を見送りました" in capsys.readouterr().err

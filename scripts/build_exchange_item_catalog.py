@@ -49,6 +49,7 @@ GROUP_CATEGORIES = {
     POE2: {
         "Currency": "currency",
         "Fragments": "fragments",
+        "Forgemarks": "conquerors",
         "Verisium": "expedition",
         "Runes": "runes",
         "Expedition": "expedition",
@@ -96,6 +97,7 @@ CATEGORIES = {
         ("uncut_gems", "ジェムの原石"),
         ("expedition", "エクスペディション"),
         ("gems", "ジェム"),
+        ("conquerors", "征服者"),
     ),
 }
 
@@ -209,6 +211,9 @@ POE1_REMOVED_EXCHANGE_ITEM_IDS = {
 }
 
 POE2_CONFIRMED_CATEGORY_OVERRIDES = {
+    "Metadata/Items/Currency/Conquerors/EzomyteKey": "conquerors",
+    "Metadata/Items/Currency/Conquerors/MarakethKey": "conquerors",
+    "Metadata/Items/Currency/Conquerors/KaruiKey": "conquerors",
     "Metadata/Items/Currency/Abyss/AbyssPinnacleKey": "abyss",
     "Metadata/Items/Currency/Breach/BreachPinnacleKey": "breach",
     "Metadata/Items/Pinnacle/RitualPinnacleEffigyPiece": "fragments",
@@ -226,6 +231,38 @@ POE2_CONFIRMED_CATEGORY_OVERRIDES = {
     "Metadata/Items/SoulCores/CarvedTenacity": "idols",
 }
 
+# The Trade2 static rows use website slugs while the live Currency Exchange
+# market uses game metadata IDs.  RePoE confirms the one-to-one names and the
+# current official market publishes all of these IDs, so keep the bridge on
+# stable machine identifiers rather than localized display text.
+POE2_CONFIRMED_STATIC_ID_TO_ITEM_ID = {
+    "seviras-first-signet": "Metadata/Items/Currency/Conquerors/EzomyteKey",
+    "seviras-second-signet": "Metadata/Items/Currency/Conquerors/MarakethKey",
+    "seviras-third-signet": "Metadata/Items/Currency/Conquerors/KaruiKey",
+    "crimson-iron": "Metadata/Items/Currency/ConquerorsReforgeWeaponLow",
+    "sanguine-iron": "Metadata/Items/Currency/ConquerorsReforgeWeapon",
+    "sovereign-iron": "Metadata/Items/Currency/ConquerorsReforgeWeaponHigh",
+    "crimson-copper": "Metadata/Items/Currency/ConquerorsReforgeWeaponModTier",
+    "scarlet-hide": "Metadata/Items/Currency/ConquerorsReforgeArmourLow",
+    "incurable-hide": "Metadata/Items/Currency/ConquerorsReforgeArmour",
+    "undying-hide": "Metadata/Items/Currency/ConquerorsReforgeArmourHigh",
+    "crimson-leather": "Metadata/Items/Currency/ConquerorsReforgeArmourModTier",
+    "vermilion-gold": "Metadata/Items/Currency/ConquerorsReforgeJewelleryLow",
+    "auric-gold": "Metadata/Items/Currency/ConquerorsReforgeJewellery",
+    "eternal-gold": "Metadata/Items/Currency/ConquerorsReforgeJewelleryHigh",
+    "crimson-silver": "Metadata/Items/Currency/ConquerorsReforgeJewelleryModTier",
+    "raw-bloodstone": "Metadata/Items/Currency/ConquerorsReforgeJewel",
+    "bloodvial-of-komaki": "Metadata/Items/Currency/ConquerorsReforgeKarui",
+    "bloodvial-of-eldra": "Metadata/Items/Currency/ConquerorsReforgeEzomyte",
+    "bloodvial-of-rithva": "Metadata/Items/Currency/ConquerorsReforgeMaraketh",
+    "bloodvial-of-sevira": (
+        "Metadata/Items/Currency/ConquerorsReforgeVampireJewellery"
+    ),
+    "bloodstone-of-sevira": (
+        "Metadata/Items/Currency/ConquerorsReforgeVampireJewel"
+    ),
+}
+
 # This observed market ID is present in game and the official item-name data,
 # but is still absent from the Trade static endpoint.
 POE1_CONFIRMED_OBSERVED_ITEMS = {
@@ -238,10 +275,10 @@ POE1_CONFIRMED_OBSERVED_ITEMS = {
     },
 }
 
-# These two observed market IDs are present in the official Trade2 item list
-# and in game, but are still absent from the Trade2 static endpoint.  Their
-# independently verified game icons are bundled until the endpoint exposes a
-# verified CDN image.
+# These observed market IDs are present in game but still absent from the
+# Trade2 static endpoint.  Use independently verified labels and either a
+# bundled game icon or the generic placeholder until static metadata catches
+# up.
 POE2_CONFIRMED_OBSERVED_ITEMS = {
     "Metadata/Items/Currency/Expedition/ExpeditionPinnacleKeyShard": {
         "en": "Shattered Triskelion",
@@ -256,6 +293,16 @@ POE2_CONFIRMED_OBSERVED_ITEMS = {
         "category": "expedition",
         "item_order": 40_007,
         "icon_filename": "TriskelionReforged.png",
+    },
+    # Present in the live official market and RePoE item data, but not yet in
+    # Trade2 static metadata.  Use the in-game Japanese label captured from the
+    # official Currency Exchange and fall back to the generic bundled icon.
+    "Metadata/Items/Currency/ConquerorsBloodmoon": {
+        "en": "Mark of Silas",
+        "ja": "サイラスの印",
+        "category": "conquerors",
+        "item_order": 40_022,
+        "icon": {"kind": "placeholder"},
     },
 }
 
@@ -365,10 +412,11 @@ def build_realm(
         english = str(en.get("text", "")).strip()
         if not english:
             continue
+        static_id = str(en.get("id", ""))
         confirmed_item_id = (
-            POE1_CONFIRMED_STATIC_ID_TO_ITEM_ID.get(str(en.get("id", "")))
+            POE1_CONFIRMED_STATIC_ID_TO_ITEM_ID.get(static_id)
             if poe_version == POE1
-            else None
+            else POE2_CONFIRMED_STATIC_ID_TO_ITEM_ID.get(static_id)
         )
         candidates = ids_by_name.get(normalize_name(english), [])
         active = [item_id for item_id in candidates if item_id in active_ids]
@@ -456,7 +504,8 @@ def build_realm(
                 continue
             if item_id not in active_ids:
                 continue
-            if normalize_name(names.get(item_id, "")) != normalize_name(
+            known_name = names.get(item_id, "")
+            if known_name and normalize_name(known_name) != normalize_name(
                 confirmed["en"]
             ):
                 continue
@@ -468,7 +517,7 @@ def build_realm(
                 "category": category,
                 "category_order": category_order[category],
                 "item_order": confirmed["item_order"],
-                "icon": {
+                "icon": confirmed.get("icon") or {
                     "kind": "bundled",
                     "filename": confirmed["icon_filename"],
                 },

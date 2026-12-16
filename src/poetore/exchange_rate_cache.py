@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import sys
 import tempfile
 import threading
 import time
@@ -17,6 +18,7 @@ from src.utils.poe_version_data import POE1, POE2
 CACHE_SCHEMA = 1
 CACHE_TTL_SECONDS = 24 * 60 * 60
 MAX_CACHE_ENTRIES = 200
+REPLACE_RETRY_DELAYS = (0.01, 0.03, 0.06)
 
 
 @dataclass(frozen=True)
@@ -94,8 +96,22 @@ class ExchangeRateValueCache:
         )
         key = self._entry_key(value)
         with self._lock:
+            current_entries = self._read_entries()
+            previous = next(
+                (
+                    entry for entry in current_entries
+                    if self._entry_key(entry) == key
+                ),
+                None,
+            )
+            if (
+                previous is not None
+                and previous.price == value.price
+                and previous.source_end_hour == value.source_end_hour
+            ):
+                return previous
             entries = [
-                entry for entry in self._read_entries()
+                entry for entry in current_entries
                 if self._entry_key(entry) != key
                 and 0 <= timestamp - entry.confirmed_at <= CACHE_TTL_SECONDS
             ]
@@ -103,7 +119,15 @@ class ExchangeRateValueCache:
             entries = sorted(
                 entries, key=lambda entry: entry.confirmed_at, reverse=True,
             )[:MAX_CACHE_ENTRIES]
-            self._write_entries(entries)
+            try:
+                self._write_entries(entries)
+            except OSError as exc:
+                print(
+                    "[WARN] レートキャッシュの保存を見送りました: "
+                    f"{type(exc).__name__}: {exc}",
+                    file=sys.stderr,
+                    flush=True,
+                )
         return value
 
     @staticmethod
@@ -185,7 +209,17 @@ class ExchangeRateValueCache:
             ) as temporary:
                 temporary.write(encoded)
                 temporary_path = Path(temporary.name)
-            os.replace(temporary_path, self.path)
+            for attempt in range(len(REPLACE_RETRY_DELAYS) + 1):
+                try:
+                    os.replace(temporary_path, self.path)
+                    break
+                except PermissionError:
+                    if attempt >= len(REPLACE_RETRY_DELAYS):
+                        raise
+                    time.sleep(REPLACE_RETRY_DELAYS[attempt])
         finally:
             if temporary_path is not None and temporary_path.exists():
-                temporary_path.unlink()
+                try:
+                    temporary_path.unlink()
+                except OSError:
+                    pass

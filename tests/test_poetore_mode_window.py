@@ -1232,19 +1232,25 @@ def test_poetore_mode_renders_default_divine_chaos_pair():
     app.processEvents()
 
 
-def test_main_window_caps_saved_rows_at_six_and_scrolls_the_rest():
-    app = QApplication.instance() or QApplication([])
+def _twenty_rate_pairs():
     catalog_ids = list(exchange_catalog_by_id(POE1))
-    pairs = [
+    return [
         {
             "left_item_id": catalog_ids[index],
             "right_item_id": catalog_ids[index + 20],
         }
         for index in range(20)
     ]
+
+
+def test_main_window_saved_six_row_mode_scrolls_and_collapse_is_separate():
+    app = QApplication.instance() or QApplication([])
     config = {
         "hotkeys": {},
-        "poetore": {"exchange_rate_pairs": {POE1: pairs, POE2: []}},
+        "poetore": {
+            "exchange_rate_display_rows": "6",
+            "exchange_rate_pairs": {POE1: _twenty_rate_pairs(), POE2: []},
+        },
     }
     with patch(
         "src.ui.poetore_mode_window.ConfigManager.load_config",
@@ -1256,13 +1262,186 @@ def test_main_window_caps_saved_rows_at_six_and_scrolls_the_rest():
 
     assert len(window.rate_panel.row_widgets) == 20
     assert window.rate_panel.add_button is None
+    assert window.rate_panel.display_mode_combo.currentData() == "6"
+    assert window.rate_panel.collapse_button.text() == "一覧を隠す"
     assert window.height() == 578
     assert window.rate_panel.rate_scroll.verticalScrollBar().maximum() > 0
     window.rate_panel.collapse_button.click()
     app.processEvents()
+    assert window.rate_panel.collapse_button.text() == "一覧を表示"
+    assert window.rate_panel.display_mode_combo.currentData() == "6"
     assert window.height() == 300
     window.close()
     app.processEvents()
+
+
+def test_main_window_twenty_row_mode_shows_every_row_when_screen_fits():
+    app = QApplication.instance() or QApplication([])
+    config = {
+        "hotkeys": {},
+        "poetore": {
+            "exchange_rate_display_rows": "20",
+            "exchange_rate_pairs": {POE1: _twenty_rate_pairs(), POE2: []},
+        },
+    }
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value=config,
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService"
+    ), patch.object(
+        PoetoreModeWindow, "refresh_currency_rate"
+    ), patch.object(
+        PoetoreModeWindow,
+        "_available_rate_row_capacity",
+        return_value=20,
+        create=True,
+    ):
+        window = PoetoreModeWindow()
+
+    window.show()
+    app.processEvents()
+    assert window.rate_panel.display_mode_combo.currentData() == "20"
+    assert window.rate_panel.max_visible_rows == 20
+    assert window.height() == 1250
+    assert window.rate_panel.rate_scroll.verticalScrollBar().maximum() == 0
+    window.close()
+    app.processEvents()
+
+
+def test_main_window_twenty_row_mode_clamps_to_screen_and_keeps_scroll():
+    app = QApplication.instance() or QApplication([])
+    config = {
+        "hotkeys": {},
+        "poetore": {
+            "exchange_rate_display_rows": "20",
+            "exchange_rate_pairs": {POE1: _twenty_rate_pairs(), POE2: []},
+        },
+    }
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value=config,
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService"
+    ), patch.object(
+        PoetoreModeWindow, "refresh_currency_rate"
+    ), patch.object(
+        PoetoreModeWindow,
+        "_available_rate_row_capacity",
+        return_value=10,
+        create=True,
+    ):
+        window = PoetoreModeWindow()
+
+    window.show()
+    app.processEvents()
+    assert window.rate_panel.max_visible_rows == 10
+    assert window.height() == 770
+    assert window.rate_panel.rate_scroll.verticalScrollBar().maximum() > 0
+    window.close()
+    app.processEvents()
+
+
+def test_main_window_auto_mode_uses_available_screen_row_capacity():
+    app = QApplication.instance() or QApplication([])
+    config = {
+        "hotkeys": {},
+        "poetore": {
+            "exchange_rate_display_rows": "auto",
+            "exchange_rate_pairs": {POE1: _twenty_rate_pairs(), POE2: []},
+        },
+    }
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value=config,
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService"
+    ), patch.object(
+        PoetoreModeWindow, "refresh_currency_rate"
+    ), patch.object(
+        PoetoreModeWindow,
+        "_available_rate_row_capacity",
+        return_value=14,
+        create=True,
+    ):
+        window = PoetoreModeWindow()
+
+    window.show()
+    app.processEvents()
+    assert window.rate_panel.display_mode_combo.currentData() == "auto"
+    assert window.rate_panel.max_visible_rows == 14
+    assert window.height() == 962
+    assert window.rate_panel.rate_scroll.verticalScrollBar().maximum() > 0
+    window.close()
+    app.processEvents()
+
+
+def test_main_window_invalid_saved_display_rows_falls_back_to_auto():
+    app = QApplication.instance() or QApplication([])
+    config = {
+        "hotkeys": {},
+        "poetore": {
+            "exchange_rate_display_rows": "999",
+            "exchange_rate_pairs": {POE1: _twenty_rate_pairs(), POE2: []},
+        },
+    }
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value=config,
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService"
+    ), patch.object(
+        PoetoreModeWindow, "refresh_currency_rate"
+    ), patch.object(
+        PoetoreModeWindow,
+        "_available_rate_row_capacity",
+        return_value=12,
+        create=True,
+    ):
+        window = PoetoreModeWindow()
+
+    assert window.rate_panel.display_mode_combo.currentData() == "auto"
+    assert window.rate_panel.max_visible_rows == 12
+    window.close()
+    app.processEvents()
+
+
+def test_main_window_display_row_selection_saves_and_resizes_immediately():
+    app = QApplication.instance() or QApplication([])
+    config = {
+        "hotkeys": {},
+        "poetore": {
+            "exchange_rate_display_rows": "6",
+            "exchange_rate_pairs": {POE1: _twenty_rate_pairs(), POE2: []},
+        },
+    }
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value=config,
+    ), patch(
+        "src.ui.poetore_mode_window.ConfigManager.save_config"
+    ) as save_config, patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService"
+    ), patch.object(
+        PoetoreModeWindow, "refresh_currency_rate"
+    ), patch.object(
+        PoetoreModeWindow,
+        "_available_rate_row_capacity",
+        return_value=20,
+        create=True,
+    ):
+        window = PoetoreModeWindow()
+        save_config.reset_mock()
+        index = window.rate_panel.display_mode_combo.findData("10")
+        window.rate_panel.display_mode_combo.setCurrentIndex(index)
+        app.processEvents()
+
+        assert config["poetore"]["exchange_rate_display_rows"] == "10"
+        save_config.assert_called_once_with(config)
+        assert window.rate_panel.max_visible_rows == 10
+        assert window.height() == 770
+        window.close()
+        app.processEvents()
 
 
 def test_main_window_zero_rows_is_compact_and_shows_centered_plus():

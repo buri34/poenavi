@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
 from src.poetore.exchange_icon_cache import ExchangeIconCache
 from src.poetore.exchange_rate_cache import ExchangeRateValueCache
 from src.poetore.exchange_rate_settings import (
+    MAX_RATE_PAIRS,
     ExchangeRatePairStore,
     ensure_rate_pair_config,
 )
@@ -41,6 +42,10 @@ from src.ui.app_theme import POETORE_THEME
 from src.ui.custom_command_settings import (
     custom_command_hotkeys,
     normalized_custom_commands,
+)
+from src.ui.window_flags import (
+    TopmostModeController,
+    _with_optional_always_on_top,
 )
 from src.update.qt_controller import UpdateController
 from src.update.release_client import parse_version
@@ -63,10 +68,6 @@ from src.utils.log_path_detector import fill_missing_client_log_paths
 from src.utils.poe_version_data import POE1, POE2
 from src.utils.stash_tab_scroll import StashTabScrollController
 from src.utils.window_focus import get_next_visible_window_after
-from src.ui.window_flags import (
-    TopmostModeController,
-    _with_optional_always_on_top,
-)
 from src.version import APP_VERSION
 
 POETORE_ACCENT = POETORE_THEME.accent
@@ -750,6 +751,10 @@ class PoetoreModeWindow(QMainWindow):
         )
         from src.ui.custom_exchange_rate_panel import CustomExchangeRatePanel
 
+        poetore_config = self.config.get("poetore")
+        if not isinstance(poetore_config, dict):
+            poetore_config = {}
+
         self.rate_panel = CustomExchangeRatePanel(
             body,
             poe_version=self.poe_version,
@@ -760,6 +765,10 @@ class PoetoreModeWindow(QMainWindow):
             icon_cache=self._rate_icon_cache,
             on_manage=self.open_exchange_rate_management,
             on_rows_changed=self._apply_rate_panel_height,
+            display_mode=poetore_config.get(
+                "exchange_rate_display_rows", "auto"
+            ),
+            on_display_mode_changed=self._save_rate_display_mode,
             refresh_callback=self.refresh_currency_rate,
         )
         self.rate_status = self.rate_panel.status_label
@@ -1122,6 +1131,11 @@ class PoetoreModeWindow(QMainWindow):
     def _apply_rate_panel_height(self):
         if not hasattr(self, "rate_panel"):
             return
+        visible_limit = min(
+            self.rate_panel.preferred_visible_rows,
+            self._available_rate_row_capacity(),
+        )
+        self.rate_panel.set_visible_row_limit(visible_limit)
         row_count = len(self._rate_pair_store.pairs(self.poe_version))
         visible_rows = min(row_count, self.rate_panel.max_visible_rows)
         target_height = 338 + max(0, visible_rows - 1) * 48
@@ -1142,6 +1156,26 @@ class PoetoreModeWindow(QMainWindow):
                 self.x(),
                 max(available.top(), available.bottom() - self.height() + 1),
             )
+
+    def _available_rate_row_capacity(self) -> int:
+        screen = QApplication.screenAt(self.frameGeometry().center())
+        if screen is None:
+            screen = self.screen()
+        if screen is None:
+            return 6
+        available_height = screen.availableGeometry().height()
+        return max(
+            1,
+            min(MAX_RATE_PAIRS, ((available_height - 338) // 48) + 1),
+        )
+
+    def _save_rate_display_mode(self, mode: str) -> None:
+        poetore = self.config.get("poetore")
+        if not isinstance(poetore, dict):
+            poetore = {}
+            self.config["poetore"] = poetore
+        poetore["exchange_rate_display_rows"] = mode
+        ConfigManager.save_config(self.config)
 
     def handle_hotkey(self, command):
         if command.startswith("custom_command:"):

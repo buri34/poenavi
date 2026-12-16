@@ -76,6 +76,7 @@
             }
         },
         "result_font_size": "medium",
+        "exchange_rate_display_rows": "auto",
         "capture_error_notification_enabled": false,
         "keep_normal_search_open_on_focus_loss": false,
         "hideout_notification": {

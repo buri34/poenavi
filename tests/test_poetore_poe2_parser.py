@@ -38,6 +38,9 @@ BONEMELD_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "bonemeld_ja.tx
 AEGIS_AURORA_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "aegis_aurora_ja.txt"
 )
+CAGED_MAMMOTH_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "poe2" / "caged_mammoth_ja.txt"
+)
 UNIQUE_REVIEWED = json.loads(
     (Path(__file__).parents[1] / "scripts" / "poetore-poe2-unique-reviewed-overrides.json")
     .read_text(encoding="utf-8")
@@ -96,6 +99,23 @@ def test_japanese_vaal_siphoner_builds_currency_search_query():
     assert payload["query"]["type"] == "Vaal Siphoner"
     assert payload["query"]["filters"]["type_filters"]["filters"]["category"] == {
         "option": "currency",
+    }
+
+
+def test_japanese_caged_mammoth_resolves_unique_identity_and_all_mods():
+    item = parse_item_text(CAGED_MAMMOTH_FIXTURE.read_text(encoding="utf-8"))
+    filters = poe2_trade_filters(item)
+    query = build_search_query(item, stat_filters=filters)["query"]
+
+    assert (item.name, item.base_type, item.category) == (
+        "Caged Mammoth", "Titan Mitts", "gloves",
+    )
+    assert len(item.modifiers) == 6
+    assert unresolved_modifier_warnings(item, filters) == ()
+    assert query["name"] == "Caged Mammoth"
+    assert query["type"] == "Titan Mitts"
+    assert query["filters"]["type_filters"]["filters"]["category"] == {
+        "option": "armour.gloves",
     }
 
 

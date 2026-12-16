@@ -42,6 +42,17 @@ def write_default_config(app_dir: Path, overrides=None):
 
 
 class ConfigManagerTest(unittest.TestCase):
+    def test_default_config_uses_auto_exchange_rate_display_rows(self):
+        default = json.loads(
+            (Path(__file__).parents[1] / "default_config.json").read_text(
+                encoding="utf-8"
+            )
+        )
+
+        self.assertEqual(
+            default["poetore"]["exchange_rate_display_rows"], "auto"
+        )
+
     def test_schema_v23_preserves_legacy_topmost_on_as_always(self):
         migrated = ConfigManager._migrate_config({
             "schemaVersion": 22,

@@ -7,7 +7,6 @@ from pathlib import Path
 
 from PySide6.QtGui import QFont, QFontDatabase
 
-
 FONT_FILENAME = "NotoSansJP[wght].ttf"
 EXPECTED_FAMILY = "Noto Sans JP"
 
@@ -39,7 +38,12 @@ def apply_bundled_ui_font(app) -> str | None:
     family = EXPECTED_FAMILY if EXPECTED_FAMILY in families else families[0]
     current = app.font()
     font = QFont(family)
-    font.setPointSizeF(current.pointSizeF())
+    point_size = current.pointSizeF()
+    pixel_size = current.pixelSize()
+    if isinstance(point_size, (int, float)) and point_size > 0:
+        font.setPointSizeF(point_size)
+    elif isinstance(pixel_size, int) and pixel_size > 0:
+        font.setPixelSize(pixel_size)
     app.setFont(font)
     app.setProperty("bundledUiFontFamily", family)
     return family
