@@ -77,11 +77,12 @@ def test_ee2_range_keeps_charm_slot_count_exact():
     ("value", "percent", "expected"),
     (
         (3, 10, 3),
-        (10, 10, 9),
-        (3, 50, 2),
+        (10, 10, 10),
+        (3, 50, 3),
+        (2, 50, 2),
     ),
 )
-def test_ee2_range_does_not_round_skill_levels_past_tolerance(
+def test_ee2_range_keeps_discrete_skill_levels_exact(
     value, percent, expected,
 ):
     item = ParsedItem("Amulets", "rare", "", "Test Amulet", "amulet")
