@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import sys
 from pathlib import Path
+from unittest.mock import MagicMock
 
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication
@@ -36,6 +37,13 @@ def test_apply_bundled_ui_font_preserves_a_pixel_sized_windows_font(qapp):
         assert qapp.font().pixelSize() == 15
     finally:
         qapp.setFont(original)
+
+
+def test_apply_bundled_ui_font_tolerates_an_unresolved_application_size():
+    app = MagicMock()
+
+    assert apply_bundled_ui_font(app) == EXPECTED_FAMILY
+    app.setFont.assert_called_once()
 
 
 def test_bundled_font_path_prefers_frozen_distribution_assets(monkeypatch, tmp_path):
