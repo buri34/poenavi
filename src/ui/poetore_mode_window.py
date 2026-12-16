@@ -1083,7 +1083,9 @@ class PoetoreModeWindow(QMainWindow):
     def _show_rate_error(self, message):
         self._league_request_running = False
         self.rate_panel.render_rows()
-        self.rate_status.setText("公式データを取得できませんでした")
+        reason = "リーグ一覧を取得できません（回線・DNS・VPN設定を確認）"
+        self.rate_status.setText(reason)
+        self.rate_status.setToolTip(reason)
 
     def open_exchange_rate_management(self):
         from src.ui.exchange_rate_management_dialog import (

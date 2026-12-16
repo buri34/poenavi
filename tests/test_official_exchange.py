@@ -1,7 +1,10 @@
+import errno
 import json
+import ssl
 import sys
 import threading
 import time
+from urllib.error import HTTPError, URLError
 
 import pytest
 
@@ -14,6 +17,7 @@ from src.poetore.official_exchange import (
     WINDOW_HOURS,
     HourlySample,
     OfficialExchangeShadowService,
+    classify_sync_failure,
     evaluate_route,
     latest_completed_hour,
     poe_ninja_reference_base,
@@ -89,6 +93,29 @@ def make_service(tmp_path, league="Test League", **kwargs):
 
 def test_latest_completed_hour_never_uses_the_open_hour():
     assert latest_completed_hour(7201) == 3600
+
+
+@pytest.mark.parametrize(("error", "expected"), (
+    (HTTPError("https://example.invalid", 404, "missing", None, None),
+     "clock_or_unpublished"),
+    (HTTPError("https://example.invalid", 429, "busy", None, None),
+     "rate_limited"),
+    (HTTPError("https://example.invalid", 403, "denied", None, None),
+     "access_denied"),
+    (HTTPError("https://example.invalid", 503, "down", None, None),
+     "service_unavailable"),
+    (URLError(ssl.SSLError("certificate")), "tls"),
+    (URLError(TimeoutError("slow")), "timeout"),
+    (URLError("name resolution failed"), "network"),
+    (PermissionError(errno.EACCES, "denied"), "storage_permission"),
+    (OSError(errno.ENOSPC, "full"), "storage_full"),
+    (OSError(errno.EIO, "disk error"), "storage_io"),
+    (json.JSONDecodeError("bad", "{", 0), "invalid_response"),
+    (RuntimeError("cache gap"), "data_inconsistent"),
+    (LookupError("unexpected"), "unexpected"),
+))
+def test_sync_failure_classification_is_stable_and_safe(error, expected):
+    assert classify_sync_failure(error) == expected
 
 
 def test_default_metadata_root_uses_pyinstaller_bundle(tmp_path, monkeypatch):
@@ -1039,6 +1066,7 @@ def test_failed_check_reports_failure_and_next_check_retries(tmp_path):
     assert failed.wait(timeout=2)
     assert results[-1].status == "failed"
     assert results[-1].error_type == "OSError"
+    assert results[-1].failure_reason == "storage_io"
 
     fail[0] = False
     recovered = threading.Event()

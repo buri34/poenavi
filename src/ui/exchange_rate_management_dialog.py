@@ -504,7 +504,7 @@ class ExchangeRateManagementDialog(QDialog):
         filtered_items = self._filtered_items()
         if not filtered_items and not self._available_item_ids:
             row = QListWidgetItem(
-                "このリーグの取引データはまだありません（自動確認中）"
+                "交換データを取得できていません（メイン画面下部の理由を確認）"
             )
             row.setFlags(Qt.NoItemFlags)
             row.setSizeHint(QSize(0, CANDIDATE_ROW_HEIGHT))

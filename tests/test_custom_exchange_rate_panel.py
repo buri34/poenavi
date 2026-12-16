@@ -26,8 +26,10 @@ from src.poetore.official_exchange import (
 )
 from src.ui.app_theme import POETORE_THEME
 from src.ui.custom_exchange_rate_panel import (
+    NO_MARKET_DATA_MESSAGE,
     OFFICIAL_DATA_TOOLTIP,
     RATE_CHECK_INTERVAL_MSEC,
+    SYNC_FAILURE_MESSAGES,
     CustomExchangeRatePanel,
     DecimalAlignedRateLabel,
     format_display_rate,
@@ -383,10 +385,57 @@ def test_pending_new_league_status_explains_automatic_retry(qapp, tmp_path):
         callback = service.queued[-1][3]
         callback(SyncCheckResult("no_market_data", POE1, "League", 720))
         qapp.processEvents()
-        assert panel.status_label.text() == (
-            "このリーグの取引データはまだありません（自動確認中）"
-        )
+        assert panel.status_label.text() == NO_MARKET_DATA_MESSAGE
+        assert panel.status_label.toolTip() == NO_MARKET_DATA_MESSAGE
         assert panel.check_timer.isActive()
+    finally:
+        panel.stop()
+        panel.close()
+
+
+@pytest.mark.parametrize("reason", tuple(SYNC_FAILURE_MESSAGES))
+def test_failed_sync_shows_safe_specific_reason(qapp, tmp_path, reason):
+    service = FakeService()
+    panel, *_ = make_panel(qapp, tmp_path, service=service)
+    try:
+        panel.refresh()
+        callback = service.queued[-1][3]
+        callback(SyncCheckResult(
+            "failed", POE1, "League", None,
+            error_type="PrivateImplementationError",
+            failure_reason=reason,
+        ))
+        qapp.processEvents()
+        assert panel.status_label.text() == SYNC_FAILURE_MESSAGES[reason]
+        assert panel.status_label.toolTip() == SYNC_FAILURE_MESSAGES[reason]
+        assert "PrivateImplementationError" not in panel.status_label.text()
+    finally:
+        panel.stop()
+        panel.close()
+
+
+def test_failed_sync_still_reports_reason_while_showing_cached_rate(qapp, tmp_path):
+    service = FakeService()
+    panel, *_ = make_panel(qapp, tmp_path, service=service)
+    try:
+        panel.value_cache.put(
+            POE1,
+            "League",
+            DIVINE_ORB_ID,
+            CHAOS_ORB_ID,
+            200,
+            720,
+        )
+        panel.refresh()
+        service.queued[-1][3](SyncCheckResult(
+            "failed", POE1, "League", 720,
+            error_type="URLError",
+            failure_reason="network",
+        ))
+        qapp.processEvents()
+        assert panel.status_label.text() == (
+            f"{SYNC_FAILURE_MESSAGES['network']}／保存済みレートを表示中"
+        )
     finally:
         panel.stop()
         panel.close()

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import errno
 import gzip
 import hashlib
 import json
 import math
 import os
 import re
+import ssl
 import statistics
 import sys
 import tempfile
@@ -18,6 +20,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from src.utils.config_manager import ConfigManager
@@ -154,6 +157,7 @@ class SyncCheckResult:
     end_hour: int | None
     fetched: int = 0
     error_type: str | None = None
+    failure_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -427,6 +431,50 @@ def _default_fetcher(profile: RealmProfile, hour: int) -> dict:
     return payload
 
 
+def classify_sync_failure(exc: BaseException) -> str:
+    """Map implementation exceptions to stable, privacy-safe UI reason codes."""
+    if isinstance(exc, HTTPError):
+        if exc.code == 404:
+            return "clock_or_unpublished"
+        if exc.code == 429:
+            return "rate_limited"
+        if exc.code in {401, 403}:
+            return "access_denied"
+        if 500 <= exc.code < 600:
+            return "service_unavailable"
+        return "network"
+    if isinstance(exc, URLError):
+        reason = exc.reason
+        if isinstance(reason, BaseException):
+            return classify_sync_failure(reason)
+        return "network"
+    if isinstance(exc, (ssl.SSLError, ssl.CertificateError)):
+        return "tls"
+    if isinstance(exc, TimeoutError):
+        return "timeout"
+    if isinstance(exc, PermissionError):
+        return "storage_permission"
+    if isinstance(exc, OSError):
+        if exc.errno in {errno.ENOSPC, getattr(errno, "EDQUOT", -1)}:
+            return "storage_full"
+        if exc.errno in {
+            errno.ETIMEDOUT,
+            errno.ECONNABORTED,
+            errno.ECONNREFUSED,
+            errno.ECONNRESET,
+            errno.ENETDOWN,
+            errno.ENETUNREACH,
+            errno.EHOSTUNREACH,
+        }:
+            return "network"
+        return "storage_io"
+    if isinstance(exc, (json.JSONDecodeError, TypeError)):
+        return "invalid_response"
+    if isinstance(exc, (RuntimeError, ValueError)):
+        return "data_inconsistent"
+    return "unexpected"
+
+
 class OfficialExchangeShadowService:
     """Maintain bounded official-price state for lookup, audit, and display."""
 
@@ -471,6 +519,7 @@ class OfficialExchangeShadowService:
                 self._notify_check_callback(on_checked, SyncCheckResult(
                     "failed", poe_version, league or "", None,
                     error_type="invalid_request",
+                    failure_reason="invalid_request",
                 ))
             return False
         key = (poe_version, league)
@@ -515,15 +564,18 @@ class OfficialExchangeShadowService:
             try:
                 result = self.sync(poe_version, league)
             except Exception as exc:  # noqa: BLE001 - daemon boundary must contain failures
+                failure_reason = classify_sync_failure(exc)
                 check_result = SyncCheckResult(
                     "failed", poe_version, league, previous_end_hour,
                     error_type=type(exc).__name__,
+                    failure_reason=failure_reason,
                 )
                 self._append_log({
                     "event": "sync_failed",
                     "poe_version": poe_version,
                     "league": league,
                     "error_type": type(exc).__name__,
+                    "failure_reason": failure_reason,
                     "error": str(exc)[:500],
                 })
             finally:
@@ -540,6 +592,7 @@ class OfficialExchangeShadowService:
                     ) if table_ready else "no_market_data",
                     poe_version, league, result["end_hour"],
                     fetched=result["fetched"],
+                    failure_reason=None if table_ready else "no_market_data",
                 )
                 if table_ready:
                     for callback in callbacks:

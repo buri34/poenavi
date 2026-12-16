@@ -44,6 +44,60 @@ OFFICIAL_DATA_TOOLTIP = (
     "ぽえとれは新しい時間データの公開を自動確認します。"
 )
 
+SYNC_FAILURE_MESSAGES = {
+    "invalid_request": (
+        "リーグ設定を確認してください（プライベートリーグは未対応です）"
+    ),
+    "clock_or_unpublished": (
+        "公式データの時刻が見つかりません（Windowsの日時を同期してください）"
+    ),
+    "rate_limited": (
+        "公式データへのアクセスが集中しています（時間を置いて再確認してください）"
+    ),
+    "access_denied": (
+        "公式データへの接続が拒否されました（VPN・プロキシ・セキュリティ設定を確認）"
+    ),
+    "service_unavailable": (
+        "公式データ配信側が一時停止しています（時間を置いて再確認してください）"
+    ),
+    "network": (
+        "公式データ配信先に接続できません（回線・DNS・VPN・セキュリティ設定を確認）"
+    ),
+    "tls": (
+        "公式データとの安全な接続に失敗しました（Windowsの日時と更新状態を確認）"
+    ),
+    "timeout": (
+        "公式データの取得がタイムアウトしました（回線を確認して再取得してください）"
+    ),
+    "storage_permission": (
+        "交換データを保存できません（PoENavi保存先の書き込み権限を確認）"
+    ),
+    "storage_full": "交換データを保存できません（ドライブの空き容量を確認）",
+    "storage_io": (
+        "交換データの保存中にエラーが発生しました（保存先ドライブを確認）"
+    ),
+    "invalid_response": (
+        "公式データの応答を読み取れませんでした（時間を置いて再確認してください）"
+    ),
+    "data_inconsistent": (
+        "交換データが不整合です（「最新データ確認」で再取得してください）"
+    ),
+    "unexpected": "交換データの取得に失敗しました（時間を置いて再確認してください）",
+}
+
+NO_MARKET_DATA_MESSAGE = (
+    "リーグの交換データが見つかりません（リーグ設定・Windowsの日時を確認）"
+)
+
+
+def sync_result_message(result) -> str:
+    if result.status == "no_market_data":
+        return NO_MARKET_DATA_MESSAGE
+    return SYNC_FAILURE_MESSAGES.get(
+        result.failure_reason or "unexpected",
+        SYNC_FAILURE_MESSAGES["unexpected"],
+    )
+
 
 def format_display_rate(value: float) -> str:
     """Format readable rates without discarding meaningful sub-unit precision."""
@@ -602,6 +656,7 @@ class CustomExchangeRatePanel(QWidget):
         self._manual_check = self._manual_check or manual
         self._sync_in_progress = True
         self.status_label.setText("最新データを確認中…")
+        self.status_label.setToolTip(OFFICIAL_DATA_TOOLTIP)
         self.refresh_button.setEnabled(False)
         self.render_rows()
         league = self.league_getter()
@@ -623,12 +678,14 @@ class CustomExchangeRatePanel(QWidget):
         self.render_rows()
         if result.status == "updated":
             self.status_label.setText("最新の公式データへ更新しました")
+            self.status_label.setToolTip(OFFICIAL_DATA_TOOLTIP)
         elif result.status == "no_market_data":
-            self.status_label.setText(
-                "このリーグの取引データはまだありません（自動確認中）"
-            )
+            message = sync_result_message(result)
+            self.status_label.setText(message)
+            self.status_label.setToolTip(message)
         elif result.status == "no_new_data" and manual:
             self.status_label.setText("新しい公式データはまだありません")
+            self.status_label.setToolTip(OFFICIAL_DATA_TOOLTIP)
         elif result.status == "failed":
             has_cached = any(
                 self.value_cache.get(
@@ -639,8 +696,11 @@ class CustomExchangeRatePanel(QWidget):
                 ) is not None
                 for pair in self.store.pairs(self.poe_version)
             )
-            if not has_cached:
-                self.status_label.setText("公式データを取得できませんでした")
+            message = sync_result_message(result)
+            if has_cached:
+                message += "／保存済みレートを表示中"
+            self.status_label.setText(message)
+            self.status_label.setToolTip(message)
 
     def available_item_ids(self) -> frozenset[str]:
         return self.service.exchange_item_ids(
