@@ -1123,8 +1123,11 @@ class PoetoreModeWindow(QMainWindow):
         if not hasattr(self, "rate_panel"):
             return
         row_count = len(self._rate_pair_store.pairs(self.poe_version))
-        target_height = 338 + max(0, row_count - 1) * 48
-        if row_count == 0:
+        visible_rows = min(row_count, self.rate_panel.max_visible_rows)
+        target_height = 338 + max(0, visible_rows - 1) * 48
+        if self.rate_panel.is_collapsed:
+            target_height = self.minimumHeight()
+        elif row_count == 0:
             target_height = 330
         self.resize(self.width(), target_height)
         self._fit_rate_card()

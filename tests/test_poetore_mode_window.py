@@ -468,7 +468,7 @@ def test_poetore_mode_starts_capture_and_stash_scroll_services_for_poe2():
     assert not window.map_mods_button.isVisibleTo(window)
     stash_class.assert_called_once_with(enabled=True)
     prepare_window.assert_called_once_with(window, prewarm=False)
-    assert window.rate_panel.title_label.text() == "カレンシー交換レート"
+    assert window.rate_panel.title_label.text() == "カレンシー交換レート（1件）"
     assert len(window.rate_panel.row_widgets) == 1
     window.close()
     app.processEvents()
@@ -1223,7 +1223,7 @@ def test_poetore_mode_renders_default_divine_chaos_pair():
     app.processEvents()
 
 
-def test_main_window_height_expands_with_saved_rows_without_scroll():
+def test_main_window_caps_saved_rows_at_six_and_scrolls_the_rest():
     app = QApplication.instance() or QApplication([])
     catalog_ids = list(exchange_catalog_by_id(POE1))
     pairs = [
@@ -1247,7 +1247,11 @@ def test_main_window_height_expands_with_saved_rows_without_scroll():
 
     assert len(window.rate_panel.row_widgets) == 10
     assert window.rate_panel.add_button is None
-    assert window.height() == 770
+    assert window.height() == 578
+    assert window.rate_panel.rate_scroll.verticalScrollBar().maximum() > 0
+    window.rate_panel.collapse_button.click()
+    app.processEvents()
+    assert window.height() == 300
     window.close()
     app.processEvents()
 

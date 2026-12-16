@@ -160,8 +160,8 @@ def test_rate_rows_share_the_same_units_and_decimal_anchor(qapp, tmp_path):
         panel.close()
 
 
-@pytest.mark.parametrize("count", (0, 1, 9, 10))
-def test_zero_through_ten_rows_have_no_scroll_and_plus_until_limit(
+@pytest.mark.parametrize("count", (0, 1, 6, 7, 9, 10))
+def test_zero_through_ten_rows_scroll_only_past_six_and_plus_until_limit(
     qapp, tmp_path, count,
 ):
     ids = list(exchange_catalog_by_id(POE1))
@@ -170,7 +170,40 @@ def test_zero_through_ten_rows_have_no_scroll_and_plus_until_limit(
     try:
         assert len(panel.row_widgets) == count
         assert panel.add_button is not None if count < 10 else panel.add_button is None
+        assert (panel.rate_scroll.verticalScrollBar().maximum() > 0) is (count > 6)
         assert panel.findChildren(type(panel)) == []
+    finally:
+        panel.stop()
+        panel.close()
+
+
+def test_rate_list_temporarily_collapses_but_management_stays_available(
+    qapp, tmp_path,
+):
+    ids = list(exchange_catalog_by_id(POE1))
+    pairs = [RatePair(ids[index], ids[index + 10]) for index in range(10)]
+    panel, *_ = make_panel(qapp, tmp_path, pairs=pairs)
+    try:
+        assert panel.title_label.text() == "カレンシー交換レート（10件）"
+        assert panel.collapse_button.text() == "▲"
+        assert panel.rate_scroll.isVisibleTo(panel)
+        assert panel.footer_widget.isVisibleTo(panel)
+
+        panel.collapse_button.click()
+        qapp.processEvents()
+
+        assert panel.collapse_button.text() == "▼"
+        assert panel.collapse_button.accessibleName() == "交換レート一覧を展開"
+        assert panel.rate_scroll.isHidden()
+        assert panel.footer_widget.isHidden()
+        assert panel.manage_button.isVisibleTo(panel)
+
+        panel.collapse_button.click()
+        qapp.processEvents()
+
+        assert panel.collapse_button.text() == "▲"
+        assert panel.rate_scroll.isVisibleTo(panel)
+        assert panel.footer_widget.isVisibleTo(panel)
     finally:
         panel.stop()
         panel.close()
