@@ -73,12 +73,23 @@ _DAGGER_BLEEDING_EN_PATTERN = re.compile(
     r"^Ambushing Hits with this weapon inflict Bleeding$", re.IGNORECASE,
 )
 _DAGGER_CORRUPTING_JA_PATTERN = re.compile(
-    r"^この武器による奇襲ヒットはヒット時に与えたダメージの"
+    r"^この武器による奇襲ヒットはヒット時に\s*与えたダメージの"
     r"\d+(?:\.\d+)?%と同量の穢れた血を付与する$"
 )
 _DAGGER_CORRUPTING_EN_PATTERN = re.compile(
     r"^Ambushing Hits with this Weapon inflict Corrupted Blood on\s*Hit equal to "
     r"\d+(?:\.\d+)?% of Damage dealt$",
+    re.IGNORECASE,
+)
+_DAGGER_CORRUPTING_SHORT_JA_PATTERN = re.compile(
+    r"^与えたダメージの\d+(?:\.\d+)?%と同量の穢れた血を付与する$"
+)
+_DAGGER_CORRUPTING_EXPLICIT_JA_PATTERN = re.compile(
+    r"^奇襲ヒットはダメージの\d+(?:\.\d+)?%と同量の穢れた血を付与する$"
+)
+_DAGGER_CORRUPTING_EXPLICIT_EN_PATTERN = re.compile(
+    r"^Ambushing Hits inflict Corrupted Blood equal to "
+    r"\d+(?:\.\d+)?% of Damage$",
     re.IGNORECASE,
 )
 
@@ -441,6 +452,23 @@ def resolve_stat_line_candidates(
     comparable = _DAGGER_CORRUPTING_EN_PATTERN.sub(
         "Ambushing Hits with this Weapon are Corrupting", comparable,
     )
+    # Current Japanese detailed copy can omit the dagger-specific prefix from
+    # the base implicit, and explicit affixes expose their Corrupted Blood
+    # percentage even though Trade2 publishes both Stats as boolean filters.
+    # The shortened implicit wording is otherwise ambiguous, so only map these
+    # exact lines when the parser has already established the dagger category
+    # and modifier section.
+    if item_category == "dagger" and preferred_type == "implicit":
+        comparable = _DAGGER_CORRUPTING_SHORT_JA_PATTERN.sub(
+            "この武器による奇襲ヒットは穢れを付与する", comparable,
+        )
+    if item_category == "dagger" and preferred_type in {"explicit", "fractured"}:
+        comparable = _DAGGER_CORRUPTING_EXPLICIT_JA_PATTERN.sub(
+            "奇襲ヒットは穢れを付与する", comparable,
+        )
+        comparable = _DAGGER_CORRUPTING_EXPLICIT_EN_PATTERN.sub(
+            "Ambushing Hits are Corrupting", comparable,
+        )
     # Undying Hate's detailed Japanese copy uses a different wording from the
     # official Trade2 stat for the same third line.  Normalize only this exact
     # sentence so the preceding person name still selects the correct variant.
