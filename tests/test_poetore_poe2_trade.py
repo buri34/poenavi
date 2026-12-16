@@ -14,7 +14,7 @@ from src.poetore.poe2.trade import (
     _stat_groups_from_filters, available_pc_leagues, build_web_trade_url,
     augment_socket_edit_counts, available_virtual_augments, default_pc_league,
     empty_augment_socket_count,
-    poe2_search_filters, poe2_trade_filters, search_prices,
+    poe2_chaos_dps, poe2_search_filters, poe2_trade_filters, search_prices,
     search_prices_authenticated, trade_stat_value,
     virtual_augment_choice_label, virtual_augment_filters,
 )
@@ -1760,6 +1760,7 @@ def test_reported_rare_spear_sends_flat_damage_average_and_optional_quality():
             "火ダメージ": "19-29 (fire)",
             "冷気ダメージ": "10-20 (cold)",
             "雷ダメージ": "1-9 (lightning)",
+            "混沌ダメージ": "7-11 (chaos)",
             "秒間アタック回数": "1.60",
         },
         {
@@ -1767,11 +1768,12 @@ def test_reported_rare_spear_sends_flat_damage_average_and_optional_quality():
             "Fire Damage": "19-29 (fire)",
             "Cold Damage": "10-20 (cold)",
             "Lightning Damage": "1-9 (lightning)",
+            "Chaos Damage": "7-11 (chaos)",
             "Attacks per Second": "1.60",
         },
     ),
 )
-def test_poe2_individual_elemental_damage_properties_build_edps_and_total_dps(
+def test_poe2_individual_damage_properties_include_chaos_in_total_dps(
     properties,
 ):
     item = ParsedItem(
@@ -1782,16 +1784,55 @@ def test_poe2_individual_elemental_damage_properties_build_edps_and_total_dps(
     rows = {row.stat_id: row for row in poe2_trade_filters(item)}
     assert rows["property.physical_dps"].read_value == pytest.approx(78.72)
     assert rows["property.elemental_dps"].read_value == pytest.approx(70.4)
-    assert rows["property.total_dps"].read_value == pytest.approx(149.12)
+    assert poe2_chaos_dps(item) == pytest.approx(14.4)
+    assert rows["property.total_dps"].read_value == pytest.approx(163.52)
     assert rows["property.total_dps"].enabled is True
     assert rows["property.physical_dps"].enabled is False
     assert rows["property.elemental_dps"].enabled is True
 
     payload = build_search_query(item, stat_filters=tuple(rows.values()))
     equipment = payload["query"]["filters"]["equipment_filters"]["filters"]
-    assert equipment["dps"]["min"] == pytest.approx(149.12)
+    assert equipment["dps"]["min"] == pytest.approx(163.52)
     assert "pdps" not in equipment
     assert equipment["edps"]["min"] == pytest.approx(70.4)
+
+
+def test_poe2_chaos_only_weapon_uses_searchable_total_dps():
+    item = ParsedItem(
+        item_class="Daggers", rarity="rare", name="Test Dagger",
+        base_type="Ritual Dagger", category="dagger",
+        properties={
+            "混沌ダメージ": "7-11 (chaos)",
+            "秒間アタック回数": "1.60",
+        },
+    )
+
+    rows = {row.stat_id: row for row in poe2_trade_filters(item)}
+    assert rows["property.total_dps"].read_value == pytest.approx(14.4)
+    assert rows["property.total_dps"].enabled is True
+    assert "property.elemental_dps" not in rows
+
+    payload = build_search_query(item, stat_filters=tuple(rows.values()))
+    equipment = payload["query"]["filters"]["equipment_filters"]["filters"]
+    assert equipment["dps"]["min"] == pytest.approx(14.4)
+    assert "edps" not in equipment
+
+
+def test_poe2_chaos_damage_counts_when_deciding_if_pdps_is_dominant():
+    item = ParsedItem(
+        item_class="Spears", rarity="rare", name="Test Spear",
+        base_type="Seaglass Spear", category="spear",
+        properties={
+            "物理ダメージ": "10-20",
+            "混沌ダメージ": "100-200 (chaos)",
+            "秒間アタック回数": "1.00",
+        },
+    )
+
+    rows = {row.stat_id: row for row in poe2_trade_filters(item)}
+    assert rows["property.total_dps"].read_value == pytest.approx(168.0)
+    assert rows["property.physical_dps"].enabled is False
+    assert rows["property.physical_dps"].hidden_reason
 
 
 def test_poe2_single_elemental_damage_property_enables_edps_filter():
