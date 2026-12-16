@@ -34,6 +34,9 @@ MANA_ON_KILL_JEWEL_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "rare_sapphire_mana_on_kill_ja.txt"
 )
 NULL_TRAP_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "null_trap_ja.txt"
+LOCAL_CRIT_DAGGER_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "poe2" / "rare_dagger_local_critical_chance_ja.txt"
+)
 GEM_REVIEWED_OVERRIDES = (
     Path(__file__).parents[1] / "scripts" / "poetore-poe2-gem-reviewed-overrides.json"
 )
@@ -3102,3 +3105,55 @@ def test_adopted_poe2_unique_augment_exceptions_remain_visible(name):
     )
     row = next(row for row in poe2_trade_filters(item) if row.stat_id == "rune.test")
     assert row.hidden_reason == ""
+
+
+def test_weapon_local_critical_chance_uses_the_trade_stat_that_matches_daggers():
+    item = parse_item_text(LOCAL_CRIT_DAGGER_FIXTURE.read_text(encoding="utf-8"))
+    modifier = next(
+        row for row in item.modifiers
+        if "クリティカルヒット率が" in row.text
+    )
+
+    assert modifier.stat_id == "explicit.stat_2375316951"
+    assert modifier.values == (52.0,)
+    assert (modifier.roll_min, modifier.roll_max) == (47.0, 56.0)
+
+    filters = poe2_trade_filters(item)
+    enabled = tuple(
+        replace(row, enabled=True)
+        if row.stat_id == "explicit.stat_2375316951" else row
+        for row in filters
+    )
+    query = build_search_query(item, stat_filters=enabled)["query"]
+    stat_filters = query["stats"][0]["filters"]
+
+    assert stat_filters == [{
+        "id": "explicit.stat_2375316951", "value": {"min": 52.0},
+    }]
+
+
+@pytest.mark.parametrize(
+    ("heading", "kind"),
+    [
+        ("{ サフィックスモッド }", "explicit"),
+        ("{ フラクチャー サフィックスモッド }", "fractured"),
+        ("{ クラフト サフィックスモッド }", "crafted"),
+        ("{ 冒涜 サフィックスモッド }", "desecrated"),
+    ],
+)
+def test_all_weapon_local_critical_chance_provenances_keep_the_local_stat(
+    heading, kind,
+):
+    item = parse_item_text(f"""アイテムクラス: 短剣
+レアリティ: レア
+テスト
+呪詛の刃
+--------
+アイテムレベル: 81
+--------
+{heading}
+クリティカルヒット率が52(47-56)%増加する""")
+
+    assert [(row.kind, row.stat_id) for row in item.modifiers] == [
+        (kind, f"{kind}.stat_2375316951"),
+    ]

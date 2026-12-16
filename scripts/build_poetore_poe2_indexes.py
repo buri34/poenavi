@@ -149,6 +149,27 @@ EE2_SOUL_CORE_OFFICIAL_STATS = {
     },
 }
 REVIEWED_OFFICIAL_STAT_OVERRIDES = {
+    # Trade2 publishes the weapon-local and global Critical Hit Chance Stats
+    # with identical visible text.  Keep the verified weapon Stat annotated as
+    # Local internally so the parser can select it from the item category.
+    "explicit.stat_2375316951": {
+        "type": "explicit", "text": {
+            "en": "#% increased Critical Hit Chance (Local)",
+            "ja": "クリティカルヒット率が#%増加する (ローカル)",
+        },
+    },
+    "fractured.stat_2375316951": {
+        "type": "fractured", "text": {
+            "en": "#% increased Critical Hit Chance (Local)",
+            "ja": "クリティカルヒット率が#%増加する (ローカル)",
+        },
+    },
+    "crafted.stat_2375316951": {
+        "type": "crafted", "text": {
+            "en": "#% increased Critical Hit Chance (Local)",
+            "ja": "クリティカルヒット率が#%増加する (ローカル)",
+        },
+    },
     "explicit.stat_3348123876": {
         "type": "explicit", "text": {
             "en": "#% of Elemental Damage taken Recouped as Life",
