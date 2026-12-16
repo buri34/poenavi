@@ -1037,6 +1037,112 @@ def test_authenticated_price_search_uses_read_only_browser_bridge():
     assert result.listings[0].account == "seller"
 
 
+def test_chaos_divine_search_runs_two_queries_and_merges_by_exchange_rate(
+    monkeypatch,
+):
+    item = parse_item_text(_unique_fixture()["text"])
+    calls = []
+
+    def fake_single(_item, league, **options):
+        currency = options["trade_currency"]
+        calls.append(currency)
+        if currency == "chaos":
+            amounts = (20, 40, 60, 80, 100, 120)
+        else:
+            amounts = (0.1, 0.3, 0.5, 0.7, 0.9, 1.1)
+        return poe2_trade.PriceResult(
+            league, f"{currency}-query", 30,
+            tuple(
+                poe2_trade.PriceListing(amount, currency, f"{currency}-{index}")
+                for index, amount in enumerate(amounts)
+            ),
+            web_url=f"https://example.test/{currency}",
+            next_result_ids=tuple(f"{currency}-next-{index}" for index in range(4)),
+            fetched_count=6,
+        )
+
+    monkeypatch.setattr(poe2_trade, "_search_prices_single", fake_single)
+
+    result = search_prices(
+        item, "Standard", trade_currency="chaos_divine",
+        comparison_rate_resolver=lambda _league: 100,
+    )
+
+    assert calls == ["chaos", "divine"]
+    assert result.total == 60
+    assert result.query_id == "chaos-query+divine-query"
+    assert result.web_url == ""
+    assert result.combined_currencies == ("chaos", "divine")
+    assert result.comparison_rate == 100
+    assert [row.currency for row in result.listings[:4]] == [
+        "divine", "chaos", "divine", "chaos",
+    ]
+    assert len(result.listings) == 10
+    assert len(result.component_results) == 2
+    assert result.has_additional_results is True
+
+    def fake_cached_request(url, **_kwargs):
+        currency = "chaos" if "chaos-query" in url else "divine"
+        amounts = (
+            (140, 160, 180, 200)
+            if currency == "chaos"
+            else (1.3, 1.5, 1.7, 1.9)
+        )
+        return {
+            "result": [{
+                "listing": {
+                    "account": {"name": f"{currency}-next-{index}"},
+                    "price": {"amount": amount, "currency": currency},
+                },
+                "item": {"baseType": "Focus"},
+            } for index, amount in enumerate(amounts)]
+        }, {}, False
+
+    monkeypatch.setattr(poe2_trade, "_cached_request_json", fake_cached_request)
+
+    expanded = fetch_additional_prices(result)
+
+    assert len(expanded.listings) == 20
+    assert expanded.component_results == ()
+    assert expanded.has_additional_results is False
+    assert expanded.fetched_count == 20
+
+
+def test_authenticated_chaos_divine_search_uses_two_browser_queries():
+    item = parse_item_text(_unique_fixture()["text"])
+    calls = []
+
+    def fake_browser_request(operation, **values):
+        currency = values["payload"]["query"]["filters"]["trade_filters"][
+            "filters"
+        ]["price"]["option"]
+        calls.append((operation, currency))
+        return {
+            "status": "success",
+            "queryId": f"{currency}-query",
+            "total": 1,
+            "resultIds": [f"{currency}-listing"],
+            "rows": [{
+                "listing": {
+                    "account": {"name": currency},
+                    "price": {"amount": 1, "currency": currency},
+                },
+                "item": {"baseType": "Focus"},
+            }],
+        }
+
+    result = search_prices_authenticated(
+        item, "Standard", browser_request=fake_browser_request,
+        trade_currency="chaos_divine",
+        comparison_rate_resolver=lambda _league: 100,
+    )
+
+    assert calls == [("search", "chaos"), ("search", "divine")]
+    assert result.authenticated is True
+    assert result.total == 2
+    assert {row.currency for row in result.listings} == {"chaos", "divine"}
+
+
 def test_authenticated_price_search_fetches_next_page_through_browser(monkeypatch):
     initial = poe2_trade.PriceResult(
         "Standard", "authenticated-query", 12,

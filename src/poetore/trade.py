@@ -787,6 +787,19 @@ class PriceResult:
     fetched_count: int = 0
     # WebView2の同一セッションで取得したread-only検索結果かどうか。
     authenticated: bool = False
+    # ローカルで統合した通貨。単一検索と公式複合条件では空のまま。
+    combined_currencies: tuple[str, ...] = ()
+    # 複数通貨を安い順に並べる時の、神のオーブ1個あたりのカオス換算値。
+    comparison_rate: float | None = None
+    # ローカルOR検索を構成する各公式検索。11～20件目の正確な再統合に使う。
+    component_results: tuple["PriceResult", ...] = ()
+
+    @property
+    def has_additional_results(self) -> bool:
+        return bool(
+            self.next_result_ids
+            or any(result.has_additional_results for result in self.component_results)
+        )
 
     def median_by_currency(self) -> dict[str, float]:
         grouped: dict[str, list[float]] = {}

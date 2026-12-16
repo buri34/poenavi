@@ -7293,6 +7293,7 @@ def test_poe2_trade_currency_shortens_only_exalted_divine_label(qapp):
             "神のオーブのみ",
             "カオスオーブのみ",
             "高貴または神",
+            "カオスまたは神",
         ]
 
         chaos = window.trade_currency_combo.findData("chaos")
@@ -7308,6 +7309,13 @@ def test_poe2_trade_currency_shortens_only_exalted_divine_label(qapp):
             "高貴なオーブまたは神のオーブ建ての出品"
         )
 
+        chaos_divine = window.trade_currency_combo.findData("chaos_divine")
+        window.trade_currency_combo.setCurrentIndex(chaos_divine)
+        assert window.trade_currency_combo.toolTip() == (
+            "カオスオーブまたは神のオーブ建ての出品"
+        )
+
+        window.trade_currency_combo.setCurrentIndex(combined)
         window._fit_compact_action_widths()
         combined_width = window.trade_currency_combo.width()
         compact_font = window.trade_currency_combo.font()
@@ -8524,7 +8532,7 @@ def test_poe2_shared_search_controls_reach_trade_adapter(qapp):
         window.input_edit.setPlainText(text)
         window.parse_current_text()
         window.trade_currency_combo.setCurrentIndex(
-            window.trade_currency_combo.findData("exalted_divine")
+            window.trade_currency_combo.findData("chaos_divine")
         )
         window.listed_within_combo.setCurrentIndex(
             window.listed_within_combo.findData("3days")
@@ -8542,7 +8550,7 @@ def test_poe2_shared_search_controls_reach_trade_adapter(qapp):
 
         assert search.called
         kwargs = search.call_args.kwargs
-        assert kwargs["trade_currency"] == "exalted_divine"
+        assert kwargs["trade_currency"] == "chaos_divine"
         assert kwargs["listed_within"] == "3days"
         assert kwargs["gem_level_min"] == 20
         assert kwargs["quality_min"] == 20

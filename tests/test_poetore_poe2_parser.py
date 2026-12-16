@@ -758,6 +758,10 @@ def test_user_captured_rare_spectral_kris_resolves_all_trade_stats():
             "equal to 27(21-37)% of Damage dealt",
             "implicit.stat_435806025",
         ),
+        (
+            "与えたダメージの36(21-37)%と同量の穢れた血を付与する",
+            "implicit.stat_435806025",
+        ),
         ("この武器による奇襲ヒットは1500のアーマーを破壊する", "implicit.stat_1964837119"),
         ("ダークネスの最大数 +7(5-7)", "implicit.stat_1953405407"),
         ("この武器で付与した串刺しは帯電串刺しになる", "implicit.stat_1978912280"),
@@ -767,6 +771,92 @@ def test_user_captured_rare_spectral_kris_resolves_all_trade_stats():
 def test_current_official_dagger_implicits_resolve_to_trade_ids(line, stat_id):
     candidates = resolve_stat_line_candidates(line, "implicit", item_category="dagger")
     assert any(row["id"] == stat_id for row, _values in candidates)
+
+
+@pytest.mark.parametrize(
+    "line",
+    (
+        "奇襲ヒットはダメージの31(30-50)%と同量の穢れた血を付与する",
+        "Ambushing Hits inflict Corrupted Blood equal to 31(30-50)% of Damage",
+    ),
+)
+@pytest.mark.parametrize(
+    ("preferred_type", "stat_id"),
+    (
+        ("explicit", "explicit.stat_2530234429"),
+        ("fractured", "fractured.stat_2530234429"),
+    ),
+)
+def test_dagger_corrupting_explicit_detailed_copy_resolves_to_trade_id(
+    line, preferred_type, stat_id,
+):
+    candidates = resolve_stat_line_candidates(
+        line, preferred_type, item_category="dagger",
+    )
+    assert [(row["id"], values) for row, values in candidates] == [
+        (stat_id, ()),
+    ]
+
+
+def test_short_corrupting_copy_is_not_guessed_without_dagger_modifier_context():
+    line = "与えたダメージの36(21-37)%と同量の穢れた血を付与する"
+    assert resolve_stat_line_candidates(line, "implicit") == ()
+    assert resolve_stat_line_candidates(line, "explicit", item_category="dagger") == ()
+
+
+def test_user_captured_dagger_corrupting_lines_resolve_without_metadata_warning():
+    item = parse_item_text("""アイテムクラス: 短剣
+レアリティ: レア
+強風のエッジ
+儀式の短剣
+--------
+物理ダメージ: 53-139 (augmented)
+元素ダメージ: 63-106 (fire), 4-167 (lightning)
+クリティカルヒット率: 16.00%
+秒間アタック回数: 2.13 (augmented)
+--------
+装備条件：レベル 78, 100 器用さ, 80 知性
+--------
+アイテムレベル: 80
+--------
+{ 暗黙モッド }
+この武器による奇襲ヒットはヒット時に
+与えたダメージの36(21-37)%と同量の穢れた血を付与する
+--------
+{ プレフィックスモッド「感電する」 (ティア: 2) — ダメージ, 元素, 雷, アタック }
+4(1-10)から167(157-196)の雷ダメージを追加する
+{ プレフィックスモッド「暴虐な」 (ティア: 2) — ダメージ, 物理, アタック }
+物理ダメージが163(155-169)%増加する
+{ 冒涜 プレフィックスモッド「火葬する」 (ティア: 2) — ダメージ, 元素, 火, アタック }
+63(62-85)から106(101-129)の火ダメージを追加する
+{ フラクチャー サフィックスモッド 「血の」 (ティア: 1) }
+奇襲ヒットはダメージの31(30-50)%と同量の穢れた血を付与する
+{ サフィックスモッド 「吸血鬼の」 (ティア: 1) — ライフ, 物理, アタック }
+物理ダメージの9.11(9-9.9)%をライフとしてリーチする
+{ クラフト サフィックスモッド 「汚名の」 (ティア: 2) — アタック, スピード }
+アタックスピードが25(23-25)%増加する
+--------
+フラクチャーアイテム
+""")
+
+    assert [(mod.kind, mod.stat_id) for mod in item.modifiers] == [
+        ("implicit", "implicit.stat_435806025"),
+        ("explicit", "explicit.stat_3336890334"),
+        ("explicit", "explicit.stat_1509134228"),
+        ("desecrated", "desecrated.stat_709508406"),
+        ("fractured", "fractured.stat_2530234429"),
+        ("explicit", "explicit.stat_55876295"),
+        ("crafted", "crafted.stat_210067635"),
+    ]
+    filters = poe2_trade_filters(item)
+    assert unresolved_modifier_warnings(item, filters) == ()
+    enabled = tuple(replace(row, enabled=True) for row in filters)
+    payload = build_search_query(item, stat_filters=enabled)["query"]
+    assert {
+        row["id"]
+        for group in payload["stats"]
+        for row in group["filters"]
+    } >= {"implicit.stat_435806025", "explicit.stat_2530234429"}
 
 
 @pytest.mark.parametrize(

@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QScrollArea,
     QStyle,
     QVBoxLayout,
     QWidget,
@@ -27,6 +28,7 @@ from src.poetore.official_exchange import OfficialExchangeShadowService
 from src.ui.app_theme import POETORE_THEME
 
 RATE_CHECK_INTERVAL_MSEC = 10 * 60 * 1000
+MAX_VISIBLE_RATE_ROWS = 6
 OFFICIAL_DATA_TOOLTIP = (
     "公式Currency Exchange APIは、完了した1時間ごとの取引データを提供する仕様です。"
     "ぽえとれは新しい時間データの公開を自動確認します。"
@@ -182,6 +184,7 @@ class CustomExchangeRatePanel(QWidget):
         self._signals.icon_ready.connect(self._apply_icon, Qt.QueuedConnection)
         self._manual_check = False
         self._sync_in_progress = False
+        self._collapsed = False
         self._build_ui()
         self.render_rows()
         self.check_timer = QTimer(self)
@@ -202,7 +205,7 @@ class CustomExchangeRatePanel(QWidget):
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(8)
         title_row = QHBoxLayout()
-        self.title_label = QLabel("カレンシー交換レート")
+        self.title_label = QLabel("カレンシー交換レート（0件）")
         self.title_label.setStyleSheet(
             f"color: {POETORE_THEME.accent}; font-size: 15px; font-weight: bold;"
         )
@@ -214,6 +217,14 @@ class CustomExchangeRatePanel(QWidget):
         self.manage_button.clicked.connect(self.on_manage)
         title_row.addWidget(self.manage_button)
         title_row.addStretch()
+        self.collapse_button = QPushButton("▲")
+        self.collapse_button.setObjectName("customRateCollapseButton")
+        self.collapse_button.setFixedSize(32, 32)
+        self.collapse_button.setFocusPolicy(Qt.NoFocus)
+        self.collapse_button.setAccessibleName("交換レート一覧を折りたたむ")
+        self.collapse_button.setToolTip("交換レート一覧を折りたたむ")
+        self.collapse_button.clicked.connect(self._toggle_collapsed)
+        title_row.addWidget(self.collapse_button)
         root.addLayout(title_row)
 
         self.card = QFrame()
@@ -227,9 +238,24 @@ class CustomExchangeRatePanel(QWidget):
         self.rows_layout = QVBoxLayout(self.card)
         self.rows_layout.setContentsMargins(10, 8, 10, 8)
         self.rows_layout.setSpacing(4)
-        root.addWidget(self.card)
+        self.rate_scroll = QScrollArea()
+        self.rate_scroll.setObjectName("customExchangeRateScroll")
+        self.rate_scroll.setWidgetResizable(True)
+        self.rate_scroll.setFrameShape(QFrame.NoFrame)
+        self.rate_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.rate_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.rate_scroll.setStyleSheet(
+            "QScrollArea#customExchangeRateScroll {"
+            " background: transparent; border: none; }"
+            "QScrollArea#customExchangeRateScroll > QWidget > QWidget {"
+            " background: transparent; }"
+        )
+        self.rate_scroll.setWidget(self.card)
+        root.addWidget(self.rate_scroll)
 
-        footer = QHBoxLayout()
+        self.footer_widget = QWidget()
+        footer = QHBoxLayout(self.footer_widget)
+        footer.setContentsMargins(0, 0, 0, 0)
         self.status_label = QLabel("最新データを確認中…")
         self.status_label.setStyleSheet("color: #98A39F; font-size: 11px;")
         self.status_label.setWordWrap(True)
@@ -242,7 +268,61 @@ class CustomExchangeRatePanel(QWidget):
             lambda: self.refresh_callback(manual=True)
         )
         footer.addWidget(self.refresh_button)
-        root.addLayout(footer)
+        root.addWidget(self.footer_widget)
+
+    def _toggle_collapsed(self) -> None:
+        self._collapsed = not self._collapsed
+        expanded = not self._collapsed
+        self.rate_scroll.setVisible(expanded)
+        self.footer_widget.setVisible(expanded)
+        self.collapse_button.setText("▲" if expanded else "▼")
+        action = "折りたたむ" if expanded else "展開"
+        self.collapse_button.setAccessibleName(f"交換レート一覧を{action}")
+        self.collapse_button.setToolTip(f"交換レート一覧を{action}")
+        self.on_rows_changed()
+
+    @property
+    def is_collapsed(self) -> bool:
+        return self._collapsed
+
+    @property
+    def max_visible_rows(self) -> int:
+        return MAX_VISIBLE_RATE_ROWS
+
+    def _fit_scroll_height(self) -> None:
+        widgets = [
+            self.rows_layout.itemAt(index).widget()
+            for index in range(self.rows_layout.count())
+            if self.rows_layout.itemAt(index).widget() is not None
+        ]
+        if not widgets:
+            return
+        margins = self.rows_layout.contentsMargins()
+        spacing = self.rows_layout.spacing()
+
+        def content_height(items: list[QWidget]) -> int:
+            return (
+                margins.top()
+                + margins.bottom()
+                + sum(
+                    max(
+                        widget.minimumHeight(),
+                        widget.minimumSizeHint().height(),
+                        widget.sizeHint().height(),
+                    )
+                    for widget in items
+                )
+                + spacing * max(0, len(items) - 1)
+            )
+
+        full_height = content_height(widgets)
+        self.card.setMinimumHeight(full_height)
+        if len(self.row_widgets) <= MAX_VISIBLE_RATE_ROWS:
+            visible_height = full_height
+        else:
+            visible_widgets = widgets[:MAX_VISIBLE_RATE_ROWS]
+            visible_height = content_height(visible_widgets)
+        self.rate_scroll.setFixedHeight(visible_height + 2)
 
     def render_rows(self) -> None:
         while self.rows_layout.count():
@@ -253,6 +333,7 @@ class CustomExchangeRatePanel(QWidget):
         self.row_widgets.clear()
         league = self.league_getter()
         pairs = self.store.pairs(self.poe_version)
+        self.title_label.setText(f"カレンシー交換レート（{len(pairs)}件）")
         latest_cached_at = None
         for index, pair in enumerate(pairs):
             display_is_rate = False
@@ -314,6 +395,8 @@ class CustomExchangeRatePanel(QWidget):
             self.rows_layout.addWidget(self.add_button)
         else:
             self.add_button = None
+
+        self._fit_scroll_height()
 
         state = self.service.sync_state(self.poe_version, league)
         if self._sync_in_progress:
@@ -389,6 +472,11 @@ class CustomExchangeRatePanel(QWidget):
         delete.setAccessibleName("このレートを削除")
         delete.clicked.connect(lambda _checked=False, i=index: self._remove(i))
         layout.addWidget(delete)
+        row.setMinimumHeight(
+            delete.minimumHeight()
+            + layout.contentsMargins().top()
+            + layout.contentsMargins().bottom()
+        )
         return row
 
     def _icon_label(self, item_id: str, side: str) -> QLabel:

@@ -6,6 +6,7 @@ from src.poetore.exchange_rate_settings import (
     CHAOS_ORB_ID,
     DIVINE_ORB_ID,
     EXALTED_ORB_ID,
+    MAX_RATE_PAIRS,
     ExchangeRatePairStore,
     RatePair,
     RatePairValidationError,
@@ -15,7 +16,7 @@ from src.poetore.exchange_rate_settings import (
 )
 from src.utils.poe_version_data import POE1, POE2
 
-EXTRA_IDS = tuple(f"test-item-{number}" for number in range(1, 13))
+EXTRA_IDS = tuple(f"test-item-{number}" for number in range(1, 26))
 VALID_IDS = {DIVINE_ORB_ID, CHAOS_ORB_ID, EXALTED_ORB_ID, *EXTRA_IDS}
 
 
@@ -78,7 +79,7 @@ def test_pairs_are_scoped_by_poe_version_not_league():
     assert store.pairs(POE2) == (RatePair(DIVINE_ORB_ID, EXALTED_ORB_ID),)
 
 
-def test_normalize_drops_invalid_unknown_same_and_duplicate_then_limits_to_ten():
+def test_normalize_drops_invalid_unknown_same_and_duplicate_then_limits_to_twenty():
     raw = [
         None,
         {"left_item_id": EXTRA_IDS[0]},
@@ -87,7 +88,7 @@ def test_normalize_drops_invalid_unknown_same_and_duplicate_then_limits_to_ten()
         {"left_item_id": EXTRA_IDS[0], "right_item_id": EXTRA_IDS[0]},
         *[
             RatePair(EXTRA_IDS[index], EXTRA_IDS[index + 1]).to_config()
-            for index in range(11)
+            for index in range(21)
         ],
         {"left_item_id": EXTRA_IDS[0], "right_item_id": EXTRA_IDS[1]},
     ]
@@ -95,9 +96,10 @@ def test_normalize_drops_invalid_unknown_same_and_duplicate_then_limits_to_ten()
     assert normalize_rate_pairs(raw, VALID_IDS) == (
         *(
             RatePair(EXTRA_IDS[index], EXTRA_IDS[index + 1])
-            for index in range(10)
+            for index in range(20)
         ),
     )
+    assert MAX_RATE_PAIRS == 20
     assert normalize_rate_pairs("broken", VALID_IDS) == ()
 
 
@@ -129,18 +131,18 @@ def test_add_rejects_invalid_pair_without_saving(left, right, code):
     assert saved == []
 
 
-def test_add_rejects_eleventh_pair_without_saving():
+def test_add_rejects_twenty_first_pair_without_saving():
     config = {"poetore": {"exchange_rate_pairs": {
         POE1: [
             RatePair(EXTRA_IDS[index], EXTRA_IDS[index + 1]).to_config()
-            for index in range(10)
+            for index in range(20)
         ],
         POE2: [],
     }}}
     store, _, saved = make_store(config)
 
     with pytest.raises(RatePairValidationError) as error:
-        store.add(POE1, EXTRA_IDS[10], EXTRA_IDS[11])
+        store.add(POE1, EXTRA_IDS[21], EXTRA_IDS[22])
 
     assert error.value.code == "limit"
     assert saved == []

@@ -164,7 +164,16 @@ def test_exchange_rate_manage_button_sits_immediately_after_heading():
         manage = window.rate_panel.manage_button
         gap = manage.geometry().left() - heading.geometry().right() - 1
         assert 0 <= gap <= 12
-        assert manage.geometry().right() < window.rate_panel.width() // 2
+        # Windows Japanese font metrics can place the end of this left-hand
+        # group a few pixels beyond the mathematical panel midpoint.  Verify
+        # the actual layout intent instead: 管理 stays attached to the heading,
+        # with a meaningful stretch separating it from the right-side toggle.
+        stretch_gap = (
+            window.rate_panel.collapse_button.geometry().left()
+            - manage.geometry().right()
+            - 1
+        )
+        assert stretch_gap >= manage.geometry().width()
     finally:
         window.close()
         app.processEvents()
@@ -468,7 +477,7 @@ def test_poetore_mode_starts_capture_and_stash_scroll_services_for_poe2():
     assert not window.map_mods_button.isVisibleTo(window)
     stash_class.assert_called_once_with(enabled=True)
     prepare_window.assert_called_once_with(window, prewarm=False)
-    assert window.rate_panel.title_label.text() == "カレンシー交換レート"
+    assert window.rate_panel.title_label.text() == "カレンシー交換レート（1件）"
     assert len(window.rate_panel.row_widgets) == 1
     window.close()
     app.processEvents()
@@ -1223,15 +1232,15 @@ def test_poetore_mode_renders_default_divine_chaos_pair():
     app.processEvents()
 
 
-def test_main_window_height_expands_with_saved_rows_without_scroll():
+def test_main_window_caps_saved_rows_at_six_and_scrolls_the_rest():
     app = QApplication.instance() or QApplication([])
     catalog_ids = list(exchange_catalog_by_id(POE1))
     pairs = [
         {
             "left_item_id": catalog_ids[index],
-            "right_item_id": catalog_ids[index + 10],
+            "right_item_id": catalog_ids[index + 20],
         }
-        for index in range(10)
+        for index in range(20)
     ]
     config = {
         "hotkeys": {},
@@ -1245,9 +1254,13 @@ def test_main_window_height_expands_with_saved_rows_without_scroll():
     ), patch.object(PoetoreModeWindow, "refresh_currency_rate"):
         window = PoetoreModeWindow()
 
-    assert len(window.rate_panel.row_widgets) == 10
+    assert len(window.rate_panel.row_widgets) == 20
     assert window.rate_panel.add_button is None
-    assert window.height() == 770
+    assert window.height() == 578
+    assert window.rate_panel.rate_scroll.verticalScrollBar().maximum() > 0
+    window.rate_panel.collapse_button.click()
+    app.processEvents()
+    assert window.height() == 300
     window.close()
     app.processEvents()
 

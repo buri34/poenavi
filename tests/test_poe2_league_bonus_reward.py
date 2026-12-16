@@ -71,7 +71,7 @@ def test_reward_is_inherited_by_default_and_flag_guides():
     assert guide_to_speech_text(flagged) == "進行後読み上げ"
 
 
-def test_main_guide_places_reward_before_tips_and_escapes_text():
+def test_main_guide_places_reward_before_objective_and_escapes_text():
     rendered = format_guide_html({
         "objective": "目標",
         "layout": "地形",
@@ -79,8 +79,8 @@ def test_main_guide_places_reward_before_tips_and_escapes_text():
         "tips": "注意",
     })
 
-    assert rendered.index("🗺️ レイアウト情報") < rendered.index("リーグ固定報酬（0.5参考）")
-    assert rendered.index("リーグ固定報酬（0.5参考）") < rendered.index("💡 Tips / 注意点")
+    assert rendered.index("リーグ固定報酬（0.5参考）") < rendered.index("📋 目標")
+    assert rendered.index("📋 目標") < rendered.index("🗺️ レイアウト情報")
     assert "<script>" not in rendered
     assert "&lt;script&gt;" in rendered
 
