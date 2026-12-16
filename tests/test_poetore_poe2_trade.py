@@ -14,7 +14,7 @@ from src.poetore.poe2.trade import (
     _stat_groups_from_filters, available_pc_leagues, build_web_trade_url,
     augment_socket_edit_counts, available_virtual_augments, default_pc_league,
     empty_augment_socket_count,
-    poe2_search_filters, poe2_trade_filters, search_prices,
+    poe2_chaos_dps, poe2_search_filters, poe2_trade_filters, search_prices,
     search_prices_authenticated, trade_stat_value,
     virtual_augment_choice_label, virtual_augment_filters,
 )
@@ -34,6 +34,9 @@ MANA_ON_KILL_JEWEL_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "rare_sapphire_mana_on_kill_ja.txt"
 )
 NULL_TRAP_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "null_trap_ja.txt"
+LOCAL_CRIT_DAGGER_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "poe2" / "rare_dagger_local_critical_chance_ja.txt"
+)
 GEM_REVIEWED_OVERRIDES = (
     Path(__file__).parents[1] / "scripts" / "poetore-poe2-gem-reviewed-overrides.json"
 )
@@ -1760,6 +1763,7 @@ def test_reported_rare_spear_sends_flat_damage_average_and_optional_quality():
             "火ダメージ": "19-29 (fire)",
             "冷気ダメージ": "10-20 (cold)",
             "雷ダメージ": "1-9 (lightning)",
+            "混沌ダメージ": "7-11 (chaos)",
             "秒間アタック回数": "1.60",
         },
         {
@@ -1767,11 +1771,12 @@ def test_reported_rare_spear_sends_flat_damage_average_and_optional_quality():
             "Fire Damage": "19-29 (fire)",
             "Cold Damage": "10-20 (cold)",
             "Lightning Damage": "1-9 (lightning)",
+            "Chaos Damage": "7-11 (chaos)",
             "Attacks per Second": "1.60",
         },
     ),
 )
-def test_poe2_individual_elemental_damage_properties_build_edps_and_total_dps(
+def test_poe2_individual_damage_properties_include_chaos_in_total_dps(
     properties,
 ):
     item = ParsedItem(
@@ -1782,16 +1787,55 @@ def test_poe2_individual_elemental_damage_properties_build_edps_and_total_dps(
     rows = {row.stat_id: row for row in poe2_trade_filters(item)}
     assert rows["property.physical_dps"].read_value == pytest.approx(78.72)
     assert rows["property.elemental_dps"].read_value == pytest.approx(70.4)
-    assert rows["property.total_dps"].read_value == pytest.approx(149.12)
+    assert poe2_chaos_dps(item) == pytest.approx(14.4)
+    assert rows["property.total_dps"].read_value == pytest.approx(163.52)
     assert rows["property.total_dps"].enabled is True
     assert rows["property.physical_dps"].enabled is False
     assert rows["property.elemental_dps"].enabled is True
 
     payload = build_search_query(item, stat_filters=tuple(rows.values()))
     equipment = payload["query"]["filters"]["equipment_filters"]["filters"]
-    assert equipment["dps"]["min"] == pytest.approx(149.12)
+    assert equipment["dps"]["min"] == pytest.approx(163.52)
     assert "pdps" not in equipment
     assert equipment["edps"]["min"] == pytest.approx(70.4)
+
+
+def test_poe2_chaos_only_weapon_uses_searchable_total_dps():
+    item = ParsedItem(
+        item_class="Daggers", rarity="rare", name="Test Dagger",
+        base_type="Ritual Dagger", category="dagger",
+        properties={
+            "混沌ダメージ": "7-11 (chaos)",
+            "秒間アタック回数": "1.60",
+        },
+    )
+
+    rows = {row.stat_id: row for row in poe2_trade_filters(item)}
+    assert rows["property.total_dps"].read_value == pytest.approx(14.4)
+    assert rows["property.total_dps"].enabled is True
+    assert "property.elemental_dps" not in rows
+
+    payload = build_search_query(item, stat_filters=tuple(rows.values()))
+    equipment = payload["query"]["filters"]["equipment_filters"]["filters"]
+    assert equipment["dps"]["min"] == pytest.approx(14.4)
+    assert "edps" not in equipment
+
+
+def test_poe2_chaos_damage_counts_when_deciding_if_pdps_is_dominant():
+    item = ParsedItem(
+        item_class="Spears", rarity="rare", name="Test Spear",
+        base_type="Seaglass Spear", category="spear",
+        properties={
+            "物理ダメージ": "10-20",
+            "混沌ダメージ": "100-200 (chaos)",
+            "秒間アタック回数": "1.00",
+        },
+    )
+
+    rows = {row.stat_id: row for row in poe2_trade_filters(item)}
+    assert rows["property.total_dps"].read_value == pytest.approx(168.0)
+    assert rows["property.physical_dps"].enabled is False
+    assert rows["property.physical_dps"].hidden_reason
 
 
 def test_poe2_single_elemental_damage_property_enables_edps_filter():
@@ -3061,3 +3105,55 @@ def test_adopted_poe2_unique_augment_exceptions_remain_visible(name):
     )
     row = next(row for row in poe2_trade_filters(item) if row.stat_id == "rune.test")
     assert row.hidden_reason == ""
+
+
+def test_weapon_local_critical_chance_uses_the_trade_stat_that_matches_daggers():
+    item = parse_item_text(LOCAL_CRIT_DAGGER_FIXTURE.read_text(encoding="utf-8"))
+    modifier = next(
+        row for row in item.modifiers
+        if "クリティカルヒット率が" in row.text
+    )
+
+    assert modifier.stat_id == "explicit.stat_2375316951"
+    assert modifier.values == (52.0,)
+    assert (modifier.roll_min, modifier.roll_max) == (47.0, 56.0)
+
+    filters = poe2_trade_filters(item)
+    enabled = tuple(
+        replace(row, enabled=True)
+        if row.stat_id == "explicit.stat_2375316951" else row
+        for row in filters
+    )
+    query = build_search_query(item, stat_filters=enabled)["query"]
+    stat_filters = query["stats"][0]["filters"]
+
+    assert stat_filters == [{
+        "id": "explicit.stat_2375316951", "value": {"min": 52.0},
+    }]
+
+
+@pytest.mark.parametrize(
+    ("heading", "kind"),
+    [
+        ("{ サフィックスモッド }", "explicit"),
+        ("{ フラクチャー サフィックスモッド }", "fractured"),
+        ("{ クラフト サフィックスモッド }", "crafted"),
+        ("{ 冒涜 サフィックスモッド }", "desecrated"),
+    ],
+)
+def test_all_weapon_local_critical_chance_provenances_keep_the_local_stat(
+    heading, kind,
+):
+    item = parse_item_text(f"""アイテムクラス: 短剣
+レアリティ: レア
+テスト
+呪詛の刃
+--------
+アイテムレベル: 81
+--------
+{heading}
+クリティカルヒット率が52(47-56)%増加する""")
+
+    assert [(row.kind, row.stat_id) for row in item.modifiers] == [
+        (kind, f"{kind}.stat_2375316951"),
+    ]

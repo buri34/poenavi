@@ -9631,6 +9631,56 @@ def test_poe2_weapon_header_uses_individual_elemental_damage_properties(qapp):
         window.close()
 
 
+def test_poe2_weapon_header_includes_chaos_dps_in_total(qapp):
+    window = PoetoreWindow(app_config={"poe_version": "poe2"})
+    try:
+        text = (
+            Path(__file__).parent
+            / "fixtures"
+            / "poe2"
+            / "rare_spear_physical_fire_ja.txt"
+        ).read_text(encoding="utf-8").replace(
+            "火ダメージ: 19-29 (fire)",
+            "火ダメージ: 19-29 (fire)\n混沌ダメージ: 7-11 (chaos)",
+        )
+        window.input_edit.setPlainText(text)
+        window.parse_current_text()
+
+        assert window.weapon_dps_label.text() == (
+            "合計DPS：131.5（pDPS 78.7 / eDPS 38.4 / 混沌DPS 14.4）"
+        )
+        assert window.weapon_dps_label.toolTip() == "pDPSは品質20%換算"
+        rows = {
+            window.mod_filter_tree.topLevelItem(index).data(0, Qt.UserRole)
+            for index in range(window.mod_filter_tree.topLevelItemCount())
+        }
+        assert "property.total_dps" in rows
+    finally:
+        window.close()
+
+
+def test_poe2_weapon_header_labels_chaos_only_damage_unambiguously(qapp):
+    from src.poetore.models import ParsedItem
+
+    window = PoetoreWindow(app_config={"poe_version": "poe2"})
+    try:
+        item = ParsedItem(
+            item_class="Daggers", rarity="rare", name="Test Dagger",
+            base_type="Ritual Dagger", category="dagger",
+            properties={
+                "混沌ダメージ": "7-11 (chaos)",
+                "秒間アタック回数": "1.60",
+            },
+        )
+
+        window._update_weapon_dps_summary(item)
+
+        assert window.weapon_dps_label.text() == "混沌DPS：14.4"
+        assert not window.weapon_dps_label.isHidden()
+    finally:
+        window.close()
+
+
 def test_poe2_weapon_quality_20_is_visible_but_initially_disabled(qapp):
     window = PoetoreWindow(app_config={"poe_version": "poe2"})
     try:

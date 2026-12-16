@@ -292,8 +292,8 @@
       "id": "desecrated.stat_2375316951",
       "type": "desecrated",
       "text": {
-        "en": "#% increased Critical Hit Chance",
-        "ja": "クリティカルヒット率が#%増加する"
+        "en": "#% increased Critical Hit Chance (Local)",
+        "ja": "クリティカルヒット率が#%増加する (ローカル)"
       }
     },
     {

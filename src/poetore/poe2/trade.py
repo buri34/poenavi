@@ -255,6 +255,31 @@ def poe2_elemental_dps(item: ParsedItem) -> float | None:
     return average_damage * speed if found_range else None
 
 
+def poe2_chaos_dps(item: ParsedItem) -> float | None:
+    """Calculate weapon chaos DPS from the copied final chaos damage range."""
+    speed = _property_float(item, "秒間アタック回数", "Attacks per Second")
+    if speed is None:
+        return None
+
+    properties = {name.casefold(): raw for name, raw in item.properties.items()}
+    damage = properties.get("混沌ダメージ".casefold()) or properties.get(
+        "Chaos Damage".casefold()
+    )
+    if damage is None:
+        return None
+    values = [
+        float(value)
+        for value in re.findall(r"\d+(?:\.\d+)?", str(damage).replace(",", ""))
+    ]
+    if len(values) < 2:
+        return None
+    average_damage = sum(
+        (values[index] + values[index + 1]) / 2
+        for index in range(0, len(values) - 1, 2)
+    )
+    return average_damage * speed
+
+
 def gem_socket_count(item: ParsedItem) -> int | None:
     """Count PoE2 Gem sockets using EE2's colour-agnostic rule."""
     raw = item.properties.get("Sockets") or item.properties.get("ソケット") or ""
@@ -461,8 +486,12 @@ def _poe2_item_property_filters(item: ParsedItem) -> tuple[TradeStatFilter, ...]
     if item.category in _WEAPON_CATEGORIES:
         pdps = physical_dps_at_20_quality(item) or 0.0
         edps = poe2_elemental_dps(item) or 0.0
-        total = pdps + edps
-        if pdps and edps:
+        chaos_dps = poe2_chaos_dps(item) or 0.0
+        total = pdps + edps + chaos_dps
+        # Official Trade has total/physical/elemental DPS filters, but no
+        # chaos-only DPS filter. A chaos-bearing weapon therefore uses total
+        # DPS even when chaos is its only copied damage range.
+        if chaos_dps or (pdps and edps):
             rows.append(TradeStatFilter(
                 "property.total_dps", "合計DPS", total, "property", True,
                 read_value=total,
@@ -472,7 +501,7 @@ def _poe2_item_property_filters(item: ParsedItem) -> tuple[TradeStatFilter, ...]
                 "property.physical_dps", "物理DPS（品質20%換算）", pdps,
                 "property", (
                     item.category in _PHYSICAL_DPS_DEFAULT_CATEGORIES
-                    and (not edps or pdps / total >= 0.67)
+                    and (not (edps or chaos_dps) or pdps / total >= 0.67)
                 ), read_value=pdps,
                 hidden_reason=(
                     "物理ダメージがDPSの主要なソースではありません"
@@ -482,7 +511,7 @@ def _poe2_item_property_filters(item: ParsedItem) -> tuple[TradeStatFilter, ...]
         if edps:
             rows.append(TradeStatFilter(
                 "property.elemental_dps", "元素DPS", edps, "property",
-                not pdps or edps / total >= 0.15, read_value=edps,
+                not (pdps or chaos_dps) or edps / total >= 0.15, read_value=edps,
                 hidden_reason=(
                     "元素ダメージがDPSの主要なソースではありません"
                     if total and edps / total < 0.15 else ""

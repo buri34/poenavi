@@ -3579,26 +3579,43 @@ class PoetoreWindow(QWidget):
         return item.name or item.base_type or "名称不明"
 
     def _update_weapon_dps_summary(self, item):
+        self.weapon_dps_label.setToolTip("")
         if not is_weapon_category(item.category):
             self.weapon_dps_label.clear()
             self.weapon_dps_label.hide()
             return
         pdps = physical_dps_at_20_quality(item) or 0.0
+        chaos_dps = 0.0
         if self.poe_version == POE2:
-            from .poe2.trade import poe2_elemental_dps
+            from .poe2.trade import poe2_chaos_dps, poe2_elemental_dps
 
             edps = poe2_elemental_dps(item) or 0.0
+            chaos_dps = poe2_chaos_dps(item) or 0.0
         else:
             edps = elemental_dps(item) or 0.0
-        if pdps and edps:
+        components = tuple(
+            (label, value)
+            for label, value in (
+                ("pDPS", pdps), ("eDPS", edps), ("混沌DPS", chaos_dps),
+            )
+            if value
+        )
+        if len(components) > 1:
+            breakdown = " / ".join(
+                f"{label} {value:.1f}" for label, value in components
+            )
+            quality_note = "、pDPSは品質20%換算" if pdps and not chaos_dps else ""
+            if pdps and chaos_dps:
+                self.weapon_dps_label.setToolTip("pDPSは品質20%換算")
             self.weapon_dps_label.setText(
-                f"合計DPS：{pdps + edps:.1f}（pDPS {pdps:.1f} / eDPS {edps:.1f}、"
-                "pDPSは品質20%換算）"
+                f"合計DPS：{pdps + edps + chaos_dps:.1f}（{breakdown}{quality_note}）"
             )
         elif pdps:
             self.weapon_dps_label.setText(f"pDPS：{pdps:.1f}（品質20%換算）")
         elif edps:
             self.weapon_dps_label.setText(f"eDPS：{edps:.1f}")
+        elif chaos_dps:
+            self.weapon_dps_label.setText(f"混沌DPS：{chaos_dps:.1f}")
         else:
             self.weapon_dps_label.clear()
             self.weapon_dps_label.hide()
