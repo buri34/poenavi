@@ -4,6 +4,7 @@ from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import replace
 import json
+import math
 import re
 import threading
 from urllib.parse import quote
@@ -1414,7 +1415,7 @@ def _price_listing_from_row(
     )
 
 
-def search_prices(
+def _search_prices_single(
     item: ParsedItem,
     league: str,
     *,
@@ -1488,7 +1489,98 @@ def search_prices(
     )
 
 
-def search_prices_authenticated(
+def _default_divine_chaos_rate(league: str) -> float | None:
+    """Resolve one Divine Orb in Chaos Orbs from the cached PoE2 exchange feed."""
+    try:
+        from ..poe_ninja import default_poe_ninja_service
+
+        divine_exalted = default_poe_ninja_service.divine_exalted_rate(league)
+        exalted_chaos = default_poe_ninja_service.exalted_chaos_rate(league)
+    except Exception:  # noqa: BLE001 - price search remains usable without a rate
+        return None
+    if not divine_exalted or not exalted_chaos:
+        return None
+    rate = float(divine_exalted) * float(exalted_chaos)
+    return rate if math.isfinite(rate) and rate > 0 else None
+
+
+def _merge_chaos_divine_results(
+    chaos: PriceResult,
+    divine: PriceResult,
+    comparison_rate: float | None,
+) -> PriceResult:
+    """Merge the two official searches into the shared 10+10 result model."""
+    ordered = _ordered_chaos_divine_listings((chaos, divine), comparison_rate)
+    visible = ordered[:10]
+    rate_limits = tuple(dict.fromkeys(filter(None, (chaos.rate_limit, divine.rate_limit))))
+    return PriceResult(
+        chaos.league,
+        f"{chaos.query_id}+{divine.query_id}",
+        chaos.total + divine.total,
+        visible,
+        " / ".join(rate_limits),
+        # The official site has no single URL that represents this local OR search.
+        "",
+        chaos.cached or divine.cached,
+        (),
+        len(visible),
+        chaos.authenticated and divine.authenticated,
+        ("chaos", "divine"),
+        comparison_rate,
+        (chaos, divine),
+    )
+
+
+def _ordered_chaos_divine_listings(
+    results: tuple[PriceResult, ...],
+    comparison_rate: float | None,
+) -> tuple[PriceListing, ...]:
+    listings = _group_price_listings([
+        listing for result in results for listing in result.listings
+    ])
+
+    def equivalent_price(listing: PriceListing) -> tuple[int, float, str]:
+        if comparison_rate is not None:
+            amount = (
+                listing.amount * comparison_rate
+                if listing.currency == "divine"
+                else listing.amount
+            )
+            return 0, amount, listing.currency
+        # A rate failure must not hide either search. Keep each currency internally
+        # sorted while making the absence of cross-currency ordering explicit.
+        return (0 if listing.currency == "chaos" else 1), listing.amount, listing.currency
+
+    return tuple(sorted(listings, key=equivalent_price))
+
+
+def search_prices(
+    item: ParsedItem,
+    league: str,
+    *,
+    comparison_rate_resolver: Callable[[str], float | None] | None = None,
+    **options,
+) -> PriceResult:
+    """Search Trade2, emulating Chaos-or-Divine with two official queries."""
+    if options.get("trade_currency", "any") != "chaos_divine":
+        return _search_prices_single(item, league, **options)
+
+    shared = dict(options)
+    shared["trade_currency"] = "chaos"
+    chaos = _search_prices_single(item, league, **shared)
+    shared["trade_currency"] = "divine"
+    divine = _search_prices_single(item, league, **shared)
+    cancelled = options.get("cancelled")
+    if callable(cancelled) and cancelled():
+        raise TradeSearchCancelled
+    resolver = comparison_rate_resolver or _default_divine_chaos_rate
+    comparison_rate = resolver(league)
+    if callable(cancelled) and cancelled():
+        raise TradeSearchCancelled
+    return _merge_chaos_divine_results(chaos, divine, comparison_rate)
+
+
+def _search_prices_authenticated_single(
     item: ParsedItem,
     league: str,
     *,
@@ -1527,8 +1619,60 @@ def search_prices_authenticated(
     )
 
 
+def search_prices_authenticated(
+    item: ParsedItem,
+    league: str,
+    *,
+    browser_request=None,
+    cancelled: Callable[[], bool] | None = None,
+    comparison_rate_resolver: Callable[[str], float | None] | None = None,
+    **options,
+) -> PriceResult:
+    """Run one or two read-only searches through the authenticated bridge."""
+    if options.get("trade_currency", "any") != "chaos_divine":
+        return _search_prices_authenticated_single(
+            item, league, browser_request=browser_request,
+            cancelled=cancelled, **options,
+        )
+
+    shared = dict(options)
+    shared["trade_currency"] = "chaos"
+    chaos = _search_prices_authenticated_single(
+        item, league, browser_request=browser_request,
+        cancelled=cancelled, **shared,
+    )
+    shared["trade_currency"] = "divine"
+    divine = _search_prices_authenticated_single(
+        item, league, browser_request=browser_request,
+        cancelled=cancelled, **shared,
+    )
+    if cancelled is not None and cancelled():
+        raise TradeSearchCancelled
+    resolver = comparison_rate_resolver or _default_divine_chaos_rate
+    comparison_rate = resolver(league)
+    if cancelled is not None and cancelled():
+        raise TradeSearchCancelled
+    return _merge_chaos_divine_results(chaos, divine, comparison_rate)
+
+
 def fetch_additional_prices(result: PriceResult) -> PriceResult:
     """Fetch candidates 11-20 for an existing PoE2 result and merge them."""
+    if result.component_results:
+        expanded_components = tuple(
+            fetch_additional_prices(component)
+            if component.has_additional_results
+            else component
+            for component in result.component_results
+        )
+        visible = _ordered_chaos_divine_listings(
+            expanded_components, result.comparison_rate,
+        )[:20]
+        return replace(
+            result,
+            listings=visible,
+            component_results=(),
+            fetched_count=len(visible),
+        )
     ids = tuple(result.next_result_ids[:10])
     if not ids:
         return result

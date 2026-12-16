@@ -1819,6 +1819,9 @@ class PoetoreWindow(QWidget):
             self.trade_currency_combo.addItem(
                 "高貴または神", "exalted_divine"
             )
+            self.trade_currency_combo.addItem(
+                "カオスまたは神", "chaos_divine"
+            )
         else:
             self.trade_currency_combo.addItem("カオスオーブのみ", "chaos")
             self.trade_currency_combo.addItem("神のオーブのみ", "divine")
@@ -7491,7 +7494,7 @@ class PoetoreWindow(QWidget):
             self._search_dirty
             or self.poe_version != POE2
             or result is None
-            or not result.next_result_ids
+            or not result.has_additional_results
         ):
             return
         search_generation = self._search_generation
@@ -7532,6 +7535,11 @@ class PoetoreWindow(QWidget):
             self.price_button.setEnabled(True)
             self._last_trade_url = result.web_url
             self.trade_url_button.setEnabled(bool(result.web_url))
+            self.trade_url_button.setToolTip(
+                "カオス・神は別々の公式検索のため、1つの公式ページでは開けません"
+                if result.combined_currencies
+                else "日本語公式Tradeをブラウザで開く"
+            )
             self._last_price_result = result
             if result.authenticated:
                 self._auth_status_override = None
@@ -7539,7 +7547,7 @@ class PoetoreWindow(QWidget):
         show_additional = (
             not partial
             and self.poe_version == POE2
-            and bool(result.next_result_ids)
+            and result.has_additional_results
         )
         self.additional_results_button.setText("次の10件を取得")
         self.additional_results_button.setEnabled(show_additional)
@@ -7560,9 +7568,16 @@ class PoetoreWindow(QWidget):
             return
         progress_note = "取得中 / " if partial else ""
         fetched_count = result.fetched_count or len(result.listings)
+        comparison_note = (
+            " / カオス換算で価格順"
+            if result.combined_currencies and result.comparison_rate is not None
+            else " / 通貨別の価格順"
+            if result.combined_currencies
+            else ""
+        )
         self._set_price_status(
             f"{result.league}: {progress_note}候補{result.total}件 / "
-            f"取得{fetched_count}件{cache_note}",
+            f"取得{fetched_count}件{cache_note}{comparison_note}",
             compact=not partial,
         )
         item = getattr(self, "_parsed_item", None)
