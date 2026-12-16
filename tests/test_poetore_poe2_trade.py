@@ -73,6 +73,37 @@ def test_ee2_range_keeps_charm_slot_count_exact():
     assert (ranged[0].min_value, ranged[0].max_value) == (2, None)
 
 
+@pytest.mark.parametrize(
+    ("value", "percent", "expected"),
+    (
+        (3, 10, 3),
+        (10, 10, 10),
+        (3, 50, 3),
+        (2, 50, 2),
+    ),
+)
+def test_ee2_range_keeps_discrete_skill_levels_exact(
+    value, percent, expected,
+):
+    item = ParsedItem("Amulets", "rare", "", "Test Amulet", "amulet")
+    row = _range_row(
+        stat_id="explicit.stat_2162097452",
+        ref="# to Level of all Minion Skills",
+        value=value,
+        roll_min=1,
+        roll_max=3,
+        tier=1,
+    )
+
+    ranged = apply_search_range((row,), percent, item, poe2_rules=True)
+
+    assert (ranged[0].min_value, ranged[0].max_value) == (expected, None)
+    assert _stat_groups_from_filters(ranged)[0]["filters"] == [{
+        "id": "explicit.stat_2162097452",
+        "value": {"min": expected},
+    }]
+
+
 def test_ee2_range_keeps_actual_mageblood_charm_slots_exact():
     item = parse_item_text(
         (Path(__file__).parent / "fixtures" / "poe2" / "mageblood_ja.txt").read_text(

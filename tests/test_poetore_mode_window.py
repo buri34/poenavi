@@ -1537,3 +1537,28 @@ def test_poe2_currency_rate_auto_league_uses_live_trade2_league():
     available_leagues.assert_called_once_with()
     window.close()
     app.processEvents()
+
+
+def test_currency_rate_league_failure_identifies_the_failed_stage():
+    app = QApplication.instance() or QApplication([])
+    config = {"poe_version": POE2, "hotkeys": {}}
+
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config", return_value=config,
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService"
+    ), patch.object(PoetoreModeWindow, "refresh_currency_rate"), patch(
+        "src.ui.poetore_mode_window.is_feature_supported", return_value=True,
+    ):
+        window = PoetoreModeWindow()
+
+    window._league_request_running = True
+    window._show_rate_error("raw implementation detail")
+
+    assert not window._league_request_running
+    assert window.rate_status.text() == (
+        "リーグ一覧を取得できません（回線・DNS・VPN設定を確認）"
+    )
+    assert "raw implementation detail" not in window.rate_status.toolTip()
+    window.close()
+    app.processEvents()

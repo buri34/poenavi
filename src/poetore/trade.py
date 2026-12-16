@@ -860,6 +860,11 @@ def apply_search_range(
         "property.augment_sockets",
         "property.gem_sockets",
     }
+
+    def is_skill_level_stat(row: TradeStatFilter) -> bool:
+        """Return whether the stat is a discrete, whole-level modifier."""
+        return "to level of" in str(row.ref or "").casefold()
+
     for row in filters:
         if poe2_rules and row.read_value is not None and row.better == 0:
             adjusted.append(replace(
@@ -925,6 +930,7 @@ def apply_search_range(
             )
             if (
                 row.ref == "Has # Charm Slot"
+                or is_skill_level_stat(row)
                 or (
                     item is not None
                     and item.category == "tablet"
@@ -952,13 +958,15 @@ def apply_search_range(
         if minimum is not None:
             minimum = (
                 api_value if row_percent == 0
-                else math.floor(api_value - delta) if not row.decimal
+                else math.floor(api_value - delta)
+                if not row.decimal
                 else api_value - delta
             )
         if maximum is not None:
             maximum = (
                 api_value if row_percent == 0
-                else math.ceil(api_value + delta) if not row.decimal
+                else math.ceil(api_value + delta)
+                if not row.decimal
                 else api_value + delta
             )
         adjusted.append(replace(row, min_value=minimum, max_value=maximum))

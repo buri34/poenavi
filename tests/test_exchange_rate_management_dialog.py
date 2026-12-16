@@ -632,7 +632,7 @@ def test_candidate_refresh_does_not_remove_registered_pair(qapp, tmp_path):
         dialog.update_available_item_ids([])
         assert dialog.candidate_list.count() == 1
         assert dialog.candidate_list.item(0).text() == (
-            "このリーグの取引データはまだありません（自動確認中）"
+            "交換データを取得できていません（メイン画面下部の理由を確認）"
         )
         assert not dialog.candidate_list.item(0).flags() & Qt.ItemIsEnabled
         assert store.pairs(POE1) == before
@@ -652,7 +652,7 @@ def test_candidates_appear_when_background_market_table_becomes_ready(qapp, tmp_
     try:
         assert dialog._availability_timer.isActive()
         assert dialog.candidate_list.item(0).text() == (
-            "このリーグの取引データはまだありません（自動確認中）"
+            "交換データを取得できていません（メイン画面下部の理由を確認）"
         )
 
         live_ids.add(target.item_id)
