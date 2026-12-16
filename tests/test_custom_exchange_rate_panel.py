@@ -1,8 +1,9 @@
 from concurrent.futures import Future
 from copy import deepcopy
+from unittest.mock import patch
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 from src.poetore.exchange_catalog import (
@@ -204,6 +205,22 @@ def test_rate_list_temporarily_collapses_but_management_stays_available(
         assert panel.collapse_button.text() == "▲"
         assert panel.rate_scroll.isVisibleTo(panel)
         assert panel.footer_widget.isVisibleTo(panel)
+    finally:
+        panel.stop()
+        panel.close()
+
+
+def test_one_row_height_does_not_depend_on_unsettled_parent_layout_hint(
+    qapp, tmp_path,
+):
+    panel, *_ = make_panel(qapp, tmp_path)
+    try:
+        with patch.object(panel.rows_layout, "sizeHint", return_value=QSize()):
+            panel._fit_scroll_height()
+
+        assert panel.rate_scroll.height() >= 88
+        assert panel.row_widgets[0].height() >= 38
+        assert panel.add_button.height() == 30
     finally:
         panel.stop()
         panel.close()

@@ -297,20 +297,31 @@ class CustomExchangeRatePanel(QWidget):
         ]
         if not widgets:
             return
-        full_height = self.rows_layout.sizeHint().height()
+        margins = self.rows_layout.contentsMargins()
+        spacing = self.rows_layout.spacing()
+
+        def content_height(items: list[QWidget]) -> int:
+            return (
+                margins.top()
+                + margins.bottom()
+                + sum(
+                    max(
+                        widget.minimumHeight(),
+                        widget.minimumSizeHint().height(),
+                        widget.sizeHint().height(),
+                    )
+                    for widget in items
+                )
+                + spacing * max(0, len(items) - 1)
+            )
+
+        full_height = content_height(widgets)
         self.card.setMinimumHeight(full_height)
         if len(self.row_widgets) <= MAX_VISIBLE_RATE_ROWS:
             visible_height = full_height
         else:
             visible_widgets = widgets[:MAX_VISIBLE_RATE_ROWS]
-            margins = self.rows_layout.contentsMargins()
-            spacing = self.rows_layout.spacing()
-            visible_height = (
-                margins.top()
-                + margins.bottom()
-                + sum(widget.sizeHint().height() for widget in visible_widgets)
-                + spacing * max(0, len(visible_widgets) - 1)
-            )
+            visible_height = content_height(visible_widgets)
         self.rate_scroll.setFixedHeight(visible_height + 2)
 
     def render_rows(self) -> None:
@@ -461,6 +472,11 @@ class CustomExchangeRatePanel(QWidget):
         delete.setAccessibleName("このレートを削除")
         delete.clicked.connect(lambda _checked=False, i=index: self._remove(i))
         layout.addWidget(delete)
+        row.setMinimumHeight(
+            delete.minimumHeight()
+            + layout.contentsMargins().top()
+            + layout.contentsMargins().bottom()
+        )
         return row
 
     def _icon_label(self, item_id: str, side: str) -> QLabel:
