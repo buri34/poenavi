@@ -8,6 +8,7 @@ from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
+    QComboBox,
     QDialog,
     QGridLayout,
     QHBoxLayout,
@@ -34,7 +35,7 @@ from src.utils.poe_version_data import POE1, POE2
 
 
 class VendorSearchPresetDialog(QDialog):
-    """ベンダー検索プリセット編集ダイアログ"""
+    """店売り・スタッシュ向け検索プリセット編集ダイアログ。"""
 
     DEFAULT_PRESETS = [
         {"name": "新規プリセット", "query": "", "enabled": True},
@@ -43,6 +44,12 @@ class VendorSearchPresetDialog(QDialog):
         {"name": "3リンク（色問わず）", "query": r"-\w-", "enabled": True},
     ]
     MAX_SEARCH_QUERY_LENGTH = 250
+    PRESET_KIND_EQUIPMENT = "equipment"
+    PRESET_KIND_MAP = "map"
+    PRESET_KIND_LABELS = {
+        PRESET_KIND_EQUIPMENT: "装備・店売り",
+        PRESET_KIND_MAP: "ウェイストーン・石板",
+    }
 
     def __init__(
         self,
@@ -55,7 +62,7 @@ class VendorSearchPresetDialog(QDialog):
         super().__init__(parent)
         from PySide6.QtWidgets import (
             QTableWidget, QTableWidgetItem, QHeaderView, QAbstractItemView,
-            QLineEdit, QTextEdit, QCheckBox, QGridLayout, QSpinBox,
+            QLineEdit, QTextEdit, QCheckBox, QComboBox, QGridLayout, QSpinBox,
         )
 
         self.QTableWidgetItem = QTableWidgetItem
@@ -105,7 +112,7 @@ class VendorSearchPresetDialog(QDialog):
         title_layout = QHBoxLayout(title_bar)
         title_layout.setContentsMargins(4, 0, 4, 0)
         self.title_label = QLabel(
-            "🔍 PoE1 店売り検索プリセット" if self.poe_version == POE1 else "🔍 PoE2 店売り・スタッシュ検索プリセット"
+            "🔍 PoE1 店売り検索プリセット" if self.poe_version == POE1 else "🔍 PoE2 検索プリセット"
         )
         self.title_label.setStyleSheet(f"color: {Styles.TEXT_COLOR}; font-size: 15px; font-weight: bold; border: none;")
         title_layout.addWidget(self.title_label)
@@ -123,6 +130,8 @@ class VendorSearchPresetDialog(QDialog):
         hint_text = "左は一覧表示です。表示名・検索文字列は右側の編集枠で調整します。有効にチェックをつけたプリセットだけが検索ホットキー時のメニューに表示されます。"
         if self.poe_version == POE1:
             hint_text += " PoE1ではAct中の3リンク装備購入など、ベンダー検索向けのプリセットを管理します。"
+        else:
+            hint_text += " 用途を選び、装備向けは作成支援、ウェイストーン・石板向けは任意Regexの保存に使えます。"
         self.hint_label = QLabel(hint_text)
         self.hint_label.setStyleSheet("color: #aaaaaa; font-size: 13px; border: none;")
         self.hint_label.setWordWrap(True)
@@ -141,8 +150,15 @@ class VendorSearchPresetDialog(QDialog):
         left_layout.setSpacing(6)
         body_layout.addWidget(left_panel, stretch=9)
 
-        self.table = QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(["有効", "表示名", "検索文字列"])
+        self._kind_column = 1 if self.poe_version == POE2 else None
+        self._name_column = 2 if self.poe_version == POE2 else 1
+        self._query_column = 3 if self.poe_version == POE2 else 2
+        self.table = QTableWidget(0, 4 if self.poe_version == POE2 else 3)
+        self.table.setHorizontalHeaderLabels(
+            ["有効", "用途", "表示名", "検索文字列"]
+            if self.poe_version == POE2
+            else ["有効", "表示名", "検索文字列"]
+        )
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SingleSelection)
         self.table.setAlternatingRowColors(True)
@@ -167,8 +183,10 @@ class VendorSearchPresetDialog(QDialog):
         """)
         self.table.verticalHeader().setVisible(False)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
-        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
+        if self._kind_column is not None:
+            self.table.horizontalHeader().setSectionResizeMode(self._kind_column, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(self._name_column, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(self._query_column, QHeaderView.Stretch)
         self.table.itemSelectionChanged.connect(self._load_selected_to_editor)
         self.table.itemChanged.connect(self._table_item_changed)
         left_layout.addWidget(self.table)
@@ -220,11 +238,22 @@ class VendorSearchPresetDialog(QDialog):
         self.name_edit.textChanged.connect(self._editor_changed)
         right_layout.addWidget(self.name_edit)
 
+        if self.poe_version == POE2:
+            purpose_label = QLabel("用途")
+            purpose_label.setStyleSheet(label_style)
+            right_layout.addWidget(purpose_label)
+            self.kind_combo = QComboBox()
+            for kind, label in self.PRESET_KIND_LABELS.items():
+                self.kind_combo.addItem(label, kind)
+            self.kind_combo.setStyleSheet(input_style)
+            self.kind_combo.currentIndexChanged.connect(self._preset_kind_changed)
+            right_layout.addWidget(self.kind_combo)
+
         query_header = QHBoxLayout()
         query_header.setContentsMargins(0, 0, 0, 0)
-        query_label = QLabel("検索文字列")
-        query_label.setStyleSheet(label_style)
-        query_header.addWidget(query_label)
+        self.query_label = QLabel("検索文字列")
+        self.query_label.setStyleSheet(label_style)
+        query_header.addWidget(self.query_label)
         clear_query_btn = QPushButton("クリア")
         clear_query_btn.setFixedHeight(24)
         clear_query_btn.setStyleSheet(Styles.BUTTON)
@@ -275,11 +304,11 @@ class VendorSearchPresetDialog(QDialog):
 
         # REGEX候補は項目が多いため、小さいモニターでも編集欄全体を見失わないよう
         # この候補エリアだけ縦横スクロール可能にする。
-        helper_scroll = QScrollArea()
-        helper_scroll.setWidgetResizable(True)
-        helper_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        helper_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        helper_scroll.setStyleSheet(f"""
+        self.helper_scroll = QScrollArea()
+        self.helper_scroll.setWidgetResizable(True)
+        self.helper_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.helper_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.helper_scroll.setStyleSheet(f"""
             QScrollArea {{
                 background: rgba(10,10,10,80);
                 border: 1px solid rgba(176,255,123,0.18);
@@ -317,8 +346,19 @@ class VendorSearchPresetDialog(QDialog):
         helper_layout.setSpacing(8)
         self._build_regex_helper(helper_layout, QCheckBox, QGridLayout, QSpinBox)
         helper_layout.addStretch()
-        helper_scroll.setWidget(helper_content)
-        right_layout.addWidget(helper_scroll, stretch=1)
+        self.helper_scroll.setWidget(helper_content)
+        right_layout.addWidget(self.helper_scroll, stretch=1)
+
+        if self.poe_version == POE2:
+            self.map_regex_note = QLabel(
+                "ウェイストーン・石板用に作成したRegexを上の欄へ貼り付けて保存します。\n"
+                "保存後はF4メニューから選ぶだけで、ゲーム内検索欄へ入力できます。"
+            )
+            self.map_regex_note.setWordWrap(True)
+            self.map_regex_note.setProperty("uiRole", "muted")
+            self.map_regex_note.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+            self.map_regex_note.setVisible(False)
+            right_layout.addWidget(self.map_regex_note, stretch=1)
 
         self.footer_layout = QHBoxLayout()
         self.footer_layout.addStretch()
@@ -359,6 +399,7 @@ class VendorSearchPresetDialog(QDialog):
             QLineEdit,
             QTextEdit,
             QCheckBox,
+            QComboBox,
             QSpinBox,
             QScrollArea,
             QScrollBar,
@@ -382,6 +423,28 @@ class VendorSearchPresetDialog(QDialog):
         self.cancel_button.setProperty("buttonRole", "secondary")
         self.save_btn.setProperty("buttonRole", "primary")
         self._update_query_length_label()
+
+    @classmethod
+    def normalize_preset_kind(cls, value):
+        return value if value in cls.PRESET_KIND_LABELS else cls.PRESET_KIND_EQUIPMENT
+
+    def _current_preset_kind(self):
+        if self.poe_version != POE2 or not hasattr(self, "kind_combo"):
+            return self.PRESET_KIND_EQUIPMENT
+        return self.normalize_preset_kind(self.kind_combo.currentData())
+
+    def _preset_kind_changed(self):
+        self._update_purpose_ui()
+        self._editor_changed()
+
+    def _update_purpose_ui(self):
+        if self.poe_version != POE2:
+            return
+        is_map = self._current_preset_kind() == self.PRESET_KIND_MAP
+        self.helper_title.setVisible(not is_map)
+        self.helper_scroll.setVisible(not is_map)
+        self.map_regex_note.setVisible(is_map)
+        self.query_label.setText("Regex" if is_map else "検索文字列")
 
     def _set_dirty(self, dirty=True):
         self._dirty = bool(dirty)
@@ -985,18 +1048,27 @@ class VendorSearchPresetDialog(QDialog):
             if row < 0:
                 self.name_edit.clear()
                 self.query_edit.clear()
+                if hasattr(self, "kind_combo"):
+                    self.kind_combo.setCurrentIndex(0)
                 if hasattr(self, "include_current_act_gems_cb"):
                     self.include_current_act_gems_cb.setChecked(False)
+                self._update_purpose_ui()
                 return
-            name_item = self.table.item(row, 1)
-            query_item = self.table.item(row, 2)
+            name_item = self.table.item(row, self._name_column)
+            query_item = self.table.item(row, self._query_column)
             self.name_edit.setText(name_item.text() if name_item else "")
             self.query_edit.setPlainText(query_item.text() if query_item else "")
+            if self._kind_column is not None:
+                kind_item = self.table.item(row, self._kind_column)
+                kind = self.normalize_preset_kind(kind_item.data(Qt.UserRole) if kind_item else None)
+                index = self.kind_combo.findData(kind)
+                self.kind_combo.setCurrentIndex(max(0, index))
             if hasattr(self, "include_current_act_gems_cb"):
                 self.include_current_act_gems_cb.setChecked(
                     bool(query_item and query_item.data(Qt.UserRole))
                 )
             self._refresh_regex_checkboxes()
+            self._update_purpose_ui()
         finally:
             self._syncing = False
             self._update_query_length_label()
@@ -1012,12 +1084,18 @@ class VendorSearchPresetDialog(QDialog):
         query = self.query_edit.toPlainText().strip()
         self._syncing = True
         try:
-            if self.table.item(row, 1):
-                self.table.item(row, 1).setText(name)
-            if self.table.item(row, 2):
-                self.table.item(row, 2).setText(query)
+            if self._kind_column is not None:
+                kind = self._current_preset_kind()
+                kind_item = self.table.item(row, self._kind_column)
+                if kind_item:
+                    kind_item.setText(self.PRESET_KIND_LABELS[kind])
+                    kind_item.setData(Qt.UserRole, kind)
+            if self.table.item(row, self._name_column):
+                self.table.item(row, self._name_column).setText(name)
+            if self.table.item(row, self._query_column):
+                self.table.item(row, self._query_column).setText(query)
                 if hasattr(self, "include_current_act_gems_cb"):
-                    self.table.item(row, 2).setData(
+                    self.table.item(row, self._query_column).setData(
                         Qt.UserRole,
                         self.include_current_act_gems_cb.isChecked(),
                     )
@@ -1677,10 +1755,15 @@ class VendorSearchPresetDialog(QDialog):
         row = self.table.rowCount()
         self.table.insertRow(row)
         self.table.setItem(row, 0, self._enabled_item(bool(preset.get("enabled", True))))
-        self.table.setItem(row, 1, self._item(preset.get("name", "")))
+        if self._kind_column is not None:
+            kind = self.normalize_preset_kind(preset.get("kind"))
+            kind_item = self._item(self.PRESET_KIND_LABELS[kind])
+            kind_item.setData(Qt.UserRole, kind)
+            self.table.setItem(row, self._kind_column, kind_item)
+        self.table.setItem(row, self._name_column, self._item(preset.get("name", "")))
         query_item = self._item(preset.get("query", ""))
         query_item.setData(Qt.UserRole, bool(preset.get("include_current_act_gems", False)))
-        self.table.setItem(row, 2, query_item)
+        self.table.setItem(row, self._query_column, query_item)
         if self.table.currentRow() < 0:
             self.table.selectRow(row)
 
@@ -1703,8 +1786,8 @@ class VendorSearchPresetDialog(QDialog):
         result = []
         for row in range(self.table.rowCount()):
             enabled_item = self.table.item(row, 0)
-            name_item = self.table.item(row, 1)
-            query_item = self.table.item(row, 2)
+            name_item = self.table.item(row, self._name_column)
+            query_item = self.table.item(row, self._query_column)
             name = name_item.text().strip() if name_item else ""
             query = query_item.text().strip() if query_item else ""
             if not name and not query:
@@ -1714,6 +1797,11 @@ class VendorSearchPresetDialog(QDialog):
                 "name": name or query,
                 "query": query,
             }
+            if self._kind_column is not None:
+                kind_item = self.table.item(row, self._kind_column)
+                preset["kind"] = self.normalize_preset_kind(
+                    kind_item.data(Qt.UserRole) if kind_item else None
+                )
             if self.poe_version == POE1 and query_item and query_item.data(Qt.UserRole):
                 preset["include_current_act_gems"] = True
             result.append(preset)
@@ -1759,7 +1847,10 @@ class VendorSearchPresetDialog(QDialog):
             print(f"[VendorSearchPresetDialog] Failed to save presets: {e}")
 
     def _add_row(self):
-        self._append_preset({"name": "新規プリセット", "query": "", "enabled": True})
+        preset = {"name": "新規プリセット", "query": "", "enabled": True}
+        if self.poe_version == POE2:
+            preset["kind"] = self._current_preset_kind()
+        self._append_preset(preset)
         self.table.selectRow(self.table.rowCount() - 1)
         self._set_dirty(True)
 
@@ -1777,7 +1868,7 @@ class VendorSearchPresetDialog(QDialog):
         if row < 0 or target < 0 or target >= self.table.rowCount():
             return
         values = []
-        for col in range(3):
+        for col in range(self.table.columnCount()):
             item = self.table.takeItem(row, col)
             values.append(item)
         self.table.removeRow(row)

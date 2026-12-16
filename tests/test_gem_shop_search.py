@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from PySide6.QtCore import QPoint, Qt
-from PySide6.QtWidgets import QApplication, QLabel, QTabWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTabWidget
 
 from src.ui.gem_tracker_widget import GemTrackerWidget
 from src.ui.main_window import (
@@ -32,7 +32,7 @@ from src.utils.gem_shop_search import (
     get_gem_shop_search_feedback,
 )
 from src.utils.gem_resolver import load_gem_names_ja
-from src.utils.poe_version_data import POE1
+from src.utils.poe_version_data import POE1, POE2
 from src.utils.window_focus import is_path_of_exile_process_name
 
 
@@ -421,6 +421,69 @@ class GemShopSearchTest(unittest.TestCase):
         dialog.include_current_act_gems_cb.setChecked(True)
 
         self.assertTrue(dialog.presets()[0]["include_current_act_gems"])
+
+    def test_legacy_poe2_preset_defaults_to_equipment_and_saves_kind(self):
+        with TemporaryDirectory() as tmp:
+            preset_path = Path(tmp) / "vendor_search_presets_poe2.json"
+            preset_path.write_text(
+                json.dumps({"presets": [{"name": "旧データ", "query": "動ス", "enabled": True}]}),
+                encoding="utf-8",
+            )
+            dialog = VendorSearchPresetDialog(
+                presets_path=str(preset_path),
+                poe_version=POE2,
+            )
+            self.addCleanup(dialog.deleteLater)
+
+            self.assertEqual(dialog.table.columnCount(), 4)
+            self.assertEqual(dialog.presets()[0]["kind"], "equipment")
+            self.assertFalse(dialog.helper_scroll.isHidden())
+            dialog._save_presets()
+
+            saved = json.loads(preset_path.read_text(encoding="utf-8"))
+            self.assertEqual(saved["presets"][0]["kind"], "equipment")
+
+    def test_poe2_map_preset_hides_equipment_helper_and_keeps_regex(self):
+        dialog = VendorSearchPresetDialog(poe_version=POE2)
+        self.addCleanup(dialog.deleteLater)
+        dialog.query_edit.setPlainText('"危険|避けたい"')
+
+        dialog.kind_combo.setCurrentIndex(dialog.kind_combo.findData("map"))
+
+        self.assertTrue(dialog.helper_scroll.isHidden())
+        self.assertFalse(dialog.map_regex_note.isHidden())
+        self.assertEqual(dialog.query_label.text(), "Regex")
+        self.assertEqual(dialog.presets()[0]["kind"], "map")
+        self.assertEqual(dialog.presets()[0]["query"], '"危険|避けたい"')
+
+    def test_main_window_preserves_poe2_preset_kind_and_migrates_legacy_kind(self):
+        with TemporaryDirectory() as tmp:
+            preset_path = Path(tmp) / "vendor_search_presets_poe2.json"
+            preset_path.write_text(json.dumps({"presets": [
+                {"name": "旧装備", "query": "動ス"},
+                {"name": "石板", "query": "危険", "kind": "map"},
+            ]}), encoding="utf-8")
+            window = SimpleNamespace(
+                poe_version=POE2,
+                _vendor_search_presets_path=lambda _version: str(preset_path),
+            )
+
+            presets = MainWindow._load_vendor_search_presets(window, enabled_only=True)
+
+        self.assertEqual([preset["kind"] for preset in presets], ["equipment", "map"])
+
+    def test_search_preset_popup_groups_poe2_choices_by_kind(self):
+        dialog = SearchStringPasteTestDialog(None, choices=[
+            {"name": "装備", "query": "動ス", "kind": "equipment"},
+            {"name": "石板", "query": "危険", "kind": "map"},
+        ])
+        self.addCleanup(dialog.close)
+
+        labels = [label.text() for label in dialog.findChildren(QLabel)]
+        buttons = [button.text() for button in dialog.findChildren(QPushButton)]
+        self.assertIn("装備・店売り", labels)
+        self.assertIn("ウェイストーン・石板", labels)
+        self.assertLess(buttons.index("装備"), buttons.index("石板"))
 
     def test_checking_gem_refreshes_shop_regex_preview(self):
         refresh_calls = []

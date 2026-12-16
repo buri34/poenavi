@@ -1501,7 +1501,7 @@ class MainWindow(QMainWindow):
         self.vendor_search_btn.setFixedSize(35, 35)
         self.vendor_search_btn.setIcon(vendor_presets_icon(**poenavi_icon_colors))
         self.vendor_search_btn.setIconSize(QSize(24, 24))
-        self.vendor_search_btn.setToolTip("店売り・スタッシュ検索プリセット")
+        self.vendor_search_btn.setToolTip("検索プリセット（装備・ウェイストーン・石板）")
         self.vendor_search_btn.clicked.connect(self.open_vendor_search_presets)
         global_controls_layout.addWidget(self.vendor_search_btn)
 
@@ -3593,7 +3593,7 @@ class MainWindow(QMainWindow):
         self.paste_text_to_poe_search(query, target_hwnd=target_hwnd)
 
     def open_search_string_paste_test(self):
-        """ベンダー検索プリセット→元ウィンドウ復帰→検索欄貼り付け。"""
+        """検索プリセット→元ウィンドウ復帰→検索欄貼り付け。"""
         previous_target_hwnd = None
 
         def close_existing_dialog(dialog):
@@ -3630,7 +3630,7 @@ class MainWindow(QMainWindow):
         choices = self._load_vendor_search_presets(enabled_only=True)
         self._debug_search(f"open menu target={target_hwnd} title={self._window_title(target_hwnd)!r} choices={choices!r}")
         if not choices:
-            QMessageBox.information(self, "ベンダー検索", "有効なベンダー検索プリセットがありません。")
+            QMessageBox.information(self, "検索プリセット", "有効な検索プリセットがありません。")
             return
 
         # 設定画面などのモーダルダイアログが開いている場合、メインウィンドウを親にした
@@ -3734,13 +3734,17 @@ class MainWindow(QMainWindow):
             if enabled_only and not enabled:
                 continue
             normalized_preset = {"name": name or query, "query": query, "enabled": enabled}
+            if self.poe_version == POE2:
+                normalized_preset["kind"] = VendorSearchPresetDialog.normalize_preset_kind(
+                    preset.get("kind")
+                )
             if self.poe_version == POE1 and preset.get("include_current_act_gems", False):
                 normalized_preset["gem_query_provider"] = self._gem_shop_search_query
             normalized.append(normalized_preset)
         return normalized
 
     def open_vendor_search_presets(self):
-        """ベンダー検索プリセット編集ダイアログをトグル表示"""
+        """検索プリセット編集ダイアログをトグル表示。"""
         if hasattr(self, '_vendor_search_dialog') and self._vendor_search_dialog is not None:
             if self._vendor_search_dialog.isVisible():
                 self._vendor_search_dialog.close()

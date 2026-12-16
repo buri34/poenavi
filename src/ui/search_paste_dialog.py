@@ -31,7 +31,7 @@ class SearchStringPasteTestDialog(QDialog):
         self.owner = owner
         self.target_hwnd = target_hwnd
         self.choices = choices or []
-        self.setWindowTitle("店売り・スタッシュ検索")
+        self.setWindowTitle("検索プリセット")
         self.setWindowFlags(_with_optional_always_on_top(Qt.Tool | Qt.FramelessWindowHint, parent))
         self.setAttribute(Qt.WA_DeleteOnClose, True)
         self.setStyleSheet(Styles.MAIN_WINDOW)
@@ -40,7 +40,7 @@ class SearchStringPasteTestDialog(QDialog):
         layout.setContentsMargins(10, 10, 10, 10)
         layout.setSpacing(8)
 
-        title = QLabel("🔍 店売り・スタッシュ検索")
+        title = QLabel("🔍 検索プリセット")
         title.setStyleSheet(f"color: {Styles.TEXT_COLOR}; font-size: 13px; font-weight: bold;")
         layout.addWidget(title)
 
@@ -49,18 +49,23 @@ class SearchStringPasteTestDialog(QDialog):
         hint.setWordWrap(True)
         layout.addWidget(hint)
 
-        for preset in self.choices:
-            name = preset.get("name", "")
-            query = preset.get("query", "")
-            btn = QPushButton(name or query)
-            btn.setToolTip(query)
-            btn.setAutoDefault(False)
-            btn.setDefault(False)
-            btn.setStyleSheet(Styles.BUTTON)
-            btn.clicked.connect(
-                lambda _checked=False, choice=preset: self._select(self._query_for_choice(choice))
+        if any("kind" in choice for choice in self.choices):
+            groups = (
+                ("equipment", "装備・店売り"),
+                ("map", "ウェイストーン・石板"),
             )
-            layout.addWidget(btn)
+            for kind, label in groups:
+                choices = [choice for choice in self.choices if choice.get("kind") == kind]
+                if not choices:
+                    continue
+                heading = QLabel(label)
+                heading.setStyleSheet(f"color: {Styles.TEXT_COLOR}; font-size: 11px; font-weight: bold;")
+                layout.addWidget(heading)
+                for preset in choices:
+                    self._add_choice_button(layout, preset)
+        else:
+            for preset in self.choices:
+                self._add_choice_button(layout, preset)
 
         cancel = QPushButton("キャンセル")
         cancel.setAutoDefault(False)
@@ -72,6 +77,19 @@ class SearchStringPasteTestDialog(QDialog):
         self.adjustSize()
         pos = QCursor.pos()
         self.move(pos.x() + 12, pos.y() + 12)
+
+    def _add_choice_button(self, layout, preset):
+        name = preset.get("name", "")
+        query = preset.get("query", "")
+        button = QPushButton(name or query)
+        button.setToolTip(query)
+        button.setAutoDefault(False)
+        button.setDefault(False)
+        button.setStyleSheet(Styles.BUTTON)
+        button.clicked.connect(
+            lambda _checked=False, choice=preset: self._select(self._query_for_choice(choice))
+        )
+        layout.addWidget(button)
 
     def _query_for_choice(self, choice):
         """選択時点の動的ジェムRegexを既存プリセットへ重複なく結合する。"""
