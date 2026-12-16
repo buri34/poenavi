@@ -664,6 +664,19 @@ def format_guide_html(
             f"</div>"
         )
     
+    league_bonus_reward = normalize_league_bonus_reward(
+        guide.get("league_bonus_reward")
+    )
+    if league_bonus_reward:
+        reward_html = _safe_html(league_bonus_reward["text"])
+        parts.append(
+            "<p style='margin:0; padding:4px 8px; "
+            "background-color:#123d2b; border:1px solid #57c98b; "
+            "border-radius:4px;'>"
+            f"<b style='color:#8ff0b4;'>◆ {LEAGUE_BONUS_REWARD_LABEL}</b><br>"
+            f"<span style='color:#ffffff;'>{reward_html}</span></p>"
+        )
+
     objective = guide.get("objective", "")
     if objective:
         obj_html = _safe_html(objective.strip()).replace("\n", "<br>")
@@ -689,19 +702,6 @@ def format_guide_html(
         layout_html = layout_html.replace("  ", "&nbsp;&nbsp;")  # 半角2連続スペースも保持
         parts.append(f"<p style='margin:0;'><b style='color:#b0ff7b;'>🗺️ レイアウト情報</b><br>{layout_html}</p>")
 
-    league_bonus_reward = normalize_league_bonus_reward(
-        guide.get("league_bonus_reward")
-    )
-    if league_bonus_reward:
-        reward_html = _safe_html(league_bonus_reward["text"])
-        parts.append(
-            "<p style='margin:0; padding:4px 8px; "
-            "background-color:#123d2b; border:1px solid #57c98b; "
-            "border-radius:4px;'>"
-            f"<b style='color:#8ff0b4;'>◆ {LEAGUE_BONUS_REWARD_LABEL}</b><br>"
-            f"<span style='color:#ffffff;'>{reward_html}</span></p>"
-        )
-    
     tips = guide.get("tips", "")
     if tips:
         tips_html = _safe_html(tips.strip()).replace("\n", "<br>")
