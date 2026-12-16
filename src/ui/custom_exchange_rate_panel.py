@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QComboBox,
     QPushButton,
     QScrollArea,
     QStyle,
@@ -29,6 +30,15 @@ from src.ui.app_theme import POETORE_THEME
 
 RATE_CHECK_INTERVAL_MSEC = 10 * 60 * 1000
 MAX_VISIBLE_RATE_ROWS = 6
+RATE_ROW_DISPLAY_MODES = (
+    ("auto", "自動"),
+    ("6", "6件"),
+    ("10", "10件"),
+    ("20", "20件"),
+)
+VALID_RATE_ROW_DISPLAY_MODES = frozenset(
+    mode for mode, _label in RATE_ROW_DISPLAY_MODES
+)
 OFFICIAL_DATA_TOOLTIP = (
     "公式Currency Exchange APIは、完了した1時間ごとの取引データを提供する仕様です。"
     "ぽえとれは新しい時間データの公開を自動確認します。"
@@ -50,6 +60,13 @@ def format_display_rate(value: float) -> str:
     integer, separator, fraction = text.partition(".")
     grouped = f"{int(integer):,}"
     return grouped + (separator + fraction if separator else "")
+
+
+def normalize_rate_row_display_mode(value: object) -> str:
+    """Return a safe persisted row-display mode."""
+    if isinstance(value, str) and value in VALID_RATE_ROW_DISPLAY_MODES:
+        return value
+    return "auto"
 
 
 class _PanelSignals(QObject):
@@ -161,6 +178,8 @@ class CustomExchangeRatePanel(QWidget):
         icon_cache: ExchangeIconCache,
         on_manage: Callable[[], None],
         on_rows_changed: Callable[[], None] | None = None,
+        display_mode: str = "auto",
+        on_display_mode_changed: Callable[[str], None] | None = None,
         refresh_callback: Callable[..., None] | None = None,
     ):
         super().__init__(parent)
@@ -172,6 +191,7 @@ class CustomExchangeRatePanel(QWidget):
         self.icon_cache = icon_cache
         self.on_manage = on_manage
         self.on_rows_changed = on_rows_changed or (lambda: None)
+        self.on_display_mode_changed = on_display_mode_changed or (lambda _mode: None)
         self.refresh_callback = refresh_callback or self.refresh
         self.catalog = exchange_catalog_by_id(poe_version)
         self.row_widgets: list[QWidget] = []
@@ -185,6 +205,8 @@ class CustomExchangeRatePanel(QWidget):
         self._manual_check = False
         self._sync_in_progress = False
         self._collapsed = False
+        self._display_mode = normalize_rate_row_display_mode(display_mode)
+        self._visible_row_limit = MAX_VISIBLE_RATE_ROWS
         self._build_ui()
         self.render_rows()
         self.check_timer = QTimer(self)
@@ -199,6 +221,24 @@ class CustomExchangeRatePanel(QWidget):
                 background-color: {POETORE_THEME.background};
                 border: 1px solid #66706C;
                 padding: 5px;
+            }}
+            QComboBox#customRateDisplayModeCombo {{
+                color: {POETORE_THEME.text};
+                background: #1A2220;
+                border: 1px solid #46504D;
+                border-radius: 5px;
+                padding: 4px 24px 4px 8px;
+            }}
+            QComboBox#customRateDisplayModeCombo:hover,
+            QComboBox#customRateDisplayModeCombo:focus {{
+                border-color: {POETORE_THEME.accent};
+            }}
+            QComboBox#customRateDisplayModeCombo QAbstractItemView {{
+                color: {POETORE_THEME.text};
+                background: {POETORE_THEME.background};
+                border: 1px solid #46504D;
+                selection-color: {POETORE_THEME.background};
+                selection-background-color: {POETORE_THEME.accent};
             }}
         """)
         root = QVBoxLayout(self)
@@ -217,9 +257,35 @@ class CustomExchangeRatePanel(QWidget):
         self.manage_button.clicked.connect(self.on_manage)
         title_row.addWidget(self.manage_button)
         title_row.addStretch()
-        self.collapse_button = QPushButton("▲")
+        self.display_mode_label = QLabel("表示:")
+        self.display_mode_label.setObjectName("customRateDisplayModeLabel")
+        self.display_mode_label.setStyleSheet(
+            f"color: {POETORE_THEME.text}; font-size: 12px;"
+        )
+        self.display_mode_label.setToolTip(
+            "自動はモニターの高さに合わせて表示件数を調整します"
+        )
+        title_row.addWidget(self.display_mode_label)
+        self.display_mode_combo = QComboBox()
+        self.display_mode_combo.setObjectName("customRateDisplayModeCombo")
+        self.display_mode_combo.setAccessibleName("交換レート一覧の表示件数")
+        self.display_mode_combo.setFixedHeight(32)
+        self.display_mode_combo.setMinimumWidth(72)
+        self.display_mode_combo.setToolTip(
+            "一覧に同時表示する件数。画面に収まらない場合はスクロールします"
+        )
+        for mode, label in RATE_ROW_DISPLAY_MODES:
+            self.display_mode_combo.addItem(label, mode)
+        selected_index = self.display_mode_combo.findData(self._display_mode)
+        self.display_mode_combo.setCurrentIndex(selected_index)
+        self.display_mode_combo.currentIndexChanged.connect(
+            lambda _index: self._display_mode_selected()
+        )
+        title_row.addWidget(self.display_mode_combo)
+        self.collapse_button = QPushButton("一覧を隠す")
         self.collapse_button.setObjectName("customRateCollapseButton")
-        self.collapse_button.setFixedSize(32, 32)
+        self.collapse_button.setFixedHeight(32)
+        self.collapse_button.setMinimumWidth(84)
         self.collapse_button.setFocusPolicy(Qt.NoFocus)
         self.collapse_button.setAccessibleName("交換レート一覧を折りたたむ")
         self.collapse_button.setToolTip("交換レート一覧を折りたたむ")
@@ -270,12 +336,22 @@ class CustomExchangeRatePanel(QWidget):
         footer.addWidget(self.refresh_button)
         root.addWidget(self.footer_widget)
 
+    def _display_mode_selected(self) -> None:
+        mode = normalize_rate_row_display_mode(
+            self.display_mode_combo.currentData()
+        )
+        if mode == self._display_mode:
+            return
+        self._display_mode = mode
+        self.on_display_mode_changed(mode)
+        self.on_rows_changed()
+
     def _toggle_collapsed(self) -> None:
         self._collapsed = not self._collapsed
         expanded = not self._collapsed
         self.rate_scroll.setVisible(expanded)
         self.footer_widget.setVisible(expanded)
-        self.collapse_button.setText("▲" if expanded else "▼")
+        self.collapse_button.setText("一覧を隠す" if expanded else "一覧を表示")
         action = "折りたたむ" if expanded else "展開"
         self.collapse_button.setAccessibleName(f"交換レート一覧を{action}")
         self.collapse_button.setToolTip(f"交換レート一覧を{action}")
@@ -287,7 +363,20 @@ class CustomExchangeRatePanel(QWidget):
 
     @property
     def max_visible_rows(self) -> int:
-        return MAX_VISIBLE_RATE_ROWS
+        return self._visible_row_limit
+
+    @property
+    def preferred_visible_rows(self) -> int:
+        if self._display_mode == "auto":
+            return MAX_RATE_PAIRS
+        return int(self._display_mode)
+
+    def set_visible_row_limit(self, value: int) -> None:
+        value = max(1, min(MAX_RATE_PAIRS, int(value)))
+        if value == self._visible_row_limit:
+            return
+        self._visible_row_limit = value
+        self._fit_scroll_height()
 
     def _fit_scroll_height(self) -> None:
         widgets = [
@@ -317,10 +406,10 @@ class CustomExchangeRatePanel(QWidget):
 
         full_height = content_height(widgets)
         self.card.setMinimumHeight(full_height)
-        if len(self.row_widgets) <= MAX_VISIBLE_RATE_ROWS:
+        if len(self.row_widgets) <= self._visible_row_limit:
             visible_height = full_height
         else:
-            visible_widgets = widgets[:MAX_VISIBLE_RATE_ROWS]
+            visible_widgets = widgets[:self._visible_row_limit]
             visible_height = content_height(visible_widgets)
         self.rate_scroll.setFixedHeight(visible_height + 2)
 
