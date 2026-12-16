@@ -9,7 +9,7 @@ from typing import Any
 from src.poetore.exchange_catalog import exchange_catalog_by_id
 from src.utils.poe_version_data import POE1, POE2
 
-MAX_RATE_PAIRS = 10
+MAX_RATE_PAIRS = 20
 DIVINE_ORB_ID = "Metadata/Items/Currency/CurrencyModValues"
 CHAOS_ORB_ID = "Metadata/Items/Currency/CurrencyRerollRare"
 EXALTED_ORB_ID = "Metadata/Items/Currency/CurrencyAddModToRare"

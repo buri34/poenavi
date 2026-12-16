@@ -161,8 +161,8 @@ def test_rate_rows_share_the_same_units_and_decimal_anchor(qapp, tmp_path):
         panel.close()
 
 
-@pytest.mark.parametrize("count", (0, 1, 6, 7, 9, 10))
-def test_zero_through_ten_rows_scroll_only_past_six_and_plus_until_limit(
+@pytest.mark.parametrize("count", (0, 1, 6, 7, 10, 19, 20))
+def test_zero_through_twenty_rows_scroll_only_past_six_and_plus_until_limit(
     qapp, tmp_path, count,
 ):
     ids = list(exchange_catalog_by_id(POE1))
@@ -170,7 +170,7 @@ def test_zero_through_ten_rows_scroll_only_past_six_and_plus_until_limit(
     panel, *_ = make_panel(qapp, tmp_path, pairs=pairs)
     try:
         assert len(panel.row_widgets) == count
-        assert panel.add_button is not None if count < 10 else panel.add_button is None
+        assert panel.add_button is not None if count < 20 else panel.add_button is None
         assert (panel.rate_scroll.verticalScrollBar().maximum() > 0) is (count > 6)
         assert panel.findChildren(type(panel)) == []
     finally:

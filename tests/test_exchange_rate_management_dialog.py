@@ -1,6 +1,6 @@
 from concurrent.futures import Future
 from copy import deepcopy
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from PySide6.QtCore import QMimeData, QPoint, QPointF, QSize, Qt
@@ -31,6 +31,7 @@ from src.ui.exchange_rate_management_dialog import (
     DIALOG_DEFAULT_HEIGHT,
     DIALOG_MINIMUM_HEIGHT,
     RATE_PAIR_DRAG_MIME,
+    REGISTERED_ROW_MIN_HEIGHT,
     ExchangeRateManagementDialog,
 )
 from src.utils.poe_version_data import POE1, POE2
@@ -434,26 +435,28 @@ def test_add_clears_selection_stays_open_and_saves_once(qapp, tmp_path):
         dialog.close()
 
 
-def test_same_pair_same_currency_and_limit_have_nearby_reasons(qapp, tmp_path):
+def test_same_pair_same_currency_and_twenty_pair_limit_have_nearby_reasons(
+    qapp, tmp_path,
+):
     catalog = exchange_catalog_by_id(POE1)
     extras = [
         item_id
         for item_id in catalog
         if item_id not in {DIVINE_ORB_ID, CHAOS_ORB_ID, EXALTED_ORB_ID}
-    ][:9]
-    dialog, store, *_ = make_dialog(qapp, tmp_path, available_ids=extras)
+    ][:19]
+    dialog, store, *_ = make_dialog(qapp, tmp_path, available_ids=list(extras))
     try:
         select_candidate(dialog, DIVINE_ORB_ID)
         dialog.currency_buttons[CHAOS_ORB_ID].setChecked(True)
         assert "すでに登録" in dialog.validation_label.text()
         dialog.currency_buttons[DIVINE_ORB_ID].setChecked(True)
         assert "同じ通貨" in dialog.validation_label.text()
-        for item_id in extras[:9]:
+        for item_id in extras:
             store.add(POE1, item_id, DIVINE_ORB_ID)
         dialog._render_registered_pairs()
         assert "上限" in dialog.validation_label.text()
-        assert "10件" in dialog.validation_label.text()
-        assert dialog.title_label.text() == "レート表示の管理（10 / 10）"
+        assert "20件" in dialog.validation_label.text()
+        assert dialog.title_label.text() == "レート表示の管理（20 / 20）"
         assert not dialog.add_button.isEnabled()
     finally:
         dialog.close()
@@ -548,7 +551,7 @@ def test_dragging_near_registered_list_edge_auto_scrolls(qapp, tmp_path):
         item_id
         for item_id in catalog
         if item_id not in {DIVINE_ORB_ID, CHAOS_ORB_ID, EXALTED_ORB_ID}
-    ][:9]
+    ][:19]
     dialog, store, *_ = make_dialog(qapp, tmp_path, available_ids=list(extras))
     try:
         for item_id in extras:
@@ -566,6 +569,34 @@ def test_dragging_near_registered_list_edge_auto_scrolls(qapp, tmp_path):
         dialog.registered_widget._auto_scroll(content_position)
 
         assert scroll_bar.value() > 0
+    finally:
+        dialog.close()
+
+
+def test_twenty_registered_rows_do_not_depend_on_unsettled_size_hints(
+    qapp, tmp_path,
+):
+    catalog = exchange_catalog_by_id(POE1)
+    extras = [
+        item_id
+        for item_id in catalog
+        if item_id not in {DIVINE_ORB_ID, CHAOS_ORB_ID, EXALTED_ORB_ID}
+    ][:19]
+    dialog, store, *_ = make_dialog(qapp, tmp_path, available_ids=list(extras))
+    try:
+        for item_id in extras:
+            store.add(POE1, item_id, DIVINE_ORB_ID)
+        with patch(
+            "src.ui.exchange_rate_management_dialog._RegisteredPairRow.sizeHint",
+            return_value=QSize(),
+        ):
+            dialog._render_registered_pairs()
+        qapp.processEvents()
+
+        rows = dialog.registered_widget._rows
+        assert len(rows) == 20
+        assert all(row.minimumHeight() >= REGISTERED_ROW_MIN_HEIGHT for row in rows)
+        assert dialog.registered_scroll.verticalScrollBar().maximum() > 0
     finally:
         dialog.close()
 

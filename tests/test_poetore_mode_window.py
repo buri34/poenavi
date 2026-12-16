@@ -1229,9 +1229,9 @@ def test_main_window_caps_saved_rows_at_six_and_scrolls_the_rest():
     pairs = [
         {
             "left_item_id": catalog_ids[index],
-            "right_item_id": catalog_ids[index + 10],
+            "right_item_id": catalog_ids[index + 20],
         }
-        for index in range(10)
+        for index in range(20)
     ]
     config = {
         "hotkeys": {},
@@ -1245,7 +1245,7 @@ def test_main_window_caps_saved_rows_at_six_and_scrolls_the_rest():
     ), patch.object(PoetoreModeWindow, "refresh_currency_rate"):
         window = PoetoreModeWindow()
 
-    assert len(window.rate_panel.row_widgets) == 10
+    assert len(window.rate_panel.row_widgets) == 20
     assert window.rate_panel.add_button is None
     assert window.height() == 578
     assert window.rate_panel.rate_scroll.verticalScrollBar().maximum() > 0
