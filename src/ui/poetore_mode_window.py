@@ -43,6 +43,10 @@ from src.ui.custom_command_settings import (
     custom_command_hotkeys,
     normalized_custom_commands,
 )
+from src.ui.window_flags import (
+    TopmostModeController,
+    _with_optional_always_on_top,
+)
 from src.update.qt_controller import UpdateController
 from src.update.release_client import parse_version
 from src.utils.chat_command import send_chat_command
@@ -64,10 +68,6 @@ from src.utils.log_path_detector import fill_missing_client_log_paths
 from src.utils.poe_version_data import POE1, POE2
 from src.utils.stash_tab_scroll import StashTabScrollController
 from src.utils.window_focus import get_next_visible_window_after
-from src.ui.window_flags import (
-    TopmostModeController,
-    _with_optional_always_on_top,
-)
 from src.version import APP_VERSION
 
 POETORE_ACCENT = POETORE_THEME.accent

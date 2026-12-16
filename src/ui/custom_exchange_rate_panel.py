@@ -10,10 +10,10 @@ from decimal import ROUND_HALF_UP, Decimal
 from PySide6.QtCore import QObject, QPoint, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QIcon, QPainter
 from PySide6.QtWidgets import (
+    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
-    QComboBox,
     QPushButton,
     QScrollArea,
     QStyle,
