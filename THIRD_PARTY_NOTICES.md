@@ -154,6 +154,8 @@ PoENavi's Windows distribution is created with PyInstaller and includes upstream
   - <https://github.com/moses-palmer/pynput>
 - **urllib3** — MIT License
   - <https://github.com/urllib3/urllib3>
+- **certifi** — Mozilla Public License 2.0; Mozilla CA certificate bundle
+  - <https://github.com/certifi/python-certifi>
 - **miniaudio (Python bindings)** — MIT No Attribution License
   - <https://github.com/irmen/pyminiaudio>
 - **CFFI / pycparser** — MIT License and BSD 3-Clause License, respectively

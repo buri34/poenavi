@@ -121,6 +121,12 @@ def test_release_build_includes_legal_notices_but_not_development_fixtures():
     license_collector = (
         ROOT / "scripts" / "collect_third_party_licenses.py"
     ).read_text(encoding="utf-8")
+    requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    assert "certifi==" in requirements
+    assert '"certifi"' in license_collector
+    assert "**certifi**" in (
+        ROOT / "THIRD_PARTY_NOTICES.md"
+    ).read_text(encoding="utf-8")
     assert "dotnet-runtime-LICENSE.txt" in (
         license_collector
     )

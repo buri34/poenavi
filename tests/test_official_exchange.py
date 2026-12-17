@@ -1,4 +1,5 @@
 import errno
+import io
 import json
 import ssl
 import sys
@@ -8,6 +9,7 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
+from src.poetore import official_exchange
 from src.poetore.official_exchange import (
     CHAOS,
     DIVINE,
@@ -123,6 +125,86 @@ def _certificate_error(verify_code: int | None, message: str):
     error.verify_code = verify_code
     error.verify_message = message
     return URLError(error)
+
+
+def test_official_exchange_retries_expired_certificate_with_certifi(monkeypatch):
+    fallback_context = object()
+    calls = []
+
+    def fake_urlopen(_request, **kwargs):
+        calls.append(kwargs)
+        if len(calls) == 1:
+            raise _certificate_error(10, "certificate has expired")
+        return io.BytesIO(b'{"markets": []}')
+
+    monkeypatch.setattr(official_exchange, "urlopen", fake_urlopen)
+    monkeypatch.setattr(official_exchange.certifi, "where", lambda: "/ca/certifi.pem")
+    monkeypatch.setattr(
+        official_exchange.ssl,
+        "create_default_context",
+        lambda *, cafile: fallback_context if cafile == "/ca/certifi.pem" else None,
+    )
+
+    result = official_exchange._default_fetcher(PROFILES[POE2], HOUR_SECONDS)
+
+    assert result == {"markets": []}
+    assert calls == [
+        {"timeout": 45},
+        {"timeout": 45, "context": fallback_context},
+    ]
+
+
+def test_official_exchange_retries_untrusted_issuer_with_certifi(monkeypatch):
+    calls = []
+
+    def fake_urlopen(_request, **kwargs):
+        calls.append(kwargs)
+        if len(calls) == 1:
+            raise _certificate_error(20, "unable to get local issuer certificate")
+        return io.BytesIO(b'{}')
+
+    monkeypatch.setattr(official_exchange, "urlopen", fake_urlopen)
+    monkeypatch.setattr(official_exchange.certifi, "where", lambda: "/ca/certifi.pem")
+    monkeypatch.setattr(
+        official_exchange.ssl,
+        "create_default_context",
+        lambda *, cafile: f"context:{cafile}",
+    )
+
+    assert official_exchange._default_fetcher(PROFILES[POE1], HOUR_SECONDS) == {}
+    assert calls[-1]["context"] == "context:/ca/certifi.pem"
+
+
+@pytest.mark.parametrize(("verify_code", "message"), (
+    (9, "certificate is not yet valid"),
+    (18, "self-signed certificate"),
+    (62, "hostname mismatch"),
+    (23, "certificate revoked"),
+))
+def test_official_exchange_does_not_fallback_for_other_tls_failures(
+    monkeypatch,
+    verify_code,
+    message,
+):
+    error = _certificate_error(verify_code, message)
+    calls = []
+
+    def fake_urlopen(_request, **kwargs):
+        calls.append(kwargs)
+        raise error
+
+    monkeypatch.setattr(official_exchange, "urlopen", fake_urlopen)
+    monkeypatch.setattr(
+        official_exchange.ssl,
+        "create_default_context",
+        lambda **_kwargs: pytest.fail("certifi fallback must not run"),
+    )
+
+    with pytest.raises(URLError) as raised:
+        official_exchange._default_fetcher(PROFILES[POE2], HOUR_SECONDS)
+
+    assert raised.value is error
+    assert calls == [{"timeout": 45}]
 
 
 @pytest.mark.parametrize(("error", "expected"), (
