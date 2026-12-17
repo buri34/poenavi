@@ -104,7 +104,7 @@ def test_latest_completed_hour_never_uses_the_open_hour():
      "access_denied"),
     (HTTPError("https://example.invalid", 503, "down", None, None),
      "service_unavailable"),
-    (URLError(ssl.SSLError("certificate")), "tls"),
+    (URLError(ssl.SSLError("TLS handshake failed")), "tls_handshake"),
     (URLError(TimeoutError("slow")), "timeout"),
     (URLError("name resolution failed"), "network"),
     (PermissionError(errno.EACCES, "denied"), "storage_permission"),
@@ -115,6 +115,29 @@ def test_latest_completed_hour_never_uses_the_open_hour():
     (LookupError("unexpected"), "unexpected"),
 ))
 def test_sync_failure_classification_is_stable_and_safe(error, expected):
+    assert classify_sync_failure(error) == expected
+
+
+def _certificate_error(verify_code: int | None, message: str):
+    error = ssl.SSLCertVerificationError(1, message)
+    error.verify_code = verify_code
+    error.verify_message = message
+    return URLError(error)
+
+
+@pytest.mark.parametrize(("error", "expected"), (
+    (_certificate_error(9, "certificate is not yet valid"),
+     "tls_certificate_not_yet_valid"),
+    (_certificate_error(10, "certificate has expired"),
+     "tls_certificate_expired"),
+    (_certificate_error(20, "unable to get local issuer certificate"),
+     "tls_untrusted_issuer"),
+    (_certificate_error(18, "self-signed certificate"), "tls_self_signed"),
+    (_certificate_error(62, "hostname mismatch"), "tls_hostname_mismatch"),
+    (_certificate_error(23, "certificate revoked"), "tls_certificate_revoked"),
+    (_certificate_error(None, "certificate verify failed"), "tls_certificate"),
+))
+def test_tls_failure_classification_preserves_actionable_reason(error, expected):
     assert classify_sync_failure(error) == expected
 
 

@@ -671,6 +671,9 @@
       "tags": [
         "vaal_basetype"
       ],
+      "identity_stat_ids": [
+        "skill.parry"
+      ],
       "category": "Two Hand Sword"
     },
     {

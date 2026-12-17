@@ -1411,6 +1411,12 @@
         "en": "Ornate Longsword",
         "ja": "装飾のロングソード"
       },
+      "tags": [
+        "oriath_basetype"
+      ],
+      "identity_stat_ids": [
+        "implicit.stat_3776010149"
+      ],
       "category": "Two Hand Sword"
     },
     {

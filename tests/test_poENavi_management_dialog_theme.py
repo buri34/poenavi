@@ -98,10 +98,34 @@ def test_vendor_preset_manager_uses_poENavi_theme_and_common_roles(qapp, tmp_pat
         assert dialog.query_edit.styleSheet() == ""
         assert dialog.cancel_button.property("buttonRole") == "secondary"
         assert dialog.save_btn.property("buttonRole") == "primary"
+        assert dialog.close_button.property("buttonRole") == "titleClose"
         assert _footer_widgets(dialog.footer_layout)[-2:] == [
             dialog.cancel_button,
             dialog.save_btn,
         ]
+    finally:
+        dialog.close()
+
+
+def test_vendor_preset_helper_rows_and_title_close_are_not_clipped(qapp, tmp_path):
+    path = Path(tmp_path) / "presets.json"
+    dialog = VendorSearchPresetDialog(presets_path=str(path), poe_version=POE2)
+    try:
+        dialog.show()
+        qapp.processEvents()
+
+        assert dialog.option_checkboxes
+        assert all(
+            checkbox.minimumHeight() >= dialog.theme.compact_row_height
+            and checkbox.height() >= dialog.theme.compact_row_height
+            for checkbox, _token, _category in dialog.option_checkboxes
+        )
+
+        close_geometry = dialog.close_button.geometry()
+        assert close_geometry.top() >= 0
+        assert close_geometry.bottom() < dialog._title_bar.height()
+        assert dialog.close_button.size().width() == 28
+        assert dialog.close_button.size().height() == 28
     finally:
         dialog.close()
 

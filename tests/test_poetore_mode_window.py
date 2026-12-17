@@ -1,3 +1,4 @@
+import json
 from unittest.mock import MagicMock, call, patch
 
 from PySide6.QtCore import QSize, Qt, QTimer
@@ -39,6 +40,7 @@ def test_main_header_shows_short_poe_version_four_pixels_smaller_than_title():
         app.processEvents()
         assert window.title_label.text() == "ぽえとれ"
         assert window.mode_label.text() == expected
+        assert window.title_label.width() >= window.title_label.sizeHint().width()
         assert window.mode_label.width() >= window.mode_label.sizeHint().width()
         assert (
             window.mode_label.font().pixelSize()
@@ -301,6 +303,7 @@ def test_poetore_mode_starts_only_common_and_poetore_services():
     assert hotkey_class.call_args.kwargs["action_filter"] is not None
     assert supplied_hotkeys == {
         "exit": "F5",
+        "search_string_test": "F4",
         "monastery": "F12",
         "poetore_auto_hide": "ctrl+d",
         "map_check": "alt+f",
@@ -323,6 +326,7 @@ def test_poetore_mode_starts_only_common_and_poetore_services():
     assert "stash_tab_scroll" in window.active_service_names
     header_buttons = (
         window.memo_button,
+        window.search_presets_button,
         window.heist_settings_button,
         window.expedition_settings_button,
         window.desecration_settings_button,
@@ -352,8 +356,8 @@ def test_poetore_mode_starts_only_common_and_poetore_services():
     )
     assert window.divine_rate_value.text() == "最新データを取得できません"
     assert window.divine_rate_value.alignment() == Qt.AlignCenter
-    assert window.minimumWidth() == 500
-    assert window.width() == 558
+    assert window.minimumWidth() >= 600
+    assert window.width() == window.minimumWidth()
     assert window.windowFlags() & Qt.FramelessWindowHint
     assert window.capture_hint.text() == (
         "ゲーム内でアイテムにカーソルを合わせて価格チェック\n"
@@ -378,7 +382,7 @@ def test_poetore_mode_starts_only_common_and_poetore_services():
     stash_class.return_value.stop.assert_called_once_with()
 
 
-def test_expedition_settings_button_is_immediately_right_of_memo_for_poe2():
+def test_search_presets_button_is_immediately_right_of_memo_for_poe2():
     app = QApplication.instance() or QApplication([])
     with patch(
         "src.ui.poetore_mode_window.ConfigManager.load_config",
@@ -388,19 +392,43 @@ def test_expedition_settings_button_is_immediately_right_of_memo_for_poe2():
     ), patch.object(PoetoreModeWindow, "refresh_currency_rate"):
         window = PoetoreModeWindow()
 
-    assert window.header_action_buttons[:2] == (
+    window.show()
+    app.processEvents()
+    assert window.header_action_buttons[:3] == (
         window.memo_button,
+        window.search_presets_button,
         window.expedition_settings_button,
+    )
+    assert window.search_presets_button.isVisibleTo(window)
+    assert not window.search_presets_button.icon().isNull()
+    assert window.search_presets_button.toolTip() == (
+        "検索プリセット（装備・ウェイストーン・石板）"
     )
     assert window.expedition_settings_button.isVisibleTo(window)
     assert window.expedition_settings_button.toolTip() == (
         "エクスペ報酬チェック設定を開く"
     )
+    visible_header_buttons = [
+        window.focus_button,
+        *(
+            button
+            for button in window.header_action_buttons
+            if button.isVisibleTo(window)
+        ),
+    ]
+    assert all(
+        left.geometry().right() < right.geometry().left()
+        for left, right in zip(
+            visible_header_buttons,
+            visible_header_buttons[1:],
+        )
+    )
+    assert visible_header_buttons[-1].geometry().right() < window.width()
     window.close()
     app.processEvents()
 
 
-def test_heist_settings_button_is_immediately_right_of_memo_for_poe1():
+def test_search_presets_button_is_immediately_right_of_memo_for_poe1():
     app = QApplication.instance() or QApplication([])
     with patch(
         "src.ui.poetore_mode_window.ConfigManager.load_config",
@@ -412,16 +440,159 @@ def test_heist_settings_button_is_immediately_right_of_memo_for_poe1():
 
     window.show()
     app.processEvents()
-    assert window.header_action_buttons[:2] == (
+    assert window.header_action_buttons[:3] == (
         window.memo_button,
+        window.search_presets_button,
         window.heist_settings_button,
     )
+    assert window.search_presets_button.isVisibleTo(window)
+    assert not window.search_presets_button.icon().isNull()
     assert window.heist_settings_button.isVisibleTo(window)
     assert not window.heist_settings_button.icon().isNull()
     assert window.heist_settings_button.toolTip() == "ハイスト報酬OCR設定を開く"
     assert not _heist_curio_icon().isNull()
     window.close()
     app.processEvents()
+
+
+def test_search_preset_manager_uses_shared_poe2_storage():
+    window = MagicMock()
+    window.poe_version = POE2
+    window._search_preset_dialog = None
+    window._search_presets_path.return_value = "shared-presets.json"
+
+    with patch(
+        "src.ui.vendor_search_dialog.VendorSearchPresetDialog"
+    ) as dialog_class:
+        PoetoreModeWindow.open_search_preset_manager(window)
+
+    dialog_class.assert_called_once_with(
+        window,
+        presets_path="shared-presets.json",
+        poe_version=POE2,
+    )
+    dialog_class.return_value.show.assert_called_once_with()
+
+
+def test_poe2_search_preset_path_uses_same_migrated_user_file_as_main_window():
+    window = MagicMock()
+    window.poe_version = POE2
+
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.migrate_renamed_user_file",
+        return_value="shared-presets.json",
+    ) as migrate:
+        path = PoetoreModeWindow._search_presets_path(window)
+
+    assert path == "shared-presets.json"
+    migrate.assert_called_once_with(
+        "vendor_search_presets.json",
+        "vendor_search_presets_poe2.json",
+    )
+
+
+def test_search_presets_header_button_opens_manager():
+    app = QApplication.instance() or QApplication([])
+    with patch(
+        "src.ui.poetore_mode_window.ConfigManager.load_config",
+        return_value={"poe_version": POE2, "hotkeys": {}},
+    ), patch(
+        "src.ui.poetore_mode_window.GlobalHotkeyService",
+    ), patch.object(
+        PoetoreModeWindow, "refresh_currency_rate"
+    ), patch.object(
+        PoetoreModeWindow, "open_search_preset_manager"
+    ) as open_manager:
+        window = PoetoreModeWindow()
+        window.search_presets_button.click()
+
+    open_manager.assert_called_once_with()
+    window.close()
+    app.processEvents()
+
+
+def test_load_search_presets_preserves_map_kind_and_enabled_filter(tmp_path):
+    presets_path = tmp_path / "vendor_search_presets_poe2.json"
+    presets_path.write_text(
+        json.dumps(
+            {
+                "presets": [
+                    {
+                        "name": "危険Map",
+                        "query": "reflect|regen",
+                        "enabled": True,
+                        "kind": "map",
+                    },
+                    {
+                        "name": "無効",
+                        "query": "hidden",
+                        "enabled": False,
+                        "kind": "equipment",
+                    },
+                ]
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    window = MagicMock()
+    window.poe_version = POE2
+    window._search_presets_path.return_value = str(presets_path)
+
+    presets = PoetoreModeWindow._load_search_presets(window, enabled_only=True)
+
+    assert presets == [
+        {
+            "name": "危険Map",
+            "query": "reflect|regen",
+            "enabled": True,
+            "kind": "map",
+        }
+    ]
+
+
+def test_search_preset_hotkey_opens_picker_for_external_foreground_window():
+    choices = [
+        {
+            "name": "危険Map",
+            "query": "reflect|regen",
+            "enabled": True,
+            "kind": "map",
+        }
+    ]
+    window = MagicMock()
+    window._search_string_test_dialog = None
+    window._load_search_presets.return_value = choices
+    window._external_foreground_window.return_value = 1234
+
+    with patch(
+        "src.ui.search_paste_dialog.SearchStringPasteTestDialog"
+    ) as dialog_class:
+        PoetoreModeWindow.open_search_string_paste_test(window)
+
+    dialog_class.assert_called_once_with(1234, choices, window)
+    dialog_class.return_value.show.assert_called_once_with()
+    dialog_class.return_value.raise_.assert_called_once_with()
+    dialog_class.return_value.activateWindow.assert_called_once_with()
+
+
+def test_repeated_search_preset_hotkey_reuses_original_target_window():
+    choices = [{"name": "Map", "query": "reflect", "enabled": True}]
+    existing = MagicMock()
+    existing.target_hwnd = 4321
+    window = MagicMock()
+    window._search_string_test_dialog = existing
+    window._load_search_presets.return_value = choices
+
+    with patch(
+        "src.ui.search_paste_dialog.SearchStringPasteTestDialog"
+    ) as dialog_class:
+        PoetoreModeWindow.open_search_string_paste_test(window)
+
+    existing.hide.assert_called_once_with()
+    existing.close.assert_called_once_with()
+    window._external_foreground_window.assert_not_called()
+    dialog_class.assert_called_once_with(4321, choices, window)
 
 
 def test_expedition_icon_has_two_upper_curls_and_one_lower_curl():
@@ -657,6 +828,14 @@ def test_expedition_hotkey_dispatches_single_scan():
     window = MagicMock()
     PoetoreModeWindow.handle_hotkey(window, "expedition_reward_ocr")
     window.capture_expedition_rewards.assert_called_once_with()
+
+
+def test_search_preset_hotkey_dispatches_picker():
+    window = MagicMock()
+
+    PoetoreModeWindow.handle_hotkey(window, "search_string_test")
+
+    window.open_search_string_paste_test.assert_called_once_with()
 
 
 def test_desecration_hotkey_dispatches_single_scan():

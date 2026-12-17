@@ -1,5 +1,6 @@
 """ぽえとれモードの軽量メイン画面。"""
 
+import json
 import sys
 import threading
 import time
@@ -43,6 +44,7 @@ from src.ui.custom_command_settings import (
     custom_command_hotkeys,
     normalized_custom_commands,
 )
+from src.ui.toolbar_icons import vendor_presets_icon
 from src.ui.window_flags import (
     TopmostModeController,
     _with_optional_always_on_top,
@@ -67,12 +69,16 @@ from src.utils.global_hotkeys import (
 from src.utils.log_path_detector import fill_missing_client_log_paths
 from src.utils.poe_version_data import POE1, POE2
 from src.utils.stash_tab_scroll import StashTabScrollController
-from src.utils.window_focus import get_next_visible_window_after
+from src.utils.window_focus import (
+    get_foreground_window,
+    get_next_visible_window_after,
+)
 from src.version import APP_VERSION
 
 POETORE_ACCENT = POETORE_THEME.accent
 POETORE_TEXT = POETORE_THEME.text
 UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
+POETORE_BASE_WIDTH = 600
 
 
 def _icon_canvas():
@@ -402,6 +408,7 @@ class _PoetoreModeTitleBar(QWidget):
 class PoetoreModeWindow(QMainWindow):
     MODE_ACTION_DEFAULTS = {
         "exit": "F5",
+        "search_string_test": "F4",
         "monastery": "F12",
         "poetore_capture": "alt+d",
         "poetore_auto_hide": "ctrl+d",
@@ -425,6 +432,8 @@ class PoetoreModeWindow(QMainWindow):
         self._cheat_sheet_overlay = None
         self._map_check_window = None
         self._memo_dialog = None
+        self._search_preset_dialog = None
+        self._search_string_test_dialog = None
         self._expedition_reward_controller = None
         self._desecration_tier_controller = None
         self._heist_curio_controller = None
@@ -445,8 +454,12 @@ class PoetoreModeWindow(QMainWindow):
         self.setWindowFlags(Qt.Window | Qt.FramelessWindowHint)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setMinimumSize(500, 300)
-        self.resize(558, 360)
+        self.resize(POETORE_BASE_WIDTH, 360)
         self._build_ui()
+        self.setMinimumWidth(
+            max(POETORE_BASE_WIDTH, self.centralWidget().sizeHint().width())
+        )
+        self.resize(self.minimumWidth(), 360)
         self._background_update_controller = UpdateController(self)
         self._background_update_controller.check_finished.connect(
             self._handle_background_update_result
@@ -669,6 +682,15 @@ class PoetoreModeWindow(QMainWindow):
         self.memo_button = self._header_button("", "共通メモを開く")
         self.memo_button.setIcon(_memo_icon())
         self.memo_button.setIconSize(QSize(24, 24))
+        self.search_presets_button = self._header_button(
+            "", "検索プリセット（装備・ウェイストーン・石板）"
+        )
+        self.search_presets_button.setIcon(vendor_presets_icon(
+            accent_color=POETORE_ACCENT,
+            panel_color="#20483E",
+            dark_color="#15201D",
+        ))
+        self.search_presets_button.setIconSize(QSize(24, 24))
         self.heist_settings_button = self._header_button(
             "", "ハイスト報酬OCR設定を開く"
         )
@@ -702,6 +724,7 @@ class PoetoreModeWindow(QMainWindow):
         self.settings_button.setIcon(_settings_icon())
         self.settings_button.setIconSize(QSize(24, 24))
         self.memo_button.clicked.connect(self.open_memo)
+        self.search_presets_button.clicked.connect(self.open_search_preset_manager)
         self.heist_settings_button.clicked.connect(self.open_heist_settings)
         self.expedition_settings_button.clicked.connect(
             self.open_expedition_settings
@@ -724,6 +747,7 @@ class PoetoreModeWindow(QMainWindow):
         )
         self.header_action_buttons = (
             self.memo_button,
+            self.search_presets_button,
             *version_settings_buttons,
             *hidden_version_buttons,
             self.map_mods_button,
@@ -1198,6 +1222,8 @@ class PoetoreModeWindow(QMainWindow):
             window = getattr(self, "_poetore_window", None)
             if window is not None:
                 window.capture_hotkey_released()
+        elif command == "search_string_test":
+            self.open_search_string_paste_test()
         elif command == "expedition_reward_ocr":
             self.capture_expedition_rewards()
         elif command == "desecration_tier_ocr":
@@ -1453,6 +1479,130 @@ class PoetoreModeWindow(QMainWindow):
             self.config.get("text_opacity", 100),
         )
         self._memo_dialog.show()
+
+    def _search_presets_path(self) -> str:
+        if self.poe_version == POE1:
+            return str(
+                ConfigManager.get_user_data_path(
+                    "vendor_search_presets_poe1.json"
+                )
+            )
+        return str(
+            ConfigManager.migrate_renamed_user_file(
+                "vendor_search_presets.json",
+                "vendor_search_presets_poe2.json",
+            )
+        )
+
+    def _load_search_presets(self, *, enabled_only: bool = True) -> list[dict]:
+        from src.ui.vendor_search_dialog import VendorSearchPresetDialog
+
+        path = Path(self._search_presets_path())
+        presets = []
+        if path.exists():
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    stored_presets = data.get("presets", [])
+                    if isinstance(stored_presets, list):
+                        presets = stored_presets
+            except (OSError, json.JSONDecodeError, TypeError) as exc:
+                print(f"[SEARCH PRESETS] Failed to load {path}: {exc}")
+        if not presets:
+            presets = (
+                VendorSearchPresetDialog.POE1_DEFAULT_PRESETS
+                if self.poe_version == POE1
+                else VendorSearchPresetDialog.DEFAULT_PRESETS
+            )
+
+        normalized = []
+        for preset in presets:
+            if not isinstance(preset, dict):
+                continue
+            name = str(preset.get("name", "")).strip()
+            query = str(preset.get("query", "")).strip()
+            enabled = bool(preset.get("enabled", True))
+            if not query or (enabled_only and not enabled):
+                continue
+            item = {
+                "name": name or query,
+                "query": query,
+                "enabled": enabled,
+            }
+            if self.poe_version == POE2:
+                item["kind"] = VendorSearchPresetDialog.normalize_preset_kind(
+                    preset.get("kind")
+                )
+            normalized.append(item)
+        return normalized
+
+    def open_search_preset_manager(self):
+        from src.ui.vendor_search_dialog import VendorSearchPresetDialog
+
+        dialog = self._search_preset_dialog
+        if dialog is not None:
+            if dialog.isVisible():
+                dialog.close()
+                return
+            dialog.show()
+            dialog.raise_()
+            return
+        self._search_preset_dialog = VendorSearchPresetDialog(
+            self,
+            presets_path=self._search_presets_path(),
+            poe_version=self.poe_version,
+        )
+        self._search_preset_dialog.show()
+
+    def _own_top_level_hwnds(self) -> set[int]:
+        app = QApplication.instance()
+        own_hwnds = set()
+        if app is not None:
+            for widget in app.topLevelWidgets():
+                try:
+                    own_hwnds.add(int(widget.winId()))
+                except RuntimeError:
+                    pass
+        return own_hwnds
+
+    def _external_foreground_window(self):
+        foreground = get_foreground_window()
+        if foreground and int(foreground) in self._own_top_level_hwnds():
+            return get_next_visible_window_after(
+                foreground,
+                skip_current_process=True,
+            )
+        return foreground
+
+    def open_search_string_paste_test(self):
+        from src.ui.search_paste_dialog import SearchStringPasteTestDialog
+
+        previous_target_hwnd = None
+        existing = self._search_string_test_dialog
+        if existing is not None:
+            try:
+                previous_target_hwnd = getattr(existing, "target_hwnd", None)
+                existing.hide()
+                existing.close()
+            except RuntimeError:
+                pass
+            self._search_string_test_dialog = None
+
+        choices = self._load_search_presets(enabled_only=True)
+        if not choices:
+            QMessageBox.information(
+                self, "検索プリセット", "有効な検索プリセットがありません。"
+            )
+            return
+        target_hwnd = previous_target_hwnd or self._external_foreground_window()
+        self._search_string_test_dialog = SearchStringPasteTestDialog(
+            target_hwnd,
+            choices,
+            self,
+        )
+        self._search_string_test_dialog.show()
+        self._search_string_test_dialog.raise_()
+        self._search_string_test_dialog.activateWindow()
 
     def _restart_hotkeys(self):
         self.hotkey_service.stop()
@@ -1837,6 +1987,15 @@ class PoetoreModeWindow(QMainWindow):
             self._ndlocr_pack_controller = None
         if self._memo_dialog is not None:
             self._memo_dialog.close()
+        if self._search_preset_dialog is not None:
+            self._search_preset_dialog.close()
+            self._search_preset_dialog = None
+        if self._search_string_test_dialog is not None:
+            try:
+                self._search_string_test_dialog.close()
+            except RuntimeError:
+                pass
+            self._search_string_test_dialog = None
         if self._cheat_sheet_overlay is not None:
             self._cheat_sheet_overlay.hide_and_save()
             self._cheat_sheet_overlay.close()

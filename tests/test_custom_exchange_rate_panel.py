@@ -414,6 +414,19 @@ def test_failed_sync_shows_safe_specific_reason(qapp, tmp_path, reason):
         panel.close()
 
 
+def test_tls_failure_messages_have_unique_support_codes():
+    messages = {
+        reason: message
+        for reason, message in SYNC_FAILURE_MESSAGES.items()
+        if reason.startswith("tls")
+    }
+
+    codes = {message.partition("]")[0] + "]" for message in messages.values()}
+    assert len(messages) == 9
+    assert len(codes) == len(messages)
+    assert all(code.startswith("[TLS-") for code in codes)
+
+
 def test_failed_sync_still_reports_reason_while_showing_cached_rate(qapp, tmp_path):
     service = FakeService()
     panel, *_ = make_panel(qapp, tmp_path, service=service)
