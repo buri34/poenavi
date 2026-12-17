@@ -23,6 +23,8 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+import certifi
+
 from src.utils.config_manager import ConfigManager
 from src.utils.poe_version_data import POE1, POE2
 
@@ -37,6 +39,10 @@ ORDER_BOOK_PRICE_TOLERANCE_FACTOR = 1.2
 LOG_MAX_BYTES = 5 * 1024 * 1024
 LOG_BACKUPS = 3
 SEARCH_LOG_DEDUPE_SECONDS = 2
+CERTIFI_FALLBACK_REASONS = frozenset({
+    "tls_certificate_expired",
+    "tls_untrusted_issuer",
+})
 
 CHAOS = "Metadata/Items/Currency/CurrencyRerollRare"
 DIVINE = "Metadata/Items/Currency/CurrencyModValues"
@@ -414,6 +420,18 @@ def _route_dict(decision: RouteDecision) -> dict:
     }
 
 
+def _read_official_exchange_payload(
+    request: Request,
+    *,
+    context: ssl.SSLContext | None = None,
+) -> object:
+    kwargs: dict[str, object] = {"timeout": 45}
+    if context is not None:
+        kwargs["context"] = context
+    with urlopen(request, **kwargs) as response:
+        return json.load(response)
+
+
 def _default_fetcher(profile: RealmProfile, hour: int) -> dict:
     url = f"https://web.poecdn.com/api/currency-exchange{profile.api_path}/{hour}"
     request = Request(
@@ -424,8 +442,16 @@ def _default_fetcher(profile: RealmProfile, hour: int) -> dict:
             "User-Agent": "PoENavi/poetore-official-shadow",
         },
     )
-    with urlopen(request, timeout=45) as response:
-        payload = json.load(response)
+    try:
+        payload = _read_official_exchange_payload(request)
+    except (URLError, ssl.SSLError, ssl.CertificateError) as exc:
+        if classify_sync_failure(exc) not in CERTIFI_FALLBACK_REASONS:
+            raise
+        fallback_context = ssl.create_default_context(cafile=certifi.where())
+        payload = _read_official_exchange_payload(
+            request,
+            context=fallback_context,
+        )
     if not isinstance(payload, dict):
         raise TypeError("Currency Exchange API returned a non-object payload")
     return payload
