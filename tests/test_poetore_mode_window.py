@@ -40,6 +40,7 @@ def test_main_header_shows_short_poe_version_four_pixels_smaller_than_title():
         app.processEvents()
         assert window.title_label.text() == "ぽえとれ"
         assert window.mode_label.text() == expected
+        assert window.title_label.width() >= window.title_label.sizeHint().width()
         assert window.mode_label.width() >= window.mode_label.sizeHint().width()
         assert (
             window.mode_label.font().pixelSize()
@@ -355,8 +356,8 @@ def test_poetore_mode_starts_only_common_and_poetore_services():
     )
     assert window.divine_rate_value.text() == "最新データを取得できません"
     assert window.divine_rate_value.alignment() == Qt.AlignCenter
-    assert window.minimumWidth() == 500
-    assert window.width() == 558
+    assert window.minimumWidth() >= 600
+    assert window.width() == window.minimumWidth()
     assert window.windowFlags() & Qt.FramelessWindowHint
     assert window.capture_hint.text() == (
         "ゲーム内でアイテムにカーソルを合わせて価格チェック\n"

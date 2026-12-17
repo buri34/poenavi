@@ -78,6 +78,7 @@ from src.version import APP_VERSION
 POETORE_ACCENT = POETORE_THEME.accent
 POETORE_TEXT = POETORE_THEME.text
 UPDATE_CHECK_INTERVAL_MS = 60 * 60 * 1000
+POETORE_BASE_WIDTH = 600
 
 
 def _icon_canvas():
@@ -453,8 +454,12 @@ class PoetoreModeWindow(QMainWindow):
         self.setWindowFlags(Qt.Window | Qt.FramelessWindowHint)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setMinimumSize(500, 300)
-        self.resize(558, 360)
+        self.resize(POETORE_BASE_WIDTH, 360)
         self._build_ui()
+        self.setMinimumWidth(
+            max(POETORE_BASE_WIDTH, self.centralWidget().sizeHint().width())
+        )
+        self.resize(self.minimumWidth(), 360)
         self._background_update_controller = UpdateController(self)
         self._background_update_controller.check_finished.connect(
             self._handle_background_update_result
