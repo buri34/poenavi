@@ -44,6 +44,9 @@ CAGED_MAMMOTH_FIXTURE = (
 PALE_SOVEREIGNS_DEMAND_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "pale_sovereigns_demand_ja.txt"
 )
+ORNATE_LONGSWORD_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "poe2" / "rare_ornate_longsword_ja.txt"
+)
 UNIQUE_REVIEWED = json.loads(
     (Path(__file__).parents[1] / "scripts" / "poetore-poe2-unique-reviewed-overrides.json")
     .read_text(encoding="utf-8")
@@ -959,6 +962,31 @@ def test_ambiguous_localized_base_without_discriminator_is_not_guessed():
     )
     with pytest.raises(Poe2ItemParseError, match="base identity曖昧"):
         parse_item_text(text)
+
+
+def test_ornate_longsword_uses_bejewelled_stat_to_resolve_localized_collision():
+    item = parse_item_text(ORNATE_LONGSWORD_FIXTURE.read_text(encoding="utf-8"))
+
+    assert item.base_type == "Ornate Longsword"
+    assert item.category == "two_sword"
+    assert [(row.kind, row.stat_id) for row in item.modifiers] == [
+        ("implicit", "implicit.stat_3776010149"),
+    ]
+    query = build_search_query(item, stat_filters=poe2_trade_filters(item))["query"]
+    assert query["type"] == "Ornate Longsword"
+
+
+def test_flourished_longsword_uses_parry_stat_to_resolve_localized_collision():
+    item = parse_item_text(
+        "アイテムクラス: 両手剣\nレアリティ: ノーマル\n装飾のロングソード\n"
+        "--------\nスキルを付与: パリィ\n"
+    )
+
+    assert item.base_type == "Flourished Longsword"
+    assert [(row.kind, row.stat_id) for row in item.modifiers] == [
+        ("skill", "skill.parry"),
+    ]
+    assert build_search_query(item)["query"]["type"] == "Flourished Longsword"
 
 
 @pytest.mark.parametrize("fixture", _phase6_fixtures(), ids=lambda row: row["id"])

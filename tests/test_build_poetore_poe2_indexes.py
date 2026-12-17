@@ -247,6 +247,20 @@ def test_generated_identity_index_keeps_ambiguous_base_fingerprints():
     assert all(row["tags"] == ["str_dex_armour"] for row in rows)
 
 
+def test_generated_identity_index_keeps_longsword_collision_discriminators():
+    generated = json.loads((OUTPUT / "identity_index.json").read_text(encoding="utf-8"))
+    rows = {
+        row["ref_name"]: row for row in generated["entries"]
+        if (row.get("names") or {}).get("ja") == "装飾のロングソード"
+    }
+
+    assert rows["Flourished Longsword"]["identity_stat_ids"] == ["skill.parry"]
+    assert rows["Ornate Longsword"]["identity_stat_ids"] == [
+        "implicit.stat_3776010149",
+    ]
+    assert rows["Ornate Longsword"]["tags"] == ["oriath_basetype"]
+
+
 def test_generated_identity_index_contains_all_v0162_soul_cores():
     generated = json.loads((OUTPUT / "identity_index.json").read_text(encoding="utf-8"))
     by_ref = {row["ref_name"]: row for row in generated["entries"]}

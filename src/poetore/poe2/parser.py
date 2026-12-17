@@ -786,6 +786,18 @@ def _refine_base_identity(
     if len(distinct_refs) <= 1:
         return candidates[0] if candidates else None
 
+    # Some localized base names collapse multiple English Trade2 identities.
+    # When the copied item contains a reviewed base-only Stat (for example
+    # Ornate Longsword's Bejewelled implicit), use that exact stable Stat ID
+    # instead of guessing from the shared display name.
+    copied_stat_ids = {modifier.stat_id for modifier in item.modifiers if modifier.stat_id}
+    stat_matches = [
+        candidate for candidate in candidates
+        if copied_stat_ids.intersection(candidate.get("identity_stat_ids") or ())
+    ]
+    if len(stat_matches) == 1:
+        return stat_matches[0]
+
     copied = _copied_base_defences(item)
     scored = []
     for candidate in candidates:

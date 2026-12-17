@@ -954,6 +954,31 @@ def _apply_reviewed_identity_overrides(entries: list[dict]) -> None:
     ]
     _apply_japanese_identity_overrides(entries, _related_japanese_overrides())
     _apply_japanese_identity_overrides(entries, _identity_japanese_overrides())
+    discriminator_rows = []
+    for path in (V0165_REVIEWED_OVERRIDES, ALL_CATEGORY_REVIEWED_OVERRIDES):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        discriminator_rows.extend(
+            row for row in payload.get("identity_entries", ())
+            if row.get("identity_stat_ids")
+        )
+    by_key = {
+        (row.get("namespace"), row.get("ref_name"), row.get("base_ref", "")): row
+        for row in entries
+    }
+    for reviewed in discriminator_rows:
+        key = (
+            reviewed.get("namespace"), reviewed.get("ref_name"),
+            reviewed.get("base_ref", ""),
+        )
+        row = by_key.get(key)
+        if row is None:
+            # Focused fixture builds may intentionally include only a subset
+            # of identities. Full runtime generation is covered by the
+            # discriminator-presence regression below.
+            continue
+        row["identity_stat_ids"] = list(reviewed["identity_stat_ids"])
+        if reviewed.get("tags"):
+            row["tags"] = list(reviewed["tags"])
 
 
 def resolve_locked_source(
@@ -1105,6 +1130,7 @@ def _reviewed_identity_variant_key(row: dict) -> tuple:
     return (
         row.get("namespace", ""), row.get("ref_name", ""),
         row.get("base_ref", ""), tuple(row.get("tags") or ()),
+        tuple(row.get("identity_stat_ids") or ()),
         json.dumps(row.get("armour") or {}, sort_keys=True, separators=(",", ":")),
         row.get("category", ""),
     )
