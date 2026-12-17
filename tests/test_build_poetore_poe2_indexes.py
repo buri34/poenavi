@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from scripts.build_poetore_poe2_indexes import (
+    AFFINITY_REVIEWED_STATS,
     DAGGER_REVIEWED_OVERRIDES,
     DESECRATION_REVIEWED_STATS,
     EE2_REVIEWED_RUNEFORGED_IDENTITIES,
@@ -28,6 +29,8 @@ from scripts.build_poetore_poe2_indexes import (
     V0165_REVIEWED_STAT_TEXTS,
     V101_REVIEWED_OVERRIDES,
     _aligned,
+    _affinity_reviewed_stats,
+    _affinity_source,
     _dagger_source,
     _desecration_reviewed_stats,
     _desecration_source,
@@ -117,6 +120,34 @@ def test_stat_index_contains_reviewed_current_official_stats():
     for stat_id, override in REVIEWED_OFFICIAL_STAT_OVERRIDES.items():
         if stat_id not in v0165_reviewed_stat_text_ids:
             assert generated_by_id[stat_id] == {"id": stat_id, **override}
+
+
+def test_stat_index_contains_all_reviewed_affinity_stats():
+    reviewed = _affinity_reviewed_stats()
+    assert AFFINITY_REVIEWED_STATS.is_file()
+    assert reviewed["source"]["selection"] == {
+        "family_count": 3,
+        "entry_count": 97,
+    }
+    assert len(reviewed["stat_entries"]) == 97
+    generated = json.loads((OUTPUT / "stat_index.json").read_text(encoding="utf-8"))
+    generated_by_id = {row["id"]: row for row in generated["entries"]}
+    for row in reviewed["stat_entries"]:
+        assert generated_by_id[row["id"]] == row
+    assert _affinity_source(reviewed) in generated["source_revisions"]
+
+
+def test_all_reviewed_affinity_copy_lines_resolve_with_glossary_marker():
+    reviewed = _affinity_reviewed_stats()
+    for row in reviewed["stat_entries"]:
+        copied = row["text"]["ja"].replace(
+            "Affinityを付与する",
+            "Affinity(...)を付与する — スケールできない値",
+        )
+        candidates = resolve_stat_line_candidates(
+            copied, preferred_type="explicit", item_category="jewel",
+        )
+        assert {entry["id"] for entry, _values in candidates} == {row["id"]}
 
 
 @pytest.mark.parametrize(

@@ -52,6 +52,7 @@ _EXPEDITION_RARE_CHEST_PATTERN = re.compile(
 )
 _UNSCALABLE_JA_PATTERN = re.compile(r"\s*[—-]\s*スケールできない値\s*$")
 _UNSCALABLE_EN_PATTERN = re.compile(r"\s*[—-]\s*Unscalable Value\s*$", re.IGNORECASE)
+_GLOSSARY_LINK_PATTERN = re.compile(r"\(\.\.\.\)")
 _REDUCED_WORD_PATTERN = re.compile(r"\breduced\b", re.IGNORECASE)
 _FEWER_SURROUNDED_JA_PATTERN = re.compile(
     r"^包囲状態になるのに必要な敵の数が(\d+(?:\.\d+)?)体少なくなる$"
@@ -435,6 +436,10 @@ def resolve_stat_line_candidates(
     )
     comparable = _UNSCALABLE_JA_PATTERN.sub("", comparable)
     comparable = _UNSCALABLE_EN_PATTERN.sub("", comparable)
+    # The detailed client copy injects ``(...)`` where the visible Stat links
+    # to an in-game glossary entry.  Trade2 metadata omits that presentation
+    # marker, so remove only the exact marker before matching.
+    comparable = _GLOSSARY_LINK_PATTERN.sub("", comparable)
     # Dagger base implicits use compact in-game wording that differs from the
     # current Trade2 templates. Bleeding is a guaranteed 100% chance, while
     # Corrupting exposes a damage roll in detailed copy even though Trade2

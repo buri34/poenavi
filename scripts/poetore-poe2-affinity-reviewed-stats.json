@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "source": {
+    "component": "PoE2 1.0 reviewed Affinity Stats",
+    "verified_at": "2026-12-17T04:06:21Z",
+    "official": {
+      "stats_en": {
+        "url": "https://www.pathofexile.com/api/trade2/data/stats",
+        "sha256": "89700b68865c7fb7930eea28c73c4fe2565ae37dec328d96b0c9be4ca5d42d0c",
+        "bytes": 976236
+      },
+      "stats_ja": {
+        "url": "https://jp.pathofexile.com/api/trade2/data/stats",
+        "sha256": "e899f29a252626321f86d4d0579b14994106fc9807f8d30ed3e1b6c227271620",
+        "bytes": 1657994
+      }
+    },
+    "selection": {
+      "family_count": 3,
+      "entry_count": 97
+    }
+  },
+  "families": [
+    {
+      "stat_id": "explicit.stat_1867001943",
+      "level": "Lesser",
+      "options": [
+        {"id": 1, "name": "Molten"}, {"id": 2, "name": "Glacial"},
+        {"id": 3, "name": "Fulmination"}, {"id": 4, "name": "Entropy"},
+        {"id": 5, "name": "Impact"}, {"id": 6, "name": "Leadership"},
+        {"id": 7, "name": "Vitae"}, {"id": 8, "name": "Anima"},
+        {"id": 9, "name": "Resilience"}, {"id": 10, "name": "Elusion"},
+        {"id": 11, "name": "Aegis"}, {"id": 12, "name": "Menace"},
+        {"id": 13, "name": "Agility"}, {"id": 14, "name": "Influence"},
+        {"id": 15, "name": "Assault"}, {"id": 16, "name": "Arcana"},
+        {"id": 17, "name": "Defiance"}, {"id": 18, "name": "Wasting"},
+        {"id": 19, "name": "Bewitchment"}
+      ]
+    },
+    {
+      "stat_id": "explicit.stat_3850797892",
+      "level": "Moderate",
+      "options": [
+        {"id": 1, "name": "Molten"}, {"id": 2, "name": "Scorching"},
+        {"id": 3, "name": "Infernal"}, {"id": 4, "name": "Glacial"},
+        {"id": 5, "name": "Arctic"}, {"id": 6, "name": "Gelid"},
+        {"id": 7, "name": "Fulmination"}, {"id": 8, "name": "Static"},
+        {"id": 9, "name": "Charged"}, {"id": 10, "name": "Entropy"},
+        {"id": 11, "name": "Viscera"}, {"id": 12, "name": "Lancing"},
+        {"id": 13, "name": "Subdual"}, {"id": 14, "name": "Crushing"},
+        {"id": 15, "name": "Osteomancy"}, {"id": 16, "name": "Root"},
+        {"id": 17, "name": "Leadership"}, {"id": 18, "name": "Horde"},
+        {"id": 19, "name": "Bond"}, {"id": 20, "name": "Adjuration"},
+        {"id": 21, "name": "Vitae"}, {"id": 22, "name": "Thirst"},
+        {"id": 23, "name": "Hunger"}, {"id": 24, "name": "Sanguimancy"},
+        {"id": 25, "name": "Anima"}, {"id": 26, "name": "Welling"},
+        {"id": 27, "name": "Satiety"}, {"id": 28, "name": "Resilience"},
+        {"id": 29, "name": "Elusion"}, {"id": 30, "name": "Aegis"},
+        {"id": 31, "name": "Initiative"}, {"id": 32, "name": "Marksman"},
+        {"id": 33, "name": "Reaper"}, {"id": 34, "name": "Skulking"},
+        {"id": 35, "name": "Agility"}, {"id": 36, "name": "Tumble"},
+        {"id": 37, "name": "Alacrity"}, {"id": 38, "name": "Influence"},
+        {"id": 39, "name": "Vigour"}, {"id": 40, "name": "Morale"},
+        {"id": 41, "name": "Enhancement"}, {"id": 42, "name": "Bastion"},
+        {"id": 43, "name": "Berserk"}, {"id": 44, "name": "Flow"},
+        {"id": 45, "name": "Boast"}, {"id": 46, "name": "Monument"},
+        {"id": 47, "name": "Siege"}, {"id": 48, "name": "Slinger"},
+        {"id": 49, "name": "Idolatry"}, {"id": 50, "name": "Principle"},
+        {"id": 51, "name": "Dispersion"}, {"id": 52, "name": "Insulation"},
+        {"id": 53, "name": "Conduction"}, {"id": 54, "name": "Order"},
+        {"id": 55, "name": "Virulence"}, {"id": 56, "name": "Anemia"},
+        {"id": 57, "name": "Bewitchment"}, {"id": 58, "name": "Ruination"},
+        {"id": 59, "name": "Liturgy"}
+      ]
+    },
+    {
+      "stat_id": "explicit.stat_2541588780",
+      "level": "Greater",
+      "options": [
+        {"id": 1, "name": "Molten"}, {"id": 2, "name": "Glacial"},
+        {"id": 3, "name": "Fulmination"}, {"id": 4, "name": "Entropy"},
+        {"id": 5, "name": "Impact"}, {"id": 6, "name": "Leadership"},
+        {"id": 7, "name": "Vitae"}, {"id": 8, "name": "Anima"},
+        {"id": 9, "name": "Resilience"}, {"id": 10, "name": "Elusion"},
+        {"id": 11, "name": "Aegis"}, {"id": 12, "name": "Menace"},
+        {"id": 13, "name": "Agility"}, {"id": 14, "name": "Influence"},
+        {"id": 15, "name": "Assault"}, {"id": 16, "name": "Arcana"},
+        {"id": 17, "name": "Defiance"}, {"id": 18, "name": "Wasting"},
+        {"id": 19, "name": "Bewitchment"}
+      ]
+    }
+  ]
+}

@@ -31,6 +31,9 @@ V0165_REVIEWED_STAT_TEXTS = (
 V101_REVIEWED_OVERRIDES = (
     ROOT / "scripts" / "poetore-poe2-v101-reviewed-overrides.json"
 )
+AFFINITY_REVIEWED_STATS = (
+    ROOT / "scripts" / "poetore-poe2-affinity-reviewed-stats.json"
+)
 EE2_SOUL_CORE_REVISION = "cf58adf17a06fe453da47f3672803a33594abcf6"
 EE2_REPOSITORY = "Kvan7/Exiled-Exchange-2"
 IDENTITY_REVIEW_REPORT = ROOT / "build" / "poe2-identity-review.json"
@@ -600,6 +603,51 @@ def _v0165_reviewed_stat_texts() -> dict:
                 "v0.16.5 reviewed Stat aliases must preserve numeric placeholders"
             )
     return payload
+
+
+def _affinity_reviewed_stats() -> dict:
+    payload = json.loads(AFFINITY_REVIEWED_STATS.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != 1:
+        raise ValueError("unsupported Affinity reviewed Stat schema")
+    families = payload.get("families")
+    if not isinstance(families, list) or len(families) != 3:
+        raise ValueError("Affinity reviewed Stats must contain three families")
+    entries = []
+    for family in families:
+        stat_id = str(family.get("stat_id", ""))
+        level = str(family.get("level", ""))
+        options = family.get("options")
+        if not stat_id or not level or not isinstance(options, list) or not options:
+            raise ValueError("Affinity reviewed Stat family is incomplete")
+        option_ids = [row.get("id") for row in options]
+        if len(option_ids) != len(set(option_ids)):
+            raise ValueError("Affinity reviewed option IDs must be unique per family")
+        for option in options:
+            name = str(option.get("name", ""))
+            option_id = option.get("id")
+            if not isinstance(option_id, int) or option_id <= 0 or not name:
+                raise ValueError("Affinity reviewed option is incomplete")
+            entries.append({
+                "id": f"{stat_id}|{option_id}",
+                "type": "explicit",
+                "text": {
+                    "en": f"Grants {level} {name} Affinity",
+                    "ja": f"{level} {name} Affinityを付与する",
+                },
+            })
+    if len(entries) != 97 or len({row["id"] for row in entries}) != 97:
+        raise ValueError("Affinity reviewed Stats must expand to 97 unique IDs")
+    return {**payload, "stat_entries": entries}
+
+
+def _affinity_source(payload: dict) -> dict:
+    source = payload["source"]
+    return {
+        "component": source["component"],
+        "verified_at": source["verified_at"],
+        "official": source["official"],
+        "selection": source["selection"],
+    }
 
 
 def _v0165_stat_text_source(payload: dict) -> dict:
@@ -1188,6 +1236,10 @@ def apply_reviewed_official_overrides() -> None:
         by_id[row["id"]] = row
     for row in unique_reviewed["stat_entries"]:
         by_id[row["id"]] = row
+    affinity_reviewed = _affinity_reviewed_stats()
+    affinity_source = _affinity_source(affinity_reviewed)
+    for row in affinity_reviewed["stat_entries"]:
+        by_id[row["id"]] = row
     v0165_stat_texts = _v0165_reviewed_stat_texts()
     v0165_stat_text_source = _v0165_stat_text_source(v0165_stat_texts)
     for row in v0165_stat_texts["stat_entries"]:
@@ -1213,6 +1265,10 @@ def apply_reviewed_official_overrides() -> None:
         row for row in stats.get("source_revisions", [])
         if row.get("component") != unique_source["component"]
     ] + [unique_source]
+    stats["source_revisions"] = [
+        row for row in stats.get("source_revisions", [])
+        if row.get("component") != affinity_source["component"]
+    ] + [affinity_source]
     stats["source_revisions"] = [
         row for row in stats.get("source_revisions", [])
         if row.get("component") != v0165_stat_text_source["component"]

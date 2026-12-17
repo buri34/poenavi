@@ -41,6 +41,9 @@ AEGIS_AURORA_FIXTURE = (
 CAGED_MAMMOTH_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "caged_mammoth_ja.txt"
 )
+PALE_SOVEREIGNS_DEMAND_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "poe2" / "pale_sovereigns_demand_ja.txt"
+)
 UNIQUE_REVIEWED = json.loads(
     (Path(__file__).parents[1] / "scripts" / "poetore-poe2-unique-reviewed-overrides.json")
     .read_text(encoding="utf-8")
@@ -117,6 +120,31 @@ def test_japanese_caged_mammoth_resolves_unique_identity_and_all_mods():
     assert query["filters"]["type_filters"]["filters"]["category"] == {
         "option": "armour.gloves",
     }
+
+
+def test_japanese_pale_sovereigns_demand_resolves_all_affinity_mods():
+    item = parse_item_text(
+        PALE_SOVEREIGNS_DEMAND_FIXTURE.read_text(encoding="utf-8")
+    )
+    filters = poe2_trade_filters(item)
+    selected = tuple(replace(row, enabled=True) for row in filters)
+    query = build_search_query(item, stat_filters=selected)["query"]
+    expected = {
+        "explicit.stat_1867001943|7",
+        "explicit.stat_3850797892|52",
+    }
+
+    assert (item.name, item.base_type, item.category) == (
+        "Pale Sovereign's Demand", "Diamond", "jewel",
+    )
+    assert {modifier.stat_id for modifier in item.modifiers} == expected
+    assert unresolved_modifier_warnings(item, filters) == ()
+    assert query["name"] == "Pale Sovereign's Demand"
+    assert {
+        row["id"]
+        for group in query["stats"]
+        for row in group["filters"]
+    } == expected
 
 
 @pytest.mark.parametrize(
