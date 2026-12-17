@@ -117,12 +117,11 @@ class VendorSearchPresetDialog(QDialog):
         self.title_label.setStyleSheet(f"color: {Styles.TEXT_COLOR}; font-size: 15px; font-weight: bold; border: none;")
         title_layout.addWidget(self.title_label)
         title_layout.addStretch()
-        self.close_button = QPushButton("✕")
-        self.close_button.setFixedSize(22, 22)
-        self.close_button.setStyleSheet("""
-            QPushButton { background: transparent; color: #888; border: none; font-size: 14px; }
-            QPushButton:hover { color: #ff6666; }
-        """)
+        self.close_button = QPushButton("×")
+        self.close_button.setFixedSize(28, 28)
+        self.close_button.setProperty("buttonRole", "titleClose")
+        self.close_button.setAccessibleName("検索プリセットを閉じる")
+        self.close_button.setToolTip("閉じる")
         self.close_button.clicked.connect(self.close)
         title_layout.addWidget(self.close_button)
         container_layout.addWidget(title_bar)
@@ -417,7 +416,7 @@ class VendorSearchPresetDialog(QDialog):
             button.setStyleSheet("")
             if button.property("buttonRole") is None:
                 button.setProperty("buttonRole", "secondary")
-        self.close_button.setProperty("buttonRole", "danger")
+        self.close_button.setProperty("buttonRole", "titleClose")
         self.row_buttons["追加"].setProperty("buttonRole", "primary")
         self.row_buttons["削除"].setProperty("buttonRole", "danger")
         self.cancel_button.setProperty("buttonRole", "secondary")
@@ -771,6 +770,9 @@ class VendorSearchPresetDialog(QDialog):
                         position = index + row_offset
                     attack_row_aligned = True
                 cb = QCheckBox(label)
+                # QScrollAreaが内容を表示領域へ縮める際も、18px indicatorを
+                # 上下から切らないだけの行高を維持する。
+                cb.setMinimumHeight(self.theme.compact_row_height)
                 cb.setToolTip(token)
                 cb.setStyleSheet(checkbox_style)
                 cb.toggled.connect(lambda checked, t=token: self._regex_option_toggled(t, checked))

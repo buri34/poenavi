@@ -197,6 +197,23 @@ def build_dialog_stylesheet(theme: DialogTheme) -> str:
     color: {theme.danger};
     border-color: {theme.danger};
 }}
+{root} QPushButton[buttonRole="titleClose"] {{
+    min-width: 28px;
+    max-width: 28px;
+    min-height: 28px;
+    max-height: 28px;
+    padding: 0;
+    color: {theme.muted_text};
+    background-color: transparent;
+    border: none;
+    border-radius: {theme.compact_radius}px;
+    font-size: 18px;
+}}
+{root} QPushButton[buttonRole="titleClose"]:hover {{
+    color: {theme.danger};
+    background-color: {theme.control};
+    border: none;
+}}
 {root} QPushButton:disabled,
 {root} QToolButton:disabled {{
     color: {theme.disabled};
