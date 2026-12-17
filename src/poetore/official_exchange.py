@@ -431,6 +431,46 @@ def _default_fetcher(profile: RealmProfile, hour: int) -> dict:
     return payload
 
 
+def _classify_tls_failure(exc: BaseException) -> str:
+    """Return a stable, privacy-safe TLS reason without exposing raw details."""
+    verify_code = getattr(exc, "verify_code", None)
+    verify_message = getattr(exc, "verify_message", None)
+    text = " ".join(
+        str(value).casefold()
+        for value in (verify_message, exc)
+        if value
+    )
+
+    if verify_code == 9 or "not yet valid" in text:
+        return "tls_certificate_not_yet_valid"
+    if verify_code == 10 or "certificate has expired" in text:
+        return "tls_certificate_expired"
+    if verify_code in {18, 19} or "self-signed" in text or "self signed" in text:
+        return "tls_self_signed"
+    if verify_code in {62, 63, 64} or any(fragment in text for fragment in (
+        "hostname mismatch",
+        "doesn't match",
+        "does not match",
+        "not valid for",
+    )):
+        return "tls_hostname_mismatch"
+    if verify_code == 23 or "certificate revoked" in text:
+        return "tls_certificate_revoked"
+    if verify_code in {2, 20, 21, 24, 27} or any(fragment in text for fragment in (
+        "unable to get issuer certificate",
+        "unable to get local issuer certificate",
+        "unable to verify the first certificate",
+        "unable to verify leaf signature",
+        "unknown ca",
+    )):
+        return "tls_untrusted_issuer"
+    if isinstance(exc, (ssl.SSLCertVerificationError, ssl.CertificateError)):
+        return "tls_certificate"
+    if "certificate verify failed" in text:
+        return "tls_certificate"
+    return "tls_handshake"
+
+
 def classify_sync_failure(exc: BaseException) -> str:
     """Map implementation exceptions to stable, privacy-safe UI reason codes."""
     if isinstance(exc, HTTPError):
@@ -449,7 +489,7 @@ def classify_sync_failure(exc: BaseException) -> str:
             return classify_sync_failure(reason)
         return "network"
     if isinstance(exc, (ssl.SSLError, ssl.CertificateError)):
-        return "tls"
+        return _classify_tls_failure(exc)
     if isinstance(exc, TimeoutError):
         return "timeout"
     if isinstance(exc, PermissionError):

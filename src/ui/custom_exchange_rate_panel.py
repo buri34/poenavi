@@ -64,7 +64,40 @@ SYNC_FAILURE_MESSAGES = {
         "公式データ配信先に接続できません（回線・DNS・VPN・セキュリティ設定を確認）"
     ),
     "tls": (
-        "公式データとの安全な接続に失敗しました（Windowsの日時と更新状態を確認）"
+        "[TLS-00] 公式データとの安全な接続に失敗しました"
+        "（VPN・プロキシ・セキュリティ設定を確認）"
+    ),
+    "tls_certificate_not_yet_valid": (
+        "[TLS-01] 証明書がまだ有効ではありません"
+        "（Windowsの日時を同期してください）"
+    ),
+    "tls_certificate_expired": (
+        "[TLS-02] 証明書を期限切れと判定しました"
+        "（Windowsの日時を同期し、直らなければ時間を置いて再確認）"
+    ),
+    "tls_untrusted_issuer": (
+        "[TLS-03] 証明書の発行元を確認できません"
+        "（Windows Update・VPN・HTTPS検査を確認）"
+    ),
+    "tls_self_signed": (
+        "[TLS-04] 自己署名証明書を検出しました"
+        "（VPN・プロキシ・セキュリティソフトを確認）"
+    ),
+    "tls_hostname_mismatch": (
+        "[TLS-05] 証明書の接続先名が一致しません"
+        "（DNS・VPN・プロキシ設定を確認）"
+    ),
+    "tls_certificate_revoked": (
+        "[TLS-06] 失効した証明書が検出されました"
+        "（Windows Updateまたはネットワーク管理者に確認）"
+    ),
+    "tls_certificate": (
+        "[TLS-07] 証明書を検証できません"
+        "（Windows Update・VPN・セキュリティ設定を確認）"
+    ),
+    "tls_handshake": (
+        "[TLS-08] 暗号化通信を確立できません"
+        "（VPN・プロキシ・セキュリティソフトを確認）"
     ),
     "timeout": (
         "公式データの取得がタイムアウトしました（回線を確認して再取得してください）"
