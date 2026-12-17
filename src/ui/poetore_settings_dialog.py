@@ -212,6 +212,9 @@ class PoetoreSettingsDialog(QDialog):
         hotkey_form = QFormLayout(hotkey_group)
         self.exit_hotkey = HotkeyButton(hotkeys.get("exit", "F5"))
         self.monastery_hotkey = HotkeyButton(hotkeys.get("monastery", "F12"))
+        self.search_string_hotkey = HotkeyButton(
+            hotkeys.get("search_string_test", "F4")
+        )
         self.capture_hotkey = AutoHideHotkeyWidget(
             hotkeys.get("poetore_capture", "alt+d"), theme=self.theme,
             allow_no_modifier=True,
@@ -234,7 +237,7 @@ class PoetoreSettingsDialog(QDialog):
             hotkeys.get("desecration_tier_ocr", "alt+r")
         )
         for button in (
-            self.exit_hotkey, self.monastery_hotkey,
+            self.exit_hotkey, self.monastery_hotkey, self.search_string_hotkey,
             self.close_hotkey,
             self.map_check_hotkey, self.cheat_hotkey,
         ):
@@ -245,6 +248,7 @@ class PoetoreSettingsDialog(QDialog):
         hotkey_form.addRow("キャラクター選択へ戻る:", self.exit_hotkey)
         self.monastery_label = QLabel("修道院へ移動（/monastery）:")
         hotkey_form.addRow(self.monastery_label, self.monastery_hotkey)
+        hotkey_form.addRow("検索文字列の貼り付け:", self.search_string_hotkey)
         hotkey_form.addRow("ぽえとれ検索（操作モード）:", self.capture_hotkey)
         hotkey_form.addRow("ぽえとれ検索（AUTO-HIDE）:", self.auto_hide_hotkey)
         hotkey_form.addRow("ぽえとれを閉じる:", self.close_hotkey)
@@ -868,6 +872,7 @@ class PoetoreSettingsDialog(QDialog):
             {
                 "exit": self.exit_hotkey.key_text,
                 "monastery": self.monastery_hotkey.key_text,
+                "search_string_test": self.search_string_hotkey.key_text,
                 "poetore_capture": self.capture_hotkey.key_text,
                 "poetore_auto_hide": self.auto_hide_hotkey.key_text,
                 "poetore_close": self.close_hotkey.key_text,
@@ -1112,6 +1117,7 @@ class PoetoreSettingsDialog(QDialog):
         hotkeys = {
             "exit": self.exit_hotkey.key_text,
             "monastery": self.monastery_hotkey.key_text,
+            "search_string_test": self.search_string_hotkey.key_text,
             "poetore_capture": self.capture_hotkey.key_text,
             "poetore_auto_hide": self.auto_hide_hotkey.key_text,
             "poetore_close": self.close_hotkey.key_text,
@@ -1134,6 +1140,7 @@ class PoetoreSettingsDialog(QDialog):
             labels = {
                 "exit": "キャラクター選択へ戻る",
                 "monastery": "修道院へ移動",
+                "search_string_test": "検索文字列の貼り付け",
                 "poetore_capture": "ぽえとれ検索（操作モード）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
                 "poetore_close": "ぽえとれを閉じる",

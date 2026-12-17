@@ -347,6 +347,7 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
             "hotkeys": {
                 "start_stop": "F7",
                 "monastery": "F12",
+                "search_string_test": "F4",
                 "poetore_capture": "alt+d",
                 "poetore_auto_hide": "ctrl+d",
                 "poetore_close": "alt+w",
@@ -376,6 +377,7 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
     assert not hasattr(dialog, "timer_size_combo")
     labels = [label.text() for label in dialog.findChildren(QLabel)]
     assert "修道院へ移動（/monastery）:" in labels
+    assert "検索文字列の貼り付け:" in labels
     assert "ぽえとれを閉じる:" in labels
     assert "条件を指定して検索:" not in labels
     assert all("（仮）修道院" not in label for label in labels)
@@ -387,6 +389,7 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
     assert settings["startup"]["preferred_mode"] == "poenavi"
     assert settings["hotkeys"]["start_stop"] == "F7"
     assert settings["hotkeys"]["monastery"] == "F12"
+    assert settings["hotkeys"]["search_string_test"] == "F4"
     assert settings["hotkeys"]["poetore_capture"] == "alt+d"
     assert settings["hotkeys"]["poetore_auto_hide"] == "ctrl+d"
     assert settings["hotkeys"]["poetore_close"] == "alt+w"
@@ -409,6 +412,9 @@ def test_poetore_settings_contains_common_trade_and_window_controls():
     assert dialog.auto_hide_hotkey.ctrl_button.styleSheet() == ""
     assert isinstance(dialog.close_hotkey, HotkeyButton)
     assert dialog.close_hotkey.key_text == "alt+w"
+    assert isinstance(dialog.search_string_hotkey, HotkeyButton)
+    dialog.search_string_hotkey.key_text = "F6"
+    assert dialog.get_settings()["hotkeys"]["search_string_test"] == "F6"
     assert settings["window_opacity"] == 80
     assert settings["text_opacity"] == 70
     assert settings["window_locked"] is True
@@ -892,6 +898,28 @@ def test_poetore_settings_rejects_close_hotkey_duplicate():
                 "poetore_capture": "alt+d",
                 "poetore_auto_hide": "ctrl+d",
                 "poetore_close": "alt+d",
+            }
+        }
+    )
+
+    with patch(
+        "src.ui.poetore_settings_dialog.QMessageBox.warning"
+    ) as warning:
+        dialog.accept()
+
+    assert dialog.result() != QDialog.Accepted
+    warning.assert_called_once()
+    assert "alt+d" in warning.call_args.args[2].casefold()
+    dialog.close()
+
+
+def test_poetore_settings_rejects_search_preset_hotkey_duplicate():
+    QApplication.instance() or QApplication([])
+    dialog = PoetoreSettingsDialog(
+        current_config={
+            "hotkeys": {
+                "search_string_test": "alt+d",
+                "poetore_capture": "alt+d",
             }
         }
     )
