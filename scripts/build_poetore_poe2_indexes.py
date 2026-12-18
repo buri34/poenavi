@@ -919,9 +919,21 @@ def _append_source_revision(
 def _apply_japanese_identity_overrides(
     entries: list[dict], overrides: tuple[dict, ...],
 ) -> None:
-    by_key = {(row.get("namespace"), row.get("ref_name")): row for row in entries}
+    # Unique names can legitimately exist on multiple current/legacy bases.
+    # Key them by base as well so adding a new variant never rewrites an
+    # already reviewed variant with the same display name.
+    by_key = {
+        (
+            row.get("namespace"), row.get("ref_name"),
+            row.get("base_ref", ""),
+        ): row
+        for row in entries
+    }
     for override in overrides:
-        key = (override["namespace"], override["ref_name"])
+        key = (
+            override["namespace"], override["ref_name"],
+            override.get("base_ref", ""),
+        )
         row = by_key.get(key)
         if row is None:
             row = {

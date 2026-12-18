@@ -35,6 +35,7 @@ from scripts.build_poetore_poe2_indexes import (
     _desecration_reviewed_stats,
     _desecration_source,
     _gem_source,
+    _apply_japanese_identity_overrides,
     _unique_source,
     _v0165_reviewed_stat_texts,
     _v0165_source,
@@ -296,28 +297,40 @@ def test_reviewed_identity_japanese_overrides_are_in_runtime_index():
     identity = json.loads((OUTPUT / "identity_index.json").read_text(encoding="utf-8"))
     rebuilt = build_identity_index()
     by_key = {
-        (row["namespace"], row["ref_name"]): row
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
         for row in identity["entries"]
     }
     rebuilt_by_key = {
-        (row["namespace"], row["ref_name"]): row
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
         for row in rebuilt["entries"]
     }
 
     assert len(overrides) >= 15
     for override in overrides:
-        row = by_key[(override["namespace"], override["ref_name"])]
+        key = (
+            override["namespace"], override["ref_name"],
+            override.get("base_ref", ""),
+        )
+        row = by_key[key]
         assert row["names"]["ja"] == override["japanese"]
-        rebuilt_row = rebuilt_by_key[(override["namespace"], override["ref_name"])]
+        rebuilt_row = rebuilt_by_key[key]
         assert rebuilt_row["names"]["ja"] == override["japanese"]
         if override.get("category"):
             assert row["category"] == override["category"]
         if override.get("base_ref"):
             assert row["base_ref"] == override["base_ref"]
 
-    assert by_key[("ITEM", "Uhtred's Saga")]["names"]["ja"] == "ウートレッドの叙事詩"
-    assert ("ITEM", "Legacy of Edyrns Tusks") not in by_key
-    assert ("UNIQUE", "Edyrns Tusks") not in by_key
+    assert by_key[("ITEM", "Uhtred's Saga", "")]["names"]["ja"] == (
+        "ウートレッドの叙事詩"
+    )
+    assert not any(
+        namespace == "ITEM" and ref_name == "Legacy of Edyrns Tusks"
+        for namespace, ref_name, _base_ref in by_key
+    )
+    assert not any(
+        namespace == "UNIQUE" and ref_name == "Edyrns Tusks"
+        for namespace, ref_name, _base_ref in by_key
+    )
 
 
 def test_reviewed_official_trap_metadata_is_complete():
@@ -1015,6 +1028,30 @@ def test_build_identity_index_rejects_unique_base_mismatch(tmp_path):
 
     with pytest.raises(ValueError, match="review required"):
         build_identity_index(tmp_path, expected_revision=revision, verified_entries=[])
+
+
+def test_japanese_override_adds_unique_base_variant_without_rewriting_existing():
+    entries = [{
+        "namespace": "UNIQUE",
+        "ref_name": "Shared Unique",
+        "base_ref": "Original Base",
+        "names": {"en": "Shared Unique", "ja": "共有ユニーク"},
+    }]
+
+    _apply_japanese_identity_overrides(entries, ({
+        "namespace": "UNIQUE",
+        "ref_name": "Shared Unique",
+        "base_ref": "New Base",
+        "japanese": "共有ユニーク",
+    },))
+
+    assert {
+        (row["ref_name"], row["base_ref"])
+        for row in entries
+    } == {
+        ("Shared Unique", "Original Base"),
+        ("Shared Unique", "New Base"),
+    }
 
 
 def test_build_identity_index_rejects_unreviewed_japanese_name_change(tmp_path):

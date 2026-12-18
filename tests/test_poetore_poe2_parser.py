@@ -191,6 +191,31 @@ def test_reported_sable_edge_japanese_identity_reaches_trade_query():
     }
 
 
+@pytest.mark.parametrize(
+    ("item_class", "ja_name", "ja_base", "name", "base", "category"),
+    [
+        ("短剣", "ベルムンドの災厄", "翼の短剣", "Belmund's Bane", "Winged Dagger", "dagger"),
+        ("ライフフラスコ", "血の揺りかご", "貧血のフラスコ", "Cradle of Blood", "Anemic Flask", "life_flask"),
+        ("手袋", "キルジョイ", "ルーンマスターのバックル付きのラップ", "Killjoy", "Runemastered Buckled Wraps", "gloves"),
+        ("靴", "サンダーステップ", "ルーンマスターのスタッドブーツ", "Thunderstep", "Runemastered Studded Boots", "boots"),
+        ("鎧", "ゼルフィのセラーペ", "ルーンマスターの苦痛のジャケット", "Zerphi's Serape", "Runemastered Torment Jacket", "body_armour"),
+    ],
+)
+def test_current_official_unique_identities_reach_trade_query(
+    item_class, ja_name, ja_base, name, base, category,
+):
+    item = parse_item_text(
+        f"アイテムクラス: {item_class}\n"
+        f"レアリティ: ユニーク\n{ja_name}\n{ja_base}\n"
+        "--------\nアイテムレベル: 65\n"
+    )
+    payload = build_search_query(item)["query"]
+
+    assert (item.name, item.base_type, item.category) == (name, base, category)
+    assert payload["name"] == name
+    assert payload["type"] == base
+
+
 def test_v0165_hazard_and_herald_rune_stats_reach_trade_query():
     item = parse_item_text("""アイテムクラス: 鎧
 レアリティ: レア
