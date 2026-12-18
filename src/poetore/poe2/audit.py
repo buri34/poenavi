@@ -138,7 +138,9 @@ def build_audit_rows() -> list[AuditRow]:
                     observed_rarity = _observed_rarity(query)
                     # Synthetic Unique uses one fixed-roll stat. H01 keeps it as
                     # a hidden candidate, so the default Trade2 query sends none.
-                    expected_stats = 0
+                    # Broad Crossbow searches intentionally add one NOT filter
+                    # to exclude Trarthan Cannon from ordinary Crossbow results.
+                    expected_stats = int(category == "crossbow" and scope == "class")
                     observed_stats = _stat_count(query)
                     checks = (
                         observed_category == TRADE_CATEGORY_BY_CATEGORY[category],
