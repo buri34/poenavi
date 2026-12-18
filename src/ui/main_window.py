@@ -633,6 +633,11 @@ class MainWindow(QMainWindow):
         self.is_running = False
         self.timer_ready = False
         self._normal_log_poll_interval_ms = 500
+        # ガイド追従の一時停止はセッション内だけの状態として扱う。
+        # 設定やタイマー保存データへは永続化しない。
+        self.guide_follow_paused = False
+        self._guide_follow_pause_origin_zone = None
+        self._guide_follow_latest_zone = None
         
         # ラップタイム用
         self.poe_version = self.config.get("poe_version", POE1)
@@ -725,12 +730,14 @@ class MainWindow(QMainWindow):
         self._normal_log_poll_interval_ms = self.log_watcher.poll_interval_ms
         self.log_watcher.actual_zone_entered.connect(self._on_actual_zone_entered_for_auto_start)
         self.log_watcher.scene_source_entered.connect(self._on_scene_source_for_auto_start)
-        self.log_watcher.zone_entered.connect(self.on_zone_entered)
+        self.log_watcher.zone_entered.connect(self._on_log_zone_entered)
         self.log_watcher.level_up.connect(self.on_level_up)
         self.log_watcher.kitava_defeated.connect(self.on_kitava_defeated)
         self.log_watcher.act10_cleared.connect(self.on_act10_cleared)
         self.log_watcher.act4_cleared.connect(self.on_poe2_act4_cleared)
-        self.log_watcher.progress_flag_detected.connect(self.set_progress_flag)
+        self.log_watcher.progress_flag_detected.connect(
+            self._on_log_progress_flag_detected
+        )
         
         # ホットキー初期化
         self.hotkey_signal.connect(self.handle_hotkey)
@@ -1605,6 +1612,14 @@ class MainWindow(QMainWindow):
         self.advice_label.setStyleSheet("color: #888888; font-size: 12px;")
         self.advice_label.setWordWrap(True)
         guide_layout.addWidget(self.advice_label)
+
+        self.guide_follow_status_label = QLabel()
+        self.guide_follow_status_label.setStyleSheet(
+            "color: #ffb347; font-size: 12px; font-weight: bold;"
+        )
+        self.guide_follow_status_label.setWordWrap(True)
+        self.guide_follow_status_label.hide()
+        guide_layout.addWidget(self.guide_follow_status_label)
         
         self.guide_info_frame = guide_frame
         
@@ -1644,6 +1659,14 @@ class MainWindow(QMainWindow):
         guide_text_header_layout.setSpacing(6)
         guide_text_header_layout.addWidget(self.guide_text_toggle_btn)
         guide_text_header_layout.addStretch()
+
+        self.guide_follow_toggle_btn = QPushButton()
+        self.guide_follow_toggle_btn.setCursor(QCursor(Qt.PointingHandCursor))
+        self.guide_follow_toggle_btn.setSizePolicy(
+            QSizePolicy.Maximum, QSizePolicy.Fixed
+        )
+        self.guide_follow_toggle_btn.clicked.connect(self.toggle_guide_follow)
+        guide_text_header_layout.addWidget(self.guide_follow_toggle_btn)
 
         self.area_note_edit_button = QPushButton("📝 エリアメモ")
         self.area_note_edit_button.setCursor(QCursor(Qt.PointingHandCursor))
@@ -1689,6 +1712,7 @@ class MainWindow(QMainWindow):
         guide_text_header_layout.addWidget(self.mini_navi_toggle_btn)
 
         guide_container_layout.addLayout(guide_text_header_layout)
+        self._refresh_guide_follow_button()
         self._refresh_mini_navi_toggle()
         
         # ── 攻略ガイド表示エリア（本体） ──
@@ -2461,6 +2485,109 @@ class MainWindow(QMainWindow):
         self.config["guide_expanded"] = self.guide_expanded
         ConfigManager.save_config(self.config)
         self._adjust_panel_or_main("guide")
+
+    def _guide_follow_button_style(self):
+        if getattr(self, "guide_follow_paused", False):
+            return """
+                QPushButton {
+                    background: rgba(165, 92, 25, 215);
+                    color: #ffffff;
+                    border: 1px solid rgba(255, 180, 80, 235);
+                    border-radius: 5px;
+                    padding: 3px 9px;
+                    font-size: 11px;
+                    font-weight: bold;
+                }
+                QPushButton:hover { background: rgba(205, 118, 30, 235); }
+            """
+        return f"""
+            QPushButton {{
+                background: rgba(20, 30, 20, 160);
+                color: {Styles.TEXT_COLOR};
+                border: 1px solid rgba(176, 255, 123, 0.75);
+                border-radius: 5px;
+                padding: 3px 9px;
+                font-size: 11px;
+                font-weight: bold;
+            }}
+            QPushButton:hover {{
+                background: rgba(73, 110, 50, 180);
+                color: #ffffff;
+            }}
+        """
+
+    def _refresh_guide_follow_button(self):
+        button = getattr(self, "guide_follow_toggle_btn", None)
+        if button is None:
+            return
+        if getattr(self, "guide_follow_paused", False):
+            button.setText("ガイド追従を再開")
+            button.setToolTip("最新の現在地へ同期してガイド追従を再開します")
+        else:
+            button.setText("ガイド追従を一時停止")
+            button.setToolTip("タイマーを止めずにClient.txtからの自動追従だけを止めます")
+        button.setStyleSheet(self._guide_follow_button_style())
+
+    def _refresh_guide_follow_status(self):
+        label = getattr(self, "guide_follow_status_label", None)
+        if label is None:
+            return
+        if not getattr(self, "guide_follow_paused", False):
+            label.hide()
+            label.setText("")
+            return
+        zone_name = self._guide_follow_latest_zone or "未検知"
+        label.setText(
+            "⏸ 追従一時停止中｜現在地: "
+            f"{self._format_zone_display_name(zone_name)}"
+        )
+        label.show()
+
+    def toggle_guide_follow(self):
+        """Client.txt由来のガイド自動追従だけを一時停止／再開する。"""
+        if not getattr(self, "guide_follow_paused", False):
+            self.guide_follow_paused = True
+            self._guide_follow_pause_origin_zone = self.current_zone or None
+            self._guide_follow_latest_zone = self.current_zone or None
+            self._refresh_guide_follow_button()
+            self._refresh_guide_follow_status()
+            return
+
+        origin_zone = self._guide_follow_pause_origin_zone
+        latest_zone = self._guide_follow_latest_zone
+        self._reset_guide_follow_pause()
+        if not latest_zone:
+            return
+        # 停止前と同じエリアなら、訪問回数・音声・自動ラップを動かさず
+        # 手動表示から現在地へ戻すだけにする。
+        self.on_zone_entered(
+            latest_zone,
+            actual_entry=(latest_zone != origin_zone),
+        )
+
+    def _reset_guide_follow_pause(self):
+        """追従停止を副作用なしで解除し、保留中の現在地を破棄する。"""
+        self.guide_follow_paused = False
+        self._guide_follow_pause_origin_zone = None
+        self._guide_follow_latest_zone = None
+        self._refresh_guide_follow_button()
+        self._refresh_guide_follow_status()
+
+    def _on_log_zone_entered(self, zone_name: str):
+        """ログ入場イベントを、追従停止中だけ最新1件へ畳み込む。"""
+        if getattr(self, "guide_follow_paused", False):
+            self._guide_follow_latest_zone = zone_name
+            self._refresh_guide_follow_status()
+            return
+        self.on_zone_entered(zone_name, actual_entry=True)
+
+    def _on_log_progress_flag_detected(
+        self, flag_name: str, enabled: bool = True
+    ):
+        """追従停止中の途中イベントは進行へ反映しない。"""
+        if getattr(self, "guide_follow_paused", False):
+            return
+        self.set_progress_flag(flag_name, enabled)
     
     def toggle_zone_header(self):
         """ゾーンヘッダーの折りたたみ/展開"""
@@ -2803,6 +2930,8 @@ class MainWindow(QMainWindow):
                 msg.setDefaultButton(QMessageBox.StandardButton.No)
                 if msg.exec() != QMessageBox.StandardButton.Yes:
                     return
+
+        self._reset_guide_follow_pause()
         
         # ラップ記録があれば保存
         if any(t is not None for t in self.lap_times):
@@ -3030,6 +3159,8 @@ class MainWindow(QMainWindow):
     
     def _restore_timer_state(self):
         """起動時に現在のPoEバージョンの保存済みタイマー状態を復元"""
+        # 保存データを読み込む境界では、誤って停止状態を持ち越さない。
+        self._reset_guide_follow_pause()
         saved = self._load_timer_state_payload() or self._migrate_legacy_timer_state_from_config()
         if not saved:
             return
@@ -4646,7 +4777,7 @@ class MainWindow(QMainWindow):
     
     def on_kitava_defeated(self):
         """PoE1 Act5相当の特別ラップイベント"""
-        if self.poe_version != POE1:
+        if getattr(self, "guide_follow_paused", False) or self.poe_version != POE1:
             return
         if not self.part2_mode:
             print("[INFO] キタヴァ討伐を検知 — Act 6-10に切替")
@@ -4657,6 +4788,8 @@ class MainWindow(QMainWindow):
     
     def on_act10_cleared(self):
         """最終クリアイベント → act10_area11（渇望の祭壇）ガイド表示 + 自動ラップ"""
+        if getattr(self, "guide_follow_paused", False):
+            return
         lap_num = get_special_lap_event(self.poe_version, "final_clear")
         if lap_num:
             self._auto_lap_kitava(lap_num)
@@ -4671,6 +4804,8 @@ class MainWindow(QMainWindow):
 
     def on_poe2_act4_cleared(self):
         """PoE2 Act4クリアイベントによる自動ラップ"""
+        if getattr(self, "guide_follow_paused", False):
+            return
         lap_num = get_special_lap_event(self.poe_version, "act4_clear")
         if lap_num:
             self._auto_lap_kitava(lap_num)
@@ -4802,6 +4937,8 @@ class MainWindow(QMainWindow):
         """レベルアップ検知"""
         self.player_level = level
         self.level_label.setText(f"キャラLv. {level}")
+        if getattr(self, "guide_follow_paused", False):
+            return
         
         # 新キャラ判定: 黄昏の岸辺入場済み + Lv2 = ヒロック討伐 → visitカウントリセット
         if level == 2 and getattr(self, '_twilight_strand_entered', False):
