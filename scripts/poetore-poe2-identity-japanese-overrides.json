@@ -38,6 +38,18 @@
     {"namespace":"ITEM","ref_name":"Conduit Trap","japanese":"導管のトラップ","category":"Trap"},
     {"namespace":"ITEM","ref_name":"Voltaic Trap","japanese":"ヴォルタイックトラップ","category":"Trap"},
     {"namespace":"ITEM","ref_name":"Snare Trap","japanese":"罠のトラップ","category":"Trap"},
-    {"namespace":"ITEM","ref_name":"Hook Trap","japanese":"フックトラップ","category":"Trap"}
+    {"namespace":"ITEM","ref_name":"Hook Trap","japanese":"フックトラップ","category":"Trap"},
+    {"namespace":"ITEM","ref_name":"Covetous Blade","japanese":"強欲の刃","category":"Two Hand Sword"},
+    {"namespace":"UNIQUE","ref_name":"Sable Edge","japanese":"漆黒の刃","base_ref":"Covetous Blade"},
+    {"namespace":"ITEM","ref_name":"Winged Dagger","japanese":"翼の短剣","category":"Dagger"},
+    {"namespace":"UNIQUE","ref_name":"Belmund's Bane","japanese":"ベルムンドの災厄","base_ref":"Winged Dagger"},
+    {"namespace":"ITEM","ref_name":"Anemic Flask","japanese":"貧血のフラスコ","category":"Flask"},
+    {"namespace":"UNIQUE","ref_name":"Cradle of Blood","japanese":"血の揺りかご","base_ref":"Anemic Flask"},
+    {"namespace":"ITEM","ref_name":"Runemastered Buckled Wraps","japanese":"ルーンマスターのバックル付きのラップ","category":"Gloves"},
+    {"namespace":"UNIQUE","ref_name":"Killjoy","japanese":"キルジョイ","base_ref":"Runemastered Buckled Wraps"},
+    {"namespace":"ITEM","ref_name":"Runemastered Studded Boots","japanese":"ルーンマスターのスタッドブーツ","category":"Boots"},
+    {"namespace":"UNIQUE","ref_name":"Thunderstep","japanese":"サンダーステップ","base_ref":"Runemastered Studded Boots"},
+    {"namespace":"ITEM","ref_name":"Runemastered Torment Jacket","japanese":"ルーンマスターの苦痛のジャケット","category":"Body Armour"},
+    {"namespace":"UNIQUE","ref_name":"Zerphi's Serape","japanese":"ゼルフィのセラーペ","base_ref":"Runemastered Torment Jacket"}
   ]
 }

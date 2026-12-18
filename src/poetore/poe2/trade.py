@@ -14,11 +14,14 @@ from ..models import ParsedItem
 from ..trade import (
     LISTED_WITHIN_OPTIONS, PRESET_BASE, PRESET_FINISHED,
     PriceListing, PriceResult, TradeApiError, TradeLeague, TradeSearchCancelled,
-    TradeStatFilter, _cached_request_json, _request_json,
+    TradeStatFilter, UniqueCandidate, _cached_request_json, _request_json,
     _defence_at_20_quality, _group_price_listings, _property_value,
     listing_item_detail_from_trade_item, physical_dps_at_20_quality,
 )
-from .metadata import augment_entries, explicit_variant_id, resolve_identity
+from .metadata import (
+    audited_icon_url, augment_entries, explicit_variant_id, resolve_identity,
+    resolve_unique_identities_for_base,
+)
 from .parser import TRADE_CATEGORY_BY_CATEGORY
 
 
@@ -117,6 +120,12 @@ _ARMOUR_CATEGORIES = {
     "focus", "buckler", "shield", "body_armour", "helmet", "gloves", "boots",
 }
 _TIMELESS_JEWEL_SEED_STAT_PREFIX = "explicit.stat_3418580811|"
+_CANNON_BASE_TYPE = "Trarthan Cannon"
+_CANNON_IMPLICIT_STAT_ID = "implicit.stat_3663551379"
+_SHIELD_TRADE_CATEGORIES = {
+    "Targe": "armour.targe",
+    "CrestShield": "armour.crestshield",
+}
 
 
 def _uses_awakened_rare_defaults(item: ParsedItem) -> bool:
@@ -182,6 +191,11 @@ def _stat_groups_from_filters(filters) -> list[dict]:
     for row in filters:
         if not row.enabled or not row.stat_id or row.stat_id.startswith("property."):
             continue
+        if (
+            row.stat_id == "pseudo.pseudo_number_of_unrevealed_mods"
+            and (row.min_value is None or row.min_value <= 0)
+        ):
+            continue
         minimum, maximum = row.min_value, row.max_value
         if row.inverted:
             minimum, maximum = (
@@ -192,6 +206,15 @@ def _stat_groups_from_filters(filters) -> list[dict]:
         if row.kind == "virtual-rune" and len(alternatives) > 1:
             groups.append({
                 "type": "count", "value": {"min": 1},
+                "filters": [
+                    _trade_filter_row(stat_id, minimum, maximum)
+                    for stat_id in alternatives
+                ],
+            })
+            continue
+        if row.group_type == "not":
+            groups.append({
+                "type": "not",
                 "filters": [
                     _trade_filter_row(stat_id, minimum, maximum)
                     for stat_id in alternatives
@@ -773,6 +796,7 @@ _POE2_PROPERTY_SPECS = (
 
 _POE2_STATE_LABELS = {
     "unidentified": "未鑑定",
+    "veiled": "未発現Modあり",
 }
 
 _POE2_STATE_FILTER_NAMES = {
@@ -780,6 +804,7 @@ _POE2_STATE_FILTER_NAMES = {
     "mirrored": "mirrored",
     "sanctified": "sanctified",
     "unidentified": "identified",
+    "veiled": "veiled",
 }
 
 
@@ -837,6 +862,22 @@ def poe2_search_filters(item: ParsedItem) -> tuple[TradeStatFilter, ...]:
                 "property.map_tier", "ウェイストーンティア", tier, "property", True,
                 max_value=tier, read_value=tier, exact=True,
             ))
+        affix_groups = {
+            modifier.group for modifier in item.modifiers
+            if modifier.affix in {"prefix", "suffix"} and modifier.group is not None
+        }
+        if len(affix_groups) >= 8:
+            rows.append(TradeStatFilter(
+                "pseudo.pseudo_number_of_affix_mods", "ウェイストーンのMod数",
+                float(len(affix_groups)), "pseudo", True,
+                read_value=float(len(affix_groups)), exact=True,
+            ))
+    if item.unrevealed_mod_count:
+        count = float(item.unrevealed_mod_count)
+        rows.append(TradeStatFilter(
+            "pseudo.pseudo_number_of_unrevealed_mods", "未発現Mod数",
+            count, "pseudo", True, read_value=count, exact=True,
+        ))
     if item.category == "tablet":
         uses = _property_float(item, "Uses Remaining", "残り使用回数", "使用回数残り")
         if uses is not None:
@@ -1216,6 +1257,33 @@ def _apply_poe2_filter_rows(query: dict, filters) -> None:
             query["filters"].setdefault(group, {"filters": {}})["filters"][name] = value
 
 
+def unique_candidates(base_type: str) -> tuple[str, ...]:
+    """未鑑定PoE2ユニークの英語ベースから、同梱データの候補名を返す。"""
+    return tuple(
+        str(entry["ref_name"])
+        for entry in resolve_unique_identities_for_base(base_type)
+    )
+
+
+def unique_candidate_details(base_type: str) -> tuple[UniqueCandidate, ...]:
+    """未鑑定PoE2ユニーク候補へ、日本語表示名と監査済みCDNアイコンURLを付ける。"""
+    candidates = []
+    for entry in resolve_unique_identities_for_base(base_type):
+        name = str(entry.get("ref_name") or "").strip()
+        if not name:
+            continue
+        names = entry.get("names") or {}
+        display_name = str(names.get("ja") or names.get("en") or name).strip() or name
+        candidates.append(
+            UniqueCandidate(
+                name,
+                audited_icon_url(entry.get("icon")),
+                display_name,
+            )
+        )
+    return tuple(candidates)
+
+
 def build_search_query(
     item: ParsedItem,
     status: str = "online",
@@ -1233,6 +1301,12 @@ def build_search_query(
     listed_within: str = "any",
 ) -> dict:
     trade_category = TRADE_CATEGORY_BY_CATEGORY.get(item.category)
+    if item.category == "shield":
+        identity = resolve_identity(item.base_type, "ITEM")
+        identity_category = str((identity or {}).get("category") or "")
+        trade_category = _SHIELD_TRADE_CATEGORIES.get(
+            identity_category, trade_category,
+        )
     if trade_category is None and item.category != "wombgift":
         raise ValueError(f"PoE2 Trade category未対応: {item.category}")
     type_filters = (
@@ -1247,8 +1321,14 @@ def build_search_query(
         ),
         "filters": {"type_filters": {"filters": type_filters}},
     }
-    if exact_base_type:
+    cannon = item.category == "crossbow" and item.base_type == _CANNON_BASE_TYPE
+    if exact_base_type or cannon:
         query["type"] = item.base_type
+    elif item.category == "crossbow":
+        query["stats"].append({
+            "type": "not",
+            "filters": [{"id": _CANNON_IMPLICIT_STAT_ID}],
+        })
     type_filter_values = query["filters"]["type_filters"]["filters"]
     if item_level_min is not None or item_level_max is not None:
         type_filter_values["ilvl"] = {
@@ -1279,6 +1359,10 @@ def build_search_query(
         type_filter_values["rarity"] = {"option": rarity_override}
     if stat_filters is not None:
         _apply_poe2_filter_rows(query, stat_filters)
+    elif "unidentified" in item.flags:
+        query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]["identified"] = {
+            "option": "false"
+        }
     if gem_level_min is not None or gem_sockets_min is not None:
         misc = query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]
         if gem_level_min is not None:

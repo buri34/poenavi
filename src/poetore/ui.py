@@ -3709,6 +3709,8 @@ class PoetoreWindow(QWidget):
         item = getattr(self, "_parsed_item", None)
         if item is None or "runemastered" not in item.flags:
             return
+        if "unidentified" in item.flags:
+            self._reset_unique_candidates()
         self.price_list.clear()
         self.trade_url_button.setEnabled(False)
         self._set_price_status(
@@ -5995,10 +5997,9 @@ class PoetoreWindow(QWidget):
         selected_button = self.unique_name_group.checkedButton()
         selected_unique_name = (
             selected_button.property("uniqueName")
-            if self.unique_name_container.isVisible() and selected_button is not None
+            if not self.unique_name_container.isHidden() and selected_button is not None
             else None
         )
-        trade_name = str(selected_unique_name or self._trade_item_name or "").strip() or None
         selected_discriminator = (
             self.unique_variant_combo.currentData() if self.unique_variant_combo.isVisible() else None
         )
@@ -6013,6 +6014,14 @@ class PoetoreWindow(QWidget):
         trade_base_type = self._trade_base_type
         unique_variant_selector_visible = self.unique_variant_combo.isVisible()
         poe2_search_item = self._poe2_search_item(item) if poe_version == POE2 else None
+        if poe_version == POE2:
+            trade_name = (
+                str(selected_unique_name or "").strip() or None
+                if "unidentified" in item.flags
+                else str(poe2_search_item.name or self._trade_item_name or "").strip() or None
+            )
+        else:
+            trade_name = str(selected_unique_name or self._trade_item_name or "").strip() or None
 
         # Resolve an empty tree on the GUI thread.  Besides allowing the worker
         # to start before the expensive result/mod widgets finish building,
@@ -6056,11 +6065,20 @@ class PoetoreWindow(QWidget):
                     "filter_resolution_completed", filters=len(effective_filters),
                 )
                 if (
-                    poe_version != POE2
-                    and item.rarity.casefold() in {"unique", "ユニーク"}
+                    item.rarity.casefold() in {"unique", "ユニーク"}
                     and "unidentified" in item.flags and not trade_name
                 ):
-                    candidates = unique_candidate_details(trade_base_type or item.base_type)
+                    if poe_version == POE2:
+                        from .poe2.trade import (
+                            unique_candidate_details as poe2_unique_candidate_details,
+                        )
+                        candidates = poe2_unique_candidate_details(
+                            poe2_search_item.base_type
+                        )
+                    else:
+                        candidates = unique_candidate_details(
+                            trade_base_type or item.base_type
+                        )
                     if len(candidates) > 1:
                         self._trade_signals.unique_candidates_ready.emit(
                             candidates, search_generation,
@@ -6089,8 +6107,17 @@ class PoetoreWindow(QWidget):
                         )
                     else:
                         from .poe2.trade import search_prices as search_poe2_prices
+                    target_poe2_item = (
+                        replace(poe2_search_item, name=resolved_trade_name)
+                        if (
+                            resolved_trade_name
+                            and item.rarity.casefold() in {"unique", "ユニーク"}
+                            and "unidentified" in item.flags
+                        )
+                        else poe2_search_item
+                    )
                     result = search_poe2_prices(
-                        poe2_search_item, league,
+                        target_poe2_item, league,
                         status=trade_status,
                         stat_filters=effective_filters,
                         quality_min=quality_min,
@@ -6195,7 +6222,14 @@ class PoetoreWindow(QWidget):
             primary_label = "完成品"
         self.trade_preset_combo.setItemText(0, primary_label)
         self.trade_preset_combo.setSecondAvailable(PRESET_BASE in presets)
-        self.trade_preset_combo.setCurrentIndex(0)
+        defaults_to_magic_base = bool(
+            self.poe_version == POE2
+            and rarity in {"magic", "マジック"}
+            and PRESET_BASE in presets
+            and (is_equipment_category(item.category)
+                 or item.category in {"cluster_jewel", "jewel", "abyss_jewel"})
+        )
+        self.trade_preset_combo.setCurrentIndex(1 if defaults_to_magic_base else 0)
         if dedicated_exact:
             self.trade_preset_combo.setToolTip(
                 "このアイテム種別に必要な条件だけを使う専用検索です。"

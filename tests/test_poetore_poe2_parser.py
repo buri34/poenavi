@@ -61,7 +61,8 @@ UNIQUE_BASE_CLASS = {
     "Crossbow": "Crossbows", "Dagger": "Daggers", "Gloves": "Gloves",
     "Helmet": "Helmets", "Jewel": "Jewels", "One Hand Sword": "One Hand Swords",
     "Quiver": "Quivers", "Ring": "Rings", "Sceptre": "Sceptres",
-    "Shield": "Shields", "Spear": "Spears", "Staff": "Staves",
+    "Shield": "Shields", "Targe": "Targes", "CrestShield": "Crest Shields",
+    "Spear": "Spears", "Staff": "Staves",
     "Two Hand Sword": "Two Hand Swords", "Wand": "Wands",
     "Warstaff": "Quarterstaves",
 }
@@ -168,6 +169,52 @@ def test_v0165_montante_bilingual_identity_reaches_trade_query(
     assert payload["query"]["filters"]["type_filters"]["filters"]["category"] == {
         "option": "weapon.twosword",
     }
+
+
+def test_reported_sable_edge_japanese_identity_reaches_trade_query():
+    item = parse_item_text(
+        "アイテムクラス: 両手剣\n"
+        "レアリティ: ユニーク\n"
+        "漆黒の刃\n"
+        "強欲の刃\n"
+        "--------\n"
+        "アイテムレベル: 65\n"
+    )
+    payload = build_search_query(item)["query"]
+
+    assert (item.name, item.base_type, item.category) == (
+        "Sable Edge", "Covetous Blade", "two_sword",
+    )
+    assert payload["name"] == "Sable Edge"
+    assert payload["type"] == "Covetous Blade"
+    assert payload["filters"]["type_filters"]["filters"]["category"] == {
+        "option": "weapon.twosword",
+    }
+
+
+@pytest.mark.parametrize(
+    ("item_class", "ja_name", "ja_base", "name", "base", "category"),
+    [
+        ("短剣", "ベルムンドの災厄", "翼の短剣", "Belmund's Bane", "Winged Dagger", "dagger"),
+        ("ライフフラスコ", "血の揺りかご", "貧血のフラスコ", "Cradle of Blood", "Anemic Flask", "life_flask"),
+        ("手袋", "キルジョイ", "ルーンマスターのバックル付きのラップ", "Killjoy", "Runemastered Buckled Wraps", "gloves"),
+        ("靴", "サンダーステップ", "ルーンマスターのスタッドブーツ", "Thunderstep", "Runemastered Studded Boots", "boots"),
+        ("鎧", "ゼルフィのセラーペ", "ルーンマスターの苦痛のジャケット", "Zerphi's Serape", "Runemastered Torment Jacket", "body_armour"),
+    ],
+)
+def test_current_official_unique_identities_reach_trade_query(
+    item_class, ja_name, ja_base, name, base, category,
+):
+    item = parse_item_text(
+        f"アイテムクラス: {item_class}\n"
+        f"レアリティ: ユニーク\n{ja_name}\n{ja_base}\n"
+        "--------\nアイテムレベル: 65\n"
+    )
+    payload = build_search_query(item)["query"]
+
+    assert (item.name, item.base_type, item.category) == (name, base, category)
+    assert payload["name"] == name
+    assert payload["type"] == base
 
 
 def test_v0165_hazard_and_herald_rune_stats_reach_trade_query():
@@ -2079,4 +2126,33 @@ def test_every_reviewed_all_category_identity_resolves_to_its_canonical_base():
             )
             expected_base = row["ref_name"]
 
+        expected_base = {
+            "Crimson Copper": "Sanguar Resin",
+            "Crimson Leather": "Sanguar Thread",
+            "Crimson Silver": "Sanguar Oil",
+        }.get(row["ref_name"], expected_base)
         assert parse_item_text(text).base_type == expected_base, row["ref_name"]
+
+
+def test_heart_of_the_well_preserves_unrevealed_desecrated_slots():
+    item = parse_item_text("""Item Class: Jewels
+Rarity: Unique
+Heart of the Well
+Diamond
+--------
+Item Level: 73
+--------
+{ Prefix Modifier "Veiled" }
+Desecrated Prefix
+{ Prefix Modifier "Veiled" }
+Desecrated Prefix
+{ Suffix Modifier "Veiled" }
+Desecrated Suffix
+{ Suffix Modifier "Veiled" }
+Desecrated Suffix
+{ Suffix Modifier "Veiled" }
+Desecrated Suffix
+""")
+
+    assert item.unrevealed_mod_count == 5
+    assert {"desecrated", "veiled"}.issubset(item.flags)

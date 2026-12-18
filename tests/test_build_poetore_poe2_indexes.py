@@ -20,14 +20,19 @@ from scripts.build_poetore_poe2_indexes import (
     EE2_SOUL_CORE_OFFICIAL_STATS,
     EE2_SOUL_CORE_REVISION,
     EE2_SOUL_CORE_STAT_IDS,
+    EE2_UNIQUE_ICON_REVISION,
     GEM_REVIEWED_OVERRIDES,
+    OFFICIAL_TRADE2_ITEMS_EN_URL,
+    OFFICIAL_TRADE2_ITEMS_JA_URL,
     OFFICIAL_TRAP_SOURCE,
     OUTPUT,
+    POE_CDN_ICON_PREFIX,
     REVIEWED_OFFICIAL_STAT_OVERRIDES,
     UNIQUE_REVIEWED_OVERRIDES,
     V0165_REVIEWED_OVERRIDES,
     V0165_REVIEWED_STAT_TEXTS,
     V101_REVIEWED_OVERRIDES,
+    V103_REVIEWED_OVERRIDES,
     _aligned,
     _affinity_reviewed_stats,
     _affinity_source,
@@ -35,16 +40,23 @@ from scripts.build_poetore_poe2_indexes import (
     _desecration_reviewed_stats,
     _desecration_source,
     _gem_source,
+    _apply_japanese_identity_overrides,
+    _replace_reviewed_identity_entries,
+    _replace_reviewed_identity_variants,
     _unique_source,
     _v0165_reviewed_stat_texts,
     _v0165_source,
     _v0165_stat_text_source,
     _v101_reviewed_overrides,
     _v101_source,
+    _v103_reviewed_overrides,
+    _v103_source,
+    apply_reviewed_ee2_unique_icons,
     build_augment_index,
     build_identity_index,
     build_related_item_groups,
     build_stat_index,
+    build_unique_candidates_index,
     resolve_ee2_revision,
     resolve_locked_source,
 )
@@ -296,28 +308,40 @@ def test_reviewed_identity_japanese_overrides_are_in_runtime_index():
     identity = json.loads((OUTPUT / "identity_index.json").read_text(encoding="utf-8"))
     rebuilt = build_identity_index()
     by_key = {
-        (row["namespace"], row["ref_name"]): row
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
         for row in identity["entries"]
     }
     rebuilt_by_key = {
-        (row["namespace"], row["ref_name"]): row
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
         for row in rebuilt["entries"]
     }
 
     assert len(overrides) >= 15
     for override in overrides:
-        row = by_key[(override["namespace"], override["ref_name"])]
+        key = (
+            override["namespace"], override["ref_name"],
+            override.get("base_ref", ""),
+        )
+        row = by_key[key]
         assert row["names"]["ja"] == override["japanese"]
-        rebuilt_row = rebuilt_by_key[(override["namespace"], override["ref_name"])]
+        rebuilt_row = rebuilt_by_key[key]
         assert rebuilt_row["names"]["ja"] == override["japanese"]
         if override.get("category"):
             assert row["category"] == override["category"]
         if override.get("base_ref"):
             assert row["base_ref"] == override["base_ref"]
 
-    assert by_key[("ITEM", "Uhtred's Saga")]["names"]["ja"] == "ウートレッドの叙事詩"
-    assert ("ITEM", "Legacy of Edyrns Tusks") not in by_key
-    assert ("UNIQUE", "Edyrns Tusks") not in by_key
+    assert by_key[("ITEM", "Uhtred's Saga", "")]["names"]["ja"] == (
+        "ウートレッドの叙事詩"
+    )
+    assert not any(
+        namespace == "ITEM" and ref_name == "Legacy of Edyrns Tusks"
+        for namespace, ref_name, _base_ref in by_key
+    )
+    assert not any(
+        namespace == "UNIQUE" and ref_name == "Edyrns Tusks"
+        for namespace, ref_name, _base_ref in by_key
+    )
 
 
 def test_reviewed_official_trap_metadata_is_complete():
@@ -359,6 +383,11 @@ def test_reviewed_official_trap_metadata_is_complete():
 
 def test_reviewed_v0165_official_metadata_is_complete_and_runtime_ready():
     reviewed = json.loads(V0165_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
+    v103_reviewed = _v103_reviewed_overrides()
+    v103_name_updates = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
+        for row in v103_reviewed["identity_name_updates"]
+    }
     identities = reviewed["identity_entries"]
     stats = reviewed["stat_entries"]
     excluded = reviewed["excluded_identity_candidates"]
@@ -394,14 +423,27 @@ def test_reviewed_v0165_official_metadata_is_complete_and_runtime_ready():
     }
     for row in identities:
         key = (row["namespace"], row["ref_name"], row.get("base_ref", ""))
-        assert runtime_by_key[key] == row
+        actual = runtime_by_key[key]
+        if row["namespace"] == "UNIQUE" and "icon" not in row and "icon" in actual:
+            assert actual["icon"].startswith(POE_CDN_ICON_PREFIX)
+            actual = {k: v for k, v in actual.items() if k != "icon"}
+        expected = row
+        if key in v103_name_updates:
+            update = v103_name_updates[key]
+            expected = {
+                **row,
+                "names": {**row["names"], **update["names"]},
+                "aliases": update["preserve_as_aliases"],
+            }
+        assert actual == expected
 
     runtime_stats = json.loads(
         (OUTPUT / "stat_index.json").read_text(encoding="utf-8")
     )
     runtime_stats_by_id = {row["id"]: row for row in runtime_stats["entries"]}
+    v103_stats_by_id = {row["id"]: row for row in v103_reviewed["stat_entries"]}
     for row in stats:
-        assert runtime_stats_by_id[row["id"]] == row
+        assert runtime_stats_by_id[row["id"]] == v103_stats_by_id.get(row["id"], row)
 
     source = _v0165_source(reviewed)
     assert source in runtime_identity["source_revisions"]
@@ -410,6 +452,11 @@ def test_reviewed_v0165_official_metadata_is_complete_and_runtime_ready():
 
 def test_reviewed_v101_metadata_is_complete_and_runtime_ready():
     reviewed = _v101_reviewed_overrides()
+    v103_reviewed = _v103_reviewed_overrides()
+    v103_category_keys = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", ""))
+        for row in v103_reviewed["identity_category_updates"]
+    }
     identities = reviewed["identity_entries"]
     stats = reviewed["stat_entries"]
     augments = reviewed["augment_entries"]
@@ -467,16 +514,31 @@ def test_reviewed_v101_metadata_is_complete_and_runtime_ready():
             row.get("namespace", ""), row.get("ref_name", ""),
             row.get("base_ref", ""), tuple(row.get("tags") or ()),
             json.dumps(row.get("armour") or {}, sort_keys=True, separators=(",", ":")),
-            row.get("category", ""),
+            (
+                "CrestShield"
+                if (
+                    row.get("namespace", ""), row.get("ref_name", ""),
+                    row.get("base_ref", ""),
+                ) in v103_category_keys
+                else row.get("category", "")
+            ),
         )
-        assert runtime_identity_variants[key] == row
+        actual = runtime_identity_variants[key]
+        expected = row
+        if key[-1] == "CrestShield" and row.get("category") == "Shield":
+            expected = {**row, "category": "CrestShield"}
+        if row["namespace"] == "UNIQUE" and "icon" not in row and "icon" in actual:
+            assert actual["icon"].startswith(POE_CDN_ICON_PREFIX)
+            actual = {k: v for k, v in actual.items() if k != "icon"}
+        assert actual == expected
 
     runtime_stats = json.loads(
         (OUTPUT / "stat_index.json").read_text(encoding="utf-8")
     )
     runtime_stats_by_id = {row["id"]: row for row in runtime_stats["entries"]}
+    v103_stats_by_id = {row["id"]: row for row in v103_reviewed["stat_entries"]}
     for row in stats:
-        assert runtime_stats_by_id[row["id"]] == row
+        assert runtime_stats_by_id[row["id"]] == v103_stats_by_id.get(row["id"], row)
 
     runtime_augments = json.loads(
         (OUTPUT / "augment_index.json").read_text(encoding="utf-8")
@@ -523,6 +585,102 @@ def test_reviewed_v101_identity_and_stat_texts_all_resolve():
             assert row["id"] in {
                 candidate["id"] for candidate, _values in candidates
             }
+
+
+def test_reviewed_v103_metadata_is_complete_and_runtime_ready():
+    reviewed = _v103_reviewed_overrides()
+    assert V103_REVIEWED_OVERRIDES.is_file()
+    assert reviewed["source"]["selection"] == {
+        "identity_new_keys": 40,
+        "identity_name_updates": 12,
+        "identity_ref_replacements": 3,
+        "identity_crest_category_updates": 45,
+        "stat_new_ids": 66,
+        "stat_semantic_changed_ja_ids": 50,
+        "stat_semantic_changed_en_ids": 3,
+        "stat_already_current_ids": 45,
+        "stat_applied_text_updates": 5,
+        "augment_new": 6,
+        "augment_updated": 1,
+    }
+
+    runtime_identity = json.loads(
+        (OUTPUT / "identity_index.json").read_text(encoding="utf-8")
+    )
+    identity_by_key = {
+        (
+            row.get("namespace", ""), row.get("ref_name", ""),
+            row.get("base_ref", ""),
+        ): row
+        for row in runtime_identity["entries"]
+    }
+    for row in reviewed["identity_entries"]:
+        key = (row["namespace"], row["ref_name"], row.get("base_ref", ""))
+        assert key in identity_by_key
+        assert identity_by_key[key]["names"] == row["names"]
+    for update in reviewed["identity_name_updates"]:
+        key = (
+            update["namespace"], update["ref_name"], update.get("base_ref", ""),
+        )
+        actual = identity_by_key[key]
+        assert actual["names"]["ja"] == update["names"]["ja"]
+        for alias in update["preserve_as_aliases"]["ja"]:
+            assert alias in actual["aliases"]["ja"]
+    assert not any(
+        row["ref_name"] in {"Crimson Copper", "Crimson Leather", "Crimson Silver"}
+        for row in runtime_identity["entries"]
+    )
+    for replacement in reviewed["identity_ref_replacements"]:
+        actual = identity_by_key[(replacement["namespace"], replacement["new_ref_name"], "")]
+        for language, aliases in replacement["preserve_as_aliases"].items():
+            preserved = set(actual["aliases"][language]) | {actual["names"][language]}
+            assert set(aliases) <= preserved
+    for update in reviewed["identity_category_updates"]:
+        key = (update["namespace"], update["ref_name"], update.get("base_ref", ""))
+        assert identity_by_key[key]["category"] == "CrestShield"
+
+    runtime_stats = json.loads(
+        (OUTPUT / "stat_index.json").read_text(encoding="utf-8")
+    )
+    stats_by_id = {row["id"]: row for row in runtime_stats["entries"]}
+    for row in reviewed["stat_entries"]:
+        assert stats_by_id[row["id"]] == row
+    assert "fractured.stat_264262054" not in stats_by_id
+    for stat_id in reviewed["source"]["excluded"]["preserved_removed_stat_ids"]:
+        assert stat_id in stats_by_id
+
+    runtime_augments = json.loads(
+        (OUTPUT / "augment_index.json").read_text(encoding="utf-8")
+    )
+    augments_by_ref = {row["ref_name"]: row for row in runtime_augments["entries"]}
+    for row in reviewed["augment_entries"]:
+        assert augments_by_ref[row["ref_name"]] == row
+    bristleboar = augments_by_ref["Legacy of Bristleboar"]
+    assert [effect["values"] for effect in bristleboar["effects"]] == [[5], [60]]
+    assert bristleboar["max_count"] == 1
+
+    source = _v103_source(reviewed)
+    assert source in runtime_identity["source_revisions"]
+    assert source in runtime_stats["source_revisions"]
+    assert source in runtime_augments["source_revisions"]
+
+
+def test_reviewed_v103_legacy_stat_aliases_resolve_to_current_ids():
+    reviewed = _v103_reviewed_overrides()
+    for row in reviewed["stat_entries"]:
+        for language, aliases in (row.get("text_aliases") or {}).items():
+            for template in aliases:
+                rendered = template
+                value = 1
+                while "#" in rendered:
+                    rendered = rendered.replace("#", str(value), 1)
+                    value += 1
+                candidates = resolve_stat_line_candidates(
+                    rendered, preferred_type=row["type"],
+                )
+                assert row["id"] in {
+                    candidate["id"] for candidate, _values in candidates
+                }, (language, row["id"], rendered)
 
 
 def test_reviewed_dagger_metadata_is_complete_and_runtime_ready():
@@ -625,7 +783,13 @@ def test_reviewed_new_gem_metadata_is_complete_and_runtime_ready():
     }
     for row in identities:
         key = (row["namespace"], row["ref_name"], row.get("base_ref", ""))
-        assert runtime_by_key[key] == row
+        actual = runtime_by_key[key]
+        if row["namespace"] == "UNIQUE" and "icon" not in row and "icon" in actual:
+            assert actual["icon"].startswith(POE_CDN_ICON_PREFIX)
+            actual = {k: v for k, v in actual.items() if k != "icon"}
+        if "aliases" not in row:
+            actual = {k: v for k, v in actual.items() if k != "aliases"}
+        assert actual == row
     assert ("GEM", "Heavy Projectiles II", "") not in runtime_by_key
     # Pinned was intentionally excluded by this older snapshot, then restored
     # only after the v1.0.101 review confirmed the bilingual official identity.
@@ -687,7 +851,15 @@ def test_reviewed_new_unique_metadata_is_complete_and_runtime_ready():
     }
     for row in identities:
         key = (row["namespace"], row["ref_name"], row.get("base_ref", ""))
-        assert runtime_by_key[key] == row
+        actual = runtime_by_key[key]
+        if row["namespace"] == "UNIQUE" and "icon" not in row and "icon" in actual:
+            assert actual["icon"].startswith(POE_CDN_ICON_PREFIX)
+            actual = {k: v for k, v in actual.items() if k != "icon"}
+        if row.get("category") == "Shield" and actual.get("category") == "CrestShield":
+            actual = {**actual, "category": "Shield"}
+        if "aliases" not in row:
+            actual = {k: v for k, v in actual.items() if k != "aliases"}
+        assert actual == row
     assert resolve_identity("ボーンメルド", "UNIQUE")["ref_name"] == "Bonemeld"
     assert resolve_identity("ブラッドバリア", "UNIQUE")["ref_name"] == "Bloodbarrier"
     assert resolve_identity("血の関門", "UNIQUE")["ref_name"] == "Bloodbarrier"
@@ -756,9 +928,9 @@ def test_reviewed_japanese_identity_resolves(namespace, japanese, ref_name):
 def test_generated_augment_index_has_fixed_source_and_trade_ids():
     generated = json.loads((OUTPUT / "augment_index.json").read_text(encoding="utf-8"))
     assert EE2_SOUL_CORE_REVISION in generated["source"]
-    assert len(generated["entries"]) == 304
+    assert len(generated["entries"]) == 309
     effects = [effect for row in generated["entries"] for effect in row["effects"]]
-    assert len(effects) == 530
+    assert len(effects) == 535
     assert all(effect["categories"] and effect["trade_ids"] for effect in effects)
     by_ref = {row["ref_name"]: row for row in generated["entries"]}
     automation = by_ref["Jiquani's Soul Core of Automation"]["effects"][0]
@@ -838,7 +1010,7 @@ def test_reviewed_legacy_augments_have_one_item_cap_and_ordered_values():
         if ref_name.startswith("Legacy of ")
     )
     assert [effect["values"] for effect in by_ref["Legacy of Bristleboar"]["effects"]] == [
-        [5], [10],
+        [5], [60],
     ]
     assert [effect["values"] for effect in by_ref["Legacy of Elevore"]["effects"]] == [
         [60], [1],
@@ -1017,6 +1189,30 @@ def test_build_identity_index_rejects_unique_base_mismatch(tmp_path):
         build_identity_index(tmp_path, expected_revision=revision, verified_entries=[])
 
 
+def test_japanese_override_adds_unique_base_variant_without_rewriting_existing():
+    entries = [{
+        "namespace": "UNIQUE",
+        "ref_name": "Shared Unique",
+        "base_ref": "Original Base",
+        "names": {"en": "Shared Unique", "ja": "共有ユニーク"},
+    }]
+
+    _apply_japanese_identity_overrides(entries, ({
+        "namespace": "UNIQUE",
+        "ref_name": "Shared Unique",
+        "base_ref": "New Base",
+        "japanese": "共有ユニーク",
+    },))
+
+    assert {
+        (row["ref_name"], row["base_ref"])
+        for row in entries
+    } == {
+        ("Shared Unique", "Original Base"),
+        ("Shared Unique", "New Base"),
+    }
+
+
 def test_build_identity_index_rejects_unreviewed_japanese_name_change(tmp_path):
     data = tmp_path / "renderer" / "public" / "data"
     for language, name in (("en", "Stable Unique"), ("ja", "急な誤訳")):
@@ -1133,3 +1329,378 @@ def test_build_related_items_is_reproducible_from_locked_ee2():
 def test_related_item_group_requires_the_unique_base_variant_when_known():
     assert related_item_group("UNIQUE", "The Last Flame", "Incense Relic") is not None
     assert related_item_group("UNIQUE", "The Last Flame", "Vase Relic") is None
+
+
+def test_build_identity_index_preserves_audited_unique_cdn_icons_and_drops_not_found(tmp_path):
+    data = tmp_path / "renderer" / "public" / "data"
+    valid_icon = "https://web.poecdn.com/gen/image/example/Adorned.png"
+    rows = {
+        "en": [
+            {
+                "namespace": "UNIQUE", "refName": "The Adorned", "name": "The Adorned",
+                "unique": {"base": "Diamond"}, "icon": valid_icon,
+            },
+            {
+                "namespace": "UNIQUE", "refName": "Pale Sovereign's Demand",
+                "name": "Pale Sovereign's Demand", "unique": {"base": "Diamond"},
+                "icon": "%NOT_FOUND%",
+            },
+            {
+                "namespace": "UNIQUE", "refName": "Untrusted Icon", "name": "Untrusted Icon",
+                "unique": {"base": "Diamond"}, "icon": "https://evil.example/icon.png",
+            },
+            {
+                "namespace": "UNIQUE", "refName": "INCOMPLETE", "name": "INCOMPLETE",
+                "unique": {"base": "Diamond"}, "icon": valid_icon,
+            },
+            {
+                "namespace": "ITEM", "refName": "Diamond", "name": "Diamond",
+                "icon": valid_icon,
+            },
+        ],
+        "ja": [
+            {
+                "namespace": "UNIQUE", "refName": "The Adorned", "name": "飾り立てられしもの",
+                "unique": {"base": "Diamond"}, "icon": valid_icon,
+            },
+            {
+                "namespace": "UNIQUE", "refName": "Pale Sovereign's Demand",
+                "name": "青白い君主の要求", "unique": {"base": "Diamond"},
+                "icon": "%NOT_FOUND%",
+            },
+            {
+                "namespace": "UNIQUE", "refName": "Untrusted Icon", "name": "未監査",
+                "unique": {"base": "Diamond"}, "icon": "https://evil.example/icon.png",
+            },
+            {
+                "namespace": "UNIQUE", "refName": "INCOMPLETE", "name": "未完",
+                "unique": {"base": "Diamond"}, "icon": valid_icon,
+            },
+            {
+                "namespace": "ITEM", "refName": "Diamond", "name": "ダイヤモンド",
+                "icon": valid_icon,
+            },
+        ],
+    }
+    for language, values in rows.items():
+        target = data / language
+        target.mkdir(parents=True)
+        (target / "items.ndjson").write_text(
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in values),
+            encoding="utf-8",
+        )
+    revision = _commit_ee2_fixture(tmp_path)
+
+    payload = build_identity_index(tmp_path, expected_revision=revision, verified_entries=[])
+    by_key = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
+        for row in payload["entries"]
+    }
+
+    assert by_key[("UNIQUE", "The Adorned", "Diamond")]["icon"] == valid_icon
+    assert "icon" not in by_key[("UNIQUE", "Pale Sovereign's Demand", "Diamond")]
+    assert "icon" not in by_key[("UNIQUE", "Untrusted Icon", "Diamond")]
+    assert "icon" not in by_key[("UNIQUE", "INCOMPLETE", "Diamond")]
+    assert "icon" not in by_key[("ITEM", "Diamond", "")]
+
+
+def test_apply_reviewed_ee2_unique_icons_is_idempotent_and_preserves_icons_across_overrides(
+    tmp_path,
+):
+    ee2_root = tmp_path / "ee2"
+    en_dir = ee2_root / "renderer" / "public" / "data" / "en"
+    en_dir.mkdir(parents=True)
+    adorned_icon = "https://web.poecdn.com/gen/image/example/Adorned.png"
+    alpha_icon = "https://web.poecdn.com/gen/image/example/AlphasHowl.png"
+    ee2_rows = [
+        {
+            "namespace": "UNIQUE", "refName": "The Adorned", "name": "The Adorned",
+            "unique": {"base": "Diamond"}, "icon": adorned_icon,
+        },
+        {
+            "namespace": "UNIQUE", "refName": "Pale Sovereign's Demand",
+            "name": "Pale Sovereign's Demand", "unique": {"base": "Diamond"},
+            "icon": "%NOT_FOUND%",
+        },
+        {
+            "namespace": "UNIQUE", "refName": "Alpha's Howl", "name": "Alpha's Howl",
+            "unique": {"base": "Plumed Cap"}, "icon": alpha_icon,
+        },
+        {
+            "namespace": "UNIQUE", "refName": "INCOMPLETE", "name": "INCOMPLETE",
+            "unique": {"base": "Diamond"}, "icon": adorned_icon,
+        },
+    ]
+    (en_dir / "items.ndjson").write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in ee2_rows),
+        encoding="utf-8",
+    )
+    revision = _commit_ee2_fixture(ee2_root)
+
+    identity_path = tmp_path / "identity_index.json"
+    identity_path.write_text(
+        json.dumps({
+            "schema_version": 2,
+            "source": "fixture",
+            "entries": [
+                {
+                    "namespace": "UNIQUE", "ref_name": "The Adorned",
+                    "base_ref": "Diamond",
+                    "names": {"en": "The Adorned", "ja": "飾り立てられしもの"},
+                },
+                {
+                    "namespace": "UNIQUE", "ref_name": "Pale Sovereign's Demand",
+                    "base_ref": "Diamond", "icon": "%NOT_FOUND%",
+                    "names": {"en": "Pale Sovereign's Demand", "ja": "青白い君主の要求"},
+                },
+                {
+                    "namespace": "UNIQUE", "ref_name": "Alpha's Howl",
+                    "base_ref": "Armoured Cap",
+                    "names": {"en": "Alpha's Howl", "ja": "アルファの遠吠え"},
+                },
+                {
+                    "namespace": "UNIQUE", "ref_name": "INCOMPLETE",
+                    "base_ref": "Diamond", "icon": adorned_icon,
+                    "names": {"en": "INCOMPLETE", "ja": "未完"},
+                },
+            ],
+        }),
+        encoding="utf-8",
+    )
+
+    apply_reviewed_ee2_unique_icons(
+        ee2_root, expected_revision=revision, identity_path=identity_path,
+    )
+    first_raw = identity_path.read_text(encoding="utf-8")
+    apply_reviewed_ee2_unique_icons(
+        ee2_root, expected_revision=revision, identity_path=identity_path,
+    )
+    second_raw = identity_path.read_text(encoding="utf-8")
+    assert first_raw == second_raw
+
+    payload = json.loads(first_raw)
+    by_key = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
+        for row in payload["entries"]
+    }
+    assert by_key[("UNIQUE", "The Adorned", "Diamond")]["icon"] == adorned_icon
+    assert by_key[("UNIQUE", "Alpha's Howl", "Armoured Cap")]["icon"] == alpha_icon
+    assert "icon" not in by_key[("UNIQUE", "Pale Sovereign's Demand", "Diamond")]
+    assert "icon" not in by_key[("UNIQUE", "INCOMPLETE", "Diamond")]
+    assert any(
+        row.get("component") == "reviewed Unique CDN icons"
+        and row.get("revision") == revision
+        for row in payload["source_revisions"]
+    )
+
+    entries = payload["entries"]
+    _replace_reviewed_identity_entries(
+        entries,
+        [{
+            "namespace": "UNIQUE", "ref_name": "The Adorned",
+            "base_ref": "Diamond",
+            "names": {"en": "The Adorned", "ja": "飾り立てられしもの"},
+        }],
+        label="test",
+    )
+    _replace_reviewed_identity_variants(
+        entries,
+        [{
+            "namespace": "UNIQUE", "ref_name": "Alpha's Howl",
+            "base_ref": "Armoured Cap",
+            "names": {"en": "Alpha's Howl", "ja": "アルファの遠吠え"},
+        }],
+        label="test",
+    )
+    refreshed = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
+        for row in entries
+    }
+    assert refreshed[("UNIQUE", "The Adorned", "Diamond")]["icon"] == adorned_icon
+    assert refreshed[("UNIQUE", "Alpha's Howl", "Armoured Cap")]["icon"] == alpha_icon
+
+
+def test_runtime_identity_index_records_audited_unique_cdn_icons_from_ee2_v104():
+    identity = json.loads((OUTPUT / "identity_index.json").read_text(encoding="utf-8"))
+    assert any(
+        row.get("component") == "reviewed Unique CDN icons"
+        and row.get("revision") == EE2_UNIQUE_ICON_REVISION
+        for row in identity.get("source_revisions", ())
+    )
+    uniques = [row for row in identity["entries"] if row.get("namespace") == "UNIQUE"]
+    for row in uniques:
+        if "icon" in row:
+            assert row["ref_name"].upper() != "INCOMPLETE"
+            assert row["icon"].startswith(POE_CDN_ICON_PREFIX)
+            assert row["icon"] != "%NOT_FOUND%"
+    diamonds = {
+        row["ref_name"]: row for row in uniques if row.get("base_ref") == "Diamond"
+    }
+    assert len(diamonds) == 8
+    assert sum("icon" in row for row in diamonds.values()) == 7
+    assert "icon" not in diamonds["Pale Sovereign's Demand"]
+
+
+def test_build_unique_candidates_index_is_reproducible_and_filters_stale_entries(tmp_path):
+    items_en = tmp_path / "items_en.json"
+    items_ja = tmp_path / "items_ja.json"
+    identity_path = tmp_path / "identity_index.json"
+    byrnabas_icon = "https://web.poecdn.com/gen/image/example/Byrnabas.png"
+    adorned_icon = "https://web.poecdn.com/gen/image/example/Adorned.png"
+
+    items_en.write_text(json.dumps({
+        "result": [
+            {
+                "id": "accessory",
+                "entries": [
+                    {"name": "Byrnabas", "type": "Wide Belt", "flags": {"unique": True}},
+                    {"name": "Birthright Buckle", "type": "Wide Belt", "flags": {"unique": True}},
+                    {"name": "Birthright Buckle", "type": "Wide Belt", "flags": {"unique": True}},
+                    {"type": "Wide Belt"},
+                ],
+            },
+            {
+                "id": "jewel",
+                "entries": [
+                    {"name": "The Adorned", "type": "Diamond", "flags": {"unique": True}},
+                    {"name": "Pale Sovereign's Demand", "type": "Diamond", "flags": {"unique": True}},
+                    {"name": "INCOMPLETE", "type": "Diamond", "flags": {"unique": True}},
+                ],
+            },
+        ],
+    }), encoding="utf-8")
+    items_ja.write_text(json.dumps({
+        "result": [
+            {
+                "id": "accessory",
+                "entries": [
+                    {"name": "バーナバス", "type": "幅広ベルト", "flags": {"unique": True}},
+                    {"name": "遺産のバックル", "type": "幅広ベルト", "flags": {"unique": True}},
+                    {"name": "遺産のバックル", "type": "幅広ベルト", "flags": {"unique": True}},
+                    {"type": "幅広ベルト"},
+                ],
+            },
+            {
+                "id": "jewel",
+                "entries": [
+                    {"name": "飾り立てられしもの", "type": "ダイヤモンド", "flags": {"unique": True}},
+                    {"name": "青白い君主の要求", "type": "ダイヤモンド", "flags": {"unique": True}},
+                    {"name": "未完", "type": "ダイヤモンド", "flags": {"unique": True}},
+                ],
+            },
+        ],
+    }), encoding="utf-8")
+    identity_path.write_text(json.dumps({
+        "schema_version": 2,
+        "source": "fixture",
+        "source_revisions": [{
+            "repository": "Kvan7/Exiled-Exchange-2",
+            "revision": EE2_UNIQUE_ICON_REVISION,
+            "component": "reviewed Unique CDN icons",
+            "reason": "fixture",
+        }],
+        "entries": [
+            {
+                "namespace": "UNIQUE", "ref_name": "Brynabas", "base_ref": "Wide Belt",
+                "names": {"en": "Byrnabas", "ja": "バーナバス"}, "icon": byrnabas_icon,
+            },
+            {
+                "namespace": "UNIQUE", "ref_name": "Kingsguard", "base_ref": "Full Plate",
+                "names": {"en": "Kingsguard", "ja": "キングスガード"}, "icon": adorned_icon,
+            },
+            {
+                "namespace": "UNIQUE", "ref_name": "The Adorned", "base_ref": "Diamond",
+                "names": {"en": "The Adorned", "ja": "飾り立てられしもの"}, "icon": adorned_icon,
+            },
+            {
+                "namespace": "UNIQUE", "ref_name": "Pale Sovereign's Demand", "base_ref": "Diamond",
+                "names": {"en": "Pale Sovereign's Demand", "ja": "青白い君主の要求"},
+                "icon": "%NOT_FOUND%",
+            },
+        ],
+    }), encoding="utf-8")
+
+    first = build_unique_candidates_index(
+        items_en, items_ja, identity_path=identity_path, verified_at="2026-12-18",
+    )
+    second = build_unique_candidates_index(
+        items_en, items_ja, identity_path=identity_path, verified_at="2026-12-18",
+    )
+    assert first == second
+    assert first["schema_version"] == 1
+    assert first["source"]["verified_at"] == "2026-12-18"
+    assert first["source"]["endpoints"]["items_en"] == {
+        "url": OFFICIAL_TRADE2_ITEMS_EN_URL,
+        "sha256": hashlib.sha256(items_en.read_bytes()).hexdigest(),
+    }
+    assert first["source"]["endpoints"]["items_ja"] == {
+        "url": OFFICIAL_TRADE2_ITEMS_JA_URL,
+        "sha256": hashlib.sha256(items_ja.read_bytes()).hexdigest(),
+    }
+    assert first["source"]["icon_source"]["revision"] == EE2_UNIQUE_ICON_REVISION
+    assert first["entries"] == [
+        {
+            "base_ref": "Diamond",
+            "candidates": [
+                {"name": "Pale Sovereign's Demand", "ja": "青白い君主の要求"},
+                {"name": "The Adorned", "ja": "飾り立てられしもの", "icon": adorned_icon},
+            ],
+        },
+        {
+            "base_ref": "Wide Belt",
+            "candidates": [
+                {"name": "Birthright Buckle", "ja": "遺産のバックル"},
+                {"name": "Byrnabas", "ja": "バーナバス", "icon": byrnabas_icon},
+            ],
+        },
+    ]
+
+
+def test_runtime_unique_candidates_snapshot_matches_audited_official_invariants():
+    payload = json.loads((OUTPUT / "unique_candidates.json").read_text(encoding="utf-8"))
+    source = payload["source"]
+    assert payload["schema_version"] == 1
+    assert source["verified_at"] == "2026-12-18"
+    assert source["endpoints"]["items_en"] == {
+        "url": OFFICIAL_TRADE2_ITEMS_EN_URL,
+        "sha256": "3d1bda6d456de3b3858c4d38e3b85a33597df14980e6b6901309477aae60af13",
+    }
+    assert source["endpoints"]["items_ja"] == {
+        "url": OFFICIAL_TRADE2_ITEMS_JA_URL,
+        "sha256": "0f7641225757c7fb2033369aec8a55b6a0ed73809922d835d8799e0d8a39a91e",
+    }
+    assert source["icon_source"]["revision"] == EE2_UNIQUE_ICON_REVISION
+
+    entries = payload["entries"]
+    multi = [row for row in entries if len(row["candidates"]) > 1]
+    assert len(entries) == 701
+    assert sum(len(row["candidates"]) for row in entries) == 817
+    assert len(multi) == 71
+    assert sum(len(row["candidates"]) for row in multi) == 187
+
+    all_names = {
+        candidate["name"]
+        for row in entries
+        for candidate in row["candidates"]
+    }
+    stale = {
+        "Aerisvane's Wings", "Kingsguard", "The Dancing Mirage",
+        "Infernoclasp", "Horns of Bynden", "Brynabas", "INCOMPLETE",
+    }
+    assert all_names.isdisjoint(stale)
+
+    by_base = {row["base_ref"]: row["candidates"] for row in entries}
+    assert len(by_base["Diamond"]) == 8
+    assert [row["name"] for row in by_base["Wide Belt"]] == [
+        "Birthright Buckle", "Byrnabas", "The Gnashing Sash",
+    ]
+    byrnabas = next(row for row in by_base["Wide Belt"] if row["name"] == "Byrnabas")
+    assert byrnabas["ja"] == "バーナバス"
+    assert byrnabas["icon"].startswith(POE_CDN_ICON_PREFIX)
+    for row in entries:
+        for candidate in row["candidates"]:
+            assert candidate["name"] and candidate["ja"]
+            assert "incomplete" not in candidate["name"].casefold()
+            if "icon" in candidate:
+                assert candidate["icon"].startswith(POE_CDN_ICON_PREFIX)
+                assert candidate["icon"] != "%NOT_FOUND%"

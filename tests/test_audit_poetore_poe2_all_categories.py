@@ -88,6 +88,26 @@ def test_reviewed_all_category_overrides_are_present_in_runtime_identity_index()
         (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
         for row in runtime["entries"]
     }
+    v103 = json.loads(
+        (ROOT / "scripts" / "poetore-poe2-v103-reviewed-overrides.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    replacements = {
+        (row["namespace"], row["old_ref_name"]): row
+        for row in v103["identity_ref_replacements"]
+    }
+
+    def matching(rows, expected):
+        return [
+            row for row in rows
+            if row["namespace"] == expected["namespace"]
+            and row["ref_name"] == expected["ref_name"]
+            and (
+                "base_ref" not in row
+                or row["base_ref"] == expected.get("base_ref", "")
+            )
+        ]
 
     assert len(reviewed["identity_entries"]) == 176
     assert len(reviewed["identity_alias_updates"]) == 11
@@ -98,7 +118,41 @@ def test_reviewed_all_category_overrides_are_present_in_runtime_identity_index()
         key = (
             expected["namespace"], expected["ref_name"], expected.get("base_ref", ""),
         )
-        assert runtime_by_key[key] == expected
+        if key in runtime_by_key:
+            actual = runtime_by_key[key]
+            name_updates = matching(v103["identity_name_updates"], expected)
+            category_updates = matching(v103["identity_category_updates"], expected)
+            assert len(name_updates) <= 1
+            assert len(category_updates) <= 1
+            expected_names = dict(expected["names"])
+            if name_updates:
+                expected_names.update(name_updates[0]["names"])
+            assert actual["names"] == expected_names
+            for language, previous_name in expected["names"].items():
+                if previous_name != expected_names[language]:
+                    assert previous_name in actual["aliases"][language]
+            if "category" in expected:
+                expected_category = (
+                    category_updates[0]["to"] if category_updates
+                    else expected["category"]
+                )
+                assert actual["category"] == expected_category
+            for field in ("identity_stat_ids", "tags"):
+                if field in expected:
+                    assert actual[field] == expected[field]
+            continue
+
+        replacement = replacements[(expected["namespace"], expected["ref_name"])]
+        current = runtime_by_key[
+            (expected["namespace"], replacement["new_ref_name"], expected.get("base_ref", ""))
+        ]
+        assert current["category"] == expected["category"]
+        for language, previous_name in expected["names"].items():
+            assert (
+                previous_name == current["names"][language]
+                or previous_name in current["aliases"][language]
+            )
+            assert previous_name in replacement["preserve_as_aliases"][language]
 
     for update in reviewed["identity_alias_updates"]:
         key = (

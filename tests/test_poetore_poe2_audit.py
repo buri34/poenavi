@@ -37,6 +37,8 @@ def test_poe2_search_matrix_validates_final_trade2_identity_and_stats():
     assert (exact.observed_rarity, exact.observed_stat_count) == ("nonunique", 0)
     broad = rows["bow:rare:base:class"]
     assert (broad.observed_type, broad.observed_stat_count) == ("", 0)
+    crossbow = rows["crossbow:rare:base:class"]
+    assert (crossbow.expected_stat_count, crossbow.observed_stat_count) == (1, 1)
     unique = rows["focus:unique:finished:exact"]
     assert (unique.observed_name, unique.observed_rarity) == ("Synthetic Unique", "")
 

@@ -61,3 +61,5 @@ class ParsedItem:
     unidentified_tier: int | None = None
     # PoE2のRune/Soul Coreセクション数。複数行効果を複数ソケットと誤認しない。
     augment_count: int = 0
+    # PoE2のDesecrated品で、詳細コピーに残っている未発現Mod枠数。
+    unrevealed_mod_count: int = 0

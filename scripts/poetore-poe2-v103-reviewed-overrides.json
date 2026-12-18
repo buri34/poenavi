@@ -1,0 +1,1952 @@
+{
+  "schema_version": 1,
+  "source": {
+    "ee2_repository": "Kvan7/Exiled-Exchange-2",
+    "ee2_from": "dc2a099b925dd3812540d1cf4188a3da0a8f68ea",
+    "ee2_to": "a8d66bf2208866e649863598dd3671c645184dd9",
+    "release": "v1.0.103",
+    "verified_at": "2026-12-18T09:00:00+09:00",
+    "official_sha256": {
+      "items_en.json": "e697e1c7d09eefd0291b08e60d069d0ea90bd3cc9529a749bce03ffbf236323e",
+      "items_ja.json": "0f7641225757c7fb2033369aec8a55b6a0ed73809922d835d8799e0d8a39a91e",
+      "stats_en.json": "2ca5b6fd14381b0293e7dbf304c62af7073cac03c76661764257179787f05359",
+      "stats_ja.json": "8d65b79fb1422ab2d815d774fa1dafde3cb4737e76e5c70bad9a5e461268f56b"
+    },
+    "selection": {
+      "identity_new_keys": 40,
+      "identity_name_updates": 12,
+      "identity_ref_replacements": 3,
+      "identity_crest_category_updates": 45,
+      "stat_new_ids": 66,
+      "stat_semantic_changed_ja_ids": 50,
+      "stat_semantic_changed_en_ids": 3,
+      "stat_already_current_ids": 45,
+      "stat_applied_text_updates": 5,
+      "augment_new": 6,
+      "augment_updated": 1
+    },
+    "excluded": {
+      "unverified_stat_ids": [
+        "fractured.stat_264262054"
+      ],
+      "preserved_removed_stat_ids": [
+        "explicit.stat_175767143",
+        "skill.byrnabas_tornado_cold",
+        "skill.byrnabas_tornado_lightning"
+      ]
+    }
+  },
+  "identity_entries": [
+    {
+      "namespace": "GEM",
+      "ref_name": "Fire Inhibitor",
+      "names": {
+        "en": "Fire Inhibitor",
+        "ja": "ファイヤー消費抑制"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Greatwolf's Bane",
+      "names": {
+        "en": "Greatwolf's Bane",
+        "ja": "大狼の災厄"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Hyrri's Draw",
+      "names": {
+        "en": "Hyrri's Draw",
+        "ja": "ハイリの引き"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Lightning Inhibitor",
+      "names": {
+        "en": "Lightning Inhibitor",
+        "ja": "ライトニング消費抑制"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Lundara's Gale",
+      "names": {
+        "en": "Lundara's Gale",
+        "ja": "ルンダラの失踪"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Meginord's Pride",
+      "names": {
+        "en": "Meginord's Pride",
+        "ja": "メギノルドの誇り"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Sand and Death",
+      "names": {
+        "en": "Sand and Death",
+        "ja": "砂と死"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Sevira's Devotion",
+      "names": {
+        "en": "Sevira's Devotion",
+        "ja": "セヴィラの献身"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Sevira's Malice",
+      "names": {
+        "en": "Sevira's Malice",
+        "ja": "セヴィラの悪意"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Silas' Hunger",
+      "names": {
+        "en": "Silas' Hunger",
+        "ja": "サイラスの飢え"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Solerai's Spite",
+      "names": {
+        "en": "Solerai's Spite",
+        "ja": "ソレライの怨み"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Viridi's Lead",
+      "names": {
+        "en": "Viridi's Lead",
+        "ja": "ヴィリディの導き"
+      },
+      "category": "Support Skill Gem"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Anemic Flask",
+      "names": {
+        "en": "Anemic Flask",
+        "ja": "貧血のフラスコ"
+      },
+      "category": "Flask"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Covetous Blade",
+      "names": {
+        "en": "Covetous Blade",
+        "ja": "強欲の刃"
+      },
+      "category": "Two Hand Sword"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Legacy of Aegis Aurora",
+      "names": {
+        "en": "Legacy of Aegis Aurora",
+        "ja": "イージス・オーロラの遺産"
+      },
+      "tags": [
+        "rune",
+        "aldurs_legacy_int"
+      ],
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Legacy of Bluetongue",
+      "names": {
+        "en": "Legacy of Bluetongue",
+        "ja": "青い舌の遺産"
+      },
+      "tags": [
+        "rune",
+        "aldurs_legacy_int"
+      ],
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Legacy of Ervig's Cane",
+      "names": {
+        "en": "Legacy of Ervig's Cane",
+        "ja": "エルヴィグの杖の遺産"
+      },
+      "tags": [
+        "rune",
+        "aldurs_legacy_int"
+      ],
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Legacy of Greentusk",
+      "names": {
+        "en": "Legacy of Greentusk",
+        "ja": "グリーンタスクの遺産"
+      },
+      "tags": [
+        "rune",
+        "aldurs_legacy_dex"
+      ],
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Legacy of Seske's Spoon",
+      "names": {
+        "en": "Legacy of Seske's Spoon",
+        "ja": "セスケのスプーンの遺産"
+      },
+      "tags": [
+        "rune",
+        "aldurs_legacy_dex"
+      ],
+      "category": "SoulCore"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Adorned Coat",
+      "names": {
+        "en": "Runeforged Adorned Coat",
+        "ja": "ルーンフォージの装飾コート"
+      },
+      "tags": [
+        "dex_armour",
+        "runeforged"
+      ],
+      "armour": {
+        "ev": [
+          203,
+          203
+        ]
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Aegis Buckler",
+      "names": {
+        "en": "Runeforged Aegis Buckler",
+        "ja": "ルーンフォージのイージスバックラー"
+      },
+      "tags": [
+        "dex_armour",
+        "dex_shield",
+        "runeforged"
+      ],
+      "armour": {
+        "ev": [
+          111,
+          111
+        ]
+      },
+      "category": "Buckler"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Assassin Garb",
+      "names": {
+        "en": "Runeforged Assassin Garb",
+        "ja": "ルーンフォージの暗殺者の服"
+      },
+      "tags": [
+        "dex_int_armour",
+        "runeforged"
+      ],
+      "armour": {
+        "ev": [
+          124,
+          124
+        ],
+        "es": [
+          38,
+          38
+        ]
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Aureate Targe",
+      "names": {
+        "en": "Runeforged Aureate Targe",
+        "ja": "ルーンフォージの金色のタージ"
+      },
+      "tags": [
+        "str_dex_armour",
+        "str_dex_shield",
+        "karui_basetype",
+        "runeforged"
+      ],
+      "armour": {
+        "ar": [
+          89,
+          89
+        ],
+        "ev": [
+          81,
+          81
+        ]
+      },
+      "category": "Targe"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Grand Targe",
+      "names": {
+        "en": "Runeforged Grand Targe",
+        "ja": "ルーンフォージの大いなるタージ"
+      },
+      "tags": [
+        "str_dex_armour",
+        "str_dex_shield",
+        "runeforged"
+      ],
+      "armour": {
+        "ar": [
+          84,
+          84
+        ],
+        "ev": [
+          77,
+          77
+        ]
+      },
+      "category": "Targe"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Overclad Armour",
+      "names": {
+        "en": "Runeforged Overclad Armour",
+        "ja": "ルーンフォージの重装のアーマー"
+      },
+      "tags": [
+        "str_dex_armour",
+        "runeforged"
+      ],
+      "armour": {
+        "ar": [
+          136,
+          136
+        ],
+        "ev": [
+          124,
+          124
+        ]
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Buckled Wraps",
+      "names": {
+        "en": "Runemastered Buckled Wraps",
+        "ja": "ルーンマスターのバックル付きのラップ"
+      },
+      "tags": [
+        "dex_int_armour",
+        "karui_basetype",
+        "runeforged"
+      ],
+      "armour": {
+        "ev": [
+          61,
+          61
+        ],
+        "es": [
+          19,
+          19
+        ]
+      },
+      "category": "Gloves"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Studded Boots",
+      "names": {
+        "en": "Runemastered Studded Boots",
+        "ja": "ルーンマスターのスタッドブーツ"
+      },
+      "tags": [
+        "dex_armour",
+        "maraketh_basetype",
+        "runeforged"
+      ],
+      "armour": {
+        "ev": [
+          133,
+          133
+        ]
+      },
+      "category": "Boots"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Torment Jacket",
+      "names": {
+        "en": "Runemastered Torment Jacket",
+        "ja": "ルーンマスターの苦痛のジャケット"
+      },
+      "tags": [
+        "dex_int_armour",
+        "runeforged"
+      ],
+      "armour": {
+        "ev": [
+          223,
+          223
+        ],
+        "es": [
+          68,
+          68
+        ]
+      },
+      "category": "Body Armour"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sanguar Oil",
+      "names": {
+        "en": "Sanguar Oil",
+        "ja": "深紅の銀"
+      },
+      "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ29ucXVlcm9yc29mV3JhZWNsYXN0L1Nhbmd1YXJPaWwiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/65eb5ac9e4/SanguarOil.png",
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sanguar Resin",
+      "names": {
+        "en": "Sanguar Resin",
+        "ja": "クリムゾンカッパー"
+      },
+      "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ29ucXVlcm9yc29mV3JhZWNsYXN0L1Nhbmd1YXJSZXNpbiIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/28a9d4b76a/SanguarResin.png",
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sanguar Thread",
+      "names": {
+        "en": "Sanguar Thread",
+        "ja": "深紅の皮"
+      },
+      "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ29ucXVlcm9yc29mV3JhZWNsYXN0L1Nhbmd1YXJUaHJlYWQiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/0238cb87ab/SanguarThread.png",
+      "category": "Currency"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sevira's First Signet",
+      "names": {
+        "en": "Sevira's First Signet",
+        "ja": "セヴィラの第一の印章"
+      },
+      "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ29ucXVlcm9yc29mV3JhZWNsYXN0L1NldmlyYXNGaXJzdFNpZ25ldCIsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/abb6616271/SevirasFirstSignet.png",
+      "category": "PinnacleKey"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sevira's Second Signet",
+      "names": {
+        "en": "Sevira's Second Signet",
+        "ja": "セヴィラの第二の印章"
+      },
+      "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ29ucXVlcm9yc29mV3JhZWNsYXN0L1NldmlyYXNTZWNvbmRTaWduZXQiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/bf66a3a111/SevirasSecondSignet.png",
+      "category": "PinnacleKey"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Winged Dagger",
+      "names": {
+        "en": "Winged Dagger",
+        "ja": "翼の短剣"
+      },
+      "category": "Dagger"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Belmund's Bane",
+      "names": {
+        "en": "Belmund's Bane",
+        "ja": "ベルムンドの災厄"
+      },
+      "base_ref": "Winged Dagger"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Cradle of Blood",
+      "names": {
+        "en": "Cradle of Blood",
+        "ja": "血の揺りかご"
+      },
+      "base_ref": "Anemic Flask"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Killjoy",
+      "names": {
+        "en": "Killjoy",
+        "ja": "キルジョイ"
+      },
+      "base_ref": "Runemastered Buckled Wraps",
+      "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQXJtb3Vycy9HbG92ZXMvVW5pcXVlcy9LaWxsam95IiwidyI6MiwiaCI6Miwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/b7650eb8b3/Killjoy.png",
+      "tags": [
+        "dex_int_armour",
+        "karui_basetype",
+        "runeforged"
+      ]
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Sable Edge",
+      "names": {
+        "en": "Sable Edge",
+        "ja": "漆黒の刃"
+      },
+      "base_ref": "Covetous Blade"
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Thunderstep",
+      "names": {
+        "en": "Thunderstep",
+        "ja": "サンダーステップ"
+      },
+      "base_ref": "Runemastered Studded Boots",
+      "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQXJtb3Vycy9Cb290cy9VbmlxdWVzL1RodW5kZXJvdXNTaWxlbmNlIiwidyI6MiwiaCI6Miwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/3b1b1d732d/ThunderousSilence.png",
+      "tags": [
+        "dex_armour",
+        "maraketh_basetype",
+        "runeforged"
+      ]
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Zerphi's Serape",
+      "names": {
+        "en": "Zerphi's Serape",
+        "ja": "ゼルフィのセラーペ"
+      },
+      "base_ref": "Runemastered Torment Jacket",
+      "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQXJtb3Vycy9Cb2R5QXJtb3Vycy9VbmlxdWVzL1plcnBoaXNTZXJhcGUiLCJ3IjoyLCJoIjozLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/fa8daac03a/ZerphisSerape.png",
+      "tags": [
+        "dex_int_armour",
+        "runeforged"
+      ]
+    }
+  ],
+  "identity_name_updates": [
+    {
+      "namespace": "GEM",
+      "ref_name": "Accelerated Growth",
+      "names": {
+        "ja": "成長の加速"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "Accelerated Growth"
+        ]
+      }
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Bone Shrapnel",
+      "names": {
+        "ja": "ボーンシュラプネル"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "Bone Shrapnel"
+        ]
+      }
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Compound Fracture",
+      "names": {
+        "ja": "複雑骨折"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "裂傷"
+        ]
+      }
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Crater",
+      "names": {
+        "ja": "クレーター"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "Crater"
+        ]
+      }
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Decay",
+      "names": {
+        "ja": "腐敗"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "腐敗サポート"
+        ]
+      }
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Elemental Confluence",
+      "names": {
+        "ja": "元素コンフルエンス"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "元素コンフラックス"
+        ]
+      }
+    },
+    {
+      "namespace": "GEM",
+      "ref_name": "Elemental Discharge",
+      "names": {
+        "ja": "エレメンタルディスチャージ"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "Elemental Discharge"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Overclad Armour",
+      "names": {
+        "ja": "重装のアーマー"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "オーバークラッドアーマー"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Reckoner Jacket",
+      "names": {
+        "ja": "審判者のジャケット"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "清算者のジャケット"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Reckoner Jacket",
+      "names": {
+        "ja": "ルーンフォージの審判者のジャケット"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "ルーンフォージの苦痛のジャケット"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Umbral Garb",
+      "names": {
+        "ja": "ルーンフォージの影の服"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "ルーンフォージの信者の服"
+        ]
+      }
+    },
+    {
+      "namespace": "UNIQUE",
+      "ref_name": "Caged Mammoth",
+      "names": {
+        "ja": "檻に入れられたマンモス"
+      },
+      "preserve_as_aliases": {
+        "ja": [
+          "Caged Mammoth"
+        ]
+      },
+      "base_ref": "Titan Mitts"
+    }
+  ],
+  "identity_ref_replacements": [
+    {
+      "namespace": "ITEM",
+      "old_ref_name": "Crimson Copper",
+      "new_ref_name": "Sanguar Resin",
+      "preserve_as_aliases": {
+        "en": [
+          "Crimson Copper"
+        ],
+        "ja": [
+          "クリムゾンカッパー"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "old_ref_name": "Crimson Leather",
+      "new_ref_name": "Sanguar Thread",
+      "preserve_as_aliases": {
+        "en": [
+          "Crimson Leather"
+        ],
+        "ja": [
+          "深紅の皮"
+        ]
+      }
+    },
+    {
+      "namespace": "ITEM",
+      "old_ref_name": "Crimson Silver",
+      "new_ref_name": "Sanguar Oil",
+      "preserve_as_aliases": {
+        "en": [
+          "Crimson Silver"
+        ],
+        "ja": [
+          "深紅の銀"
+        ]
+      }
+    }
+  ],
+  "identity_category_updates": [
+    {
+      "namespace": "ITEM",
+      "ref_name": "Blacksteel Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Blazon Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Deified Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Dekharan Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Descry Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Emblem Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Empyreal Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Engraved Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Glowering Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Intricate Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Jingling Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Omen Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Painted Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Quartered Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Blacksteel Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Blazon Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Deified Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Dekharan Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Emblem Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Empyreal Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Glowering Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Intricate Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Jingling Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Omen Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Quartered Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Sectarian Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Seer Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Sekheman Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Sigil Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Stoic Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Vaal Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runeforged Wayward Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Blazon Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Emblem Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Intricate Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Jingling Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Omen Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Runemastered Sigil Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sectarian Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Seer Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sekheman Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Sigil Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Stoic Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Vaal Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    },
+    {
+      "namespace": "ITEM",
+      "ref_name": "Wayward Crest Shield",
+      "base_ref": "",
+      "from": "Shield",
+      "to": "CrestShield"
+    }
+  ],
+  "stat_entries": [
+    {
+      "id": "crafted.stat_3113764475",
+      "type": "crafted",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% increased Skill Effect Duration",
+        "ja": "範囲内のノータブルパッシブスキルはスキル効果持続時間が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_1202697865",
+      "type": "desecrated",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Damage with Ambushing Skills",
+        "ja": "範囲内のスモールパッシブスキルは奇襲スキルのダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_1417549986",
+      "type": "desecrated",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Damage with Swords",
+        "ja": "範囲内のスモールパッシブスキルは剣によるダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_202130147",
+      "type": "desecrated",
+      "text": {
+        "en": "#% Surpassing Chance to create an additional Fissure",
+        "ja": "#%の超過可能確率で亀裂を追加で1個引き起こす"
+      }
+    },
+    {
+      "id": "desecrated.stat_3121643068",
+      "type": "desecrated",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% Surpassing chance to extract an additional Impale",
+        "ja": "範囲内のノータブルパッシブスキルは#%の超過可能確率で串刺しを追加で1個取り出すも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_3326644072",
+      "type": "desecrated",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant Hazards have #% Surpassing Chance to Rearm",
+        "ja": "範囲内のノータブルパッシブスキルはハザードは#%の超過可能確率で再武装するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_4122481434",
+      "type": "desecrated",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Impale Magnitude",
+        "ja": "範囲内のスモールパッシブスキルは串刺しの強度が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_4145229342",
+      "type": "desecrated",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% Surpassing Chance to create an additional Fissure",
+        "ja": "範囲内のノータブルパッシブスキルは#%の超過可能確率で亀裂を追加で1個引き起こすも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_4260011184",
+      "type": "desecrated",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% increased Sand Disk Travel Distance",
+        "ja": "範囲内のノータブルパッシブスキルはサンドディスクの飛行距離が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "desecrated.stat_83050999",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Damage with Swords",
+        "ja": "剣によるダメージが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_1057926091",
+      "type": "explicit",
+      "text": {
+        "en": "No Mana Recovery",
+        "ja": "マナが回復しなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_1516616862",
+      "type": "explicit",
+      "text": {
+        "en": "Walking Calamity remains active in Werewolf and Wyvern Forms",
+        "ja": "ウェアウルフおよびワイバーン形態中にウォーキングカラミティはアクティブなままになる"
+      }
+    },
+    {
+      "id": "explicit.stat_1523029617",
+      "type": "explicit",
+      "text": {
+        "en": "Grants Skill: Purity of Fire",
+        "ja": "スキルを付与: ピュリティオブファイヤー"
+      }
+    },
+    {
+      "id": "explicit.stat_1929400924",
+      "type": "explicit",
+      "text": {
+        "en": "Targets you have Extracted Impale from cannot ever recover life",
+        "ja": "串刺しを取り出した対象はライフを回復できなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_1994321115",
+      "type": "explicit",
+      "text": {
+        "en": "Enemy Critical Hit Chance against you is Unlucky",
+        "ja": "プレイヤーに対する敵のクリティカルヒット率は不幸になる"
+      }
+    },
+    {
+      "id": "explicit.stat_2055963604",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Attack Speed while Leeching",
+        "ja": "リーチ中はアタックスピードが#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_2262081212",
+      "type": "explicit",
+      "text": {
+        "en": "Every 4 seconds, Recover 4 Life for every 0.5 Life Recovery per second from Regeneration",
+        "ja": "Every 4 seconds, Recover 4 Life for every 0.5 Life Recovery per second from Regeneration"
+      }
+    },
+    {
+      "id": "explicit.stat_2352969338",
+      "type": "explicit",
+      "text": {
+        "en": "Opening Blows Leech #% of Physical Attack Damage as Life",
+        "ja": "オープニングブローは物理アタックダメージの#%をライフとしてリーチする"
+      }
+    },
+    {
+      "id": "explicit.stat_239702896",
+      "type": "explicit",
+      "text": {
+        "en": "Requires no charge to use",
+        "ja": "使用にチャージを必要としなくなる"
+      }
+    },
+    {
+      "id": "explicit.stat_2540310085",
+      "type": "explicit",
+      "text": {
+        "en": "Ambushing Hits inflict Poison",
+        "ja": "Ambushing Hits inflict Poison"
+      }
+    },
+    {
+      "id": "explicit.stat_2776884566",
+      "type": "explicit",
+      "text": {
+        "en": "#% of Elemental Damage is taken from Mana before Life",
+        "ja": "元素ダメージの#%をライフの前にマナで受ける"
+      }
+    },
+    {
+      "id": "explicit.stat_3108160764",
+      "type": "explicit",
+      "text": {
+        "en": "Consumes all charges when used to grant Bloodwell for # seconds",
+        "ja": "使用時に全てのチャージを消費し、#秒間ブラッドウェルを付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_3213228749",
+      "type": "explicit",
+      "text": {
+        "en": "Gains # Charges when you use a skill per 1% of maximum Life in that Skill's Upfront Cost",
+        "ja": "スキルを使用した時にそのスキルの発動時コストのライフが最大ライフの1%に相当するごとにチャージを#個獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_3386654651",
+      "type": "explicit",
+      "text": {
+        "en": "Hits with this Weapon Impale",
+        "ja": "この武器によるヒットは串刺しを付与する"
+      }
+    },
+    {
+      "id": "explicit.stat_3471964705",
+      "type": "explicit",
+      "text": {
+        "en": "Lunar Blessing remains active in Bear and Wyvern Forms",
+        "ja": "クマおよびワイバーン形態の間、ルナーブレッシングはアクティブなままになる"
+      }
+    },
+    {
+      "id": "explicit.stat_3828375170",
+      "type": "explicit",
+      "text": {
+        "en": "Bleeding you inflict deals damage #% faster",
+        "ja": "付与した出血がダメージを与える速度が#%速くなる"
+      }
+    },
+    {
+      "id": "explicit.stat_3834562438",
+      "type": "explicit",
+      "text": {
+        "en": "Gain # Darkness on Hit with Chaos Skills",
+        "ja": "混沌スキルによるヒット時にダークネスを#獲得する"
+      }
+    },
+    {
+      "id": "explicit.stat_4075649078",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Effect of Arcane Surge on you per ten percent missing Mana",
+        "ja": "喪失マナ10%ごとにプレイヤーに対するアーケインサージの効果が#%増加する"
+      }
+    },
+    {
+      "id": "explicit.stat_4101210464",
+      "type": "explicit",
+      "text": {
+        "en": "Trigger Skittering Stone on Slam",
+        "ja": "スラム時に這い回る石をトリガーする"
+      }
+    },
+    {
+      "id": "explicit.stat_4116806996",
+      "type": "explicit",
+      "text": {
+        "en": "Extracting Impales causes you to recover #% of Extracted damage as life over 4 seconds",
+        "ja": "串刺しを取り出すとプレイヤーが取り出したダメージの#%をライフとして4秒かけて回復する"
+      }
+    },
+    {
+      "id": "explicit.stat_4224337800",
+      "type": "explicit",
+      "text": {
+        "en": "Life Leech effects are not removed when Unreserved Life is Filled",
+        "ja": "未リザーブライフが満タンになってもライフリーチ効果は取り除かれない"
+      }
+    },
+    {
+      "id": "explicit.stat_582172718",
+      "type": "explicit",
+      "text": {
+        "en": "Spells which do not already consume Power Charges consume a Power Charge if able to deal #% more Damage",
+        "ja": "既にパワーチャージを消費しないスペルは可能ならばパワーチャージを消費しダメージが#%上昇する"
+      }
+    },
+    {
+      "id": "fractured.stat_1202697865",
+      "type": "fractured",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Damage with Ambushing Skills",
+        "ja": "範囲内のスモールパッシブスキルは奇襲スキルのダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_1417549986",
+      "type": "fractured",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Damage with Swords",
+        "ja": "範囲内のスモールパッシブスキルは剣によるダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_1516616862",
+      "type": "fractured",
+      "text": {
+        "en": "Walking Calamity remains active in Werewolf and Wyvern Forms",
+        "ja": "ウェアウルフおよびワイバーン形態中にウォーキングカラミティはアクティブなままになる"
+      }
+    },
+    {
+      "id": "fractured.stat_1523029617",
+      "type": "fractured",
+      "text": {
+        "en": "Grants Skill: Purity of Fire",
+        "ja": "スキルを付与: ピュリティオブファイヤー"
+      }
+    },
+    {
+      "id": "fractured.stat_202130147",
+      "type": "fractured",
+      "text": {
+        "en": "#% Surpassing Chance to create an additional Fissure",
+        "ja": "#%の超過可能確率で亀裂を追加で1個引き起こす"
+      }
+    },
+    {
+      "id": "fractured.stat_2087242495",
+      "type": "fractured",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant Sand Disks have #% increased Area of Effect",
+        "ja": "範囲内のノータブルパッシブスキルはサンドディスクの効果範囲が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_2352969338",
+      "type": "fractured",
+      "text": {
+        "en": "Opening Blows Leech #% of Physical Attack Damage as Life",
+        "ja": "オープニングブローは物理アタックダメージの#%をライフとしてリーチする"
+      }
+    },
+    {
+      "id": "fractured.stat_311641062",
+      "type": "fractured",
+      "text": {
+        "en": "#% chance for Flasks you use to not consume Charges",
+        "ja": "#%の確率でプレイヤーが使用したフラスコのチャージを消費しない"
+      }
+    },
+    {
+      "id": "fractured.stat_3379340589",
+      "type": "fractured",
+      "text": {
+        "en": "You can apply # Maximum Impales on targets",
+        "ja": "対象に付与できる串刺しの最大数 #"
+      }
+    },
+    {
+      "id": "fractured.stat_3471964705",
+      "type": "fractured",
+      "text": {
+        "en": "Lunar Blessing remains active in Bear and Wyvern Forms",
+        "ja": "クマおよびワイバーン形態の間、ルナーブレッシングはアクティブなままになる"
+      }
+    },
+    {
+      "id": "fractured.stat_3834562438",
+      "type": "fractured",
+      "text": {
+        "en": "Gain # Darkness on Hit with Chaos Skills",
+        "ja": "混沌スキルによるヒット時にダークネスを#獲得する"
+      }
+    },
+    {
+      "id": "fractured.stat_4042144317",
+      "type": "fractured",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Shade duration",
+        "ja": "範囲内のスモールパッシブスキルはシェードの持続時間が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_4101210464",
+      "type": "fractured",
+      "text": {
+        "en": "Trigger Skittering Stone on Slam",
+        "ja": "スラム時に這い回る石をトリガーする"
+      }
+    },
+    {
+      "id": "fractured.stat_4122481434",
+      "type": "fractured",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Impale Magnitude",
+        "ja": "範囲内のスモールパッシブスキルは串刺しの強度が#%増加するも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_4145229342",
+      "type": "fractured",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% Surpassing Chance to create an additional Fissure",
+        "ja": "範囲内のノータブルパッシブスキルは#%の超過可能確率で亀裂を追加で1個引き起こすも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_4245807640",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Damage with Ambushing Skills",
+        "ja": "奇襲スキルのダメージが#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_83050999",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Damage with Swords",
+        "ja": "剣によるダメージが#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_836472423",
+      "type": "fractured",
+      "text": {
+        "en": "Small Passive Skills in Radius also grant #% increased Trap Damage",
+        "ja": "範囲内のスモールパッシブスキルはトラップダメージが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "fractured.stat_859094198",
+      "type": "fractured",
+      "text": {
+        "en": "#% increased Impale Magnitude",
+        "ja": "串刺しの強度が#%増加する"
+      }
+    },
+    {
+      "id": "fractured.stat_93265040",
+      "type": "fractured",
+      "text": {
+        "en": "Notable Passive Skills in Radius also grant #% increased Cooldown Recovery Rate for throwing Traps",
+        "ja": "範囲内のノータブルパッシブスキルはトラップ投擲のクールダウン解消レートが#%増加するも付与する"
+      }
+    },
+    {
+      "id": "rune.stat_1513447578",
+      "type": "augment",
+      "text": {
+        "en": "#% increased Damage while on Low Life",
+        "ja": "低ライフ時にダメージが#%増加する"
+      }
+    },
+    {
+      "id": "rune.stat_2244366478",
+      "type": "augment",
+      "text": {
+        "en": "Treat Cold Damage as though it was Physical for determining Impale Magnitude",
+        "ja": "串刺しの強度を決定する時に冷気ダメージを物理ダメージと仮定して扱う"
+      }
+    },
+    {
+      "id": "rune.stat_2863421619",
+      "type": "augment",
+      "text": {
+        "en": "Bonded: #% increased Energy Shield Recharge Rate",
+        "ja": "絆 エナジーシールドリチャージレートが#%増加する"
+      }
+    },
+    {
+      "id": "rune.stat_3848047105",
+      "type": "augment",
+      "text": {
+        "en": "Physical Damage from Hits also Contributes to Shock Chance",
+        "ja": "ヒットによる物理ダメージが感電確率にも寄与する"
+      }
+    },
+    {
+      "id": "rune.stat_4153164936",
+      "type": "augment",
+      "text": {
+        "en": "Bonded: Gain #% of Damage as Extra Cold Damage",
+        "ja": "絆 ダメージの#%を追加冷気ダメージとして獲得する"
+      }
+    },
+    {
+      "id": "rune.stat_4253454700",
+      "type": "augment",
+      "text": {
+        "en": "#% Chance to Block",
+        "ja": "ブロック率 #%"
+      }
+    },
+    {
+      "id": "rune.stat_770512872",
+      "type": "augment",
+      "text": {
+        "en": "Bonded: Loads an additional bolt",
+        "ja": "絆 ボルトを追加で1本装填する"
+      }
+    },
+    {
+      "id": "rune.stat_876831634",
+      "type": "augment",
+      "text": {
+        "en": "Cannot be Frozen",
+        "ja": "凍結を付与されることがなくなる"
+      }
+    },
+    {
+      "id": "rune.stat_990861711",
+      "type": "augment",
+      "text": {
+        "en": "Every Rage also grants # Life Regeneration per second",
+        "ja": "憤怒のそれぞれのスタックは毎秒#のライフ自動回復を付与する"
+      }
+    },
+    {
+      "id": "rune.stat_998711981",
+      "type": "augment",
+      "text": {
+        "en": "Runic Influx",
+        "ja": "ルーニックインフラックス"
+      }
+    },
+    {
+      "id": "skill.arcane_parry",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Arcane Parry",
+        "ja": "スキルを付与: レベル# アーケインパリィ"
+      }
+    },
+    {
+      "id": "skill.batwing_brume",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Batwing Brume",
+        "ja": "スキルを付与: レベル# バットウィングブルーム"
+      }
+    },
+    {
+      "id": "skill.blood_harvest_reservation",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Feasting Blade",
+        "ja": "スキルを付与: レベル# フィースティングブレード"
+      }
+    },
+    {
+      "id": "skill.triggered_hatching_elementals_on_slam",
+      "type": "skill",
+      "text": {
+        "en": "Grants Skill: Level # Skittering Stone",
+        "ja": "スキルを付与: レベル# スキッタリングストーン"
+      }
+    },
+    {
+      "id": "desecrated.stat_2293903600",
+      "type": "desecrated",
+      "text": {
+        "en": "# to Buried Blade Limit",
+        "ja": "埋もれた刃の上限 #"
+      },
+      "text_aliases": {
+        "ja": [
+          "埋もれし刃の上限 #"
+        ]
+      }
+    },
+    {
+      "id": "desecrated.stat_2504304878",
+      "type": "desecrated",
+      "text": {
+        "en": "#% increased Damage while at least 5 Buried Blades are in your Presence",
+        "ja": "プレイヤーの存在下に埋もれた刃が最低5本ある間ダメージが#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "プレイヤーの存在下に埋もれし刃が最低5本ある間ダメージが#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2293903600",
+      "type": "explicit",
+      "text": {
+        "en": "# to Buried Blade Limit",
+        "ja": "埋もれた刃の上限 #"
+      },
+      "text_aliases": {
+        "ja": [
+          "埋もれし刃の上限 #"
+        ]
+      }
+    },
+    {
+      "id": "explicit.stat_2504304878",
+      "type": "explicit",
+      "text": {
+        "en": "#% increased Damage while at least 5 Buried Blades are in your Presence",
+        "ja": "プレイヤーの存在下に埋もれた刃が最低5本ある間ダメージが#%増加する"
+      },
+      "text_aliases": {
+        "ja": [
+          "プレイヤーの存在下に埋もれし刃が最低5本ある間ダメージが#%増加する"
+        ]
+      }
+    },
+    {
+      "id": "implicit.stat_1197524343",
+      "type": "implicit",
+      "text": {
+        "en": "Buried Blades are Ancestrally Boosted",
+        "ja": "埋もれた刃は先祖の加護を受ける"
+      },
+      "text_aliases": {
+        "ja": [
+          "埋もれし刃は先祖の加護を受ける"
+        ]
+      }
+    }
+  ],
+  "stat_new_ids": [
+    "crafted.stat_3113764475",
+    "desecrated.stat_1202697865",
+    "desecrated.stat_1417549986",
+    "desecrated.stat_202130147",
+    "desecrated.stat_3121643068",
+    "desecrated.stat_3326644072",
+    "desecrated.stat_4122481434",
+    "desecrated.stat_4145229342",
+    "desecrated.stat_4260011184",
+    "desecrated.stat_83050999",
+    "explicit.stat_1057926091",
+    "explicit.stat_1516616862",
+    "explicit.stat_1523029617",
+    "explicit.stat_1929400924",
+    "explicit.stat_1994321115",
+    "explicit.stat_2055963604",
+    "explicit.stat_2262081212",
+    "explicit.stat_2352969338",
+    "explicit.stat_239702896",
+    "explicit.stat_2540310085",
+    "explicit.stat_2776884566",
+    "explicit.stat_3108160764",
+    "explicit.stat_3213228749",
+    "explicit.stat_3386654651",
+    "explicit.stat_3471964705",
+    "explicit.stat_3828375170",
+    "explicit.stat_3834562438",
+    "explicit.stat_4075649078",
+    "explicit.stat_4101210464",
+    "explicit.stat_4116806996",
+    "explicit.stat_4224337800",
+    "explicit.stat_582172718",
+    "fractured.stat_1202697865",
+    "fractured.stat_1417549986",
+    "fractured.stat_1516616862",
+    "fractured.stat_1523029617",
+    "fractured.stat_202130147",
+    "fractured.stat_2087242495",
+    "fractured.stat_2352969338",
+    "fractured.stat_311641062",
+    "fractured.stat_3379340589",
+    "fractured.stat_3471964705",
+    "fractured.stat_3834562438",
+    "fractured.stat_4042144317",
+    "fractured.stat_4101210464",
+    "fractured.stat_4122481434",
+    "fractured.stat_4145229342",
+    "fractured.stat_4245807640",
+    "fractured.stat_83050999",
+    "fractured.stat_836472423",
+    "fractured.stat_859094198",
+    "fractured.stat_93265040",
+    "rune.stat_1513447578",
+    "rune.stat_2244366478",
+    "rune.stat_2863421619",
+    "rune.stat_3848047105",
+    "rune.stat_4153164936",
+    "rune.stat_4253454700",
+    "rune.stat_770512872",
+    "rune.stat_876831634",
+    "rune.stat_990861711",
+    "rune.stat_998711981",
+    "skill.arcane_parry",
+    "skill.batwing_brume",
+    "skill.blood_harvest_reservation",
+    "skill.triggered_hatching_elementals_on_slam"
+  ],
+  "stat_updated_ids": [
+    "desecrated.stat_2293903600",
+    "desecrated.stat_2504304878",
+    "explicit.stat_2293903600",
+    "explicit.stat_2504304878",
+    "implicit.stat_1197524343"
+  ],
+  "augment_entries": [
+    {
+      "ref_name": "Legacy of Aegis Aurora",
+      "names": {
+        "en": "Legacy of Aegis Aurora",
+        "ja": "イージス・オーロラの遺産"
+      },
+      "effects": [
+        {
+          "categories": [
+            "TowerShield",
+            "Targe",
+            "CrestShield",
+            "Buckler"
+          ],
+          "text": {
+            "en": "#% Chance to Block",
+            "ja": "ブロック率 #%"
+          },
+          "values": [
+            5
+          ],
+          "trade_ids": [
+            "rune.stat_4253454700"
+          ],
+          "socket_bound": true
+        }
+      ],
+      "max_count": 1
+    },
+    {
+      "ref_name": "Legacy of Gatecrasher",
+      "names": {
+        "en": "Legacy of Gatecrasher",
+        "ja": "ゲートクラッシャーの遺産"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Crossbow"
+          ],
+          "text": {
+            "en": "Physical Damage from Hits also Contributes to Shock Chance",
+            "ja": "ヒットによる物理ダメージが感電確率にも寄与する"
+          },
+          "values": [
+            1
+          ],
+          "trade_ids": [
+            "rune.stat_3848047105"
+          ],
+          "socket_bound": true
+        }
+      ],
+      "max_count": 1
+    },
+    {
+      "ref_name": "Legacy of Keeper of the Arc",
+      "names": {
+        "en": "Legacy of Keeper of the Arc",
+        "ja": "アークの守り手の遺産"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Helmet"
+          ],
+          "text": {
+            "en": "Runic Influx",
+            "ja": "ルーニックインフラックス"
+          },
+          "values": [
+            -10
+          ],
+          "trade_ids": [
+            "rune.stat_998711981"
+          ],
+          "socket_bound": true
+        }
+      ],
+      "max_count": 1
+    },
+    {
+      "ref_name": "Legacy of Redbeak",
+      "names": {
+        "en": "Legacy of Redbeak",
+        "ja": "レッドビークの遺産"
+      },
+      "effects": [
+        {
+          "categories": [
+            "One Hand Sword"
+          ],
+          "text": {
+            "en": "#% increased Damage while on Low Life",
+            "ja": "低ライフ時にダメージが#%増加する"
+          },
+          "values": [
+            75
+          ],
+          "trade_ids": [
+            "rune.stat_1513447578"
+          ],
+          "socket_bound": true
+        }
+      ],
+      "max_count": 1
+    },
+    {
+      "ref_name": "Legacy of Shiversting",
+      "names": {
+        "en": "Legacy of Shiversting",
+        "ja": "シヴァースティングの遺産"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Two Hand Sword"
+          ],
+          "text": {
+            "en": "Cannot be Frozen",
+            "ja": "凍結を付与されることがなくなる"
+          },
+          "values": [
+            1
+          ],
+          "trade_ids": [
+            "rune.stat_876831634"
+          ],
+          "socket_bound": true
+        }
+      ],
+      "max_count": 1
+    },
+    {
+      "ref_name": "Legacy of Winter's Bite",
+      "names": {
+        "en": "Legacy of Winter's Bite",
+        "ja": "冬の牙の遺産"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Dagger"
+          ],
+          "text": {
+            "en": "Treat Cold Damage as though it was Physical for determining Impale Magnitude",
+            "ja": "串刺しの強度を決定する時に冷気ダメージを物理ダメージと仮定して扱う"
+          },
+          "values": [
+            1
+          ],
+          "trade_ids": [
+            "rune.stat_2244366478"
+          ],
+          "socket_bound": true
+        }
+      ],
+      "max_count": 1
+    },
+    {
+      "ref_name": "Legacy of Bristleboar",
+      "names": {
+        "en": "Legacy of Bristleboar",
+        "ja": "毛深い猪の遺産"
+      },
+      "effects": [
+        {
+          "categories": [
+            "Body Armour"
+          ],
+          "text": {
+            "en": "Gain # Rage when Hit by an Enemy",
+            "ja": "敵によるヒットを受けた時に憤怒を#獲得する"
+          },
+          "values": [
+            5
+          ],
+          "trade_ids": [
+            "rune.stat_3292710273"
+          ],
+          "socket_bound": true
+        },
+        {
+          "categories": [
+            "Body Armour"
+          ],
+          "text": {
+            "en": "Every Rage also grants # Life Regeneration per second",
+            "ja": "憤怒のそれぞれのスタックは毎秒#のライフ自動回復を付与する"
+          },
+          "values": [
+            60
+          ],
+          "trade_ids": [
+            "rune.stat_990861711"
+          ],
+          "socket_bound": true
+        }
+      ],
+      "max_count": 1
+    }
+  ],
+  "augment_new_ref_names": [
+    "Legacy of Aegis Aurora",
+    "Legacy of Gatecrasher",
+    "Legacy of Keeper of the Arc",
+    "Legacy of Redbeak",
+    "Legacy of Shiversting",
+    "Legacy of Winter's Bite"
+  ],
+  "augment_updated_ref_names": [
+    "Legacy of Bristleboar"
+  ]
+}

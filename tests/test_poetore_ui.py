@@ -527,6 +527,39 @@ def test_poe2_alt_d_capture_accepts_meta_gem_with_windows_bidi_marker(qapp):
         window.close()
 
 
+def test_poe2_alt_d_capture_accepts_reported_sable_edge(qapp):
+    window = PoetoreWindow(app_config={"poe_version": "poe2"})
+    copied = (
+        "アイテムクラス: 両手剣\n"
+        "レアリティ: ユニーク\n"
+        "漆黒の刃\n"
+        "強欲の刃\n"
+        "--------\n"
+        "アイテムレベル: 65\n"
+    )
+    try:
+        with patch(
+            "src.poetore.ui.read_item_clipboard", return_value=copied,
+        ), patch.object(
+            window, "_build_capture_error_dialog",
+        ) as error_dialog, patch.object(
+            window, "parse_current_text",
+        ) as parse, patch.object(window, "show_at_context"):
+            window._capture_item_copy()
+
+        error_dialog.assert_not_called()
+        assert window._last_capture_parse_error == ""
+        parsed_item = parse.call_args.kwargs["parsed_item"]
+        assert (parsed_item.name, parsed_item.base_type) == (
+            "Sable Edge", "Covetous Blade",
+        )
+        assert (window._trade_item_name, window._trade_base_type) == (
+            "Sable Edge", "Covetous Blade",
+        )
+    finally:
+        window.close()
+
+
 def test_capture_from_poe_remembers_the_verified_game_window(qapp):
     window = PoetoreWindow()
     try:
@@ -7000,7 +7033,7 @@ Superior Imbued Wand
 
 
 def test_magic_base_rarity_toggle_is_only_shown_for_magic_base_search(qapp):
-    window = PoetoreWindow()
+    window = PoetoreWindow(app_config={"poe_version": POE2})
     try:
         item = parse_item_text("""Item Class: Rings
 Rarity: Magic
@@ -7011,11 +7044,8 @@ Item Level: 85
 """)
         window._parsed_item = item
         window._configure_trade_presets(item)
-        assert window.magic_rarity_toggle.isHidden()
-        window.trade_preset_combo.setCurrentIndex(1)
+        assert window.trade_preset_combo.currentData() == PRESET_BASE
         assert not window.magic_rarity_toggle.isHidden()
-        assert window.magic_rarity_toggle.currentData() is False
-        window.magic_rarity_toggle.setCurrentIndex(1)
         assert window.magic_rarity_toggle.currentData() is True
         window.trade_preset_combo.setCurrentIndex(0)
         assert window.magic_rarity_toggle.isHidden()
@@ -7024,7 +7054,7 @@ Item Level: 85
 
 
 def test_magic_jewel_base_search_defaults_to_magic_exact_like_awakened(qapp):
-    window = PoetoreWindow()
+    window = PoetoreWindow(app_config={"poe_version": POE2})
     try:
         item = parse_item_text("""Item Class: Jewels
 Rarity: Magic
@@ -7036,7 +7066,7 @@ Item Level: 82
         assert item.category == "jewel"
         window._parsed_item = item
         window._configure_trade_presets(item)
-        window.trade_preset_combo.setCurrentIndex(1)
+        assert window.trade_preset_combo.currentData() == PRESET_BASE
         assert not window.magic_rarity_toggle.isHidden()
         assert window.magic_rarity_toggle.currentData() is True
     finally:
@@ -7080,11 +7110,7 @@ Item Level: 75
         window._configure_trade_presets(item)
 
         assert window.trade_preset_combo.count() == 2
-        assert window.rarity_condition_chip.text() == "非ユニーク"
-        assert not window.rarity_condition_chip.isHidden()
-        assert window.magic_rarity_toggle.isHidden()
-
-        window.trade_preset_combo.setCurrentIndex(1)
+        assert window.trade_preset_combo.currentData() == PRESET_BASE
         assert window.rarity_condition_chip.isHidden()
         assert not window.magic_rarity_toggle.isHidden()
         assert window.magic_rarity_toggle.itemText(0) == "非ユニーク"
@@ -9486,6 +9512,9 @@ def test_poe2_chiming_staff_shows_sigil_of_power_level_in_mod_list(qapp):
 { サフィックスモッド 「熟達者の」 (ティア: 1) }
 要求能力値が35%減少する""")
         window.parse_current_text()
+        assert window.trade_preset_combo.currentData() == PRESET_BASE
+        window.trade_preset_combo.setCurrentIndex(0)
+        qapp.processEvents()
 
         visible_mods = {
             window.mod_filter_tree.topLevelItem(index).text(_MOD_COLUMN_TEXT)
@@ -11243,5 +11272,268 @@ def test_completed_official_sync_refreshes_current_item_only_for_active_context(
             refresh.reset_mock()
             window._refresh_reference_price_after_official_sync(POE1, "Allflame")
             refresh.assert_not_called()
+    finally:
+        window.close()
+
+
+def test_poe2_unidentified_corrupted_diamond_shows_all_eight_candidates_and_searches_selected(
+    qapp,
+):
+    from src.poetore.poe2.trade import _price_search_payload
+
+    diamond_copy = """アイテムクラス: ジュエル
+レアリティ: ユニーク
+ダイヤモンド
+--------
+アイテムレベル: 82
+--------
+パッシブツリーで割り当てられたジュエルソケットにはめる。右クリックしてソケットから取り外すことができる。
+--------
+未鑑定
+--------
+コラプト状態"""
+    captured = []
+    icon_requests = []
+
+    class FakeReply:
+        def abort(self):
+            pass
+
+        def deleteLater(self):
+            pass
+
+    def fake_search_prices(item, league, **kwargs):
+        captured.append((item, league, kwargs))
+        return PriceResult(league, "q-poe2-diamond", 0, (), "", "", False)
+
+    window = PoetoreWindow(app_config={"poe_version": POE2, "poetore": {}})
+    try:
+        window._auto_league = "Standard"
+        window.input_edit.setPlainText(diamond_copy)
+        window.parse_current_text()
+        with (
+            patch.object(
+                window._unique_icon_manager,
+                "get",
+                side_effect=lambda req: (
+                    icon_requests.append(req.url().toString()), FakeReply()
+                )[1],
+            ),
+            patch("src.poetore.poe2.trade.search_prices", side_effect=fake_search_prices),
+        ):
+            window.search_current_item()
+            for _ in range(50):
+                qapp.processEvents()
+                if not window.unique_name_container.isHidden():
+                    break
+                QTest.qWait(10)
+
+            assert not captured
+            assert not window.unique_name_container.isHidden()
+            buttons = window.unique_name_group.buttons()
+            assert [(b.property("uniqueName"), b.text()) for b in buttons] == [
+                ("Controlled Metamorphosis", "制御された変質"),
+                ("Flesh Crucible", "肉のるつぼ"),
+                ("From Nothing", "虚空より来たる"),
+                ("Heart of the Well", "井戸の心臓"),
+                ("Megalomaniac", "メガロマニアック"),
+                ("Pale Sovereign's Demand", "青白い君主の要求"),
+                ("Prism of Belief", "信仰のプリズム"),
+                ("The Adorned", "飾り立てられしもの"),
+            ]
+            by_name = {b.property("uniqueName"): b for b in buttons}
+            assert by_name["Pale Sovereign's Demand"].property("iconUrl") is None
+            assert all(
+                b.property("iconUrl").startswith("https://web.poecdn.com/")
+                for name, b in by_name.items()
+                if name != "Pale Sovereign's Demand"
+            )
+            assert all("%NOT_FOUND%" not in url for url in icon_requests)
+            assert "8種類" in window.price_status.text()
+
+            by_name["The Adorned"].click()
+            window.search_current_item()
+            for _ in range(50):
+                qapp.processEvents()
+                if captured:
+                    break
+                QTest.qWait(10)
+
+            assert len(captured) == 1
+            searched_item, _league, options = captured[0]
+            assert searched_item.name == "The Adorned"
+            assert searched_item.base_type == "Diamond"
+            assert "unidentified" in searched_item.flags
+            payload = _price_search_payload(
+                searched_item,
+                status=options["status"],
+                stat_filters=options["stat_filters"],
+                exact_base_type=options["exact_base_type"],
+                include_corrupted=options["include_corrupted"],
+            )["query"]
+            assert payload["name"] == "The Adorned"
+            assert payload["type"] == "Diamond"
+            assert payload["filters"]["misc_filters"]["filters"]["identified"] == {
+                "option": "false"
+            }
+            assert payload["filters"]["misc_filters"]["filters"]["corrupted"] == {
+                "option": "true"
+            }
+
+            # Missing-icon candidate also selects and searches cleanly.
+            by_name["Pale Sovereign's Demand"].click()
+            window.search_current_item()
+            for _ in range(50):
+                qapp.processEvents()
+                if len(captured) >= 2:
+                    break
+                QTest.qWait(10)
+            assert captured[1][0].name == "Pale Sovereign's Demand"
+            assert captured[1][0].base_type == "Diamond"
+    finally:
+        window.close()
+
+
+def test_poe2_unidentified_unique_with_single_candidate_resolves_automatically(qapp):
+    from src.poetore.poe2.trade import _price_search_payload
+
+    single_copy = """アイテムクラス: タリスマン
+レアリティ: ユニーク
+イラクサのタリスマン
+--------
+アイテムレベル: 83
+--------
+未鑑定"""
+    captured = []
+
+    def fake_search_prices(item, league, **kwargs):
+        captured.append((item, league, kwargs))
+        return PriceResult(league, "q-poe2-single", 0, (), "", "", False)
+
+    window = PoetoreWindow(app_config={"poe_version": POE2, "poetore": {}})
+    try:
+        window._auto_league = "Standard"
+        window.input_edit.setPlainText(single_copy)
+        window.parse_current_text()
+        with patch("src.poetore.poe2.trade.search_prices", side_effect=fake_search_prices):
+            window.search_current_item()
+            for _ in range(50):
+                qapp.processEvents()
+                if captured:
+                    break
+                QTest.qWait(10)
+
+        assert window.unique_name_container.isHidden()
+        assert len(captured) == 1
+        searched_item, _league, options = captured[0]
+        assert searched_item.name == "Spiteful Floret"
+        assert searched_item.base_type == "Nettle Talisman"
+        assert "unidentified" in searched_item.flags
+        payload = _price_search_payload(
+            searched_item,
+            status=options["status"],
+            stat_filters=options["stat_filters"],
+            exact_base_type=options["exact_base_type"],
+        )["query"]
+        assert payload["name"] == "Spiteful Floret"
+        assert payload["type"] == "Nettle Talisman"
+        assert payload["filters"]["misc_filters"]["filters"]["identified"] == {
+            "option": "false"
+        }
+    finally:
+        window.close()
+
+
+def test_poe2_unidentified_wide_belt_uses_official_byrnabas_and_full_plate_auto_resolves(
+    qapp,
+):
+    from src.poetore.poe2.trade import _price_search_payload
+
+    wide_belt_copy = """アイテムクラス: ベルト
+レアリティ: ユニーク
+幅広のベルト
+--------
+アイテムレベル: 75
+--------
+未鑑定"""
+    full_plate_copy = """アイテムクラス: 鎧
+レアリティ: ユニーク
+フルプレート
+--------
+アイテムレベル: 75
+--------
+未鑑定"""
+    captured = []
+
+    class FakeReply:
+        def abort(self):
+            pass
+
+        def deleteLater(self):
+            pass
+
+    def fake_search_prices(item, league, **kwargs):
+        captured.append((item, league, kwargs))
+        return PriceResult(league, "q-poe2-official", 0, (), "", "", False)
+
+    window = PoetoreWindow(app_config={"poe_version": POE2, "poetore": {}})
+    try:
+        window._auto_league = "Standard"
+        window.input_edit.setPlainText(wide_belt_copy)
+        window.parse_current_text()
+        with (
+            patch.object(window._unique_icon_manager, "get", return_value=FakeReply()),
+            patch("src.poetore.poe2.trade.search_prices", side_effect=fake_search_prices),
+        ):
+            window.search_current_item()
+            for _ in range(50):
+                qapp.processEvents()
+                if not window.unique_name_container.isHidden():
+                    break
+                QTest.qWait(10)
+
+            buttons = window.unique_name_group.buttons()
+            assert [(b.property("uniqueName"), b.text()) for b in buttons] == [
+                ("Birthright Buckle", "遺産のバックル"),
+                ("Byrnabas", "バーナバス"),
+                ("The Gnashing Sash", "歯を鳴らす帯"),
+            ]
+            by_name = {b.property("uniqueName"): b for b in buttons}
+            by_name["Byrnabas"].click()
+            window.search_current_item()
+            for _ in range(50):
+                qapp.processEvents()
+                if captured:
+                    break
+                QTest.qWait(10)
+
+            searched_item, _league, options = captured[0]
+            assert searched_item.name == "Byrnabas"
+            assert searched_item.base_type == "Wide Belt"
+            payload = _price_search_payload(
+                searched_item,
+                status=options["status"],
+                stat_filters=options["stat_filters"],
+                exact_base_type=options["exact_base_type"],
+            )["query"]
+            assert payload["name"] == "Byrnabas"
+            assert payload["type"] == "Wide Belt"
+            assert payload["filters"]["misc_filters"]["filters"]["identified"] == {
+                "option": "false"
+            }
+
+            # Full Plate no longer includes stale Kingsguard, so it auto-resolves to 1 candidate.
+            window.input_edit.setPlainText(full_plate_copy)
+            window.parse_current_text()
+            window.search_current_item()
+            for _ in range(50):
+                qapp.processEvents()
+                if len(captured) >= 2:
+                    break
+                QTest.qWait(10)
+
+            assert window.unique_name_container.isHidden()
+            assert captured[1][0].name == "The Biting Gale"
+            assert captured[1][0].base_type == "Full Plate"
     finally:
         window.close()
