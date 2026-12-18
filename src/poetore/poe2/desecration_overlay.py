@@ -47,28 +47,20 @@ from src.poetore.window_position import path_of_exile_client_rect
 CATEGORY_LABELS = {
     "amulet": "アミュレット", "belt": "ベルト", "body_armour": "鎧",
     "boots": "靴", "bow": "弓", "claw": "クロー", "crossbow": "クロスボウ",
-    "dagger": "ダガー", "flail": "フレイル", "focus": "フォーカス",
+    "dagger": "短剣", "flail": "フレイル", "focus": "フォーカス",
     "gloves": "手袋", "helmet": "兜", "jewel": "ジュエル",
     "one_hand_axe": "片手斧", "one_hand_mace": "片手メイス",
     "one_hand_sword": "片手剣", "quiver": "矢筒", "ring": "指輪",
     "sceptre": "セプター", "shield": "盾", "spear": "スピア",
     "staff": "スタッフ", "quarterstaff": "クォータースタッフ",
     "talisman": "タリスマン", "two_hand_axe": "両手斧",
-    "two_hand_mace": "両手メイス", "two_hand_sword": "両手剣", "wand": "ワンド",
+    "trap": "トラップ", "two_hand_mace": "両手メイス",
+    "two_hand_sword": "両手剣", "wand": "ワンド",
 }
-
-UNAVAILABLE_POE2_CATEGORIES = frozenset({
-    "claw", "dagger", "flail", "one_hand_axe", "one_hand_sword",
-    "two_hand_axe", "two_hand_sword",
-})
-
 
 def selectable_categories(categories=None) -> tuple[str, ...]:
     source = available_categories() if categories is None else categories
-    return tuple(
-        category for category in source
-        if category not in UNAVAILABLE_POE2_CATEGORIES
-    )
+    return tuple(source)
 
 
 def should_retry_closed_region(resolution) -> bool:

@@ -24,8 +24,8 @@ python scripts/build_poetore_poe2_desecration_tiers.py \
   --expected-revision 868135ae474ee4014a32e3bd6a4a1d7a6e1ad4e9
 ```
 
-生成結果は通常Mod 1,443件、冒涜専用装備Mod 194件、冒涜専用ジュエルMod
-30件の計1,667件。PoB2の表示文と公式Trade日本語テンプレートの極性が異なる24件は、
+生成結果は通常Mod 1,452件、冒涜専用装備Mod 240件、冒涜専用ジュエルMod
+30件の計1,722件。PoB2の表示文と公式Trade日本語テンプレートの極性が異なる24件は、
 増加／減少だけが厳密に反転する場合に正規化している。残る11件はTier自体は収録できるが、
 OCR数値照合は未対応として診断欄へ残す。
 
@@ -208,3 +208,7 @@ Prefix/Suffix併記・未対応行の維持を回帰テストへ固定する。�
   `[3, 3]`として補完した。両方とも生成JSONの`range_override_evidence`に根拠を残す。
 - 監査結果は新規未解析0件、解消4件、数値骨格衝突0件。既存の日本語実画面fixture
   （靴・スピア、計6選択肢）は更新candidateに対して6/6件一致した。
+- 1.0で追加されたトラップをbase profileへ含め、`ModVeiled.lua`の正の`weightKey`に
+  移った陣営タグも選択条件にした。これにより短剣・トラップ・片手剣・両手剣の
+  カテゴリ専用Mod各12件（計48 source Mod）を収録する。空文字だけの補助trade hashは
+  表示Statではないため除外し、既存の未解析11件を増やさない。

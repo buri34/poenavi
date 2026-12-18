@@ -98,24 +98,23 @@ def test_high_accuracy_status_is_non_focus_and_uses_agreed_wording():
     overlay.close()
 
 
-def test_category_selector_excludes_equipment_types_not_implemented_in_poe2():
+def test_category_selector_includes_all_current_poe2_equipment_types():
     QApplication.instance() or QApplication([])
-    unavailable = (
+    current = (
         "claw", "dagger", "flail", "one_hand_axe", "one_hand_sword",
-        "two_hand_axe", "two_hand_sword",
+        "trap", "two_hand_axe", "two_hand_sword",
     )
-    assert selectable_categories(("bow", *unavailable, "spear")) == (
-        "bow", "spear",
+    assert selectable_categories(("bow", *current, "spear")) == (
+        "bow", *current, "spear",
     )
 
     overlay = CategoryChoiceOverlay()
-    overlay.show_categories(("bow", *unavailable, "spear"), QPoint(0, 0))
+    overlay.show_categories(("bow", *current, "spear"), QPoint(0, 0))
     labels = {button.text() for button in overlay.findChildren(QPushButton)}
-    assert {"弓", "スピア", "閉じる"} <= labels
-    assert not labels.intersection({
-        "クロー", "ダガー", "フレイル", "片手斧", "片手剣",
-        "両手斧", "両手剣",
-    })
+    assert {
+        "弓", "クロー", "短剣", "フレイル", "片手斧", "片手剣",
+        "トラップ", "両手斧", "両手剣", "スピア", "閉じる",
+    } <= labels
     overlay.close()
 
 
