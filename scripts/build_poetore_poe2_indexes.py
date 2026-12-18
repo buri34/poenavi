@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -35,7 +36,11 @@ AFFINITY_REVIEWED_STATS = (
     ROOT / "scripts" / "poetore-poe2-affinity-reviewed-stats.json"
 )
 EE2_SOUL_CORE_REVISION = "cf58adf17a06fe453da47f3672803a33594abcf6"
+EE2_UNIQUE_ICON_REVISION = "a025aebee21c7cda8076186806df482bba791204"
 EE2_REPOSITORY = "Kvan7/Exiled-Exchange-2"
+POE_CDN_ICON_PREFIX = "https://web.poecdn.com/"
+OFFICIAL_TRADE2_ITEMS_EN_URL = "https://www.pathofexile.com/api/trade2/data/items"
+OFFICIAL_TRADE2_ITEMS_JA_URL = "https://jp.pathofexile.com/api/trade2/data/items"
 IDENTITY_REVIEW_REPORT = ROOT / "build" / "poe2-identity-review.json"
 OFFICIAL_TRAP_SOURCE = {
     "component": "PoE2 1.0 Trap identities, category, and Stats",
@@ -774,6 +779,15 @@ class IdentityReviewRequired(ValueError):
         )
 
 
+def _audited_poe2_icon_url(value: object) -> str | None:
+    if not isinstance(value, str):
+        return None
+    url = value.strip()
+    if not url or url == "%NOT_FOUND%" or not url.startswith(POE_CDN_ICON_PREFIX):
+        return None
+    return url
+
+
 def _ee2_identity_key(row: dict) -> tuple[str, str, str]:
     namespace = str(row.get("namespace", ""))
     ref_name = str(row.get("refName", ""))
@@ -1076,6 +1090,10 @@ def build_identity_index(
                 row["category"] = en["craftable"]["category"]
             if en.get("unique"):
                 row["base_ref"] = en["unique"].get("base", "")
+            if en.get("namespace") == "UNIQUE" and str(en.get("refName", "")).strip().upper() != "INCOMPLETE":
+                icon = _audited_poe2_icon_url(en.get("icon"))
+                if icon:
+                    row["icon"] = icon
             entries.append(row)
         _apply_reviewed_identity_overrides(entries)
         _reject_unreviewed_japanese_changes(entries, verified_entries)
@@ -1129,13 +1147,30 @@ def _replace_reviewed_identity_entries(
     }
     if len(reviewed_by_key) != len(reviewed_entries):
         raise ValueError(f"{label} reviewed identity keys must be unique")
+    existing_icons = {
+        (
+            row.get("namespace", ""), row.get("ref_name", ""),
+            row.get("base_ref", ""),
+        ): icon
+        for row in entries
+        if row.get("namespace") == "UNIQUE"
+        for icon in (_audited_poe2_icon_url(row.get("icon")),)
+        if icon
+    }
+    merged = []
+    for key, row in reviewed_by_key.items():
+        if row.get("namespace") == "UNIQUE" and not _audited_poe2_icon_url(row.get("icon")):
+            existing_icon = existing_icons.get(key)
+            if existing_icon:
+                row = {**row, "icon": existing_icon}
+        merged.append(row)
     entries[:] = [
         row for row in entries
         if (
             row.get("namespace", ""), row.get("ref_name", ""),
             row.get("base_ref", ""),
         ) not in reviewed_by_key
-    ] + list(reviewed_by_key.values())
+    ] + merged
 
 
 def _reviewed_identity_variant_key(row: dict) -> tuple:
@@ -1154,10 +1189,24 @@ def _replace_reviewed_identity_variants(
     reviewed_keys = {_reviewed_identity_variant_key(row) for row in reviewed_entries}
     if len(reviewed_keys) != len(reviewed_entries):
         raise ValueError(f"{label} reviewed identity variants must be unique")
+    existing_icons = {
+        _reviewed_identity_variant_key(row): icon
+        for row in entries
+        if row.get("namespace") == "UNIQUE"
+        for icon in (_audited_poe2_icon_url(row.get("icon")),)
+        if icon
+    }
+    merged = []
+    for row in reviewed_entries:
+        if row.get("namespace") == "UNIQUE" and not _audited_poe2_icon_url(row.get("icon")):
+            existing_icon = existing_icons.get(_reviewed_identity_variant_key(row))
+            if existing_icon:
+                row = {**row, "icon": existing_icon}
+        merged.append(row)
     entries[:] = [
         row for row in entries
         if _reviewed_identity_variant_key(row) not in reviewed_keys
-    ] + list(reviewed_entries)
+    ] + merged
 
 
 def _apply_reviewed_identity_alias_updates(
@@ -1745,6 +1794,224 @@ def build_related_item_groups(
     }
 
 
+def apply_reviewed_ee2_unique_icons(
+    ee2_root: Path,
+    *,
+    expected_revision: str = EE2_UNIQUE_ICON_REVISION,
+    identity_path: Path | None = None,
+) -> dict:
+    """Attach audited PoE2 CDN icon URLs from EE2 items data to UNIQUE identities."""
+    revision = resolve_ee2_revision(ee2_root, expected_revision=expected_revision)
+    items_path = ee2_root / "renderer" / "public" / "data" / "en" / "items.ndjson"
+    ee2_rows = [
+        json.loads(line)
+        for line in items_path.read_text(encoding="utf-8").splitlines()
+        if line
+    ]
+    exact_icons: dict[tuple[str, str], str] = {}
+    icons_by_ref: dict[str, set[str]] = {}
+    for row in ee2_rows:
+        if row.get("namespace") != "UNIQUE":
+            continue
+        ref_name = str(row.get("refName", "")).strip()
+        if not ref_name or ref_name.upper() == "INCOMPLETE":
+            continue
+        icon = _audited_poe2_icon_url(row.get("icon"))
+        if not icon:
+            continue
+        base_ref = str((row.get("unique") or {}).get("base", "")).strip()
+        if base_ref:
+            exact_icons[(ref_name, base_ref)] = icon
+        icons_by_ref.setdefault(ref_name, set()).add(icon)
+    fallback_icons = {
+        ref_name: next(iter(urls))
+        for ref_name, urls in icons_by_ref.items()
+        if len(urls) == 1
+    }
+
+    target_path = identity_path or (OUTPUT / "identity_index.json")
+    identity = json.loads(target_path.read_text(encoding="utf-8"))
+    for entry in identity.get("entries", ()):
+        if entry.get("namespace") != "UNIQUE":
+            continue
+        ref_name = str(entry.get("ref_name", "")).strip()
+        base_ref = str(entry.get("base_ref", "")).strip()
+        if not ref_name or ref_name.upper() == "INCOMPLETE":
+            entry.pop("icon", None)
+            continue
+        icon = exact_icons.get((ref_name, base_ref)) or fallback_icons.get(ref_name)
+        if icon:
+            entry["icon"] = icon
+        else:
+            entry.pop("icon", None)
+
+    _append_source_revision(
+        identity,
+        component="reviewed Unique CDN icons",
+        revision=revision,
+        reason="EE2 v1.0.104 audited PoE2 Unique CDN icon URLs",
+    )
+    target_path.write_text(
+        json.dumps(identity, ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
+    return identity
+
+
+def build_unique_candidates_index(
+    items_en_path: Path,
+    items_ja_path: Path,
+    *,
+    identity_path: Path | None = None,
+    verified_at: str = "2026-12-18",
+) -> dict:
+    """Build compact runtime Unique candidates from current official Trade2 items."""
+    en_bytes = items_en_path.read_bytes()
+    ja_bytes = items_ja_path.read_bytes()
+    en_payload = json.loads(en_bytes.decode("utf-8"))
+    ja_payload = json.loads(ja_bytes.decode("utf-8"))
+
+    identity_file = identity_path or (OUTPUT / "identity_index.json")
+    identity_payload = (
+        json.loads(identity_file.read_text(encoding="utf-8"))
+        if identity_file.is_file()
+        else {"entries": [], "source_revisions": []}
+    )
+    identity_exact: dict[tuple[str, str], dict] = {}
+    identity_icons_by_name: dict[str, set[str]] = {}
+    identity_ja_by_name: dict[str, set[str]] = {}
+    for row in identity_payload.get("entries", ()):
+        if row.get("namespace") != "UNIQUE":
+            continue
+        base_ref = str(row.get("base_ref") or "").strip()
+        names = row.get("names") or {}
+        ja_name = str(names.get("ja") or "").strip()
+        icon = _audited_poe2_icon_url(row.get("icon"))
+        candidate_names = {
+            str(row.get("ref_name") or "").strip(),
+            str(names.get("en") or "").strip(),
+        }
+        for name in candidate_names:
+            if not name or "incomplete" in name.casefold():
+                continue
+            if base_ref:
+                existing = identity_exact.get((name, base_ref))
+                if existing is None or (icon and not _audited_poe2_icon_url(existing.get("icon"))):
+                    identity_exact[(name, base_ref)] = row
+            if icon:
+                identity_icons_by_name.setdefault(name, set()).add(icon)
+            if ja_name:
+                identity_ja_by_name.setdefault(name, set()).add(ja_name)
+    fallback_icons = {
+        name: next(iter(urls))
+        for name, urls in identity_icons_by_name.items()
+        if len(urls) == 1
+    }
+    fallback_ja = {
+        name: next(iter(labels))
+        for name, labels in identity_ja_by_name.items()
+        if len(labels) == 1
+    }
+
+    en_groups = {
+        str(group["id"]): [
+            row for row in group.get("entries", ())
+            if (row.get("flags") or {}).get("unique")
+        ]
+        for group in en_payload.get("result", ())
+    }
+    ja_groups = {
+        str(group["id"]): [
+            row for row in group.get("entries", ())
+            if (row.get("flags") or {}).get("unique")
+        ]
+        for group in ja_payload.get("result", ())
+    }
+
+    by_base: dict[str, dict[str, dict]] = {}
+    for group_id, en_rows in en_groups.items():
+        ja_rows = ja_groups.get(group_id, [])
+        if (
+            len(en_rows) == len(ja_rows)
+            and all(
+                str(e.get("disc") or "") == str(j.get("disc") or "")
+                for e, j in zip(en_rows, ja_rows)
+            )
+        ):
+            paired = zip(en_rows, ja_rows)
+        else:
+            paired = _aligned(en_rows, ja_rows)
+        for en_row, ja_row in paired:
+            name = str(en_row.get("name") or "").strip()
+            base_ref = str(en_row.get("type") or "").strip()
+            if not name or not base_ref or "incomplete" in name.casefold():
+                continue
+            identity_row = identity_exact.get((name, base_ref))
+            ja_label = (
+                str(ja_row.get("name") or "").strip()
+                or str(((identity_row or {}).get("names") or {}).get("ja") or "").strip()
+                or fallback_ja.get(name)
+                or name
+            )
+            icon = (
+                _audited_poe2_icon_url((identity_row or {}).get("icon"))
+                or fallback_icons.get(name)
+            )
+            bucket = by_base.setdefault(base_ref, {})
+            existing = bucket.get(name)
+            if existing is None:
+                entry = {"name": name, "ja": ja_label}
+                if icon:
+                    entry["icon"] = icon
+                bucket[name] = entry
+            else:
+                if ja_label and existing["ja"] == name:
+                    existing["ja"] = ja_label
+                if icon and "icon" not in existing:
+                    existing["icon"] = icon
+
+    entries = [
+        {
+            "base_ref": base_ref,
+            "candidates": [by_base[base_ref][name] for name in sorted(by_base[base_ref])],
+        }
+        for base_ref in sorted(by_base)
+    ]
+    icon_source = next(
+        (
+            {
+                "repository": row["repository"],
+                "revision": row["revision"],
+                "component": row["component"],
+            }
+            for row in identity_payload.get("source_revisions", ())
+            if row.get("component") == "reviewed Unique CDN icons"
+        ),
+        None,
+    )
+    source = {
+        "component": "PoE2 current official Trade2 Unique candidates",
+        "verified_at": verified_at,
+        "endpoints": {
+            "items_en": {
+                "url": OFFICIAL_TRADE2_ITEMS_EN_URL,
+                "sha256": hashlib.sha256(en_bytes).hexdigest(),
+            },
+            "items_ja": {
+                "url": OFFICIAL_TRADE2_ITEMS_JA_URL,
+                "sha256": hashlib.sha256(ja_bytes).hexdigest(),
+            },
+        },
+    }
+    if icon_source is not None:
+        source["icon_source"] = icon_source
+    return {
+        "schema_version": 1,
+        "source": source,
+        "entries": entries,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--ee2-root", type=Path)
@@ -1752,7 +2019,12 @@ def main() -> None:
     parser.add_argument("--identity-review-report", type=Path, default=IDENTITY_REVIEW_REPORT)
     parser.add_argument("--augment-only", action="store_true")
     parser.add_argument("--related-only", action="store_true")
+    parser.add_argument("--unique-candidates-only", action="store_true")
+    parser.add_argument("--items-en", type=Path)
+    parser.add_argument("--items-ja", type=Path)
+    parser.add_argument("--verified-at", default="2026-12-18")
     parser.add_argument("--reviewed-ee2-updates", action="store_true")
+    parser.add_argument("--reviewed-ee2-unique-icons", action="store_true")
     parser.add_argument("--v0162-soul-cores", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--reviewed-identity-overrides", action="store_true")
     parser.add_argument("--reviewed-official-overrides", action="store_true")
@@ -1760,7 +2032,11 @@ def main() -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     if (
         args.ee2_root is not None
-        and not (args.reviewed_ee2_updates or args.v0162_soul_cores)
+        and not (
+            args.reviewed_ee2_updates
+            or args.reviewed_ee2_unique_icons
+            or args.v0162_soul_cores
+        )
         and not args.expected_ee2_revision
     ):
         parser.error("--ee2-root requires --expected-ee2-revision")
@@ -1770,13 +2046,30 @@ def main() -> None:
                 parser.error("--reviewed-ee2-updates requires --ee2-root")
             apply_reviewed_ee2_updates(args.ee2_root)
             return
+        if args.reviewed_ee2_unique_icons:
+            if args.ee2_root is None:
+                parser.error("--reviewed-ee2-unique-icons requires --ee2-root")
+            apply_reviewed_ee2_unique_icons(
+                args.ee2_root,
+                expected_revision=args.expected_ee2_revision or EE2_UNIQUE_ICON_REVISION,
+            )
+            return
         if args.reviewed_identity_overrides:
             apply_reviewed_identity_overrides()
             return
         if args.reviewed_official_overrides:
             apply_reviewed_official_overrides()
             return
-        if args.augment_only or args.related_only:
+        if args.unique_candidates_only:
+            if args.items_en is None or args.items_ja is None:
+                parser.error("--unique-candidates-only requires --items-en and --items-ja")
+            payloads = ((
+                "unique_candidates.json",
+                build_unique_candidates_index(
+                    args.items_en, args.items_ja, verified_at=args.verified_at,
+                ),
+            ),)
+        elif args.augment_only or args.related_only:
             if args.ee2_root is None:
                 parser.error("--augment-only/--related-only requires --ee2-root")
             if args.augment_only:

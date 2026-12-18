@@ -12,6 +12,8 @@ IDENTITY_PATH = (
 STAT_PATH = IDENTITY_PATH.with_name("stat_index.json")
 AUGMENT_PATH = IDENTITY_PATH.with_name("augment_index.json")
 RELATED_ITEMS_PATH = IDENTITY_PATH.with_name("related_item_groups.json")
+UNIQUE_CANDIDATES_PATH = IDENTITY_PATH.with_name("unique_candidates.json")
+_POE_CDN_ICON_PREFIX = "https://web.poecdn.com/"
 
 _STAT_SCOPE_SUFFIXES = {
     "jewel": ("Jewel", "ジュエル"),
@@ -129,6 +131,74 @@ def resolve_identity_candidates(
 def resolve_identity(name: str, namespace: str | None = None) -> dict | None:
     candidates = resolve_identity_candidates(name, namespace)
     return candidates[0] if candidates else None
+
+
+def audited_icon_url(value: object) -> str | None:
+    """Return an audited PoE CDN icon URL, or None for missing/%NOT_FOUND% values."""
+    if not isinstance(value, str):
+        return None
+    url = value.strip()
+    if not url or url == "%NOT_FOUND%" or not url.startswith(_POE_CDN_ICON_PREFIX):
+        return None
+    return url
+
+
+@lru_cache(maxsize=1)
+def unique_candidate_entries() -> tuple[dict, ...]:
+    """Return the audited current official Trade2 Unique candidate entries."""
+    payload = json.loads(UNIQUE_CANDIDATES_PATH.read_text(encoding="utf-8"))
+    return tuple(payload.get("entries", ()))
+
+
+@lru_cache(maxsize=1)
+def unique_identities_by_base() -> dict[str, tuple[dict, ...]]:
+    """Group current official Trade2 UNIQUE candidates by exact base_ref.
+
+    Same-name variants on the same base are deduplicated and incomplete
+    placeholder rows are excluded.
+    """
+    grouped: dict[str, dict[str, dict]] = {}
+    for group in unique_candidate_entries():
+        base_ref = str(group.get("base_ref") or "").strip()
+        if not base_ref:
+            continue
+        base_key = base_ref.casefold()
+        bucket = grouped.setdefault(base_key, {})
+        for candidate in group.get("candidates", ()):
+            ref_name = str(candidate.get("name") or "").strip()
+            if not ref_name or "incomplete" in ref_name.casefold():
+                continue
+            icon = audited_icon_url(candidate.get("icon"))
+            ja_name = str(candidate.get("ja") or "").strip()
+            existing = bucket.get(ref_name)
+            if existing is None:
+                merged = {
+                    "namespace": "UNIQUE",
+                    "ref_name": ref_name,
+                    "base_ref": base_ref,
+                    "names": {"en": ref_name, **({"ja": ja_name} if ja_name else {})},
+                }
+                if icon:
+                    merged["icon"] = icon
+                bucket[ref_name] = merged
+                continue
+            if ja_name and not existing["names"].get("ja"):
+                existing["names"]["ja"] = ja_name
+            if icon and not existing.get("icon"):
+                existing["icon"] = icon
+    return {
+        base_key: tuple(bucket[name] for name in sorted(bucket))
+        for base_key, bucket in grouped.items()
+        if bucket
+    }
+
+
+def resolve_unique_identities_for_base(base_ref: str) -> tuple[dict, ...]:
+    """Return deduplicated PoE2 UNIQUE identities matching an exact base_ref."""
+    key = str(base_ref or "").strip().casefold()
+    if not key:
+        return ()
+    return unique_identities_by_base().get(key, ())
 
 
 @lru_cache(maxsize=1)
@@ -387,6 +457,7 @@ def scoped_stat_matcher_index(
 def prewarm_metadata() -> None:
     """Build every local immutable lookup used by the PoE2 parser."""
     identity_index()
+    unique_identities_by_base()
     stat_matchers()
     local_stat_matchers()
     for category in _STAT_SCOPE_SUFFIXES:

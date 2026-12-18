@@ -14,11 +14,14 @@ from ..models import ParsedItem
 from ..trade import (
     LISTED_WITHIN_OPTIONS, PRESET_BASE, PRESET_FINISHED,
     PriceListing, PriceResult, TradeApiError, TradeLeague, TradeSearchCancelled,
-    TradeStatFilter, _cached_request_json, _request_json,
+    TradeStatFilter, UniqueCandidate, _cached_request_json, _request_json,
     _defence_at_20_quality, _group_price_listings, _property_value,
     listing_item_detail_from_trade_item, physical_dps_at_20_quality,
 )
-from .metadata import augment_entries, explicit_variant_id, resolve_identity
+from .metadata import (
+    audited_icon_url, augment_entries, explicit_variant_id, resolve_identity,
+    resolve_unique_identities_for_base,
+)
 from .parser import TRADE_CATEGORY_BY_CATEGORY
 
 
@@ -1216,6 +1219,33 @@ def _apply_poe2_filter_rows(query: dict, filters) -> None:
             query["filters"].setdefault(group, {"filters": {}})["filters"][name] = value
 
 
+def unique_candidates(base_type: str) -> tuple[str, ...]:
+    """未鑑定PoE2ユニークの英語ベースから、同梱データの候補名を返す。"""
+    return tuple(
+        str(entry["ref_name"])
+        for entry in resolve_unique_identities_for_base(base_type)
+    )
+
+
+def unique_candidate_details(base_type: str) -> tuple[UniqueCandidate, ...]:
+    """未鑑定PoE2ユニーク候補へ、日本語表示名と監査済みCDNアイコンURLを付ける。"""
+    candidates = []
+    for entry in resolve_unique_identities_for_base(base_type):
+        name = str(entry.get("ref_name") or "").strip()
+        if not name:
+            continue
+        names = entry.get("names") or {}
+        display_name = str(names.get("ja") or names.get("en") or name).strip() or name
+        candidates.append(
+            UniqueCandidate(
+                name,
+                audited_icon_url(entry.get("icon")),
+                display_name,
+            )
+        )
+    return tuple(candidates)
+
+
 def build_search_query(
     item: ParsedItem,
     status: str = "online",
@@ -1279,6 +1309,10 @@ def build_search_query(
         type_filter_values["rarity"] = {"option": rarity_override}
     if stat_filters is not None:
         _apply_poe2_filter_rows(query, stat_filters)
+    elif "unidentified" in item.flags:
+        query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]["identified"] = {
+            "option": "false"
+        }
     if gem_level_min is not None or gem_sockets_min is not None:
         misc = query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]
         if gem_level_min is not None:

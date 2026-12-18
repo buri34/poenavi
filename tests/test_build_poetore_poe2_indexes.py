@@ -20,9 +20,13 @@ from scripts.build_poetore_poe2_indexes import (
     EE2_SOUL_CORE_OFFICIAL_STATS,
     EE2_SOUL_CORE_REVISION,
     EE2_SOUL_CORE_STAT_IDS,
+    EE2_UNIQUE_ICON_REVISION,
     GEM_REVIEWED_OVERRIDES,
+    OFFICIAL_TRADE2_ITEMS_EN_URL,
+    OFFICIAL_TRADE2_ITEMS_JA_URL,
     OFFICIAL_TRAP_SOURCE,
     OUTPUT,
+    POE_CDN_ICON_PREFIX,
     REVIEWED_OFFICIAL_STAT_OVERRIDES,
     UNIQUE_REVIEWED_OVERRIDES,
     V0165_REVIEWED_OVERRIDES,
@@ -36,16 +40,20 @@ from scripts.build_poetore_poe2_indexes import (
     _desecration_source,
     _gem_source,
     _apply_japanese_identity_overrides,
+    _replace_reviewed_identity_entries,
+    _replace_reviewed_identity_variants,
     _unique_source,
     _v0165_reviewed_stat_texts,
     _v0165_source,
     _v0165_stat_text_source,
     _v101_reviewed_overrides,
     _v101_source,
+    apply_reviewed_ee2_unique_icons,
     build_augment_index,
     build_identity_index,
     build_related_item_groups,
     build_stat_index,
+    build_unique_candidates_index,
     resolve_ee2_revision,
     resolve_locked_source,
 )
@@ -407,7 +415,11 @@ def test_reviewed_v0165_official_metadata_is_complete_and_runtime_ready():
     }
     for row in identities:
         key = (row["namespace"], row["ref_name"], row.get("base_ref", ""))
-        assert runtime_by_key[key] == row
+        actual = runtime_by_key[key]
+        if row["namespace"] == "UNIQUE" and "icon" not in row and "icon" in actual:
+            assert actual["icon"].startswith(POE_CDN_ICON_PREFIX)
+            actual = {k: v for k, v in actual.items() if k != "icon"}
+        assert actual == row
 
     runtime_stats = json.loads(
         (OUTPUT / "stat_index.json").read_text(encoding="utf-8")
@@ -482,7 +494,11 @@ def test_reviewed_v101_metadata_is_complete_and_runtime_ready():
             json.dumps(row.get("armour") or {}, sort_keys=True, separators=(",", ":")),
             row.get("category", ""),
         )
-        assert runtime_identity_variants[key] == row
+        actual = runtime_identity_variants[key]
+        if row["namespace"] == "UNIQUE" and "icon" not in row and "icon" in actual:
+            assert actual["icon"].startswith(POE_CDN_ICON_PREFIX)
+            actual = {k: v for k, v in actual.items() if k != "icon"}
+        assert actual == row
 
     runtime_stats = json.loads(
         (OUTPUT / "stat_index.json").read_text(encoding="utf-8")
@@ -638,7 +654,11 @@ def test_reviewed_new_gem_metadata_is_complete_and_runtime_ready():
     }
     for row in identities:
         key = (row["namespace"], row["ref_name"], row.get("base_ref", ""))
-        assert runtime_by_key[key] == row
+        actual = runtime_by_key[key]
+        if row["namespace"] == "UNIQUE" and "icon" not in row and "icon" in actual:
+            assert actual["icon"].startswith(POE_CDN_ICON_PREFIX)
+            actual = {k: v for k, v in actual.items() if k != "icon"}
+        assert actual == row
     assert ("GEM", "Heavy Projectiles II", "") not in runtime_by_key
     # Pinned was intentionally excluded by this older snapshot, then restored
     # only after the v1.0.101 review confirmed the bilingual official identity.
@@ -700,7 +720,11 @@ def test_reviewed_new_unique_metadata_is_complete_and_runtime_ready():
     }
     for row in identities:
         key = (row["namespace"], row["ref_name"], row.get("base_ref", ""))
-        assert runtime_by_key[key] == row
+        actual = runtime_by_key[key]
+        if row["namespace"] == "UNIQUE" and "icon" not in row and "icon" in actual:
+            assert actual["icon"].startswith(POE_CDN_ICON_PREFIX)
+            actual = {k: v for k, v in actual.items() if k != "icon"}
+        assert actual == row
     assert resolve_identity("ボーンメルド", "UNIQUE")["ref_name"] == "Bonemeld"
     assert resolve_identity("ブラッドバリア", "UNIQUE")["ref_name"] == "Bloodbarrier"
     assert resolve_identity("血の関門", "UNIQUE")["ref_name"] == "Bloodbarrier"
@@ -1170,3 +1194,378 @@ def test_build_related_items_is_reproducible_from_locked_ee2():
 def test_related_item_group_requires_the_unique_base_variant_when_known():
     assert related_item_group("UNIQUE", "The Last Flame", "Incense Relic") is not None
     assert related_item_group("UNIQUE", "The Last Flame", "Vase Relic") is None
+
+
+def test_build_identity_index_preserves_audited_unique_cdn_icons_and_drops_not_found(tmp_path):
+    data = tmp_path / "renderer" / "public" / "data"
+    valid_icon = "https://web.poecdn.com/gen/image/example/Adorned.png"
+    rows = {
+        "en": [
+            {
+                "namespace": "UNIQUE", "refName": "The Adorned", "name": "The Adorned",
+                "unique": {"base": "Diamond"}, "icon": valid_icon,
+            },
+            {
+                "namespace": "UNIQUE", "refName": "Pale Sovereign's Demand",
+                "name": "Pale Sovereign's Demand", "unique": {"base": "Diamond"},
+                "icon": "%NOT_FOUND%",
+            },
+            {
+                "namespace": "UNIQUE", "refName": "Untrusted Icon", "name": "Untrusted Icon",
+                "unique": {"base": "Diamond"}, "icon": "https://evil.example/icon.png",
+            },
+            {
+                "namespace": "UNIQUE", "refName": "INCOMPLETE", "name": "INCOMPLETE",
+                "unique": {"base": "Diamond"}, "icon": valid_icon,
+            },
+            {
+                "namespace": "ITEM", "refName": "Diamond", "name": "Diamond",
+                "icon": valid_icon,
+            },
+        ],
+        "ja": [
+            {
+                "namespace": "UNIQUE", "refName": "The Adorned", "name": "飾り立てられしもの",
+                "unique": {"base": "Diamond"}, "icon": valid_icon,
+            },
+            {
+                "namespace": "UNIQUE", "refName": "Pale Sovereign's Demand",
+                "name": "青白い君主の要求", "unique": {"base": "Diamond"},
+                "icon": "%NOT_FOUND%",
+            },
+            {
+                "namespace": "UNIQUE", "refName": "Untrusted Icon", "name": "未監査",
+                "unique": {"base": "Diamond"}, "icon": "https://evil.example/icon.png",
+            },
+            {
+                "namespace": "UNIQUE", "refName": "INCOMPLETE", "name": "未完",
+                "unique": {"base": "Diamond"}, "icon": valid_icon,
+            },
+            {
+                "namespace": "ITEM", "refName": "Diamond", "name": "ダイヤモンド",
+                "icon": valid_icon,
+            },
+        ],
+    }
+    for language, values in rows.items():
+        target = data / language
+        target.mkdir(parents=True)
+        (target / "items.ndjson").write_text(
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in values),
+            encoding="utf-8",
+        )
+    revision = _commit_ee2_fixture(tmp_path)
+
+    payload = build_identity_index(tmp_path, expected_revision=revision, verified_entries=[])
+    by_key = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
+        for row in payload["entries"]
+    }
+
+    assert by_key[("UNIQUE", "The Adorned", "Diamond")]["icon"] == valid_icon
+    assert "icon" not in by_key[("UNIQUE", "Pale Sovereign's Demand", "Diamond")]
+    assert "icon" not in by_key[("UNIQUE", "Untrusted Icon", "Diamond")]
+    assert "icon" not in by_key[("UNIQUE", "INCOMPLETE", "Diamond")]
+    assert "icon" not in by_key[("ITEM", "Diamond", "")]
+
+
+def test_apply_reviewed_ee2_unique_icons_is_idempotent_and_preserves_icons_across_overrides(
+    tmp_path,
+):
+    ee2_root = tmp_path / "ee2"
+    en_dir = ee2_root / "renderer" / "public" / "data" / "en"
+    en_dir.mkdir(parents=True)
+    adorned_icon = "https://web.poecdn.com/gen/image/example/Adorned.png"
+    alpha_icon = "https://web.poecdn.com/gen/image/example/AlphasHowl.png"
+    ee2_rows = [
+        {
+            "namespace": "UNIQUE", "refName": "The Adorned", "name": "The Adorned",
+            "unique": {"base": "Diamond"}, "icon": adorned_icon,
+        },
+        {
+            "namespace": "UNIQUE", "refName": "Pale Sovereign's Demand",
+            "name": "Pale Sovereign's Demand", "unique": {"base": "Diamond"},
+            "icon": "%NOT_FOUND%",
+        },
+        {
+            "namespace": "UNIQUE", "refName": "Alpha's Howl", "name": "Alpha's Howl",
+            "unique": {"base": "Plumed Cap"}, "icon": alpha_icon,
+        },
+        {
+            "namespace": "UNIQUE", "refName": "INCOMPLETE", "name": "INCOMPLETE",
+            "unique": {"base": "Diamond"}, "icon": adorned_icon,
+        },
+    ]
+    (en_dir / "items.ndjson").write_text(
+        "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in ee2_rows),
+        encoding="utf-8",
+    )
+    revision = _commit_ee2_fixture(ee2_root)
+
+    identity_path = tmp_path / "identity_index.json"
+    identity_path.write_text(
+        json.dumps({
+            "schema_version": 2,
+            "source": "fixture",
+            "entries": [
+                {
+                    "namespace": "UNIQUE", "ref_name": "The Adorned",
+                    "base_ref": "Diamond",
+                    "names": {"en": "The Adorned", "ja": "飾り立てられしもの"},
+                },
+                {
+                    "namespace": "UNIQUE", "ref_name": "Pale Sovereign's Demand",
+                    "base_ref": "Diamond", "icon": "%NOT_FOUND%",
+                    "names": {"en": "Pale Sovereign's Demand", "ja": "青白い君主の要求"},
+                },
+                {
+                    "namespace": "UNIQUE", "ref_name": "Alpha's Howl",
+                    "base_ref": "Armoured Cap",
+                    "names": {"en": "Alpha's Howl", "ja": "アルファの遠吠え"},
+                },
+                {
+                    "namespace": "UNIQUE", "ref_name": "INCOMPLETE",
+                    "base_ref": "Diamond", "icon": adorned_icon,
+                    "names": {"en": "INCOMPLETE", "ja": "未完"},
+                },
+            ],
+        }),
+        encoding="utf-8",
+    )
+
+    apply_reviewed_ee2_unique_icons(
+        ee2_root, expected_revision=revision, identity_path=identity_path,
+    )
+    first_raw = identity_path.read_text(encoding="utf-8")
+    apply_reviewed_ee2_unique_icons(
+        ee2_root, expected_revision=revision, identity_path=identity_path,
+    )
+    second_raw = identity_path.read_text(encoding="utf-8")
+    assert first_raw == second_raw
+
+    payload = json.loads(first_raw)
+    by_key = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
+        for row in payload["entries"]
+    }
+    assert by_key[("UNIQUE", "The Adorned", "Diamond")]["icon"] == adorned_icon
+    assert by_key[("UNIQUE", "Alpha's Howl", "Armoured Cap")]["icon"] == alpha_icon
+    assert "icon" not in by_key[("UNIQUE", "Pale Sovereign's Demand", "Diamond")]
+    assert "icon" not in by_key[("UNIQUE", "INCOMPLETE", "Diamond")]
+    assert any(
+        row.get("component") == "reviewed Unique CDN icons"
+        and row.get("revision") == revision
+        for row in payload["source_revisions"]
+    )
+
+    entries = payload["entries"]
+    _replace_reviewed_identity_entries(
+        entries,
+        [{
+            "namespace": "UNIQUE", "ref_name": "The Adorned",
+            "base_ref": "Diamond",
+            "names": {"en": "The Adorned", "ja": "飾り立てられしもの"},
+        }],
+        label="test",
+    )
+    _replace_reviewed_identity_variants(
+        entries,
+        [{
+            "namespace": "UNIQUE", "ref_name": "Alpha's Howl",
+            "base_ref": "Armoured Cap",
+            "names": {"en": "Alpha's Howl", "ja": "アルファの遠吠え"},
+        }],
+        label="test",
+    )
+    refreshed = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
+        for row in entries
+    }
+    assert refreshed[("UNIQUE", "The Adorned", "Diamond")]["icon"] == adorned_icon
+    assert refreshed[("UNIQUE", "Alpha's Howl", "Armoured Cap")]["icon"] == alpha_icon
+
+
+def test_runtime_identity_index_records_audited_unique_cdn_icons_from_ee2_v104():
+    identity = json.loads((OUTPUT / "identity_index.json").read_text(encoding="utf-8"))
+    assert any(
+        row.get("component") == "reviewed Unique CDN icons"
+        and row.get("revision") == EE2_UNIQUE_ICON_REVISION
+        for row in identity.get("source_revisions", ())
+    )
+    uniques = [row for row in identity["entries"] if row.get("namespace") == "UNIQUE"]
+    for row in uniques:
+        if "icon" in row:
+            assert row["ref_name"].upper() != "INCOMPLETE"
+            assert row["icon"].startswith(POE_CDN_ICON_PREFIX)
+            assert row["icon"] != "%NOT_FOUND%"
+    diamonds = {
+        row["ref_name"]: row for row in uniques if row.get("base_ref") == "Diamond"
+    }
+    assert len(diamonds) == 8
+    assert sum("icon" in row for row in diamonds.values()) == 7
+    assert "icon" not in diamonds["Pale Sovereign's Demand"]
+
+
+def test_build_unique_candidates_index_is_reproducible_and_filters_stale_entries(tmp_path):
+    items_en = tmp_path / "items_en.json"
+    items_ja = tmp_path / "items_ja.json"
+    identity_path = tmp_path / "identity_index.json"
+    byrnabas_icon = "https://web.poecdn.com/gen/image/example/Byrnabas.png"
+    adorned_icon = "https://web.poecdn.com/gen/image/example/Adorned.png"
+
+    items_en.write_text(json.dumps({
+        "result": [
+            {
+                "id": "accessory",
+                "entries": [
+                    {"name": "Byrnabas", "type": "Wide Belt", "flags": {"unique": True}},
+                    {"name": "Birthright Buckle", "type": "Wide Belt", "flags": {"unique": True}},
+                    {"name": "Birthright Buckle", "type": "Wide Belt", "flags": {"unique": True}},
+                    {"type": "Wide Belt"},
+                ],
+            },
+            {
+                "id": "jewel",
+                "entries": [
+                    {"name": "The Adorned", "type": "Diamond", "flags": {"unique": True}},
+                    {"name": "Pale Sovereign's Demand", "type": "Diamond", "flags": {"unique": True}},
+                    {"name": "INCOMPLETE", "type": "Diamond", "flags": {"unique": True}},
+                ],
+            },
+        ],
+    }), encoding="utf-8")
+    items_ja.write_text(json.dumps({
+        "result": [
+            {
+                "id": "accessory",
+                "entries": [
+                    {"name": "バーナバス", "type": "幅広ベルト", "flags": {"unique": True}},
+                    {"name": "遺産のバックル", "type": "幅広ベルト", "flags": {"unique": True}},
+                    {"name": "遺産のバックル", "type": "幅広ベルト", "flags": {"unique": True}},
+                    {"type": "幅広ベルト"},
+                ],
+            },
+            {
+                "id": "jewel",
+                "entries": [
+                    {"name": "飾り立てられしもの", "type": "ダイヤモンド", "flags": {"unique": True}},
+                    {"name": "青白い君主の要求", "type": "ダイヤモンド", "flags": {"unique": True}},
+                    {"name": "未完", "type": "ダイヤモンド", "flags": {"unique": True}},
+                ],
+            },
+        ],
+    }), encoding="utf-8")
+    identity_path.write_text(json.dumps({
+        "schema_version": 2,
+        "source": "fixture",
+        "source_revisions": [{
+            "repository": "Kvan7/Exiled-Exchange-2",
+            "revision": EE2_UNIQUE_ICON_REVISION,
+            "component": "reviewed Unique CDN icons",
+            "reason": "fixture",
+        }],
+        "entries": [
+            {
+                "namespace": "UNIQUE", "ref_name": "Brynabas", "base_ref": "Wide Belt",
+                "names": {"en": "Byrnabas", "ja": "バーナバス"}, "icon": byrnabas_icon,
+            },
+            {
+                "namespace": "UNIQUE", "ref_name": "Kingsguard", "base_ref": "Full Plate",
+                "names": {"en": "Kingsguard", "ja": "キングスガード"}, "icon": adorned_icon,
+            },
+            {
+                "namespace": "UNIQUE", "ref_name": "The Adorned", "base_ref": "Diamond",
+                "names": {"en": "The Adorned", "ja": "飾り立てられしもの"}, "icon": adorned_icon,
+            },
+            {
+                "namespace": "UNIQUE", "ref_name": "Pale Sovereign's Demand", "base_ref": "Diamond",
+                "names": {"en": "Pale Sovereign's Demand", "ja": "青白い君主の要求"},
+                "icon": "%NOT_FOUND%",
+            },
+        ],
+    }), encoding="utf-8")
+
+    first = build_unique_candidates_index(
+        items_en, items_ja, identity_path=identity_path, verified_at="2026-12-18",
+    )
+    second = build_unique_candidates_index(
+        items_en, items_ja, identity_path=identity_path, verified_at="2026-12-18",
+    )
+    assert first == second
+    assert first["schema_version"] == 1
+    assert first["source"]["verified_at"] == "2026-12-18"
+    assert first["source"]["endpoints"]["items_en"] == {
+        "url": OFFICIAL_TRADE2_ITEMS_EN_URL,
+        "sha256": hashlib.sha256(items_en.read_bytes()).hexdigest(),
+    }
+    assert first["source"]["endpoints"]["items_ja"] == {
+        "url": OFFICIAL_TRADE2_ITEMS_JA_URL,
+        "sha256": hashlib.sha256(items_ja.read_bytes()).hexdigest(),
+    }
+    assert first["source"]["icon_source"]["revision"] == EE2_UNIQUE_ICON_REVISION
+    assert first["entries"] == [
+        {
+            "base_ref": "Diamond",
+            "candidates": [
+                {"name": "Pale Sovereign's Demand", "ja": "青白い君主の要求"},
+                {"name": "The Adorned", "ja": "飾り立てられしもの", "icon": adorned_icon},
+            ],
+        },
+        {
+            "base_ref": "Wide Belt",
+            "candidates": [
+                {"name": "Birthright Buckle", "ja": "遺産のバックル"},
+                {"name": "Byrnabas", "ja": "バーナバス", "icon": byrnabas_icon},
+            ],
+        },
+    ]
+
+
+def test_runtime_unique_candidates_snapshot_matches_audited_official_invariants():
+    payload = json.loads((OUTPUT / "unique_candidates.json").read_text(encoding="utf-8"))
+    source = payload["source"]
+    assert payload["schema_version"] == 1
+    assert source["verified_at"] == "2026-12-18"
+    assert source["endpoints"]["items_en"] == {
+        "url": OFFICIAL_TRADE2_ITEMS_EN_URL,
+        "sha256": "3d1bda6d456de3b3858c4d38e3b85a33597df14980e6b6901309477aae60af13",
+    }
+    assert source["endpoints"]["items_ja"] == {
+        "url": OFFICIAL_TRADE2_ITEMS_JA_URL,
+        "sha256": "0f7641225757c7fb2033369aec8a55b6a0ed73809922d835d8799e0d8a39a91e",
+    }
+    assert source["icon_source"]["revision"] == EE2_UNIQUE_ICON_REVISION
+
+    entries = payload["entries"]
+    multi = [row for row in entries if len(row["candidates"]) > 1]
+    assert len(entries) == 701
+    assert sum(len(row["candidates"]) for row in entries) == 817
+    assert len(multi) == 71
+    assert sum(len(row["candidates"]) for row in multi) == 187
+
+    all_names = {
+        candidate["name"]
+        for row in entries
+        for candidate in row["candidates"]
+    }
+    stale = {
+        "Aerisvane's Wings", "Kingsguard", "The Dancing Mirage",
+        "Infernoclasp", "Horns of Bynden", "Brynabas", "INCOMPLETE",
+    }
+    assert all_names.isdisjoint(stale)
+
+    by_base = {row["base_ref"]: row["candidates"] for row in entries}
+    assert len(by_base["Diamond"]) == 8
+    assert [row["name"] for row in by_base["Wide Belt"]] == [
+        "Birthright Buckle", "Byrnabas", "The Gnashing Sash",
+    ]
+    byrnabas = next(row for row in by_base["Wide Belt"] if row["name"] == "Byrnabas")
+    assert byrnabas["ja"] == "バーナバス"
+    assert byrnabas["icon"].startswith(POE_CDN_ICON_PREFIX)
+    for row in entries:
+        for candidate in row["candidates"]:
+            assert candidate["name"] and candidate["ja"]
+            assert "incomplete" not in candidate["name"].casefold()
+            if "icon" in candidate:
+                assert candidate["icon"].startswith(POE_CDN_ICON_PREFIX)
+                assert candidate["icon"] != "%NOT_FOUND%"

@@ -3188,3 +3188,173 @@ def test_all_weapon_local_critical_chance_provenances_keep_the_local_stat(
     assert [(row.kind, row.stat_id) for row in item.modifiers] == [
         (kind, f"{kind}.stat_2375316951"),
     ]
+
+
+_UNIDENTIFIED_CORRUPTED_DIAMOND_JA = """アイテムクラス: ジュエル
+レアリティ: ユニーク
+ダイヤモンド
+--------
+アイテムレベル: 82
+--------
+パッシブツリーで割り当てられたジュエルソケットにはめる。右クリックしてソケットから取り外すことができる。
+--------
+未鑑定
+--------
+コラプト状態"""
+
+
+def test_unidentified_corrupted_japanese_diamond_resolves_all_eight_official_candidates():
+    from src.poetore.poe2.trade import unique_candidate_details
+
+    item = parse_item_text(_UNIDENTIFIED_CORRUPTED_DIAMOND_JA)
+    assert item.rarity == "unique"
+    assert item.name == ""
+    assert item.base_type == "Diamond"
+    assert item.category == "jewel"
+    assert set(item.flags) == {"corrupted", "unidentified"}
+
+    candidates = unique_candidate_details(item.base_type)
+    assert [(c.name, c.display_name) for c in candidates] == [
+        ("Controlled Metamorphosis", "制御された変質"),
+        ("Flesh Crucible", "肉のるつぼ"),
+        ("From Nothing", "虚空より来たる"),
+        ("Heart of the Well", "井戸の心臓"),
+        ("Megalomaniac", "メガロマニアック"),
+        ("Pale Sovereign's Demand", "青白い君主の要求"),
+        ("Prism of Belief", "信仰のプリズム"),
+        ("The Adorned", "飾り立てられしもの"),
+    ]
+    by_name = {c.name: c for c in candidates}
+    assert by_name["Pale Sovereign's Demand"].icon_url is None
+    for name, candidate in by_name.items():
+        if name == "Pale Sovereign's Demand":
+            continue
+        assert candidate.icon_url is not None
+        assert candidate.icon_url.startswith("https://web.poecdn.com/")
+
+
+def test_selected_poe2_unique_candidate_retains_unidentified_false_and_base_type():
+    from src.poetore.poe2.trade import _price_search_payload
+
+    item = parse_item_text(_UNIDENTIFIED_CORRUPTED_DIAMOND_JA)
+    selected = replace(item, name="The Adorned")
+
+    with_filters = _price_search_payload(
+        selected,
+        stat_filters=poe2_trade_filters(selected),
+        include_corrupted="only",
+    )
+    query = with_filters["query"]
+    assert query["name"] == "The Adorned"
+    assert query["type"] == "Diamond"
+    assert query["filters"]["misc_filters"]["filters"]["identified"] == {"option": "false"}
+    assert query["filters"]["misc_filters"]["filters"]["corrupted"] == {"option": "true"}
+
+    direct_query = build_search_query(selected)["query"]
+    assert direct_query["name"] == "The Adorned"
+    assert direct_query["type"] == "Diamond"
+    assert direct_query["filters"]["misc_filters"]["filters"]["identified"] == {"option": "false"}
+
+    web_query = _web_payload(
+        build_web_trade_url(selected, "Standard", with_filters, "query-id")
+    )["query"]
+    assert web_query["name"] == "飾り立てられしもの"
+    assert web_query["type"] == "ダイヤモンド"
+    assert web_query["filters"]["misc_filters"]["filters"]["identified"] == {"option": "false"}
+
+
+def test_poe2_unique_candidates_deduplicate_variants_exclude_incomplete_and_match_exact_base():
+    from src.poetore.poe2.trade import unique_candidate_details, unique_candidates
+
+    assert unique_candidates("Shrine Sceptre") == (
+        "Guiding Palm",
+        "Guiding Palm of the Eye",
+        "Guiding Palm of the Heart",
+        "Guiding Palm of the Mind",
+        "Palm of the Dreamer",
+        "Sacred Flame",
+    )
+    assert unique_candidates("Two-Stone Ring") == (
+        "Berek's Grip",
+        "Berek's Pass",
+        "Berek's Respite",
+    )
+    assert unique_candidates("Runemastered Torment Club") == ("Mjölner", "Olrovasara")
+    # Crone Knife has INCOMPLETE + Seske's Spoon in bundled data; INCOMPLETE must be excluded.
+    assert unique_candidates("Crone Knife") == ("Seske's Spoon",)
+    assert unique_candidates("Nettle Talisman") == ("Spiteful Floret",)
+    assert unique_candidate_details("Nettle Talisman")[0].display_name == "悪意の小花"
+    # Exact base_ref grouping: Runeforged / Runemastered bases stay distinct.
+    assert unique_candidates("Warden Bow") == ("Ironbound",)
+    assert unique_candidates("Runeforged Warden Bow") == ("Ironbound",)
+    assert "Runemastered Studded Boots" not in unique_candidates("Studded Boots")
+
+
+def test_all_bundled_poe2_multi_candidate_bases_resolve_cleanly():
+    from src.poetore.poe2.metadata import unique_candidate_entries
+    from src.poetore.poe2.trade import (
+        build_web_trade_url, unique_candidate_details, unique_candidates,
+    )
+
+    entries = unique_candidate_entries()
+    multi_entries = [row for row in entries if len(row["candidates"]) > 1]
+    assert len(entries) == 701
+    assert sum(len(row["candidates"]) for row in entries) == 817
+    assert len(multi_entries) == 71
+    assert sum(len(row["candidates"]) for row in multi_entries) == 187
+
+    stale = {
+        "Aerisvane's Wings", "Kingsguard", "The Dancing Mirage",
+        "Infernoclasp", "Horns of Bynden", "Brynabas", "INCOMPLETE",
+    }
+    for row in entries:
+        base_ref = row["base_ref"]
+        candidates = unique_candidate_details(base_ref)
+        names = [candidate.name for candidate in candidates]
+        assert len(names) == len(set(names))
+        assert names == [candidate["name"] for candidate in row["candidates"]]
+        assert set(names).isdisjoint(stale)
+        assert all("incomplete" not in name.casefold() for name in names)
+        assert all(candidate.display_name for candidate in candidates)
+        assert all(
+            candidate.icon_url is None
+            or (
+                candidate.icon_url.startswith("https://web.poecdn.com/")
+                and candidate.icon_url != "%NOT_FOUND%"
+            )
+            for candidate in candidates
+        )
+
+    # Stale removed uniques must no longer turn single-candidate bases into selectors.
+    assert unique_candidates("Burnished Gauntlets") == ("Pledge of Absolution",)
+    assert unique_candidates("Full Plate") == ("The Biting Gale",)
+    assert unique_candidates("Wayfarer Jacket") == ("Vow of Naoma",)
+    assert unique_candidates("Plate Belt") == (
+        "Goregirdle", "Molten Tenet", "Solerai's Radiance",
+    )
+    assert unique_candidates("Rusted Greathelm") == (
+        "Horns of Brynden", "Wings of Caelyn",
+    )
+
+    # Current official Trade2 spelling (Byrnabas) is emitted and localizes cleanly.
+    wide_belt = unique_candidate_details("Wide Belt")
+    assert [(c.name, c.display_name) for c in wide_belt] == [
+        ("Birthright Buckle", "遺産のバックル"),
+        ("Byrnabas", "バーナバス"),
+        ("The Gnashing Sash", "歯を鳴らす帯"),
+    ]
+    byrnabas_item = ParsedItem(
+        item_class="Belts", rarity="unique", name="Byrnabas",
+        base_type="Wide Belt", category="belt", flags=("unidentified",),
+    )
+    payload = build_search_query(byrnabas_item)
+    assert payload["query"]["name"] == "Byrnabas"
+    assert payload["query"]["type"] == "Wide Belt"
+    assert payload["query"]["filters"]["misc_filters"]["filters"]["identified"] == {
+        "option": "false"
+    }
+    web_query = _web_payload(
+        build_web_trade_url(byrnabas_item, "Standard", payload, "query-id")
+    )["query"]
+    assert web_query["name"] == "バーナバス"
+    assert web_query["type"] == "幅広のベルト"
