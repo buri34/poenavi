@@ -1449,6 +1449,9 @@ def test_main_window_saved_six_row_mode_scrolls_and_collapse_is_separate():
     app.processEvents()
     assert window.rate_panel.collapse_button.text() == "一覧を表示"
     assert window.rate_panel.display_mode_combo.currentData() == "6"
+    assert window.rate_panel.rate_scroll.isHidden()
+    assert window.rate_panel.status_label.isVisibleTo(window)
+    assert window.rate_panel.refresh_button.isVisibleTo(window)
     assert window.height() == 300
     window.close()
     app.processEvents()

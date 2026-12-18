@@ -437,7 +437,6 @@ class CustomExchangeRatePanel(QWidget):
         self._collapsed = not self._collapsed
         expanded = not self._collapsed
         self.rate_scroll.setVisible(expanded)
-        self.footer_widget.setVisible(expanded)
         self.collapse_button.setText("一覧を隠す" if expanded else "一覧を表示")
         action = "折りたたむ" if expanded else "展開"
         self.collapse_button.setAccessibleName(f"交換レート一覧を{action}")

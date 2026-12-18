@@ -226,7 +226,9 @@ def test_rate_list_temporarily_collapses_but_management_stays_available(
         assert panel.collapse_button.text() == "一覧を表示"
         assert panel.collapse_button.accessibleName() == "交換レート一覧を展開"
         assert panel.rate_scroll.isHidden()
-        assert panel.footer_widget.isHidden()
+        assert panel.footer_widget.isVisibleTo(panel)
+        assert panel.status_label.isVisibleTo(panel)
+        assert panel.refresh_button.isVisibleTo(panel)
         assert panel.manage_button.isVisibleTo(panel)
 
         panel.collapse_button.click()
