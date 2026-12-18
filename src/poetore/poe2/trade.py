@@ -120,6 +120,12 @@ _ARMOUR_CATEGORIES = {
     "focus", "buckler", "shield", "body_armour", "helmet", "gloves", "boots",
 }
 _TIMELESS_JEWEL_SEED_STAT_PREFIX = "explicit.stat_3418580811|"
+_CANNON_BASE_TYPE = "Trarthan Cannon"
+_CANNON_IMPLICIT_STAT_ID = "implicit.stat_3663551379"
+_SHIELD_TRADE_CATEGORIES = {
+    "Targe": "armour.targe",
+    "CrestShield": "armour.crestshield",
+}
 
 
 def _uses_awakened_rare_defaults(item: ParsedItem) -> bool:
@@ -185,6 +191,11 @@ def _stat_groups_from_filters(filters) -> list[dict]:
     for row in filters:
         if not row.enabled or not row.stat_id or row.stat_id.startswith("property."):
             continue
+        if (
+            row.stat_id == "pseudo.pseudo_number_of_unrevealed_mods"
+            and (row.min_value is None or row.min_value <= 0)
+        ):
+            continue
         minimum, maximum = row.min_value, row.max_value
         if row.inverted:
             minimum, maximum = (
@@ -195,6 +206,15 @@ def _stat_groups_from_filters(filters) -> list[dict]:
         if row.kind == "virtual-rune" and len(alternatives) > 1:
             groups.append({
                 "type": "count", "value": {"min": 1},
+                "filters": [
+                    _trade_filter_row(stat_id, minimum, maximum)
+                    for stat_id in alternatives
+                ],
+            })
+            continue
+        if row.group_type == "not":
+            groups.append({
+                "type": "not",
                 "filters": [
                     _trade_filter_row(stat_id, minimum, maximum)
                     for stat_id in alternatives
@@ -776,6 +796,7 @@ _POE2_PROPERTY_SPECS = (
 
 _POE2_STATE_LABELS = {
     "unidentified": "未鑑定",
+    "veiled": "未発現Modあり",
 }
 
 _POE2_STATE_FILTER_NAMES = {
@@ -783,6 +804,7 @@ _POE2_STATE_FILTER_NAMES = {
     "mirrored": "mirrored",
     "sanctified": "sanctified",
     "unidentified": "identified",
+    "veiled": "veiled",
 }
 
 
@@ -840,6 +862,22 @@ def poe2_search_filters(item: ParsedItem) -> tuple[TradeStatFilter, ...]:
                 "property.map_tier", "ウェイストーンティア", tier, "property", True,
                 max_value=tier, read_value=tier, exact=True,
             ))
+        affix_groups = {
+            modifier.group for modifier in item.modifiers
+            if modifier.affix in {"prefix", "suffix"} and modifier.group is not None
+        }
+        if len(affix_groups) >= 8:
+            rows.append(TradeStatFilter(
+                "pseudo.pseudo_number_of_affix_mods", "ウェイストーンのMod数",
+                float(len(affix_groups)), "pseudo", True,
+                read_value=float(len(affix_groups)), exact=True,
+            ))
+    if item.unrevealed_mod_count:
+        count = float(item.unrevealed_mod_count)
+        rows.append(TradeStatFilter(
+            "pseudo.pseudo_number_of_unrevealed_mods", "未発現Mod数",
+            count, "pseudo", True, read_value=count, exact=True,
+        ))
     if item.category == "tablet":
         uses = _property_float(item, "Uses Remaining", "残り使用回数", "使用回数残り")
         if uses is not None:
@@ -1263,6 +1301,12 @@ def build_search_query(
     listed_within: str = "any",
 ) -> dict:
     trade_category = TRADE_CATEGORY_BY_CATEGORY.get(item.category)
+    if item.category == "shield":
+        identity = resolve_identity(item.base_type, "ITEM")
+        identity_category = str((identity or {}).get("category") or "")
+        trade_category = _SHIELD_TRADE_CATEGORIES.get(
+            identity_category, trade_category,
+        )
     if trade_category is None and item.category != "wombgift":
         raise ValueError(f"PoE2 Trade category未対応: {item.category}")
     type_filters = (
@@ -1277,8 +1321,14 @@ def build_search_query(
         ),
         "filters": {"type_filters": {"filters": type_filters}},
     }
-    if exact_base_type:
+    cannon = item.category == "crossbow" and item.base_type == _CANNON_BASE_TYPE
+    if exact_base_type or cannon:
         query["type"] = item.base_type
+    elif item.category == "crossbow":
+        query["stats"].append({
+            "type": "not",
+            "filters": [{"id": _CANNON_IMPLICIT_STAT_ID}],
+        })
     type_filter_values = query["filters"]["type_filters"]["filters"]
     if item_level_min is not None or item_level_max is not None:
         type_filter_values["ilvl"] = {

@@ -7033,7 +7033,7 @@ Superior Imbued Wand
 
 
 def test_magic_base_rarity_toggle_is_only_shown_for_magic_base_search(qapp):
-    window = PoetoreWindow()
+    window = PoetoreWindow(app_config={"poe_version": POE2})
     try:
         item = parse_item_text("""Item Class: Rings
 Rarity: Magic
@@ -7044,11 +7044,8 @@ Item Level: 85
 """)
         window._parsed_item = item
         window._configure_trade_presets(item)
-        assert window.magic_rarity_toggle.isHidden()
-        window.trade_preset_combo.setCurrentIndex(1)
+        assert window.trade_preset_combo.currentData() == PRESET_BASE
         assert not window.magic_rarity_toggle.isHidden()
-        assert window.magic_rarity_toggle.currentData() is False
-        window.magic_rarity_toggle.setCurrentIndex(1)
         assert window.magic_rarity_toggle.currentData() is True
         window.trade_preset_combo.setCurrentIndex(0)
         assert window.magic_rarity_toggle.isHidden()
@@ -7057,7 +7054,7 @@ Item Level: 85
 
 
 def test_magic_jewel_base_search_defaults_to_magic_exact_like_awakened(qapp):
-    window = PoetoreWindow()
+    window = PoetoreWindow(app_config={"poe_version": POE2})
     try:
         item = parse_item_text("""Item Class: Jewels
 Rarity: Magic
@@ -7069,7 +7066,7 @@ Item Level: 82
         assert item.category == "jewel"
         window._parsed_item = item
         window._configure_trade_presets(item)
-        window.trade_preset_combo.setCurrentIndex(1)
+        assert window.trade_preset_combo.currentData() == PRESET_BASE
         assert not window.magic_rarity_toggle.isHidden()
         assert window.magic_rarity_toggle.currentData() is True
     finally:
@@ -7113,11 +7110,7 @@ Item Level: 75
         window._configure_trade_presets(item)
 
         assert window.trade_preset_combo.count() == 2
-        assert window.rarity_condition_chip.text() == "非ユニーク"
-        assert not window.rarity_condition_chip.isHidden()
-        assert window.magic_rarity_toggle.isHidden()
-
-        window.trade_preset_combo.setCurrentIndex(1)
+        assert window.trade_preset_combo.currentData() == PRESET_BASE
         assert window.rarity_condition_chip.isHidden()
         assert not window.magic_rarity_toggle.isHidden()
         assert window.magic_rarity_toggle.itemText(0) == "非ユニーク"
@@ -9519,6 +9512,9 @@ def test_poe2_chiming_staff_shows_sigil_of_power_level_in_mod_list(qapp):
 { サフィックスモッド 「熟達者の」 (ティア: 1) }
 要求能力値が35%減少する""")
         window.parse_current_text()
+        assert window.trade_preset_combo.currentData() == PRESET_BASE
+        window.trade_preset_combo.setCurrentIndex(0)
+        qapp.processEvents()
 
         visible_mods = {
             window.mod_filter_tree.topLevelItem(index).text(_MOD_COLUMN_TEXT)

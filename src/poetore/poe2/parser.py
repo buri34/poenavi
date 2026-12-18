@@ -223,6 +223,9 @@ _CLASS_CATEGORY = {
     "Talismans": "talisman", "Talisman": "talisman", "タリスマン": "talisman",
     "Bucklers": "buckler", "バックラー": "buckler",
     "Shields": "shield", "盾": "shield",
+    "Targes": "shield", "Targe": "shield", "タージ": "shield",
+    "Crest Shields": "shield", "Crest Shield": "shield",
+    "クレストシールド": "shield",
     "Body Armours": "body_armour", "鎧": "body_armour",
     "Helmets": "helmet", "兜": "helmet", "ヘルメット": "helmet",
     "Gloves": "gloves", "手袋": "gloves", "グローブ": "gloves",
@@ -250,7 +253,8 @@ _CLASS_CATEGORY = {
     "One Hand Mace": "one_mace", "Two Hand Mace": "two_mace",
     "One Hand Sword": "one_sword", "Two Hand Sword": "two_sword",
     "One Hand Axe": "one_axe", "Two Hand Axe": "two_axe", "Dagger": "dagger",
-    "Buckler": "buckler", "Shield": "shield", "Body Armour": "body_armour",
+    "Buckler": "buckler", "Shield": "shield", "Targe": "shield",
+    "CrestShield": "shield", "Body Armour": "body_armour",
     "Helmet": "helmet", "Gloves": "gloves", "Boots": "boots", "Quiver": "quiver",
     "Ring": "ring", "Amulet": "amulet", "Belt": "belt", "Focus": "focus",
 }
@@ -1045,6 +1049,7 @@ def parse_item_text(text: str) -> ParsedItem:
     if raw_base.startswith(("Exceptional ", "規格外の ")):
         flags.add("exceptional")
     augment_count = 0
+    unrevealed_mod_count = 0
     if base_type.casefold().startswith("runemastered "):
         flags.add("runemastered")
     elif base_type.casefold().startswith("runeforged "):
@@ -1107,6 +1112,13 @@ def parse_item_text(text: str) -> ParsedItem:
             properties[key.strip()] = value.strip()
             continue
         if not line or line == "--------" or line in identity_lines:
+            continue
+        if line.casefold() in {
+            "desecrated prefix", "desecrated suffix",
+            "冒涜プレフィックス", "冒涜サフィックス",
+        }:
+            unrevealed_mod_count += 1
+            flags.update({"desecrated", "veiled"})
             continue
         if _consume_special_property(category, line, properties):
             continue
@@ -1206,6 +1218,7 @@ def parse_item_text(text: str) -> ParsedItem:
         flags=tuple(sorted(flags)),
         raw_text=text,
         augment_count=augment_count,
+        unrevealed_mod_count=unrevealed_mod_count,
         unidentified_tier=unidentified_tier,
     )
     if identity_namespace == "ITEM":

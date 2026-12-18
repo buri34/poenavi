@@ -32,6 +32,9 @@ V0165_REVIEWED_STAT_TEXTS = (
 V101_REVIEWED_OVERRIDES = (
     ROOT / "scripts" / "poetore-poe2-v101-reviewed-overrides.json"
 )
+V103_REVIEWED_OVERRIDES = (
+    ROOT / "scripts" / "poetore-poe2-v103-reviewed-overrides.json"
+)
 AFFINITY_REVIEWED_STATS = (
     ROOT / "scripts" / "poetore-poe2-affinity-reviewed-stats.json"
 )
@@ -726,6 +729,101 @@ def _v101_source(payload: dict) -> dict:
     }
 
 
+def _v103_reviewed_overrides() -> dict:
+    payload = json.loads(V103_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != 1:
+        raise ValueError("unsupported v1.0.103 reviewed override schema")
+    expected_lengths = {
+        "identity_entries": 40,
+        "identity_name_updates": 12,
+        "identity_ref_replacements": 3,
+        "identity_category_updates": 45,
+        "stat_entries": 71,
+        "stat_new_ids": 66,
+        "stat_updated_ids": 5,
+        "augment_entries": 7,
+        "augment_new_ref_names": 6,
+        "augment_updated_ref_names": 1,
+    }
+    for key, expected in expected_lengths.items():
+        value = payload.get(key)
+        if not isinstance(value, list) or len(value) != expected:
+            raise ValueError(f"v1.0.103 reviewed {key} must contain {expected} rows")
+    identities = payload["identity_entries"]
+    identity_keys = {
+        (row.get("namespace"), row.get("ref_name"), row.get("base_ref", ""))
+        for row in identities
+    }
+    if len(identity_keys) != 40:
+        raise ValueError("v1.0.103 reviewed identity keys must be unique")
+    stat_ids = [row.get("id") for row in payload["stat_entries"]]
+    if not all(stat_ids) or len(stat_ids) != len(set(stat_ids)):
+        raise ValueError("v1.0.103 reviewed Stat IDs must be present and unique")
+    if set(stat_ids) != set(payload["stat_new_ids"]) | set(payload["stat_updated_ids"]):
+        raise ValueError("v1.0.103 reviewed Stat selection does not match entries")
+    excluded = (payload.get("source") or {}).get("excluded") or {}
+    if "fractured.stat_264262054" not in excluded.get("unverified_stat_ids", []):
+        raise ValueError("v1.0.103 unverified Stat must remain explicitly excluded")
+    if set(stat_ids) & set(excluded.get("unverified_stat_ids", [])):
+        raise ValueError("v1.0.103 reviewed Stats include an excluded ID")
+    for row in payload["stat_entries"]:
+        text = row.get("text") or {}
+        if not all(isinstance(text.get(language), str) and text[language]
+                   for language in ("en", "ja")):
+            raise ValueError("v1.0.103 reviewed Stats require bilingual text")
+        aliases = row.get("text_aliases") or {}
+        if any(
+            language not in {"en", "ja"}
+            or not isinstance(values, list)
+            or not values
+            or not all(isinstance(value, str) and value for value in values)
+            or any(value.count("#") != text[language].count("#") for value in values)
+            for language, values in aliases.items()
+        ):
+            raise ValueError(
+                "v1.0.103 reviewed Stat aliases must preserve numeric placeholders"
+            )
+    augments = payload["augment_entries"]
+    if len({row.get("ref_name") for row in augments}) != 7:
+        raise ValueError("v1.0.103 reviewed Augment refNames must be unique")
+    for row in augments:
+        if not row.get("ref_name") or row.get("max_count") != 1 or not row.get("effects"):
+            raise ValueError("v1.0.103 reviewed Augments are incomplete")
+        for effect in row["effects"]:
+            text = effect.get("text") or {}
+            if (
+                not effect.get("categories")
+                or not effect.get("trade_ids")
+                or not all(text.get(language) for language in ("en", "ja"))
+                or "values" not in effect
+                or effect.get("socket_bound") is not True
+            ):
+                raise ValueError("v1.0.103 reviewed Augment effects are incomplete")
+    bristleboar = next(
+        row for row in augments if row["ref_name"] == "Legacy of Bristleboar"
+    )
+    if [effect["values"] for effect in bristleboar["effects"]] != [[5], [60]]:
+        raise ValueError("v1.0.103 Bristleboar effects must preserve 5/60 separation")
+    return payload
+
+
+def _v103_source(payload: dict) -> dict:
+    source = payload["source"]
+    return {
+        "component": "EE2 v1.0.103 reviewed identities, Stats, and Augments",
+        "verified_at": source["verified_at"],
+        "ee2": {
+            "repository": source["ee2_repository"],
+            "from": source["ee2_from"],
+            "to": source["ee2_to"],
+            "release": source["release"],
+        },
+        "official_sha256": source["official_sha256"],
+        "selection": source["selection"],
+        "excluded": source["excluded"],
+    }
+
+
 def _desecration_source(payload: dict) -> dict:
     source = payload["source"]
     return {
@@ -1239,6 +1337,67 @@ def _apply_reviewed_identity_alias_updates(
                 row["names"][language] = current_name
 
 
+def _apply_reviewed_identity_ref_replacements(
+    entries: list[dict], replacements: list[dict], *, label: str,
+) -> None:
+    for replacement in replacements:
+        namespace = replacement["namespace"]
+        old_ref_name = replacement["old_ref_name"]
+        new_ref_name = replacement["new_ref_name"]
+        targets = [
+            row for row in entries
+            if row.get("namespace") == namespace
+            and row.get("ref_name") == new_ref_name
+        ]
+        if not targets:
+            raise ValueError(
+                f"{label} identity replacement target is missing: "
+                f"{namespace}/{new_ref_name}"
+            )
+        removed = [
+            row for row in entries
+            if row.get("namespace") == namespace
+            and row.get("ref_name") == old_ref_name
+        ]
+        if not removed:
+            raise ValueError(
+                f"{label} identity replacement source is missing: "
+                f"{namespace}/{old_ref_name}"
+            )
+        for target in targets:
+            for language, aliases in replacement.get("preserve_as_aliases", {}).items():
+                destination = target.setdefault("aliases", {}).setdefault(language, [])
+                for alias in aliases:
+                    if alias and alias != (target.get("names") or {}).get(language) and alias not in destination:
+                        destination.append(alias)
+        entries[:] = [row for row in entries if row not in removed]
+
+
+def _apply_reviewed_identity_category_updates(
+    entries: list[dict], updates: list[dict], *, label: str,
+) -> None:
+    for update in updates:
+        matches = [
+            row for row in entries
+            if row.get("namespace") == update["namespace"]
+            and row.get("ref_name") == update["ref_name"]
+            and row.get("base_ref", "") == update.get("base_ref", "")
+        ]
+        if not matches:
+            raise ValueError(
+                f"{label} identity category target is missing: "
+                f"{update['namespace']}/{update['ref_name']}"
+            )
+        for row in matches:
+            current = row.get("category")
+            if current not in {update["from"], update["to"]}:
+                raise ValueError(
+                    f"{label} identity category changed unexpectedly for "
+                    f"{update['namespace']}/{update['ref_name']}: {current!r}"
+                )
+            row["category"] = update["to"]
+
+
 def apply_reviewed_official_overrides() -> None:
     """Apply reviewed live-Trade2 identity and Stat subsets without a full refresh."""
     identity = json.loads((OUTPUT / "identity_index.json").read_text(encoding="utf-8"))
@@ -1392,6 +1551,43 @@ def apply_reviewed_official_overrides() -> None:
         row for row in augment.get("source_revisions", [])
         if row.get("component") != v101_source["component"]
     ] + [v101_source]
+
+    v103_reviewed = _v103_reviewed_overrides()
+    v103_source = _v103_source(v103_reviewed)
+    _replace_reviewed_identity_variants(
+        identity["entries"], v103_reviewed["identity_entries"],
+        label="v1.0.103",
+    )
+    _apply_reviewed_identity_alias_updates(
+        identity["entries"], v103_reviewed["identity_name_updates"],
+        label="v1.0.103",
+    )
+    _apply_reviewed_identity_category_updates(
+        identity["entries"], v103_reviewed["identity_category_updates"],
+        label="v1.0.103",
+    )
+    _apply_reviewed_identity_ref_replacements(
+        identity["entries"], v103_reviewed["identity_ref_replacements"],
+        label="v1.0.103",
+    )
+    identity["source_revisions"] = [
+        row for row in identity.get("source_revisions", [])
+        if row.get("component") != v103_source["component"]
+    ] + [v103_source]
+    for row in v103_reviewed["stat_entries"]:
+        by_id[row["id"]] = row
+    stats["entries"] = list(by_id.values())
+    stats["source_revisions"] = [
+        row for row in stats.get("source_revisions", [])
+        if row.get("component") != v103_source["component"]
+    ] + [v103_source]
+    for row in v103_reviewed["augment_entries"]:
+        by_augment[row["ref_name"]] = row
+    augment["entries"] = list(by_augment.values())
+    augment["source_revisions"] = [
+        row for row in augment.get("source_revisions", [])
+        if row.get("component") != v103_source["component"]
+    ] + [v103_source]
 
     for name, payload in (
         ("identity_index.json", identity), ("stat_index.json", stats),

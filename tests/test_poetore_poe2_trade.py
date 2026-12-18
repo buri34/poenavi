@@ -3358,3 +3358,80 @@ def test_all_bundled_poe2_multi_candidate_bases_resolve_cleanly():
     )["query"]
     assert web_query["name"] == "バーナバス"
     assert web_query["type"] == "幅広のベルト"
+
+
+@pytest.mark.parametrize(
+    ("base_type", "identity_category", "trade_category"),
+    [
+        ("Runeforged Painted Tower Shield", "Shield", "armour.shield"),
+        ("Runeforged Aureate Targe", "Targe", "armour.targe"),
+        ("Omen Crest Shield", "CrestShield", "armour.crestshield"),
+    ],
+)
+def test_reviewed_shield_subcategories_are_sent_to_trade2(
+    base_type, identity_category, trade_category,
+):
+    item = ParsedItem("Shields", "rare", "", base_type, "shield")
+    entry = poe2_trade.resolve_identity(base_type, "ITEM")
+    assert entry and entry["category"] == identity_category
+
+    query = build_search_query(item, exact_base_type=False)["query"]
+
+    assert "type" not in query
+    assert query["filters"]["type_filters"]["filters"]["category"] == {
+        "option": trade_category,
+    }
+
+
+def test_relaxed_crossbow_search_excludes_cannons_but_cannon_keeps_exact_type():
+    crossbow = ParsedItem("Crossbows", "rare", "", "Advanced Bombard Crossbow", "crossbow")
+    cannon = replace(crossbow, base_type="Trarthan Cannon")
+
+    relaxed = build_search_query(crossbow, exact_base_type=False)["query"]
+    cannon_query = build_search_query(cannon, exact_base_type=False)["query"]
+
+    assert relaxed["stats"][-1] == {
+        "type": "not",
+        "filters": [{"id": "implicit.stat_3663551379"}],
+    }
+    assert cannon_query["type"] == "Trarthan Cannon"
+    assert all(group["type"] != "not" for group in cannon_query["stats"])
+
+
+def test_waystone_with_eight_affixes_adds_exact_affix_count_pseudo():
+    modifiers = tuple(
+        ItemModifier(
+            f"mod {index}", (float(index),), affix="prefix" if index < 4 else "suffix",
+            group=index, stat_id=f"explicit.test_{index}",
+        )
+        for index in range(8)
+    )
+    item = ParsedItem("Waystones", "rare", "", "Waystone (Tier 16)", "waystone", modifiers=modifiers)
+
+    rows = poe2_search_filters(item)
+    count = next(row for row in rows if row.stat_id == "pseudo.pseudo_number_of_affix_mods")
+
+    assert count.enabled and count.min_value == 8
+
+
+def test_unrevealed_count_is_editable_and_zero_keeps_veiled_state_only():
+    item = ParsedItem(
+        "Jewels", "unique", "Heart of the Well", "Diamond", "jewel",
+        flags=("desecrated", "veiled"), unrevealed_mod_count=5,
+    )
+    rows = poe2_trade_filters(item)
+    count = next(row for row in rows if row.stat_id == "pseudo.pseudo_number_of_unrevealed_mods")
+    veiled = next(row for row in rows if row.stat_id == "property.state.veiled")
+
+    edited = tuple(replace(row, min_value=0) if row is count else row for row in rows)
+    query = build_search_query(item, stat_filters=edited)["query"]
+
+    assert count.enabled and count.min_value == 5
+    assert veiled.enabled
+    assert all(
+        stat["id"] != "pseudo.pseudo_number_of_unrevealed_mods"
+        for group in query["stats"] for stat in group["filters"]
+    )
+    assert query["filters"]["misc_filters"]["filters"]["veiled"] == {
+        "option": "true",
+    }

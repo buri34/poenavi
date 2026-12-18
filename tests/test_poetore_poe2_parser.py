@@ -61,7 +61,8 @@ UNIQUE_BASE_CLASS = {
     "Crossbow": "Crossbows", "Dagger": "Daggers", "Gloves": "Gloves",
     "Helmet": "Helmets", "Jewel": "Jewels", "One Hand Sword": "One Hand Swords",
     "Quiver": "Quivers", "Ring": "Rings", "Sceptre": "Sceptres",
-    "Shield": "Shields", "Spear": "Spears", "Staff": "Staves",
+    "Shield": "Shields", "Targe": "Targes", "CrestShield": "Crest Shields",
+    "Spear": "Spears", "Staff": "Staves",
     "Two Hand Sword": "Two Hand Swords", "Wand": "Wands",
     "Warstaff": "Quarterstaves",
 }
@@ -2125,4 +2126,33 @@ def test_every_reviewed_all_category_identity_resolves_to_its_canonical_base():
             )
             expected_base = row["ref_name"]
 
+        expected_base = {
+            "Crimson Copper": "Sanguar Resin",
+            "Crimson Leather": "Sanguar Thread",
+            "Crimson Silver": "Sanguar Oil",
+        }.get(row["ref_name"], expected_base)
         assert parse_item_text(text).base_type == expected_base, row["ref_name"]
+
+
+def test_heart_of_the_well_preserves_unrevealed_desecrated_slots():
+    item = parse_item_text("""Item Class: Jewels
+Rarity: Unique
+Heart of the Well
+Diamond
+--------
+Item Level: 73
+--------
+{ Prefix Modifier "Veiled" }
+Desecrated Prefix
+{ Prefix Modifier "Veiled" }
+Desecrated Prefix
+{ Suffix Modifier "Veiled" }
+Desecrated Suffix
+{ Suffix Modifier "Veiled" }
+Desecrated Suffix
+{ Suffix Modifier "Veiled" }
+Desecrated Suffix
+""")
+
+    assert item.unrevealed_mod_count == 5
+    assert {"desecrated", "veiled"}.issubset(item.flags)

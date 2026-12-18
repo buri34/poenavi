@@ -6222,7 +6222,14 @@ class PoetoreWindow(QWidget):
             primary_label = "完成品"
         self.trade_preset_combo.setItemText(0, primary_label)
         self.trade_preset_combo.setSecondAvailable(PRESET_BASE in presets)
-        self.trade_preset_combo.setCurrentIndex(0)
+        defaults_to_magic_base = bool(
+            self.poe_version == POE2
+            and rarity in {"magic", "マジック"}
+            and PRESET_BASE in presets
+            and (is_equipment_category(item.category)
+                 or item.category in {"cluster_jewel", "jewel", "abyss_jewel"})
+        )
+        self.trade_preset_combo.setCurrentIndex(1 if defaults_to_magic_base else 0)
         if dedicated_exact:
             self.trade_preset_combo.setToolTip(
                 "このアイテム種別に必要な条件だけを使う専用検索です。"

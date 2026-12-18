@@ -32,6 +32,7 @@ from scripts.build_poetore_poe2_indexes import (
     V0165_REVIEWED_OVERRIDES,
     V0165_REVIEWED_STAT_TEXTS,
     V101_REVIEWED_OVERRIDES,
+    V103_REVIEWED_OVERRIDES,
     _aligned,
     _affinity_reviewed_stats,
     _affinity_source,
@@ -48,6 +49,8 @@ from scripts.build_poetore_poe2_indexes import (
     _v0165_stat_text_source,
     _v101_reviewed_overrides,
     _v101_source,
+    _v103_reviewed_overrides,
+    _v103_source,
     apply_reviewed_ee2_unique_icons,
     build_augment_index,
     build_identity_index,
@@ -380,6 +383,11 @@ def test_reviewed_official_trap_metadata_is_complete():
 
 def test_reviewed_v0165_official_metadata_is_complete_and_runtime_ready():
     reviewed = json.loads(V0165_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
+    v103_reviewed = _v103_reviewed_overrides()
+    v103_name_updates = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", "")): row
+        for row in v103_reviewed["identity_name_updates"]
+    }
     identities = reviewed["identity_entries"]
     stats = reviewed["stat_entries"]
     excluded = reviewed["excluded_identity_candidates"]
@@ -419,14 +427,23 @@ def test_reviewed_v0165_official_metadata_is_complete_and_runtime_ready():
         if row["namespace"] == "UNIQUE" and "icon" not in row and "icon" in actual:
             assert actual["icon"].startswith(POE_CDN_ICON_PREFIX)
             actual = {k: v for k, v in actual.items() if k != "icon"}
-        assert actual == row
+        expected = row
+        if key in v103_name_updates:
+            update = v103_name_updates[key]
+            expected = {
+                **row,
+                "names": {**row["names"], **update["names"]},
+                "aliases": update["preserve_as_aliases"],
+            }
+        assert actual == expected
 
     runtime_stats = json.loads(
         (OUTPUT / "stat_index.json").read_text(encoding="utf-8")
     )
     runtime_stats_by_id = {row["id"]: row for row in runtime_stats["entries"]}
+    v103_stats_by_id = {row["id"]: row for row in v103_reviewed["stat_entries"]}
     for row in stats:
-        assert runtime_stats_by_id[row["id"]] == row
+        assert runtime_stats_by_id[row["id"]] == v103_stats_by_id.get(row["id"], row)
 
     source = _v0165_source(reviewed)
     assert source in runtime_identity["source_revisions"]
@@ -435,6 +452,11 @@ def test_reviewed_v0165_official_metadata_is_complete_and_runtime_ready():
 
 def test_reviewed_v101_metadata_is_complete_and_runtime_ready():
     reviewed = _v101_reviewed_overrides()
+    v103_reviewed = _v103_reviewed_overrides()
+    v103_category_keys = {
+        (row["namespace"], row["ref_name"], row.get("base_ref", ""))
+        for row in v103_reviewed["identity_category_updates"]
+    }
     identities = reviewed["identity_entries"]
     stats = reviewed["stat_entries"]
     augments = reviewed["augment_entries"]
@@ -492,20 +514,31 @@ def test_reviewed_v101_metadata_is_complete_and_runtime_ready():
             row.get("namespace", ""), row.get("ref_name", ""),
             row.get("base_ref", ""), tuple(row.get("tags") or ()),
             json.dumps(row.get("armour") or {}, sort_keys=True, separators=(",", ":")),
-            row.get("category", ""),
+            (
+                "CrestShield"
+                if (
+                    row.get("namespace", ""), row.get("ref_name", ""),
+                    row.get("base_ref", ""),
+                ) in v103_category_keys
+                else row.get("category", "")
+            ),
         )
         actual = runtime_identity_variants[key]
+        expected = row
+        if key[-1] == "CrestShield" and row.get("category") == "Shield":
+            expected = {**row, "category": "CrestShield"}
         if row["namespace"] == "UNIQUE" and "icon" not in row and "icon" in actual:
             assert actual["icon"].startswith(POE_CDN_ICON_PREFIX)
             actual = {k: v for k, v in actual.items() if k != "icon"}
-        assert actual == row
+        assert actual == expected
 
     runtime_stats = json.loads(
         (OUTPUT / "stat_index.json").read_text(encoding="utf-8")
     )
     runtime_stats_by_id = {row["id"]: row for row in runtime_stats["entries"]}
+    v103_stats_by_id = {row["id"]: row for row in v103_reviewed["stat_entries"]}
     for row in stats:
-        assert runtime_stats_by_id[row["id"]] == row
+        assert runtime_stats_by_id[row["id"]] == v103_stats_by_id.get(row["id"], row)
 
     runtime_augments = json.loads(
         (OUTPUT / "augment_index.json").read_text(encoding="utf-8")
@@ -552,6 +585,102 @@ def test_reviewed_v101_identity_and_stat_texts_all_resolve():
             assert row["id"] in {
                 candidate["id"] for candidate, _values in candidates
             }
+
+
+def test_reviewed_v103_metadata_is_complete_and_runtime_ready():
+    reviewed = _v103_reviewed_overrides()
+    assert V103_REVIEWED_OVERRIDES.is_file()
+    assert reviewed["source"]["selection"] == {
+        "identity_new_keys": 40,
+        "identity_name_updates": 12,
+        "identity_ref_replacements": 3,
+        "identity_crest_category_updates": 45,
+        "stat_new_ids": 66,
+        "stat_semantic_changed_ja_ids": 50,
+        "stat_semantic_changed_en_ids": 3,
+        "stat_already_current_ids": 45,
+        "stat_applied_text_updates": 5,
+        "augment_new": 6,
+        "augment_updated": 1,
+    }
+
+    runtime_identity = json.loads(
+        (OUTPUT / "identity_index.json").read_text(encoding="utf-8")
+    )
+    identity_by_key = {
+        (
+            row.get("namespace", ""), row.get("ref_name", ""),
+            row.get("base_ref", ""),
+        ): row
+        for row in runtime_identity["entries"]
+    }
+    for row in reviewed["identity_entries"]:
+        key = (row["namespace"], row["ref_name"], row.get("base_ref", ""))
+        assert key in identity_by_key
+        assert identity_by_key[key]["names"] == row["names"]
+    for update in reviewed["identity_name_updates"]:
+        key = (
+            update["namespace"], update["ref_name"], update.get("base_ref", ""),
+        )
+        actual = identity_by_key[key]
+        assert actual["names"]["ja"] == update["names"]["ja"]
+        for alias in update["preserve_as_aliases"]["ja"]:
+            assert alias in actual["aliases"]["ja"]
+    assert not any(
+        row["ref_name"] in {"Crimson Copper", "Crimson Leather", "Crimson Silver"}
+        for row in runtime_identity["entries"]
+    )
+    for replacement in reviewed["identity_ref_replacements"]:
+        actual = identity_by_key[(replacement["namespace"], replacement["new_ref_name"], "")]
+        for language, aliases in replacement["preserve_as_aliases"].items():
+            preserved = set(actual["aliases"][language]) | {actual["names"][language]}
+            assert set(aliases) <= preserved
+    for update in reviewed["identity_category_updates"]:
+        key = (update["namespace"], update["ref_name"], update.get("base_ref", ""))
+        assert identity_by_key[key]["category"] == "CrestShield"
+
+    runtime_stats = json.loads(
+        (OUTPUT / "stat_index.json").read_text(encoding="utf-8")
+    )
+    stats_by_id = {row["id"]: row for row in runtime_stats["entries"]}
+    for row in reviewed["stat_entries"]:
+        assert stats_by_id[row["id"]] == row
+    assert "fractured.stat_264262054" not in stats_by_id
+    for stat_id in reviewed["source"]["excluded"]["preserved_removed_stat_ids"]:
+        assert stat_id in stats_by_id
+
+    runtime_augments = json.loads(
+        (OUTPUT / "augment_index.json").read_text(encoding="utf-8")
+    )
+    augments_by_ref = {row["ref_name"]: row for row in runtime_augments["entries"]}
+    for row in reviewed["augment_entries"]:
+        assert augments_by_ref[row["ref_name"]] == row
+    bristleboar = augments_by_ref["Legacy of Bristleboar"]
+    assert [effect["values"] for effect in bristleboar["effects"]] == [[5], [60]]
+    assert bristleboar["max_count"] == 1
+
+    source = _v103_source(reviewed)
+    assert source in runtime_identity["source_revisions"]
+    assert source in runtime_stats["source_revisions"]
+    assert source in runtime_augments["source_revisions"]
+
+
+def test_reviewed_v103_legacy_stat_aliases_resolve_to_current_ids():
+    reviewed = _v103_reviewed_overrides()
+    for row in reviewed["stat_entries"]:
+        for language, aliases in (row.get("text_aliases") or {}).items():
+            for template in aliases:
+                rendered = template
+                value = 1
+                while "#" in rendered:
+                    rendered = rendered.replace("#", str(value), 1)
+                    value += 1
+                candidates = resolve_stat_line_candidates(
+                    rendered, preferred_type=row["type"],
+                )
+                assert row["id"] in {
+                    candidate["id"] for candidate, _values in candidates
+                }, (language, row["id"], rendered)
 
 
 def test_reviewed_dagger_metadata_is_complete_and_runtime_ready():
@@ -658,6 +787,8 @@ def test_reviewed_new_gem_metadata_is_complete_and_runtime_ready():
         if row["namespace"] == "UNIQUE" and "icon" not in row and "icon" in actual:
             assert actual["icon"].startswith(POE_CDN_ICON_PREFIX)
             actual = {k: v for k, v in actual.items() if k != "icon"}
+        if "aliases" not in row:
+            actual = {k: v for k, v in actual.items() if k != "aliases"}
         assert actual == row
     assert ("GEM", "Heavy Projectiles II", "") not in runtime_by_key
     # Pinned was intentionally excluded by this older snapshot, then restored
@@ -724,6 +855,10 @@ def test_reviewed_new_unique_metadata_is_complete_and_runtime_ready():
         if row["namespace"] == "UNIQUE" and "icon" not in row and "icon" in actual:
             assert actual["icon"].startswith(POE_CDN_ICON_PREFIX)
             actual = {k: v for k, v in actual.items() if k != "icon"}
+        if row.get("category") == "Shield" and actual.get("category") == "CrestShield":
+            actual = {**actual, "category": "Shield"}
+        if "aliases" not in row:
+            actual = {k: v for k, v in actual.items() if k != "aliases"}
         assert actual == row
     assert resolve_identity("ボーンメルド", "UNIQUE")["ref_name"] == "Bonemeld"
     assert resolve_identity("ブラッドバリア", "UNIQUE")["ref_name"] == "Bloodbarrier"
@@ -793,9 +928,9 @@ def test_reviewed_japanese_identity_resolves(namespace, japanese, ref_name):
 def test_generated_augment_index_has_fixed_source_and_trade_ids():
     generated = json.loads((OUTPUT / "augment_index.json").read_text(encoding="utf-8"))
     assert EE2_SOUL_CORE_REVISION in generated["source"]
-    assert len(generated["entries"]) == 304
+    assert len(generated["entries"]) == 309
     effects = [effect for row in generated["entries"] for effect in row["effects"]]
-    assert len(effects) == 530
+    assert len(effects) == 535
     assert all(effect["categories"] and effect["trade_ids"] for effect in effects)
     by_ref = {row["ref_name"]: row for row in generated["entries"]}
     automation = by_ref["Jiquani's Soul Core of Automation"]["effects"][0]
@@ -875,7 +1010,7 @@ def test_reviewed_legacy_augments_have_one_item_cap_and_ordered_values():
         if ref_name.startswith("Legacy of ")
     )
     assert [effect["values"] for effect in by_ref["Legacy of Bristleboar"]["effects"]] == [
-        [5], [10],
+        [5], [60],
     ]
     assert [effect["values"] for effect in by_ref["Legacy of Elevore"]["effects"]] == [
         [60], [1],
