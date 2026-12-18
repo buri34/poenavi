@@ -170,6 +170,27 @@ def test_v0165_montante_bilingual_identity_reaches_trade_query(
     }
 
 
+def test_reported_sable_edge_japanese_identity_reaches_trade_query():
+    item = parse_item_text(
+        "アイテムクラス: 両手剣\n"
+        "レアリティ: ユニーク\n"
+        "漆黒の刃\n"
+        "強欲の刃\n"
+        "--------\n"
+        "アイテムレベル: 65\n"
+    )
+    payload = build_search_query(item)["query"]
+
+    assert (item.name, item.base_type, item.category) == (
+        "Sable Edge", "Covetous Blade", "two_sword",
+    )
+    assert payload["name"] == "Sable Edge"
+    assert payload["type"] == "Covetous Blade"
+    assert payload["filters"]["type_filters"]["filters"]["category"] == {
+        "option": "weapon.twosword",
+    }
+
+
 def test_v0165_hazard_and_herald_rune_stats_reach_trade_query():
     item = parse_item_text("""アイテムクラス: 鎧
 レアリティ: レア

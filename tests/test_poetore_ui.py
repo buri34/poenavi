@@ -527,6 +527,39 @@ def test_poe2_alt_d_capture_accepts_meta_gem_with_windows_bidi_marker(qapp):
         window.close()
 
 
+def test_poe2_alt_d_capture_accepts_reported_sable_edge(qapp):
+    window = PoetoreWindow(app_config={"poe_version": "poe2"})
+    copied = (
+        "アイテムクラス: 両手剣\n"
+        "レアリティ: ユニーク\n"
+        "漆黒の刃\n"
+        "強欲の刃\n"
+        "--------\n"
+        "アイテムレベル: 65\n"
+    )
+    try:
+        with patch(
+            "src.poetore.ui.read_item_clipboard", return_value=copied,
+        ), patch.object(
+            window, "_build_capture_error_dialog",
+        ) as error_dialog, patch.object(
+            window, "parse_current_text",
+        ) as parse, patch.object(window, "show_at_context"):
+            window._capture_item_copy()
+
+        error_dialog.assert_not_called()
+        assert window._last_capture_parse_error == ""
+        parsed_item = parse.call_args.kwargs["parsed_item"]
+        assert (parsed_item.name, parsed_item.base_type) == (
+            "Sable Edge", "Covetous Blade",
+        )
+        assert (window._trade_item_name, window._trade_base_type) == (
+            "Sable Edge", "Covetous Blade",
+        )
+    finally:
+        window.close()
+
+
 def test_capture_from_poe_remembers_the_verified_game_window(qapp):
     window = PoetoreWindow()
     try:

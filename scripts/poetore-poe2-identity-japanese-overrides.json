@@ -38,6 +38,8 @@
     {"namespace":"ITEM","ref_name":"Conduit Trap","japanese":"導管のトラップ","category":"Trap"},
     {"namespace":"ITEM","ref_name":"Voltaic Trap","japanese":"ヴォルタイックトラップ","category":"Trap"},
     {"namespace":"ITEM","ref_name":"Snare Trap","japanese":"罠のトラップ","category":"Trap"},
-    {"namespace":"ITEM","ref_name":"Hook Trap","japanese":"フックトラップ","category":"Trap"}
+    {"namespace":"ITEM","ref_name":"Hook Trap","japanese":"フックトラップ","category":"Trap"},
+    {"namespace":"ITEM","ref_name":"Covetous Blade","japanese":"強欲の刃","category":"Two Hand Sword"},
+    {"namespace":"UNIQUE","ref_name":"Sable Edge","japanese":"漆黒の刃","base_ref":"Covetous Blade"}
   ]
 }
