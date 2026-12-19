@@ -7315,12 +7315,20 @@ def test_poe2_trade_currency_shortens_only_exalted_divine_label(qapp):
             for index in range(window.trade_currency_combo.count())
         ] == [
             "すべての通貨",
+            "全通貨・換算順",
             "高貴なオーブのみ",
             "神のオーブのみ",
             "カオスオーブのみ",
             "高貴または神",
             "カオスまたは神",
         ]
+
+        converted = window.trade_currency_combo.findData("any_converted")
+        assert converted >= 0
+        window.trade_currency_combo.setCurrentIndex(converted)
+        assert window.trade_currency_combo.toolTip() == (
+            "ぽえとれ側で高貴なオーブ換算して安い順"
+        )
 
         chaos = window.trade_currency_combo.findData("chaos")
         assert chaos >= 0

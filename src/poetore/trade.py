@@ -793,6 +793,10 @@ class PriceResult:
     comparison_rate: float | None = None
     # ローカルOR検索を構成する各公式検索。11～20件目の正確な再統合に使う。
     component_results: tuple["PriceResult", ...] = ()
+    # 「すべての通貨2」でローカル換算ソートに使った、1通貨あたりの
+    # 基準通貨換算値。追加取得時にも同じスナップショットを使う。
+    conversion_rates: tuple[tuple[str, float], ...] = ()
+    conversion_currency: str = ""
 
     @property
     def has_additional_results(self) -> bool:

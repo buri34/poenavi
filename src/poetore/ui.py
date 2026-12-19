@@ -1813,6 +1813,7 @@ class PoetoreWindow(QWidget):
         self.trade_currency_combo.setProperty("mutedText", True)
         self.trade_currency_combo.addItem("すべての通貨", "any")
         if self.poe_version == POE2:
+            self.trade_currency_combo.addItem("全通貨・換算順", "any_converted")
             self.trade_currency_combo.addItem("高貴なオーブのみ", "exalted")
             self.trade_currency_combo.addItem("神のオーブのみ", "divine")
             self.trade_currency_combo.addItem("カオスオーブのみ", "chaos")
@@ -1830,6 +1831,7 @@ class PoetoreWindow(QWidget):
             )
         currency_tooltips = {
             "any": "出品価格の通貨を指定しません",
+            "any_converted": "ぽえとれ側で高貴なオーブ換算して安い順",
             "chaos": "カオスオーブ建ての出品のみ",
             "divine": "神のオーブ建ての出品のみ",
             "chaos_divine": "カオスオーブまたは神のオーブ建ての出品",
