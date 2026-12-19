@@ -17,7 +17,7 @@ from ..trade import (
     LISTED_WITHIN_OPTIONS, PRESET_BASE, PRESET_FINISHED,
     PriceListing, PriceResult, TradeApiError, TradeLeague, TradeSearchCancelled,
     TradeStatFilter, UniqueCandidate, _cached_request_json, _request_json,
-    _defence_at_20_quality, _group_price_listings, _property_value,
+    _defence_at_20_quality, _empty_affix_filters, _group_price_listings, _property_value,
     listing_item_detail_from_trade_item, physical_dps_at_20_quality,
 )
 from .metadata import (
@@ -1211,11 +1211,16 @@ def poe2_trade_filters(
     filters = (
         modifier_rows + pseudos + _poe2_item_property_filters(item)
         + poe2_search_filters(item)
+        + _empty_affix_filters(item)
         + virtual_augment_filters(item, virtual_augment_ref, virtual_augment_count)
     )
     if preset == PRESET_BASE:
         state_rows = tuple(row for row in filters if row.kind == "state")
-        base_filters = _poe2_base_modifier_rows(item, modifier_rows) + state_rows
+        base_filters = (
+            _poe2_base_modifier_rows(item, modifier_rows)
+            + _empty_affix_filters(item, enabled=True)
+            + state_rows
+        )
         return _apply_poe2_hidden_candidate_rules(item, base_filters, preset)
 
     def display_order(row: TradeStatFilter) -> int:

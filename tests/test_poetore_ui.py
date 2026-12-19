@@ -6917,6 +6917,58 @@ Item Level: 85
         window.close()
 
 
+@pytest.mark.parametrize(
+    ("poe_version", "category"),
+    ((POE1, "accessory"), (POE2, "ring")),
+)
+def test_empty_affix_checkbox_is_off_for_finished_and_on_for_base(
+    qapp, poe_version, category,
+):
+    modifiers = tuple(
+        ItemModifier(
+            f"Prefix {index}", kind="explicit" if poe_version == POE2 else "prefix",
+            affix="prefix", group=index, stat_id=f"explicit.prefix_{index}",
+        )
+        for index in range(3)
+    ) + tuple(
+        ItemModifier(
+            f"Suffix {index}", kind="explicit" if poe_version == POE2 else "suffix",
+            affix="suffix", group=100 + index, stat_id=f"explicit.suffix_{index}",
+        )
+        for index in range(2)
+    )
+    item = ParsedItem(
+        item_class="Rings", rarity="Rare", name="Test", base_type="Ruby Ring",
+        category=category, item_level=85, modifiers=modifiers,
+        raw_text=f"empty-affix-{poe_version}",
+    )
+    window = PoetoreWindow(app_config={"poe_version": poe_version})
+
+    def empty_affix_checkbox():
+        for index in range(window.mod_filter_tree.topLevelItemCount()):
+            row = window.mod_filter_tree.topLevelItem(index)
+            original = row.data(0, Qt.UserRole + 4)
+            if original.kind != "craft":
+                continue
+            return window.mod_filter_tree.itemWidget(
+                row, _MOD_COLUMN_CHECK,
+            ).findChild(QCheckBox, "modFilterCheckbox")
+        raise AssertionError("空きMod条件が表示されていません")
+
+    try:
+        window._parsed_item = item
+        window._trade_base_type = "Ruby Ring"
+        window._configure_trade_presets(item)
+        window._trade_preset_changed()
+        assert not empty_affix_checkbox().isChecked()
+
+        window.trade_preset_combo.setCurrentIndex(1)
+        assert window.trade_preset_combo.currentData() == PRESET_BASE
+        assert empty_affix_checkbox().isChecked()
+    finally:
+        window.close()
+
+
 def test_corrupted_japanese_claw_base_search_shows_noncorrupted_state(qapp):
     window = PoetoreWindow()
     called = threading.Event()

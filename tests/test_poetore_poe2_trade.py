@@ -757,6 +757,54 @@ def test_base_normal_explicit_defaults_keep_magic_and_hide_rare(
     assert {row.tier for row in explicit_rows if row.enabled} == expected_tiers
 
 
+def test_poe2_one_empty_affix_is_optional_for_finished_and_required_for_base():
+    modifiers = tuple(
+        ItemModifier(
+            f"Prefix {index}", kind="explicit", affix="prefix", group=index,
+            stat_id=f"explicit.prefix_{index}",
+        )
+        for index in range(3)
+    ) + tuple(
+        ItemModifier(
+            f"Suffix {index}", kind="explicit", affix="suffix", group=100 + index,
+            stat_id=f"explicit.suffix_{index}",
+        )
+        for index in range(2)
+    )
+    item = ParsedItem(
+        item_class="Rings", rarity="rare", name="Test", base_type="Ruby Ring",
+        category="ring", item_level=85, modifiers=modifiers,
+    )
+
+    finished = next(
+        row for row in poe2_trade_filters(item, preset=PRESET_FINISHED)
+        if row.kind == "craft"
+    )
+    base = next(
+        row for row in poe2_trade_filters(item, preset=PRESET_BASE)
+        if row.kind == "craft"
+    )
+
+    assert (finished.stat_id, finished.min_value, finished.enabled) == (
+        "pseudo.pseudo_number_of_empty_suffix_mods", 1.0, False,
+    )
+    assert (base.stat_id, base.min_value, base.enabled) == (
+        "pseudo.pseudo_number_of_empty_suffix_mods", 1.0, True,
+    )
+
+    finished_query = build_search_query(
+        item, stat_filters=poe2_trade_filters(item, preset=PRESET_FINISHED),
+    )["query"]
+    base_query = build_search_query(
+        item, stat_filters=poe2_trade_filters(item, preset=PRESET_BASE),
+    )["query"]
+    assert finished_query["stats"][0]["filters"] == []
+    assert base_query["stats"][0]["filters"] == [{
+        "id": "pseudo.pseudo_number_of_empty_suffix_mods",
+        "value": {"min": 1.0},
+    }]
+
+
 def test_reported_rare_spear_base_enables_its_fractured_mod_only():
     item = parse_item_text(
         (Path(__file__).parent / "fixtures" / "poe2" / "rare_spear_ja.txt").read_text(

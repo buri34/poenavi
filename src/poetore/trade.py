@@ -2297,7 +2297,7 @@ def _affix_limits(
 
 
 def _empty_affix_filters(
-    item: ParsedItem, trade_base_type: str | None = None,
+    item: ParsedItem, trade_base_type: str | None = None, *, enabled: bool = False,
 ) -> tuple[TradeStatFilter, ...]:
     # The official empty-affix pseudos are only useful for rare-item crafting.
     # Corrupted and mirrored items cannot have an affix added, so do not imply
@@ -2343,7 +2343,7 @@ def _empty_affix_filters(
         empty = available[affix]
         if empty:
             filters.append(TradeStatFilter(
-                stat_id, f"{label}（現在{empty}枠）", 1.0, "craft", False,
+                stat_id, f"{label}（現在{empty}枠）", 1.0, "craft", enabled,
             ))
     return tuple(filters)
 
@@ -3910,7 +3910,11 @@ def resolve_trade_stat_filters(
             raise ValueError("このアイテムはベースアイテム検索の対象外です。")
         return _apply_cluster_passive_count_rules(
             item,
-            _decorate_filters(item, _base_item_filters(item, trade_base_type)),
+            _decorate_filters(
+                item,
+                _base_item_filters(item, trade_base_type)
+                + _empty_affix_filters(item, trade_base_type, enabled=True),
+            ),
         )
     if is_inscribed_ultimatum(item):
         # Awakenedと同じく名前完全一致だけを使う。供物・報酬・試練Modは
