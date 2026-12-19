@@ -1814,7 +1814,10 @@ class PoetoreWindow(QWidget):
         self.trade_currency_combo.setProperty("mutedText", True)
         self.trade_currency_combo.addItem("すべての通貨", "any")
         if self.poe_version == POE2:
-            self.trade_currency_combo.addItem("全通貨・換算順", "any_converted")
+            if authenticated_search_enabled(self._app_config):
+                self.trade_currency_combo.addItem(
+                    "全通貨・換算順", "any_converted"
+                )
             self.trade_currency_combo.addItem("高貴なオーブのみ", "exalted")
             self.trade_currency_combo.addItem("神のオーブのみ", "divine")
             self.trade_currency_combo.addItem("カオスオーブのみ", "chaos")
@@ -2611,6 +2614,7 @@ class PoetoreWindow(QWidget):
         if self.poe_version != POE2:
             self.auth_search_button.hide()
             return
+        self._sync_authenticated_currency_option()
         self.auth_search_button.show()
         enabled = authenticated_search_enabled(self._app_config)
         state = self._auth_status_override or ("authenticated" if enabled else "anonymous")
@@ -2628,6 +2632,35 @@ class PoetoreWindow(QWidget):
         )
         self.auth_search_button.style().unpolish(self.auth_search_button)
         self.auth_search_button.style().polish(self.auth_search_button)
+
+    def _sync_authenticated_currency_option(self):
+        """Expose local all-currency conversion only in authenticated mode."""
+        if self.poe_version != POE2:
+            return
+        combo = self.trade_currency_combo
+        index = combo.findData("any_converted")
+        enabled = authenticated_search_enabled(self._app_config)
+        if enabled and index < 0:
+            combo.insertItem(1, "全通貨・換算順", "any_converted")
+            combo.setItemData(
+                1,
+                "ぽえとれ側で高貴なオーブ換算して安い順",
+                Qt.ToolTipRole,
+            )
+            return
+        if enabled or index < 0:
+            return
+
+        was_selected = combo.currentData() == "any_converted"
+        previous_blocked = combo.blockSignals(True)
+        combo.removeItem(index)
+        if was_selected:
+            combo.setCurrentIndex(combo.findData("any"))
+        combo.blockSignals(previous_blocked)
+        if was_selected:
+            self._persist_trade_options()
+            self._mark_search_dirty()
+        self._update_trade_currency_tooltip()
 
     def _open_authenticated_search_settings(self):
         from src.ui.poetore_authenticated_search_dialog import (

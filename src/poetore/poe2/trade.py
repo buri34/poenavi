@@ -1977,19 +1977,7 @@ def search_prices(
     """Search Trade2, emulating Chaos-or-Divine with two official queries."""
     trade_currency = options.get("trade_currency", "any")
     if trade_currency == "any_converted":
-        shared = dict(options)
-        shared["trade_currency"] = "any"
-        result = _search_prices_single(item, league, **shared)
-        currencies = tuple(dict.fromkeys(
-            listing.currency.casefold() for listing in result.listings
-            if listing.currency
-        ))
-        resolver = currency_rate_resolver or _default_all_currency_rates
-        rates = resolver(league, currencies) or {}
-        cancelled = options.get("cancelled")
-        if callable(cancelled) and cancelled():
-            raise TradeSearchCancelled
-        return _sort_all_currency_result(result, rates)
+        raise TradeApiError("全通貨・換算順は認証済み検索でのみ利用できます。")
     if trade_currency != "chaos_divine":
         return _search_prices_single(item, league, **options)
 

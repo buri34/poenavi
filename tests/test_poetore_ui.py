@@ -7442,7 +7442,10 @@ def test_enabling_trade_option_memory_saves_current_three_choices(qapp):
 
 
 def test_poe2_trade_currency_shortens_only_exalted_divine_label(qapp):
-    window = PoetoreWindow(app_config={"poe_version": POE2, "poetore": {}})
+    window = PoetoreWindow(app_config={
+        "poe_version": POE2,
+        "poetore": {"authenticated_price_search": {"enabled": True}},
+    })
     try:
         assert [
             window.trade_currency_combo.itemText(index)
@@ -7502,6 +7505,42 @@ def test_poe2_trade_currency_shortens_only_exalted_divine_label(qapp):
         assert combined_width < window.trade_status_combo.width()
         assert combined_width < exalted_width
         assert window.width() == 650
+    finally:
+        window.close()
+
+
+def test_poe2_all_currency_conversion_is_available_only_in_authenticated_mode(qapp):
+    config = {
+        "poe_version": POE2,
+        "poetore": {
+            "authenticated_price_search": {"enabled": False},
+            "remember_trade_options": True,
+            "trade_options": {
+                "poe2": {
+                    "status": "instant",
+                    "currency": "any_converted",
+                    "listed_within": "any",
+                },
+            },
+        },
+    }
+    window = PoetoreWindow(app_config=config)
+    try:
+        assert window.trade_currency_combo.findData("any_converted") == -1
+        assert window.trade_currency_combo.currentData() == "any"
+
+        config["poetore"]["authenticated_price_search"]["enabled"] = True
+        window._refresh_authenticated_search_button()
+        assert window.trade_currency_combo.findData("any_converted") == 1
+
+        window.trade_currency_combo.setCurrentIndex(1)
+        assert window.trade_currency_combo.currentData() == "any_converted"
+        config["poetore"]["authenticated_price_search"]["enabled"] = False
+        window._refresh_authenticated_search_button()
+
+        assert window.trade_currency_combo.findData("any_converted") == -1
+        assert window.trade_currency_combo.currentData() == "any"
+        assert config["poetore"]["trade_options"]["poe2"]["currency"] == "any"
     finally:
         window.close()
 

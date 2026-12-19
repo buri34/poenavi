@@ -20,7 +20,8 @@ from src.poetore.poe2.trade import (
 )
 from src.poetore.models import ItemModifier, ParsedItem
 from src.poetore.trade import (
-    PRESET_BASE, PRESET_FINISHED, TradeSearchCancelled, TradeStatFilter,
+    PRESET_BASE, PRESET_FINISHED, TradeApiError, TradeSearchCancelled,
+    TradeStatFilter,
     apply_search_range, unresolved_modifier_warnings,
 )
 
@@ -1321,12 +1322,17 @@ def test_all_currency_two_sorts_known_prices_in_exalted_and_keeps_unknown_last(
         resolver_calls.append((league, currencies))
         return {"exalted": 1, "divine": 100, "mirror": 1000}
 
-    result = search_prices(
-        item,
-        "Standard",
-        trade_currency="any_converted",
-        currency_rate_resolver=resolve_rates,
+    raw_result = poe2_trade._search_prices_single(
+        item, "Standard", trade_currency="any",
     )
+    rates = resolve_rates(
+        "Standard",
+        tuple(dict.fromkeys(
+            listing.currency.casefold() for listing in raw_result.listings
+            if listing.currency
+        )),
+    )
+    result = poe2_trade._sort_all_currency_result(raw_result, rates)
 
     trade_filters = calls[0]["query"]["filters"].get("trade_filters", {})
     assert "price" not in trade_filters.get("filters", {})
@@ -1345,75 +1351,35 @@ def test_all_currency_two_sorts_known_prices_in_exalted_and_keeps_unknown_last(
     assert result.conversion_currency == "exalted"
 
 
-def test_all_currency_two_keeps_anonymous_initial_fetch_to_ten(monkeypatch):
+def test_all_currency_conversion_rejects_anonymous_search(monkeypatch):
     item = parse_item_text(_unique_fixture()["text"])
-    ids = [f"listing-{index}" for index in range(11)]
-    calls = []
-
-    def row(account, amount, currency):
-        return {
-            "listing": {
-                "account": {"name": account},
-                "price": {"amount": amount, "currency": currency},
-            },
-            "item": {"baseType": "Focus"},
-        }
-
-    def fake_cached_request(url, payload=None, **_kwargs):
-        calls.append((url, payload))
-        if "/search/" in url:
-            return {"id": "all-query", "result": ids}, {}, False
-        if "listing-10" in url:
-            pytest.fail("anonymous converted search must not auto-fetch 11-20")
-        return {"result": [
-            row(f"divine-{index}", 1, "divine") for index in range(10)
-        ]}, {}, False
-
     monkeypatch.setattr(
-        "src.poetore.poe2.trade._cached_request_json", fake_cached_request,
+        "src.poetore.poe2.trade._cached_request_json",
+        lambda *_args, **_kwargs: pytest.fail(
+            "anonymous converted search must fail before network access"
+        ),
     )
-    resolver_calls = []
+    with pytest.raises(TradeApiError, match="認証済み検索"):
+        search_prices(
+            item,
+            "Standard",
+            trade_currency="any_converted",
+        )
 
-    result = search_prices(
-        item,
+
+def test_all_currency_two_preserves_official_order_when_rates_are_unavailable():
+    raw_result = poe2_trade.PriceResult(
         "Standard",
-        trade_currency="any_converted",
-        currency_rate_resolver=lambda league, currencies: (
-            resolver_calls.append((league, currencies))
-            or {"divine": 100}
+        "all-query",
+        2,
+        (
+            poe2_trade.PriceListing(2, "future-two", "seller-two"),
+            poe2_trade.PriceListing(1, "future-one", "seller-one"),
         ),
     )
 
-    assert sum("/fetch/" in url for url, _payload in calls) == 1
-    assert resolver_calls == [("Standard", ("divine",))]
-    assert result.fetched_count == 10
-    assert result.has_additional_results is True
-
-
-def test_all_currency_two_preserves_official_order_when_rates_are_unavailable(
-    monkeypatch,
-):
-    item = parse_item_text(_unique_fixture()["text"])
-
-    def fake_single(_item, league, **options):
-        assert options["trade_currency"] == "any"
-        return poe2_trade.PriceResult(
-            league,
-            "all-query",
-            2,
-            (
-                poe2_trade.PriceListing(2, "future-two", "seller-two"),
-                poe2_trade.PriceListing(1, "future-one", "seller-one"),
-            ),
-        )
-
-    monkeypatch.setattr(poe2_trade, "_search_prices_single", fake_single)
-
-    result = search_prices(
-        item,
-        "Standard",
-        trade_currency="any_converted",
-        currency_rate_resolver=lambda _league, _currencies: {},
+    result = poe2_trade._sort_all_currency_result(
+        raw_result, {},
     )
 
     assert [row.currency for row in result.listings] == [
