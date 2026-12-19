@@ -8565,6 +8565,8 @@ def test_poe2_shared_search_controls_reach_trade_adapter(qapp):
         )
         window.input_edit.setPlainText(text)
         window.parse_current_text()
+        assert window.gem_level_toggle.text() == "☑ ジェムLv＝"
+        assert "完全一致" in window.gem_level_toggle.toolTip()
         window.trade_currency_combo.setCurrentIndex(
             window.trade_currency_combo.findData("chaos_divine")
         )
@@ -9166,6 +9168,30 @@ def test_gem_level_chip_uses_read_level_and_can_be_toggled_and_edited(qapp):
         QTest.keyClicks(window.gem_level_edit, "5")
         assert window._selected_gem_level() == 5
         assert not window.gem_level_edit.font().strikeOut()
+    finally:
+        window.close()
+
+
+def test_poe2_gem_level_chip_shows_exact_match_for_level_sixteen(qapp):
+    window = PoetoreWindow(app_config={"poe_version": "poe2"})
+    try:
+        item = parse_item_text("""アイテムクラス: スキルジェム
+レアリティ: ジェム
+ボルタイックバリア
+--------
+レベル: 16
+""")
+        window._configure_gem_level(item)
+
+        assert window.gem_level_edit.text() == "16"
+        assert window._selected_gem_level() is None
+        assert window.gem_level_toggle.text() == "☐ ジェムLv＝"
+        assert "完全一致" in window.gem_level_toggle.toolTip()
+
+        window.gem_level_toggle.click()
+
+        assert window._selected_gem_level() == 16
+        assert window.gem_level_toggle.text() == "☑ ジェムLv＝"
     finally:
         window.close()
 

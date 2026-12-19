@@ -1409,7 +1409,10 @@ def build_search_query(
     if gem_level_min is not None or gem_sockets_min is not None:
         misc = query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]
         if gem_level_min is not None:
-            misc["gem_level"] = {"min": gem_level_min}
+            misc["gem_level"] = {
+                "min": gem_level_min,
+                "max": gem_level_min,
+            }
         if gem_sockets_min is not None:
             misc["gem_sockets"] = {"min": gem_sockets_min}
     indexed = LISTED_WITHIN_OPTIONS.get(listed_within)

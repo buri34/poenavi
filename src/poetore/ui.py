@@ -6505,18 +6505,23 @@ class PoetoreWindow(QWidget):
     def _set_gem_level_filter_enabled(self, enabled: bool):
         self._gem_level_filter_enabled = bool(enabled)
         self.gem_level_tag.setProperty("active", self._gem_level_filter_enabled)
+        level_label = "ジェムLv＝" if self.poe_version == POE2 else "ジェムLv："
         self.gem_level_toggle.setText(
-            "☑ ジェムLv：" if self._gem_level_filter_enabled else "☐ ジェムLv："
+            f"☑ {level_label}" if self._gem_level_filter_enabled else f"☐ {level_label}"
         )
         font = self.gem_level_edit.font()
         font.setStrikeOut(not self._gem_level_filter_enabled)
         self.gem_level_edit.setFont(font)
         self.gem_level_tag.style().unpolish(self.gem_level_tag)
         self.gem_level_tag.style().polish(self.gem_level_tag)
+        condition_label = (
+            "ジェムレベル完全一致条件"
+            if self.poe_version == POE2 else
+            "最小ジェムレベル条件"
+        )
+        action = "無効" if self._gem_level_filter_enabled else "有効"
         self.gem_level_toggle.setToolTip(
-            "クリックしてジェムレベル条件を無効にします"
-            if self._gem_level_filter_enabled else
-            "クリックしてジェムレベル条件を有効にします"
+            f"クリックして{condition_label}を{action}にします"
         )
 
     def _selected_gem_level(self) -> int | None:
