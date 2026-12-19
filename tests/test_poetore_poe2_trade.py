@@ -757,20 +757,23 @@ def test_base_normal_explicit_defaults_keep_magic_and_hide_rare(
     assert {row.tier for row in explicit_rows if row.enabled} == expected_tiers
 
 
-def test_poe2_one_empty_affix_is_optional_for_finished_and_required_for_base():
+def test_poe2_empty_affixes_are_editable_and_crafted_mod_is_occupied():
     modifiers = tuple(
         ItemModifier(
             f"Prefix {index}", kind="explicit", affix="prefix", group=index,
             stat_id=f"explicit.prefix_{index}",
         )
-        for index in range(3)
+        for index in range(2)
     ) + tuple(
         ItemModifier(
             f"Suffix {index}", kind="explicit", affix="suffix", group=100 + index,
             stat_id=f"explicit.suffix_{index}",
         )
-        for index in range(2)
-    )
+        for index in range(1)
+    ) + (ItemModifier(
+        "Crafted Suffix", kind="crafted", affix="suffix", group=200,
+        stat_id="crafted.suffix",
+    ),)
     item = ParsedItem(
         item_class="Rings", rarity="rare", name="Test", base_type="Ruby Ring",
         category="ring", item_level=85, modifiers=modifiers,
@@ -785,11 +788,16 @@ def test_poe2_one_empty_affix_is_optional_for_finished_and_required_for_base():
         if row.kind == "craft"
     )
 
-    assert (finished.stat_id, finished.min_value, finished.enabled) == (
-        "pseudo.pseudo_number_of_empty_suffix_mods", 1.0, False,
+    assert (finished.stat_id, finished.min_value, finished.max_value, finished.enabled) == (
+        "pseudo.pseudo_number_of_empty_affix_mods", 2.0, None, False,
     )
-    assert (base.stat_id, base.min_value, base.enabled) == (
-        "pseudo.pseudo_number_of_empty_suffix_mods", 1.0, True,
+    assert (base.stat_id, base.min_value, base.max_value, base.enabled) == (
+        "pseudo.pseudo_number_of_empty_affix_mods", 2.0, None, True,
+    )
+    assert base.stat_choices == (
+        ("pseudo.pseudo_number_of_empty_affix_mods", "任意", 2.0),
+        ("pseudo.pseudo_number_of_empty_prefix_mods", "プレフィックス", 1.0),
+        ("pseudo.pseudo_number_of_empty_suffix_mods", "サフィックス", 1.0),
     )
 
     finished_query = build_search_query(
@@ -800,12 +808,81 @@ def test_poe2_one_empty_affix_is_optional_for_finished_and_required_for_base():
     )["query"]
     assert finished_query["stats"][0]["filters"] == []
     assert base_query["stats"][0]["filters"] == [{
-        "id": "pseudo.pseudo_number_of_empty_suffix_mods",
-        "value": {"min": 1.0},
+        "id": "pseudo.pseudo_number_of_empty_affix_mods",
+        "value": {"min": 2.0},
     }]
 
 
-def test_reported_rare_spear_base_enables_its_fractured_mod_only():
+def test_poe2_empty_affix_defaults_to_other_side_when_prefixes_are_full():
+    modifiers = tuple(
+        ItemModifier(
+            f"Prefix {index}", kind="explicit", affix="prefix", group=index,
+            stat_id=f"explicit.prefix_{index}",
+        )
+        for index in range(3)
+    ) + (ItemModifier(
+        "Suffix", kind="explicit", affix="suffix", group=100,
+        stat_id="explicit.suffix",
+    ),)
+    item = ParsedItem(
+        item_class="Rings", rarity="rare", name="Test", base_type="Ruby Ring",
+        category="ring", item_level=85, modifiers=modifiers,
+    )
+
+    row = next(
+        row for row in poe2_trade_filters(item, preset=PRESET_BASE)
+        if row.kind == "craft"
+    )
+    assert (row.stat_id, row.min_value) == (
+        "pseudo.pseudo_number_of_empty_suffix_mods", 2.0,
+    )
+    assert row.stat_choices == (
+        ("pseudo.pseudo_number_of_empty_affix_mods", "任意", 2.0),
+        ("pseudo.pseudo_number_of_empty_suffix_mods", "サフィックス", 2.0),
+    )
+
+
+def test_poe2_empty_affix_uses_jewel_and_special_modifier_limits():
+    jewel = ParsedItem(
+        item_class="Jewels", rarity="rare", name="Test", base_type="Ruby",
+        category="jewel", modifiers=(
+            ItemModifier(
+                "Prefix", kind="explicit", affix="prefix", group=1,
+                stat_id="explicit.prefix",
+            ),
+            ItemModifier(
+                "Suffix", kind="explicit", affix="suffix", group=2,
+                stat_id="explicit.suffix",
+            ),
+        ),
+    )
+    jewel_row = next(
+        row for row in poe2_trade_filters(jewel, preset=PRESET_BASE)
+        if row.kind == "craft"
+    )
+    assert (jewel_row.stat_id, jewel_row.min_value) == (
+        "pseudo.pseudo_number_of_empty_affix_mods", 2.0,
+    )
+
+    special = replace(jewel, category="ring", modifiers=(
+        *jewel.modifiers,
+        ItemModifier(
+            "Additional Prefix", (1,), kind="implicit",
+            ref="# Prefix Modifier allowed", stat_id="implicit.limit",
+        ),
+    ))
+    special_row = next(
+        row for row in poe2_trade_filters(special, preset=PRESET_BASE)
+        if row.kind == "craft"
+    )
+    assert special_row.stat_choices == (
+        ("pseudo.pseudo_number_of_empty_affix_mods", "任意", 5.0),
+        ("pseudo.pseudo_number_of_empty_prefix_mods", "プレフィックス", 3.0),
+        ("pseudo.pseudo_number_of_empty_suffix_mods", "サフィックス", 2.0),
+    )
+
+
+def test_reported_rare_spear_base_enables_fractured_mod_and_empty_affix():
     item = parse_item_text(
         (Path(__file__).parent / "fixtures" / "poe2" / "rare_spear_ja.txt").read_text(
             encoding="utf-8"
@@ -813,9 +890,10 @@ def test_reported_rare_spear_base_enables_its_fractured_mod_only():
     )
     rows = poe2_trade_filters(item, preset=PRESET_BASE)
     direct_rows = [row for row in rows if row.kind != "state"]
-    assert {row.kind for row in direct_rows} == {"crafted", "fractured"}
+    assert {row.kind for row in direct_rows} == {"craft", "crafted", "fractured"}
     assert [row.text for row in direct_rows if row.enabled] == [
-        "アタックスピードが28(26-28)%増加する"
+        "アタックスピードが28(26-28)%増加する",
+        "空きMod数",
     ]
 
 

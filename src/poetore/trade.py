@@ -758,6 +758,9 @@ class TradeStatFilter:
     source_contributions: tuple[float | None, ...] = ()
     source_headings: tuple[str, ...] = ()
     alternative_stat_ids: tuple[str, ...] = ()
+    # One UI row can switch between equivalent Trade stats while preserving
+    # its editable min/max inputs.  Each entry is (stat id, label, read value).
+    stat_choices: tuple[tuple[str, str, float], ...] = ()
     # 完成品の表示順を、集約後も元アイテムのaffix系統・記載順へ戻せるようにする。
     # Trade APIやUI表示へは送らない内部情報。
     source_affixes: tuple[str | None, ...] = ()

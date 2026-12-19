@@ -6969,6 +6969,87 @@ def test_empty_affix_checkbox_is_off_for_finished_and_on_for_base(
         window.close()
 
 
+def test_poe2_empty_affix_row_switches_katakana_choice_and_resets_range(qapp):
+    modifiers = tuple(
+        ItemModifier(
+            f"Prefix {index}", kind="explicit", affix="prefix", group=index,
+            stat_id=f"explicit.prefix_{index}",
+        )
+        for index in range(2)
+    ) + (
+        ItemModifier(
+            "Suffix", kind="explicit", affix="suffix", group=100,
+            stat_id="explicit.suffix",
+        ),
+        ItemModifier(
+            "Crafted Suffix", kind="crafted", affix="suffix", group=101,
+            stat_id="crafted.suffix",
+        ),
+    )
+    item = ParsedItem(
+        item_class="Rings", rarity="Rare", name="Test", base_type="Ruby Ring",
+        category="ring", item_level=85, modifiers=modifiers,
+        raw_text="poe2-empty-affix-choices",
+    )
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    try:
+        window._parsed_item = item
+        window._populate_stat_filters(
+            poe2_trade_filters(item, preset=PRESET_BASE)
+        )
+        row = next(
+            window.mod_filter_tree.topLevelItem(index)
+            for index in range(window.mod_filter_tree.topLevelItemCount())
+            if window.mod_filter_tree.topLevelItem(index).data(
+                _MOD_COLUMN_CHECK, Qt.UserRole + 4
+            ).stat_choices
+        )
+        choice_cell = window.mod_filter_tree.itemWidget(row, _MOD_COLUMN_TEXT)
+        buttons = {
+            button.text(): button
+            for button in choice_cell.findChildren(QPushButton)
+            if button.objectName() == "emptyAffixChoiceButton"
+        }
+        minimum = window._mod_value_editor(
+            window.mod_filter_tree.itemWidget(row, _MOD_COLUMN_MIN)
+        )
+        maximum = window._mod_value_editor(
+            window.mod_filter_tree.itemWidget(row, _MOD_COLUMN_MAX)
+        )
+        checkbox = window.mod_filter_tree.itemWidget(
+            row, _MOD_COLUMN_CHECK
+        ).findChild(QCheckBox, "modFilterCheckbox")
+
+        assert set(buttons) == {"任意", "プレフィックス", "サフィックス"}
+        assert buttons["任意"].isChecked()
+        assert minimum.text() == "2"
+        assert maximum.text() == ""
+        assert row.sizeHint(_MOD_COLUMN_TEXT).height() > _MOD_ROW_HEIGHT
+
+        maximum.setText("2")
+        QTest.mouseClick(buttons["プレフィックス"], Qt.LeftButton)
+        assert buttons["プレフィックス"].isChecked()
+        assert minimum.text() == "1"
+        assert maximum.text() == ""
+        assert checkbox.isChecked()
+        selected = next(
+            candidate for candidate in window._selected_stat_filters()
+            if candidate.stat_choices
+        )
+        assert (selected.stat_id, selected.min_value, selected.max_value) == (
+            "pseudo.pseudo_number_of_empty_prefix_mods", 1.0, None,
+        )
+        query = build_poe2_search_query(
+            item, stat_filters=(selected,),
+        )["query"]
+        assert query["stats"][0]["filters"] == [{
+            "id": "pseudo.pseudo_number_of_empty_prefix_mods",
+            "value": {"min": 1.0},
+        }]
+    finally:
+        window.close()
+
+
 def test_corrupted_japanese_claw_base_search_shows_noncorrupted_state(qapp):
     window = PoetoreWindow()
     called = threading.Event()

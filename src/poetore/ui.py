@@ -185,6 +185,7 @@ _MOD_TEXT_COLUMN_WIDTH = 320
 _MOD_VALUE_EDITOR_WIDTH = 48
 _MOD_VALUE_LEADING_GAP = 8
 _MOD_ROW_HEIGHT = 36
+_EMPTY_AFFIX_ROW_HEIGHT = 64
 _UNIQUE_ROLL_ROW_HEIGHT = 62
 _UNIQUE_CANDIDATE_ROW_HEIGHT = 64
 _UNIQUE_CANDIDATE_ROW_SPACING = 6
@@ -7438,6 +7439,100 @@ class PoetoreWindow(QWidget):
             self.mod_filter_tree.setItemWidget(
                 row, _MOD_COLUMN_MAX, self._make_mod_value_cell(max_editor),
             )
+            if stat_filter.stat_choices:
+                text_widget = QWidget()
+                text_widget.setObjectName("emptyAffixChoiceCell")
+                text_widget.setAutoFillBackground(True)
+                text_palette = text_widget.palette()
+                text_palette.setColor(QPalette.Window, QColor("#121212"))
+                text_widget.setPalette(text_palette)
+                text_widget.setStyleSheet(
+                    "QWidget#emptyAffixChoiceCell { background-color: #121212; }"
+                    "QWidget#emptyAffixChoiceCell QLabel {"
+                    " background-color: #121212; color: #d8ded4;"
+                    "}"
+                    "QPushButton#emptyAffixChoiceButton {"
+                    " background-color: #1B2421; color: #B8C2BE;"
+                    " border: 1px solid #46534E; border-radius: 3px;"
+                    " padding: 1px 6px; min-height: 18px;"
+                    "}"
+                    "QPushButton#emptyAffixChoiceButton:checked {"
+                    " background-color: #17372E; color: #65FFCA;"
+                    " border-color: #65FFCA;"
+                    "}"
+                )
+                text_layout = QVBoxLayout(text_widget)
+                text_layout.setContentsMargins(2, 3, 2, 3)
+                text_layout.setSpacing(3)
+                text_label = QLabel(stat_filter.text)
+                text_label.setObjectName("emptyAffixChoiceLabel")
+                text_label.setToolTip(mod_tooltip)
+                text_label.setCursor(Qt.PointingHandCursor)
+                text_label._mod_condition_checkbox = checkbox
+                text_label.installEventFilter(self)
+                text_layout.addWidget(text_label)
+                button_row = QWidget(text_widget)
+                button_layout = QHBoxLayout(button_row)
+                button_layout.setContentsMargins(0, 0, 0, 0)
+                button_layout.setSpacing(4)
+                button_group = QButtonGroup(text_widget)
+                button_group.setExclusive(True)
+
+                def select_empty_affix(
+                    stat_id: str,
+                    count: float,
+                    *,
+                    condition_row=row,
+                    minimum_editor=editor,
+                    maximum_editor=max_editor,
+                    condition_checkbox=checkbox,
+                ):
+                    current = condition_row.data(
+                        _MOD_COLUMN_CHECK, Qt.UserRole + 4
+                    )
+                    if not isinstance(current, TradeStatFilter):
+                        return
+                    condition_row.setData(
+                        _MOD_COLUMN_CHECK,
+                        Qt.UserRole + 4,
+                        replace(
+                            current,
+                            stat_id=stat_id,
+                            min_value=count,
+                            max_value=None,
+                            read_value=count,
+                        ),
+                    )
+                    condition_row.setData(
+                        _MOD_COLUMN_CHECK, Qt.UserRole, stat_id
+                    )
+                    minimum_editor.setText(f"{count:g}")
+                    maximum_editor.clear()
+                    condition_checkbox.setChecked(True)
+                    self._mark_search_dirty()
+
+                for choice_stat_id, choice_label, choice_count in stat_filter.stat_choices:
+                    button = QPushButton(choice_label)
+                    button.setObjectName("emptyAffixChoiceButton")
+                    button.setCheckable(True)
+                    button.setProperty("statId", choice_stat_id)
+                    button.setProperty("emptyCount", choice_count)
+                    button.setChecked(choice_stat_id == stat_filter.stat_id)
+                    button.clicked.connect(
+                        lambda _checked=False, stat_id=choice_stat_id,
+                        count=choice_count: select_empty_affix(stat_id, count)
+                    )
+                    button_group.addButton(button)
+                    button_layout.addWidget(button)
+                button_layout.addStretch(1)
+                text_layout.addWidget(button_row)
+                self.mod_filter_tree.setItemWidget(
+                    row, _MOD_COLUMN_TEXT, text_widget
+                )
+                row.setSizeHint(
+                    _MOD_COLUMN_TEXT,
+                    QSize(0, self._scaled_display_value(_EMPTY_AFFIX_ROW_HEIGHT)),
+                )
             parsed_item = getattr(self, "_parsed_item", None)
             show_unique_slider = (
                 parsed_item is not None

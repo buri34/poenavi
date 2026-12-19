@@ -17,7 +17,7 @@ from ..trade import (
     LISTED_WITHIN_OPTIONS, PRESET_BASE, PRESET_FINISHED,
     PriceListing, PriceResult, TradeApiError, TradeLeague, TradeSearchCancelled,
     TradeStatFilter, UniqueCandidate, _cached_request_json, _request_json,
-    _defence_at_20_quality, _empty_affix_filters, _group_price_listings, _property_value,
+    _defence_at_20_quality, _group_price_listings, _property_value,
     listing_item_detail_from_trade_item, physical_dps_at_20_quality,
 )
 from .metadata import (
@@ -1106,6 +1106,94 @@ def _poe2_item_is_modifiable(item: ParsedItem) -> bool:
     )
 
 
+_POE2_EMPTY_AFFIX_CHOICES = (
+    ("pseudo.pseudo_number_of_empty_affix_mods", "任意"),
+    ("pseudo.pseudo_number_of_empty_prefix_mods", "プレフィックス"),
+    ("pseudo.pseudo_number_of_empty_suffix_mods", "サフィックス"),
+)
+_POE2_TWO_AFFIX_SLOT_CATEGORIES = {
+    "jewel", "tablet", "relic", "sanctum_relic",
+}
+
+
+def _poe2_empty_affix_filters(
+    item: ParsedItem, *, enabled: bool = False,
+) -> tuple[TradeStatFilter, ...]:
+    """Return EE2-style editable empty-affix condition for PoE2."""
+    rarity = item.rarity.casefold()
+    if (
+        rarity not in {"rare", "レア", "magic", "マジック"}
+        or item.category == "map"
+        or not _poe2_item_is_modifiable(item)
+    ):
+        return ()
+
+    if rarity in {"magic", "マジック"}:
+        prefix_limit = suffix_limit = 1
+    elif item.category in _POE2_TWO_AFFIX_SLOT_CATEGORIES:
+        prefix_limit = suffix_limit = 2
+    else:
+        prefix_limit = suffix_limit = 3
+
+    for modifier in item.modifiers:
+        allowed = modifier.values[0] if modifier.values else 0
+        if modifier.ref == "# Prefix Modifier allowed":
+            prefix_limit += int(allowed)
+        elif modifier.ref == "# Suffix Modifier allowed":
+            suffix_limit += int(allowed)
+    prefix_limit = max(0, prefix_limit)
+    suffix_limit = max(0, suffix_limit)
+
+    groups: dict[str, set[object]] = {"prefix": set(), "suffix": set()}
+    for index, modifier in enumerate(item.modifiers):
+        if modifier.affix not in groups:
+            continue
+        # Unlike PoE1 bench crafts, PoE2 crafted affixes are occupied slots.
+        groups[modifier.affix].add(
+            modifier.group if modifier.group is not None else ("line", index)
+        )
+    prefix_count = len(groups["prefix"])
+    suffix_count = len(groups["suffix"])
+    total_count = prefix_count + suffix_count
+    if total_count == 0:
+        # 通常コピーなどでPrefix/Suffix情報がない場合は推測しない。
+        return ()
+
+    counts = {
+        "pseudo.pseudo_number_of_empty_affix_mods": (
+            max(0, prefix_limit - prefix_count)
+            + max(0, suffix_limit - suffix_count)
+        ),
+        "pseudo.pseudo_number_of_empty_prefix_mods": max(
+            0, prefix_limit - prefix_count
+        ),
+        "pseudo.pseudo_number_of_empty_suffix_mods": max(
+            0, suffix_limit - suffix_count
+        ),
+    }
+    if counts["pseudo.pseudo_number_of_empty_affix_mods"] == 0:
+        return ()
+
+    if suffix_count >= suffix_limit:
+        selected_stat_id = "pseudo.pseudo_number_of_empty_prefix_mods"
+    elif prefix_count >= prefix_limit:
+        selected_stat_id = "pseudo.pseudo_number_of_empty_suffix_mods"
+    else:
+        selected_stat_id = "pseudo.pseudo_number_of_empty_affix_mods"
+    choices = tuple(
+        (stat_id, label, float(counts[stat_id]))
+        for stat_id, label in _POE2_EMPTY_AFFIX_CHOICES
+        if counts[stat_id] > 0
+    )
+    selected_value = float(counts[selected_stat_id])
+    return (TradeStatFilter(
+        selected_stat_id, "空きMod数", selected_value, "craft", enabled,
+        read_value=selected_value,
+        stat_choices=choices,
+        exact=True,
+    ),)
+
+
 def _apply_poe2_hidden_candidate_rules(
     item: ParsedItem, filters: tuple[TradeStatFilter, ...], preset: str,
 ) -> tuple[TradeStatFilter, ...]:
@@ -1211,14 +1299,14 @@ def poe2_trade_filters(
     filters = (
         modifier_rows + pseudos + _poe2_item_property_filters(item)
         + poe2_search_filters(item)
-        + _empty_affix_filters(item)
+        + _poe2_empty_affix_filters(item)
         + virtual_augment_filters(item, virtual_augment_ref, virtual_augment_count)
     )
     if preset == PRESET_BASE:
         state_rows = tuple(row for row in filters if row.kind == "state")
         base_filters = (
             _poe2_base_modifier_rows(item, modifier_rows)
-            + _empty_affix_filters(item, enabled=True)
+            + _poe2_empty_affix_filters(item, enabled=True)
             + state_rows
         )
         return _apply_poe2_hidden_candidate_rules(item, base_filters, preset)
