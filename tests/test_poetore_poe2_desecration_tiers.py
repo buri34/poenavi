@@ -86,9 +86,30 @@ def test_staff_and_quarterstaff_use_separate_profile_families():
 
 def test_database_keeps_unparsed_template_rows_explicitly_diagnostic():
     payload = tier_data()
-    assert len(payload["entries"]) == 1667
-    assert payload["diagnostics"]["fully_matchable_rows"] == 1656
+    assert len(payload["entries"]) == 1722
+    assert payload["diagnostics"]["fully_matchable_rows"] == 1711
     assert len(payload["diagnostics"]["rows_with_unparsed_parts"]) == 11
+
+
+def test_current_weapon_categories_and_specific_desecration_mods_are_available():
+    assert {
+        "claw", "dagger", "flail", "one_hand_axe", "one_hand_sword",
+        "trap", "two_hand_axe", "two_hand_sword",
+    } <= set(available_categories())
+
+    cases = (
+        ("dagger", "串刺しの強度が20%増加する", "AbyssModDagger"),
+        ("trap", "プレイヤーが付与したダメージ性状態異常の強度が50%増加する", "AbyssModTrap"),
+        ("one_hand_sword", "包囲されている間アタックダメージが70%増加する", "AbyssMod1HSword"),
+        ("two_hand_sword", "包囲されている間アタックダメージが90%増加する", "AbyssMod2HSword"),
+    )
+    for category, text, expected_prefix in cases:
+        result = resolve_desecration_choice(text, category)
+        assert result.reason == "matched"
+        assert any(
+            mod_id.startswith(expected_prefix)
+            for merged in result.mod_ids for mod_id in merged.split(";")
+        )
 
 
 def test_fuzzy_match_tolerates_one_character_but_keeps_numbers_strict():
@@ -235,6 +256,8 @@ def test_all_identical_prefix_suffix_displays_are_limited_to_audited_cases():
         ("staff", ("エレメンタルインフュージョンの最大数 #",)),
         ("talisman", ("ウォークライはアタックを追加で1回強化する",)),
         ("body_armour", ("見つかるアイテムのレアリティが#%増加する",)),
+        ("one_hand_sword", ("プレイヤーが付与したダメージ性状態異常の強度が#%増加する",)),
+        ("two_hand_sword", ("プレイヤーが付与したダメージ性状態異常の強度が#%増加する",)),
     }
 
 
@@ -284,7 +307,7 @@ def test_all_mixed_fixed_and_dynamic_templates_keep_numeric_roles():
             assert _numeric_skeleton(
                 template, wrong_fixed, part["ranges"], allow_fixed_mismatch=True,
             ) is not None
-    assert checked == 67
+    assert checked == 71
     assert diagnostic == 2
 
 
@@ -361,4 +384,8 @@ def test_all_tier_range_overlaps_are_limited_to_the_audited_stat_series():
         ("desecrated.stat_3917489142",),
         ("desecrated.stat_4097212302",),
         ("desecrated.stat_789117908",),
+        ("desecrated.stat_1010044143",),
+        ("desecrated.stat_1381474422",),
+        ("desecrated.stat_1953405407",),
+        ("desecrated.stat_3417757416",),
     }

@@ -185,6 +185,7 @@ _MOD_TEXT_COLUMN_WIDTH = 320
 _MOD_VALUE_EDITOR_WIDTH = 48
 _MOD_VALUE_LEADING_GAP = 8
 _MOD_ROW_HEIGHT = 36
+_EMPTY_AFFIX_ROW_HEIGHT = 64
 _UNIQUE_ROLL_ROW_HEIGHT = 62
 _UNIQUE_CANDIDATE_ROW_HEIGHT = 64
 _UNIQUE_CANDIDATE_ROW_SPACING = 6
@@ -1813,6 +1814,7 @@ class PoetoreWindow(QWidget):
         self.trade_currency_combo.setProperty("mutedText", True)
         self.trade_currency_combo.addItem("すべての通貨", "any")
         if self.poe_version == POE2:
+            self.trade_currency_combo.addItem("全通貨・換算順", "any_converted")
             self.trade_currency_combo.addItem("高貴なオーブのみ", "exalted")
             self.trade_currency_combo.addItem("神のオーブのみ", "divine")
             self.trade_currency_combo.addItem("カオスオーブのみ", "chaos")
@@ -1830,6 +1832,7 @@ class PoetoreWindow(QWidget):
             )
         currency_tooltips = {
             "any": "出品価格の通貨を指定しません",
+            "any_converted": "ぽえとれ側で高貴なオーブ換算して安い順",
             "chaos": "カオスオーブ建ての出品のみ",
             "divine": "神のオーブ建ての出品のみ",
             "chaos_divine": "カオスオーブまたは神のオーブ建ての出品",
@@ -1956,7 +1959,7 @@ class PoetoreWindow(QWidget):
         self.item_level_tag.hide()
         self.gem_level_tag = QFrame()
         self.gem_level_tag.setObjectName("gemLevelTag")
-        self.gem_level_tag.setFixedWidth(132)
+        self.gem_level_tag.setFixedWidth(178)
         gem_level_layout = QHBoxLayout(self.gem_level_tag)
         gem_level_layout.setContentsMargins(8, 2, 6, 2)
         gem_level_layout.setSpacing(1)
@@ -1970,8 +1973,20 @@ class PoetoreWindow(QWidget):
         self.gem_level_edit.setProperty("wheelStepNumeric", True)
         self.gem_level_edit.setAlignment(Qt.AlignCenter)
         self.gem_level_edit.setFixedWidth(30)
+        self.gem_level_edit.setToolTip("検索対象の最小ジェムレベル（1～40）")
         self.gem_level_edit.textEdited.connect(self._enable_gem_level_filter)
         gem_level_layout.addWidget(self.gem_level_edit)
+        self.gem_level_range_separator = QLabel("～")
+        gem_level_layout.addWidget(self.gem_level_range_separator)
+        self.gem_level_max_edit = QLineEdit()
+        self.gem_level_max_edit.setObjectName("gemLevelMaxEdit")
+        self.gem_level_max_edit.setValidator(QIntValidator(1, 40, self.gem_level_max_edit))
+        self.gem_level_max_edit.setProperty("wheelStepNumeric", True)
+        self.gem_level_max_edit.setAlignment(Qt.AlignCenter)
+        self.gem_level_max_edit.setFixedWidth(30)
+        self.gem_level_max_edit.setToolTip("検索対象の最大ジェムレベル（1～40）")
+        self.gem_level_max_edit.textEdited.connect(self._enable_gem_level_filter)
+        gem_level_layout.addWidget(self.gem_level_max_edit)
         self.gem_level_tag.hide()
         self.gem_quality_tag = QFrame()
         self.gem_quality_tag.setObjectName("gemQualityTag")
@@ -2537,7 +2552,8 @@ class PoetoreWindow(QWidget):
         ):
             button.clicked.connect(self._mark_search_dirty)
         for editor in (
-            self.item_level_edit, self.item_level_max_edit, self.gem_level_edit,
+            self.item_level_edit, self.item_level_max_edit,
+            self.gem_level_edit, self.gem_level_max_edit,
             self.gem_quality_edit, self.gem_socket_edit, self.links_edit,
         ):
             editor.textEdited.connect(self._mark_search_dirty)
@@ -5959,7 +5975,7 @@ class PoetoreWindow(QWidget):
             if not self.sanctified_combo.isHidden() else None
         )
         item_level_min, item_level_max = self._selected_item_level_range()
-        gem_level_min = self._selected_gem_level()
+        gem_level_min, gem_level_max = self._selected_gem_level_range()
         quality_min = self._selected_quality()
         gem_sockets_min = self._selected_gem_sockets()
         links_min = self._selected_links()
@@ -6124,6 +6140,7 @@ class PoetoreWindow(QWidget):
                         item_level_min=item_level_min,
                         item_level_max=item_level_max,
                         gem_level_min=gem_level_min,
+                        gem_level_max=gem_level_max,
                         gem_sockets_min=gem_sockets_min,
                         exact_base_type=exact_base_type,
                         magic_exact=magic_exact,
@@ -6156,6 +6173,7 @@ class PoetoreWindow(QWidget):
                         item_level_min=item_level_min,
                         item_level_max=item_level_max,
                         gem_level_min=gem_level_min,
+                        gem_level_max=gem_level_max,
                         quality_min=quality_min,
                         links_min=links_min,
                         include_unidentified=include_unidentified,
@@ -6489,6 +6507,7 @@ class PoetoreWindow(QWidget):
         level = int(match.group()) if match else None
         self.gem_level_tag.setVisible(level is not None)
         self.gem_level_edit.setText(str(level) if level is not None else "")
+        self.gem_level_max_edit.clear()
         enabled = level is not None and (
             self.poe_version != POE2 or level >= 19
         )
@@ -6506,22 +6525,29 @@ class PoetoreWindow(QWidget):
         self.gem_level_toggle.setText(
             "☑ ジェムLv：" if self._gem_level_filter_enabled else "☐ ジェムLv："
         )
-        font = self.gem_level_edit.font()
-        font.setStrikeOut(not self._gem_level_filter_enabled)
-        self.gem_level_edit.setFont(font)
+        for editor in (self.gem_level_edit, self.gem_level_max_edit):
+            font = editor.font()
+            font.setStrikeOut(not self._gem_level_filter_enabled)
+            editor.setFont(font)
         self.gem_level_tag.style().unpolish(self.gem_level_tag)
         self.gem_level_tag.style().polish(self.gem_level_tag)
+        action = "無効" if self._gem_level_filter_enabled else "有効"
         self.gem_level_toggle.setToolTip(
-            "クリックしてジェムレベル条件を無効にします"
-            if self._gem_level_filter_enabled else
-            "クリックしてジェムレベル条件を有効にします"
+            f"クリックしてジェムレベル範囲条件を{action}にします"
         )
 
     def _selected_gem_level(self) -> int | None:
+        return self._selected_gem_level_range()[0]
+
+    def _selected_gem_level_range(self) -> tuple[int | None, int | None]:
         if self.gem_level_tag.isHidden() or not getattr(self, "_gem_level_filter_enabled", False):
-            return None
-        text = self.gem_level_edit.text().strip()
-        return int(text) if text else None
+            return None, None
+        minimum_text = self.gem_level_edit.text().strip()
+        maximum_text = self.gem_level_max_edit.text().strip()
+        return (
+            int(minimum_text) if minimum_text else None,
+            int(maximum_text) if maximum_text else None,
+        )
 
     def _configure_quality(self, item):
         preset = str(self.trade_preset_combo.currentData() or PRESET_FINISHED)
@@ -7413,6 +7439,100 @@ class PoetoreWindow(QWidget):
             self.mod_filter_tree.setItemWidget(
                 row, _MOD_COLUMN_MAX, self._make_mod_value_cell(max_editor),
             )
+            if stat_filter.stat_choices:
+                text_widget = QWidget()
+                text_widget.setObjectName("emptyAffixChoiceCell")
+                text_widget.setAutoFillBackground(True)
+                text_palette = text_widget.palette()
+                text_palette.setColor(QPalette.Window, QColor("#121212"))
+                text_widget.setPalette(text_palette)
+                text_widget.setStyleSheet(
+                    "QWidget#emptyAffixChoiceCell { background-color: #121212; }"
+                    "QWidget#emptyAffixChoiceCell QLabel {"
+                    " background-color: #121212; color: #d8ded4;"
+                    "}"
+                    "QPushButton#emptyAffixChoiceButton {"
+                    " background-color: #1B2421; color: #B8C2BE;"
+                    " border: 1px solid #46534E; border-radius: 3px;"
+                    " padding: 1px 6px; min-height: 18px;"
+                    "}"
+                    "QPushButton#emptyAffixChoiceButton:checked {"
+                    " background-color: #17372E; color: #65FFCA;"
+                    " border-color: #65FFCA;"
+                    "}"
+                )
+                text_layout = QVBoxLayout(text_widget)
+                text_layout.setContentsMargins(2, 3, 2, 3)
+                text_layout.setSpacing(3)
+                text_label = QLabel(stat_filter.text)
+                text_label.setObjectName("emptyAffixChoiceLabel")
+                text_label.setToolTip(mod_tooltip)
+                text_label.setCursor(Qt.PointingHandCursor)
+                text_label._mod_condition_checkbox = checkbox
+                text_label.installEventFilter(self)
+                text_layout.addWidget(text_label)
+                button_row = QWidget(text_widget)
+                button_layout = QHBoxLayout(button_row)
+                button_layout.setContentsMargins(0, 0, 0, 0)
+                button_layout.setSpacing(4)
+                button_group = QButtonGroup(text_widget)
+                button_group.setExclusive(True)
+
+                def select_empty_affix(
+                    stat_id: str,
+                    count: float,
+                    *,
+                    condition_row=row,
+                    minimum_editor=editor,
+                    maximum_editor=max_editor,
+                    condition_checkbox=checkbox,
+                ):
+                    current = condition_row.data(
+                        _MOD_COLUMN_CHECK, Qt.UserRole + 4
+                    )
+                    if not isinstance(current, TradeStatFilter):
+                        return
+                    condition_row.setData(
+                        _MOD_COLUMN_CHECK,
+                        Qt.UserRole + 4,
+                        replace(
+                            current,
+                            stat_id=stat_id,
+                            min_value=count,
+                            max_value=None,
+                            read_value=count,
+                        ),
+                    )
+                    condition_row.setData(
+                        _MOD_COLUMN_CHECK, Qt.UserRole, stat_id
+                    )
+                    minimum_editor.setText(f"{count:g}")
+                    maximum_editor.clear()
+                    condition_checkbox.setChecked(True)
+                    self._mark_search_dirty()
+
+                for choice_stat_id, choice_label, choice_count in stat_filter.stat_choices:
+                    button = QPushButton(choice_label)
+                    button.setObjectName("emptyAffixChoiceButton")
+                    button.setCheckable(True)
+                    button.setProperty("statId", choice_stat_id)
+                    button.setProperty("emptyCount", choice_count)
+                    button.setChecked(choice_stat_id == stat_filter.stat_id)
+                    button.clicked.connect(
+                        lambda _checked=False, stat_id=choice_stat_id,
+                        count=choice_count: select_empty_affix(stat_id, count)
+                    )
+                    button_group.addButton(button)
+                    button_layout.addWidget(button)
+                button_layout.addStretch(1)
+                text_layout.addWidget(button_row)
+                self.mod_filter_tree.setItemWidget(
+                    row, _MOD_COLUMN_TEXT, text_widget
+                )
+                row.setSizeHint(
+                    _MOD_COLUMN_TEXT,
+                    QSize(0, self._scaled_display_value(_EMPTY_AFFIX_ROW_HEIGHT)),
+                )
             parsed_item = getattr(self, "_parsed_item", None)
             show_unique_slider = (
                 parsed_item is not None

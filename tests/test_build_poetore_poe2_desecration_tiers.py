@@ -19,6 +19,56 @@ def test_spawn_weight_uses_first_matching_base_tag():
 def test_warstaff_base_is_emitted_as_quarterstaff():
     assert MODULE.concrete_base_category("staff", ("staff",)) == "staff"
     assert MODULE.concrete_base_category("staff", ("warstaff",)) == "quarterstaff"
+    assert MODULE.concrete_base_category("traptool", ("trap",)) == "trap"
+
+
+def test_trap_base_profiles_are_emitted(tmp_path):
+    (tmp_path / "traptool.lua").write_text(
+        'itemBases["Clockwork Trap"] = {\n'
+        'type = "Trap",\n'
+        'tags = { trap = true, traptool = true, weapon = true, default = true },\n'
+        '}\n',
+        encoding="utf-8",
+    )
+
+    profiles = MODULE.parse_base_profiles(tmp_path)
+
+    assert len(profiles) == 1
+    assert profiles[0]["category"] == "trap"
+    assert {"trap", "traptool", "weapon"} <= set(profiles[0]["tags"])
+
+
+def test_positive_weight_named_tag_selects_category_specific_veiled_mod():
+    row = {
+        "source": "ModVeiled",
+        "mod_id": "AbyssModTrapUlamanSuffixTrapLimit",
+        "type": "Suffix",
+        "group": "TrapGlobalLimit",
+        "level": 65,
+        "weights": [("trap", 1), ("default", 0), ("ulaman_mod", 1)],
+        "mod_tags": [],
+        "trade_hashes": {"1010044143": ["+1 to Trap Limit"]},
+    }
+    profiles = [{"id": "p000", "category": "trap", "tags": ["trap", "default"]}]
+
+    selected = MODULE.classify([row], profiles)
+
+    assert len(selected) == 1
+    assert selected[0]["pool"] == "desecration_exclusive"
+    assert selected[0]["profiles"] == ["p000"]
+
+
+def test_trade_hashes_discards_blank_auxiliary_hashes():
+    body = (
+        'tradeHashes = { [2001530951] = { "" }, '
+        '[3417757416] = { "(15-25)% increased Cooldown Recovery Rate for throwing Traps" }, }'
+    )
+
+    assert MODULE.trade_hashes(body) == {
+        "3417757416": [
+            "(15-25)% increased Cooldown Recovery Rate for throwing Traps",
+        ],
+    }
 
 
 def test_value_ranges_accepts_pob_rolls_and_trade_local_suffix():
@@ -128,20 +178,21 @@ def test_reviewed_legacy_stat_text_is_preserved_for_existing_ocr_fixtures():
 
 def test_generated_database_has_audited_population_and_fixed_sources():
     payload = __import__("json").loads(MODULE.DEFAULT_OUTPUT.read_text(encoding="utf-8"))
-    assert len(payload["entries"]) == 1667
+    assert len(payload["profiles"]) == 529
+    assert len(payload["entries"]) == 1722
     assert payload["source"]["pob2_revision"] == (
         "868135ae474ee4014a32e3bd6a4a1d7a6e1ad4e9"
     )
-    assert payload["diagnostics"]["selected_rows"] == 1667
-    assert payload["diagnostics"]["fully_matchable_rows"] == 1656
+    assert payload["diagnostics"]["selected_rows"] == 1722
+    assert payload["diagnostics"]["fully_matchable_rows"] == 1711
     assert len(payload["diagnostics"]["rows_with_unparsed_parts"]) == 11
     assert len(payload["diagnostics"]["polarity_adjusted_rows"]) == 24
     assert payload["diagnostics"]["source_range_override_rows"] == [
         "AbyssModShieldUlamanSuffixLightningTakenAsPhysAndGlancingWhileActiveBlocking",
         "GrenadeSkillAdditionalCooldownUse3",
     ]
-    assert payload["diagnostics"]["mixed_fixed_dynamic_parts"] == 69
-    assert payload["diagnostics"]["mixed_fixed_dynamic_templates"] == 30
+    assert payload["diagnostics"]["mixed_fixed_dynamic_parts"] == 73
+    assert payload["diagnostics"]["mixed_fixed_dynamic_templates"] == 32
     assert payload["diagnostics"]["numeric_skeleton_collisions"] == []
     assert len(payload["source"]["pob2_bases_sha256"]) == 64
 
@@ -152,3 +203,13 @@ def test_generated_database_has_audited_population_and_fixed_sources():
     assert requirements["parts"][0]["text"]["ja"] == "要求能力値が#%減少する"
     assert requirements["parts"][0]["ranges"] == [[25.0, 25.0]]
     assert requirements["parts"][0]["direction"] == "decrease"
+
+    source_ids = {
+        mod_id
+        for row in payload["entries"]
+        for mod_id in row["mod_id"].split(";")
+    }
+    for prefix in (
+        "AbyssModDagger", "AbyssModTrap", "AbyssMod1HSword", "AbyssMod2HSword",
+    ):
+        assert sum(mod_id.startswith(prefix) for mod_id in source_ids) == 12

@@ -92,6 +92,14 @@ def test_native_http_request_is_read_only_strict_and_reveals_browser_for_login()
     assert "SendTradeRequestAsync" in source
     assert "catch (HttpRequestException) when (attempt == 0)" in source
     assert "catch (TaskCanceledException)" not in source
+    assert 'rateLimits["search"] = RateLimitSnapshot(response)' in source
+    assert '["fetch"] = RateLimitSnapshot(response)' in source
+    for header in (
+        "X-Rate-Limit-Policy", "X-Rate-Limit-Rules",
+        "X-Rate-Limit-Account", "X-Rate-Limit-Account-State",
+        "X-Rate-Limit-Ip", "X-Rate-Limit-Ip-State",
+    ):
+        assert header in source
 
 
 def test_empty_authenticated_fetch_returns_complete_success_envelope():

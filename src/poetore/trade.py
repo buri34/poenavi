@@ -758,6 +758,9 @@ class TradeStatFilter:
     source_contributions: tuple[float | None, ...] = ()
     source_headings: tuple[str, ...] = ()
     alternative_stat_ids: tuple[str, ...] = ()
+    # One UI row can switch between equivalent Trade stats while preserving
+    # its editable min/max inputs.  Each entry is (stat id, label, read value).
+    stat_choices: tuple[tuple[str, str, float], ...] = ()
     # 完成品の表示順を、集約後も元アイテムのaffix系統・記載順へ戻せるようにする。
     # Trade APIやUI表示へは送らない内部情報。
     source_affixes: tuple[str | None, ...] = ()
@@ -793,6 +796,10 @@ class PriceResult:
     comparison_rate: float | None = None
     # ローカルOR検索を構成する各公式検索。11～20件目の正確な再統合に使う。
     component_results: tuple["PriceResult", ...] = ()
+    # 「すべての通貨2」でローカル換算ソートに使った、1通貨あたりの
+    # 基準通貨換算値。追加取得時にも同じスナップショットを使う。
+    conversion_rates: tuple[tuple[str, float], ...] = ()
+    conversion_currency: str = ""
 
     @property
     def has_additional_results(self) -> bool:
@@ -2293,7 +2300,7 @@ def _affix_limits(
 
 
 def _empty_affix_filters(
-    item: ParsedItem, trade_base_type: str | None = None,
+    item: ParsedItem, trade_base_type: str | None = None, *, enabled: bool = False,
 ) -> tuple[TradeStatFilter, ...]:
     # The official empty-affix pseudos are only useful for rare-item crafting.
     # Corrupted and mirrored items cannot have an affix added, so do not imply
@@ -2339,7 +2346,7 @@ def _empty_affix_filters(
         empty = available[affix]
         if empty:
             filters.append(TradeStatFilter(
-                stat_id, f"{label}（現在{empty}枠）", 1.0, "craft", False,
+                stat_id, f"{label}（現在{empty}枠）", 1.0, "craft", enabled,
             ))
     return tuple(filters)
 
@@ -3906,7 +3913,11 @@ def resolve_trade_stat_filters(
             raise ValueError("このアイテムはベースアイテム検索の対象外です。")
         return _apply_cluster_passive_count_rules(
             item,
-            _decorate_filters(item, _base_item_filters(item, trade_base_type)),
+            _decorate_filters(
+                item,
+                _base_item_filters(item, trade_base_type)
+                + _empty_affix_filters(item, trade_base_type, enabled=True),
+            ),
         )
     if is_inscribed_ultimatum(item):
         # Awakenedと同じく名前完全一致だけを使う。供物・報酬・試練Modは
@@ -4569,6 +4580,7 @@ def build_search_query(
     include_searing: bool | None = None,
     include_tangled: bool | None = None,
     chart_area_exact: bool = True,
+    gem_level_max: int | None = None,
 ) -> dict:
     if trade_status not in TRADE_STATUS_OPTIONS:
         raise ValueError(f"未対応の取引方式です: {trade_status}")
@@ -4594,6 +4606,10 @@ def build_search_query(
         raise ValueError("アイテムレベルの最小値は最大値以下にしてください。")
     if gem_level_min is not None and not 1 <= gem_level_min <= 40:
         raise ValueError("ジェムレベルは1～40で指定してください。")
+    if gem_level_max is not None and not 1 <= gem_level_max <= 40:
+        raise ValueError("ジェムレベルは1～40で指定してください。")
+    if gem_level_min is not None and gem_level_max is not None and gem_level_min > gem_level_max:
+        raise ValueError("ジェムレベルの最小値は最大値以下にしてください。")
     if quality_min is not None and not 0 <= quality_min <= 100:
         raise ValueError("品質は0～100で指定してください。")
     if links_min is not None and not 1 <= links_min <= 6:
@@ -4965,10 +4981,13 @@ def build_search_query(
         if item_level_max is not None:
             level_filter["max"] = item_level_max
         query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]["ilvl"] = level_filter
-    if gem_level_min is not None:
-        query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]["gem_level"] = {
-            "min": gem_level_min
-        }
+    if gem_level_min is not None or gem_level_max is not None:
+        gem_level_filter = {}
+        if gem_level_min is not None:
+            gem_level_filter["min"] = gem_level_min
+        if gem_level_max is not None:
+            gem_level_filter["max"] = gem_level_max
+        query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]["gem_level"] = gem_level_filter
     if quality_min is not None:
         query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]["quality"] = {
             "min": quality_min
@@ -5121,6 +5140,7 @@ def search_prices(
     partial_result_callback: Callable[[PriceResult], None] | None = None,
     chart_area_exact: bool = True,
     cancelled: Callable[[], bool] | None = None,
+    gem_level_max: int | None = None,
 ) -> PriceResult:
     _raise_if_trade_search_cancelled(cancelled)
     if performance_trace is not None:
@@ -5154,6 +5174,7 @@ def search_prices(
         include_unidentified, include_veiled, include_foil,
         include_searing, include_tangled,
         chart_area_exact,
+        gem_level_max,
     )
     if performance_trace is not None:
         performance_trace.mark(

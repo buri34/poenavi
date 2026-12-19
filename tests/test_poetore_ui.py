@@ -1863,6 +1863,7 @@ def test_mod_value_mouse_wheel_changes_nonempty_value_by_one(
         "links_edit",
         "item_level_edit",
         "gem_level_edit",
+        "gem_level_max_edit",
         "gem_quality_edit",
         "gem_socket_edit",
         "map_tier_chip.minimum_edit",
@@ -6916,6 +6917,139 @@ Item Level: 85
         window.close()
 
 
+@pytest.mark.parametrize(
+    ("poe_version", "category"),
+    ((POE1, "accessory"), (POE2, "ring")),
+)
+def test_empty_affix_checkbox_is_off_for_finished_and_on_for_base(
+    qapp, poe_version, category,
+):
+    modifiers = tuple(
+        ItemModifier(
+            f"Prefix {index}", kind="explicit" if poe_version == POE2 else "prefix",
+            affix="prefix", group=index, stat_id=f"explicit.prefix_{index}",
+        )
+        for index in range(3)
+    ) + tuple(
+        ItemModifier(
+            f"Suffix {index}", kind="explicit" if poe_version == POE2 else "suffix",
+            affix="suffix", group=100 + index, stat_id=f"explicit.suffix_{index}",
+        )
+        for index in range(2)
+    )
+    item = ParsedItem(
+        item_class="Rings", rarity="Rare", name="Test", base_type="Ruby Ring",
+        category=category, item_level=85, modifiers=modifiers,
+        raw_text=f"empty-affix-{poe_version}",
+    )
+    window = PoetoreWindow(app_config={"poe_version": poe_version})
+
+    def empty_affix_checkbox():
+        for index in range(window.mod_filter_tree.topLevelItemCount()):
+            row = window.mod_filter_tree.topLevelItem(index)
+            original = row.data(0, Qt.UserRole + 4)
+            if original.kind != "craft":
+                continue
+            return window.mod_filter_tree.itemWidget(
+                row, _MOD_COLUMN_CHECK,
+            ).findChild(QCheckBox, "modFilterCheckbox")
+        raise AssertionError("空きMod条件が表示されていません")
+
+    try:
+        window._parsed_item = item
+        window._trade_base_type = "Ruby Ring"
+        window._configure_trade_presets(item)
+        window._trade_preset_changed()
+        assert not empty_affix_checkbox().isChecked()
+
+        window.trade_preset_combo.setCurrentIndex(1)
+        assert window.trade_preset_combo.currentData() == PRESET_BASE
+        assert empty_affix_checkbox().isChecked()
+    finally:
+        window.close()
+
+
+def test_poe2_empty_affix_row_switches_katakana_choice_and_resets_range(qapp):
+    modifiers = tuple(
+        ItemModifier(
+            f"Prefix {index}", kind="explicit", affix="prefix", group=index,
+            stat_id=f"explicit.prefix_{index}",
+        )
+        for index in range(2)
+    ) + (
+        ItemModifier(
+            "Suffix", kind="explicit", affix="suffix", group=100,
+            stat_id="explicit.suffix",
+        ),
+        ItemModifier(
+            "Crafted Suffix", kind="crafted", affix="suffix", group=101,
+            stat_id="crafted.suffix",
+        ),
+    )
+    item = ParsedItem(
+        item_class="Rings", rarity="Rare", name="Test", base_type="Ruby Ring",
+        category="ring", item_level=85, modifiers=modifiers,
+        raw_text="poe2-empty-affix-choices",
+    )
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    try:
+        window._parsed_item = item
+        window._populate_stat_filters(
+            poe2_trade_filters(item, preset=PRESET_BASE)
+        )
+        row = next(
+            window.mod_filter_tree.topLevelItem(index)
+            for index in range(window.mod_filter_tree.topLevelItemCount())
+            if window.mod_filter_tree.topLevelItem(index).data(
+                _MOD_COLUMN_CHECK, Qt.UserRole + 4
+            ).stat_choices
+        )
+        choice_cell = window.mod_filter_tree.itemWidget(row, _MOD_COLUMN_TEXT)
+        buttons = {
+            button.text(): button
+            for button in choice_cell.findChildren(QPushButton)
+            if button.objectName() == "emptyAffixChoiceButton"
+        }
+        minimum = window._mod_value_editor(
+            window.mod_filter_tree.itemWidget(row, _MOD_COLUMN_MIN)
+        )
+        maximum = window._mod_value_editor(
+            window.mod_filter_tree.itemWidget(row, _MOD_COLUMN_MAX)
+        )
+        checkbox = window.mod_filter_tree.itemWidget(
+            row, _MOD_COLUMN_CHECK
+        ).findChild(QCheckBox, "modFilterCheckbox")
+
+        assert set(buttons) == {"任意", "プレフィックス", "サフィックス"}
+        assert buttons["任意"].isChecked()
+        assert minimum.text() == "2"
+        assert maximum.text() == ""
+        assert row.sizeHint(_MOD_COLUMN_TEXT).height() > _MOD_ROW_HEIGHT
+
+        maximum.setText("2")
+        QTest.mouseClick(buttons["プレフィックス"], Qt.LeftButton)
+        assert buttons["プレフィックス"].isChecked()
+        assert minimum.text() == "1"
+        assert maximum.text() == ""
+        assert checkbox.isChecked()
+        selected = next(
+            candidate for candidate in window._selected_stat_filters()
+            if candidate.stat_choices
+        )
+        assert (selected.stat_id, selected.min_value, selected.max_value) == (
+            "pseudo.pseudo_number_of_empty_prefix_mods", 1.0, None,
+        )
+        query = build_poe2_search_query(
+            item, stat_filters=(selected,),
+        )["query"]
+        assert query["stats"][0]["filters"] == [{
+            "id": "pseudo.pseudo_number_of_empty_prefix_mods",
+            "value": {"min": 1.0},
+        }]
+    finally:
+        window.close()
+
+
 def test_corrupted_japanese_claw_base_search_shows_noncorrupted_state(qapp):
     window = PoetoreWindow()
     called = threading.Event()
@@ -7315,12 +7449,20 @@ def test_poe2_trade_currency_shortens_only_exalted_divine_label(qapp):
             for index in range(window.trade_currency_combo.count())
         ] == [
             "すべての通貨",
+            "全通貨・換算順",
             "高貴なオーブのみ",
             "神のオーブのみ",
             "カオスオーブのみ",
             "高貴または神",
             "カオスまたは神",
         ]
+
+        converted = window.trade_currency_combo.findData("any_converted")
+        assert converted >= 0
+        window.trade_currency_combo.setCurrentIndex(converted)
+        assert window.trade_currency_combo.toolTip() == (
+            "ぽえとれ側で高貴なオーブ換算して安い順"
+        )
 
         chaos = window.trade_currency_combo.findData("chaos")
         assert chaos >= 0
@@ -8557,6 +8699,8 @@ def test_poe2_shared_search_controls_reach_trade_adapter(qapp):
         )
         window.input_edit.setPlainText(text)
         window.parse_current_text()
+        assert window.gem_level_toggle.text() == "☑ ジェムLv："
+        assert "範囲条件" in window.gem_level_toggle.toolTip()
         window.trade_currency_combo.setCurrentIndex(
             window.trade_currency_combo.findData("chaos_divine")
         )
@@ -8579,6 +8723,7 @@ def test_poe2_shared_search_controls_reach_trade_adapter(qapp):
         assert kwargs["trade_currency"] == "chaos_divine"
         assert kwargs["listed_within"] == "3days"
         assert kwargs["gem_level_min"] == 20
+        assert kwargs["gem_level_max"] is None
         assert kwargs["quality_min"] == 20
         assert kwargs["gem_sockets_min"] == 2
     finally:
@@ -9146,18 +9291,56 @@ def test_gem_level_chip_uses_read_level_and_can_be_toggled_and_edited(qapp):
 
         assert not window.gem_level_tag.isHidden()
         assert window.gem_level_edit.text() == "3"
+        assert window.gem_level_max_edit.text() == ""
         assert window._selected_gem_level() == 3
+        assert window._selected_gem_level_range() == (3, None)
         assert window.gem_level_toggle.text() == "☑ ジェムLv："
 
         window.gem_level_toggle.click()
         assert window._selected_gem_level() is None
+        assert window._selected_gem_level_range() == (None, None)
         assert window.gem_level_edit.font().strikeOut()
+        assert window.gem_level_max_edit.font().strikeOut()
 
         window.gem_level_edit.setFocus()
         window.gem_level_edit.selectAll()
         QTest.keyClicks(window.gem_level_edit, "5")
         assert window._selected_gem_level() == 5
+        assert window._selected_gem_level_range() == (5, None)
         assert not window.gem_level_edit.font().strikeOut()
+
+        QTest.keyClicks(window.gem_level_max_edit, "5")
+        assert window._selected_gem_level_range() == (5, 5)
+    finally:
+        window.close()
+
+
+def test_poe2_gem_level_chip_reads_minimum_and_leaves_maximum_empty(qapp):
+    window = PoetoreWindow(app_config={"poe_version": "poe2"})
+    try:
+        item = parse_item_text("""アイテムクラス: スキルジェム
+レアリティ: ジェム
+ボルタイックバリア
+--------
+レベル: 16
+""")
+        window._configure_gem_level(item)
+
+        assert window.gem_level_edit.text() == "16"
+        assert window.gem_level_max_edit.text() == ""
+        assert window._selected_gem_level() is None
+        assert window._selected_gem_level_range() == (None, None)
+        assert window.gem_level_toggle.text() == "☐ ジェムLv："
+        assert "範囲条件" in window.gem_level_toggle.toolTip()
+
+        window.gem_level_toggle.click()
+
+        assert window._selected_gem_level() == 16
+        assert window._selected_gem_level_range() == (16, None)
+        assert window.gem_level_toggle.text() == "☑ ジェムLv："
+
+        QTest.keyClicks(window.gem_level_max_edit, "16")
+        assert window._selected_gem_level_range() == (16, 16)
     finally:
         window.close()
 

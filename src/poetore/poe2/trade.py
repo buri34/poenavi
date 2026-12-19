@@ -1,16 +1,18 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from copy import deepcopy
 from dataclasses import replace
 import json
 import math
 import re
 import threading
+import time
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 from ..models import ParsedItem
+from ..performance import record_trade_api_event
 from ..trade import (
     LISTED_WITHIN_OPTIONS, PRESET_BASE, PRESET_FINISHED,
     PriceListing, PriceResult, TradeApiError, TradeLeague, TradeSearchCancelled,
@@ -39,6 +41,49 @@ FALLBACK_LEAGUES = (
 _BASE_LEAGUE_IDS = {"Standard", "Hardcore"}
 _last_known_good_leagues = FALLBACK_LEAGUES
 _league_cache_lock = threading.Lock()
+
+# Official Trade2 static-data currency IDs. The names are also the stable keys
+# used by the bundled Currency Exchange catalog and poe.ninja fallback.
+_TRADE_CURRENCY_NAMES = {
+    "wisdom": "Scroll of Wisdom",
+    "transmute": "Orb of Transmutation",
+    "greater-orb-of-transmutation": "Greater Orb of Transmutation",
+    "perfect-orb-of-transmutation": "Perfect Orb of Transmutation",
+    "aug": "Orb of Augmentation",
+    "greater-orb-of-augmentation": "Greater Orb of Augmentation",
+    "perfect-orb-of-augmentation": "Perfect Orb of Augmentation",
+    "chance": "Orb of Chance",
+    "alch": "Orb of Alchemy",
+    "chaos": "Chaos Orb",
+    "greater-chaos-orb": "Greater Chaos Orb",
+    "perfect-chaos-orb": "Perfect Chaos Orb",
+    "vaal": "Vaal Orb",
+    "regal": "Regal Orb",
+    "greater-regal-orb": "Greater Regal Orb",
+    "perfect-regal-orb": "Perfect Regal Orb",
+    "exalted": "Exalted Orb",
+    "greater-exalted-orb": "Greater Exalted Orb",
+    "perfect-exalted-orb": "Perfect Exalted Orb",
+    "divine": "Divine Orb",
+    "annul": "Orb of Annulment",
+    "artificers": "Artificer's Orb",
+    "fracturing-orb": "Fracturing Orb",
+    "mirror": "Mirror of Kalandra",
+    "hinekoras-lock": "Hinekora's Lock",
+    "cryptic-key": "Cryptic Key",
+    "lesser-jewellers-orb": "Lesser Jeweller's Orb",
+    "greater-jewellers-orb": "Greater Jeweller's Orb",
+    "perfect-jewellers-orb": "Perfect Jeweller's Orb",
+    "scrap": "Armourer's Scrap",
+    "whetstone": "Blacksmith's Whetstone",
+    "etcher": "Arcanist's Etcher",
+    "bauble": "Glassblower's Bauble",
+    "gcp": "Gemcutter's Prism",
+    "transmutation-shard": "Transmutation Shard",
+    "chance-shard": "Chance Shard",
+    "regal-shard": "Regal Shard",
+    "artificers-shard": "Artificer's Shard",
+}
 
 
 def _trade_search_url(league: str) -> str:
@@ -1061,6 +1106,94 @@ def _poe2_item_is_modifiable(item: ParsedItem) -> bool:
     )
 
 
+_POE2_EMPTY_AFFIX_CHOICES = (
+    ("pseudo.pseudo_number_of_empty_affix_mods", "任意"),
+    ("pseudo.pseudo_number_of_empty_prefix_mods", "プレフィックス"),
+    ("pseudo.pseudo_number_of_empty_suffix_mods", "サフィックス"),
+)
+_POE2_TWO_AFFIX_SLOT_CATEGORIES = {
+    "jewel", "tablet", "relic", "sanctum_relic",
+}
+
+
+def _poe2_empty_affix_filters(
+    item: ParsedItem, *, enabled: bool = False,
+) -> tuple[TradeStatFilter, ...]:
+    """Return EE2-style editable empty-affix condition for PoE2."""
+    rarity = item.rarity.casefold()
+    if (
+        rarity not in {"rare", "レア", "magic", "マジック"}
+        or item.category == "map"
+        or not _poe2_item_is_modifiable(item)
+    ):
+        return ()
+
+    if rarity in {"magic", "マジック"}:
+        prefix_limit = suffix_limit = 1
+    elif item.category in _POE2_TWO_AFFIX_SLOT_CATEGORIES:
+        prefix_limit = suffix_limit = 2
+    else:
+        prefix_limit = suffix_limit = 3
+
+    for modifier in item.modifiers:
+        allowed = modifier.values[0] if modifier.values else 0
+        if modifier.ref == "# Prefix Modifier allowed":
+            prefix_limit += int(allowed)
+        elif modifier.ref == "# Suffix Modifier allowed":
+            suffix_limit += int(allowed)
+    prefix_limit = max(0, prefix_limit)
+    suffix_limit = max(0, suffix_limit)
+
+    groups: dict[str, set[object]] = {"prefix": set(), "suffix": set()}
+    for index, modifier in enumerate(item.modifiers):
+        if modifier.affix not in groups:
+            continue
+        # Unlike PoE1 bench crafts, PoE2 crafted affixes are occupied slots.
+        groups[modifier.affix].add(
+            modifier.group if modifier.group is not None else ("line", index)
+        )
+    prefix_count = len(groups["prefix"])
+    suffix_count = len(groups["suffix"])
+    total_count = prefix_count + suffix_count
+    if total_count == 0:
+        # 通常コピーなどでPrefix/Suffix情報がない場合は推測しない。
+        return ()
+
+    counts = {
+        "pseudo.pseudo_number_of_empty_affix_mods": (
+            max(0, prefix_limit - prefix_count)
+            + max(0, suffix_limit - suffix_count)
+        ),
+        "pseudo.pseudo_number_of_empty_prefix_mods": max(
+            0, prefix_limit - prefix_count
+        ),
+        "pseudo.pseudo_number_of_empty_suffix_mods": max(
+            0, suffix_limit - suffix_count
+        ),
+    }
+    if counts["pseudo.pseudo_number_of_empty_affix_mods"] == 0:
+        return ()
+
+    if suffix_count >= suffix_limit:
+        selected_stat_id = "pseudo.pseudo_number_of_empty_prefix_mods"
+    elif prefix_count >= prefix_limit:
+        selected_stat_id = "pseudo.pseudo_number_of_empty_suffix_mods"
+    else:
+        selected_stat_id = "pseudo.pseudo_number_of_empty_affix_mods"
+    choices = tuple(
+        (stat_id, label, float(counts[stat_id]))
+        for stat_id, label in _POE2_EMPTY_AFFIX_CHOICES
+        if counts[stat_id] > 0
+    )
+    selected_value = float(counts[selected_stat_id])
+    return (TradeStatFilter(
+        selected_stat_id, "空きMod数", selected_value, "craft", enabled,
+        read_value=selected_value,
+        stat_choices=choices,
+        exact=True,
+    ),)
+
+
 def _apply_poe2_hidden_candidate_rules(
     item: ParsedItem, filters: tuple[TradeStatFilter, ...], preset: str,
 ) -> tuple[TradeStatFilter, ...]:
@@ -1166,11 +1299,16 @@ def poe2_trade_filters(
     filters = (
         modifier_rows + pseudos + _poe2_item_property_filters(item)
         + poe2_search_filters(item)
+        + _poe2_empty_affix_filters(item)
         + virtual_augment_filters(item, virtual_augment_ref, virtual_augment_count)
     )
     if preset == PRESET_BASE:
         state_rows = tuple(row for row in filters if row.kind == "state")
-        base_filters = _poe2_base_modifier_rows(item, modifier_rows) + state_rows
+        base_filters = (
+            _poe2_base_modifier_rows(item, modifier_rows)
+            + _poe2_empty_affix_filters(item, enabled=True)
+            + state_rows
+        )
         return _apply_poe2_hidden_candidate_rules(item, base_filters, preset)
 
     def display_order(row: TradeStatFilter) -> int:
@@ -1293,6 +1431,7 @@ def build_search_query(
     item_level_min: int | None = None,
     item_level_max: int | None = None,
     gem_level_min: int | None = None,
+    gem_level_max: int | None = None,
     gem_sockets_min: int | None = None,
     exact_base_type: bool = True,
     magic_exact: bool | None = None,
@@ -1300,6 +1439,12 @@ def build_search_query(
     trade_currency: str = "any",
     listed_within: str = "any",
 ) -> dict:
+    if gem_level_min is not None and not 1 <= gem_level_min <= 40:
+        raise ValueError("ジェムレベルは1～40で指定してください。")
+    if gem_level_max is not None and not 1 <= gem_level_max <= 40:
+        raise ValueError("ジェムレベルは1～40で指定してください。")
+    if gem_level_min is not None and gem_level_max is not None and gem_level_min > gem_level_max:
+        raise ValueError("ジェムレベルの最小値は最大値以下にしてください。")
     trade_category = TRADE_CATEGORY_BY_CATEGORY.get(item.category)
     if item.category == "shield":
         identity = resolve_identity(item.base_type, "ITEM")
@@ -1363,10 +1508,13 @@ def build_search_query(
         query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]["identified"] = {
             "option": "false"
         }
-    if gem_level_min is not None or gem_sockets_min is not None:
+    if gem_level_min is not None or gem_level_max is not None or gem_sockets_min is not None:
         misc = query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]
-        if gem_level_min is not None:
-            misc["gem_level"] = {"min": gem_level_min}
+        if gem_level_min is not None or gem_level_max is not None:
+            misc["gem_level"] = {
+                **({"min": gem_level_min} if gem_level_min is not None else {}),
+                **({"max": gem_level_max} if gem_level_max is not None else {}),
+            }
         if gem_sockets_min is not None:
             misc["gem_sockets"] = {"min": gem_sockets_min}
     indexed = LISTED_WITHIN_OPTIONS.get(listed_within)
@@ -1463,6 +1611,7 @@ def _price_search_payload(
     item_level_min: int | None = None,
     item_level_max: int | None = None,
     gem_level_min: int | None = None,
+    gem_level_max: int | None = None,
     gem_sockets_min: int | None = None,
     exact_base_type: bool = True,
     magic_exact: bool | None = None,
@@ -1476,7 +1625,8 @@ def _price_search_payload(
     payload = build_search_query(
         item, status=status, quality_min=quality_min, stat_filters=stat_filters,
         item_level_min=item_level_min, item_level_max=item_level_max,
-        gem_level_min=gem_level_min, gem_sockets_min=gem_sockets_min,
+        gem_level_min=gem_level_min, gem_level_max=gem_level_max,
+        gem_sockets_min=gem_sockets_min,
         exact_base_type=exact_base_type, magic_exact=magic_exact,
         rarity_override=rarity_override,
         trade_currency=trade_currency,
@@ -1538,6 +1688,7 @@ def _search_prices_single(
     item_level_min: int | None = None,
     item_level_max: int | None = None,
     gem_level_min: int | None = None,
+    gem_level_max: int | None = None,
     gem_sockets_min: int | None = None,
     exact_base_type: bool = True,
     magic_exact: bool | None = None,
@@ -1554,7 +1705,8 @@ def _search_prices_single(
     payload = _price_search_payload(
         item, status=status, stat_filters=stat_filters, quality_min=quality_min,
         item_level_min=item_level_min, item_level_max=item_level_max,
-        gem_level_min=gem_level_min, gem_sockets_min=gem_sockets_min,
+        gem_level_min=gem_level_min, gem_level_max=gem_level_max,
+        gem_sockets_min=gem_sockets_min,
         exact_base_type=exact_base_type, magic_exact=magic_exact,
         rarity_override=rarity_override, trade_currency=trade_currency,
         listed_within=listed_within, include_corrupted=include_corrupted,
@@ -1617,6 +1769,151 @@ def _default_divine_chaos_rate(league: str) -> float | None:
     return rate if math.isfinite(rate) and rate > 0 else None
 
 
+def _default_all_currency_rates(
+    league: str, currencies: tuple[str, ...],
+) -> dict[str, float]:
+    """Resolve one unit of each Trade2 currency in Exalted Orbs."""
+    wanted = tuple(dict.fromkeys(
+        currency.casefold() for currency in currencies
+        if currency and currency.casefold() in _TRADE_CURRENCY_NAMES
+    ))
+    if not wanted:
+        return {}
+
+    rates: dict[str, float] = {"exalted": 1.0} if "exalted" in wanted else {}
+    unresolved = tuple(currency for currency in wanted if currency != "exalted")
+    if not unresolved:
+        return rates
+
+    from ..official_exchange import resolve_reference_prices
+    from ..poe_ninja import default_poe_ninja_service
+    from ...utils.poe_version_data import POE2
+
+    names = tuple(_TRADE_CURRENCY_NAMES[currency] for currency in unresolved)
+    try:
+        official = resolve_reference_prices(
+            POE2,
+            league,
+            (
+                (currency, (name,), None)
+                for currency, name in zip(unresolved, names, strict=True)
+            ),
+            reference_divine_rate=None,
+        )
+    except Exception:  # noqa: BLE001 - poe.ninja fallback remains available
+        official = {}
+
+    pending = []
+    for currency, name in zip(unresolved, names, strict=True):
+        price = official.get(currency)
+        amount = float(price.base_amount) if price is not None else 0.0
+        if math.isfinite(amount) and amount > 0:
+            rates[currency] = amount
+        else:
+            pending.append((currency, name))
+    if not pending:
+        return rates
+
+    pending_currencies = tuple(currency for currency, _name in pending)
+    pending_names = tuple(name for _currency, name in pending)
+    fallbacks = tuple(None for _currency in pending_currencies)
+    try:
+        fallbacks = default_poe_ninja_service.lookup_poe2_identities(tuple(
+            ("ITEM", name, None, "Currency") for name in pending_names
+        ), league)
+    except Exception:  # noqa: BLE001 - official rates may still be available
+        pass
+    try:
+        divine_rate = default_poe_ninja_service.divine_exalted_rate(league)
+    except Exception:  # noqa: BLE001 - direct Exalted routes may still work
+        divine_rate = None
+    try:
+        exalted_chaos = default_poe_ninja_service.exalted_chaos_rate(league)
+    except Exception:  # noqa: BLE001 - official rates may still be available
+        exalted_chaos = None
+    try:
+        resolved = resolve_reference_prices(
+            POE2,
+            league,
+            (
+                (currency, (name,), fallback)
+                for currency, name, fallback in zip(
+                    pending_currencies, pending_names, fallbacks, strict=True,
+                )
+            ),
+            reference_divine_rate=divine_rate,
+        )
+    except Exception:  # noqa: BLE001 - poe.ninja rates may still be available
+        resolved = {}
+
+    for currency, fallback in zip(pending_currencies, fallbacks, strict=True):
+        price = resolved.get(currency)
+        amount = float(price.base_amount) if price is not None else 0.0
+        if amount <= 0 and fallback is not None:
+            quote_amount = float(getattr(fallback, "quote_amount", 0) or 0)
+            quote_currency = str(
+                getattr(fallback, "quote_currency", "") or ""
+            ).casefold()
+            if quote_amount > 0 and quote_currency == "exalted":
+                amount = quote_amount
+            elif quote_amount > 0 and quote_currency == "divine" and divine_rate:
+                amount = quote_amount * divine_rate
+            elif (
+                quote_amount > 0
+                and quote_currency == "chaos"
+                and exalted_chaos
+                and exalted_chaos > 0
+            ):
+                amount = quote_amount / exalted_chaos
+        if math.isfinite(amount) and amount > 0:
+            rates[currency] = amount
+    return rates
+
+
+def _ordered_all_currency_listings(
+    listings: tuple[PriceListing, ...] | list[PriceListing],
+    rates: Mapping[str, float],
+) -> tuple[PriceListing, ...]:
+    """Sort convertible listings by Exalted value; retain all other rows."""
+    grouped = _group_price_listings(list(listings))
+
+    def equivalent_price(indexed):
+        index, listing = indexed
+        rate = rates.get(str(listing.currency).casefold())
+        if (
+            listing.pricing_method == "unpriced"
+            or rate is None
+            or not math.isfinite(rate)
+            or rate <= 0
+        ):
+            # Unknown currencies remain visible in their official relative order.
+            return 1, 0.0, index
+        return 0, listing.amount * rate, index
+
+    return tuple(
+        listing for _, listing in sorted(enumerate(grouped), key=equivalent_price)
+    )
+
+
+def _sort_all_currency_result(
+    result: PriceResult,
+    rates: Mapping[str, float],
+) -> PriceResult:
+    normalized = tuple(sorted(
+        (
+            str(currency).casefold(), float(rate),
+        )
+        for currency, rate in rates.items()
+        if math.isfinite(float(rate)) and float(rate) > 0
+    ))
+    return replace(
+        result,
+        listings=_ordered_all_currency_listings(result.listings, dict(normalized)),
+        conversion_rates=normalized,
+        conversion_currency="exalted",
+    )
+
+
 def _merge_chaos_divine_results(
     chaos: PriceResult,
     divine: PriceResult,
@@ -1672,10 +1969,28 @@ def search_prices(
     league: str,
     *,
     comparison_rate_resolver: Callable[[str], float | None] | None = None,
+    currency_rate_resolver: (
+        Callable[[str, tuple[str, ...]], Mapping[str, float]] | None
+    ) = None,
     **options,
 ) -> PriceResult:
     """Search Trade2, emulating Chaos-or-Divine with two official queries."""
-    if options.get("trade_currency", "any") != "chaos_divine":
+    trade_currency = options.get("trade_currency", "any")
+    if trade_currency == "any_converted":
+        shared = dict(options)
+        shared["trade_currency"] = "any"
+        result = _search_prices_single(item, league, **shared)
+        currencies = tuple(dict.fromkeys(
+            listing.currency.casefold() for listing in result.listings
+            if listing.currency
+        ))
+        resolver = currency_rate_resolver or _default_all_currency_rates
+        rates = resolver(league, currencies) or {}
+        cancelled = options.get("cancelled")
+        if callable(cancelled) and cancelled():
+            raise TradeSearchCancelled
+        return _sort_all_currency_result(result, rates)
+    if trade_currency != "chaos_divine":
         return _search_prices_single(item, league, **options)
 
     shared = dict(options)
@@ -1699,6 +2014,7 @@ def _search_prices_authenticated_single(
     *,
     browser_request=None,
     cancelled: Callable[[], bool] | None = None,
+    rate_limit_observer: Callable[[Mapping], None] | None = None,
     **options,
 ) -> PriceResult:
     """Run the same read-only search/fetch through the WebView2 session."""
@@ -1716,6 +2032,9 @@ def _search_prices_authenticated_single(
         "search", league=league, payload=payload, limit=10,
         cancelled=cancelled,
     ))
+    if rate_limit_observer is not None:
+        details = response.get("rateLimits")
+        rate_limit_observer(details if isinstance(details, Mapping) else {})
     query_id = str(response.get("queryId", ""))
     ids = tuple(str(value) for value in response.get("resultIds", ()))
     if not query_id:
@@ -1732,6 +2051,61 @@ def _search_prices_authenticated_single(
     )
 
 
+_AUTHENTICATED_FOLLOWUP_FALLBACK_DELAY_SECONDS = 0.75
+
+
+def _rate_limit_windows(value) -> tuple[tuple[int, int, int], ...]:
+    windows = []
+    for raw_window in str(value or "").split(","):
+        parts = raw_window.strip().split(":")
+        if len(parts) != 3:
+            continue
+        try:
+            parsed = tuple(max(0, int(float(part))) for part in parts)
+        except (TypeError, ValueError):
+            continue
+        windows.append(parsed)
+    return tuple(windows)
+
+
+def _authenticated_followup_delay(rate_limits: Mapping | None) -> float:
+    """Return the safe delay before the second Chaos-or-Divine query."""
+    if not isinstance(rate_limits, Mapping):
+        return _AUTHENTICATED_FOLLOWUP_FALLBACK_DELAY_SECONDS
+    usable = False
+    delay = 0
+    for stage in ("search", "fetch"):
+        snapshot = rate_limits.get(stage)
+        if not isinstance(snapshot, Mapping):
+            continue
+        for rule in ("account", "ip"):
+            limits = _rate_limit_windows(snapshot.get(rule))
+            states = _rate_limit_windows(snapshot.get(f"{rule}State"))
+            for limit, state in zip(limits, states, strict=False):
+                usable = True
+                maximum_hits, period_seconds, _restriction_seconds = limit
+                current_hits, _state_period, active_restriction = state
+                if active_restriction:
+                    delay = max(delay, active_restriction)
+                elif current_hits + 1 > maximum_hits:
+                    delay = max(delay, period_seconds)
+    return float(delay) if usable else _AUTHENTICATED_FOLLOWUP_FALLBACK_DELAY_SECONDS
+
+
+def _wait_for_authenticated_followup(
+    seconds: float,
+    cancelled: Callable[[], bool] | None = None,
+) -> None:
+    deadline = time.monotonic() + max(0.0, float(seconds))
+    while True:
+        if cancelled is not None and cancelled():
+            raise TradeSearchCancelled
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return
+        time.sleep(min(0.1, remaining))
+
+
 def search_prices_authenticated(
     item: ParsedItem,
     league: str,
@@ -1739,10 +2113,37 @@ def search_prices_authenticated(
     browser_request=None,
     cancelled: Callable[[], bool] | None = None,
     comparison_rate_resolver: Callable[[str], float | None] | None = None,
+    currency_rate_resolver: (
+        Callable[[str, tuple[str, ...]], Mapping[str, float]] | None
+    ) = None,
+    rate_limit_waiter: (
+        Callable[[float, Callable[[], bool] | None], None] | None
+    ) = None,
     **options,
 ) -> PriceResult:
     """Run one or two read-only searches through the authenticated bridge."""
-    if options.get("trade_currency", "any") != "chaos_divine":
+    trade_currency = options.get("trade_currency", "any")
+    if trade_currency == "any_converted":
+        shared = dict(options)
+        shared["trade_currency"] = "any"
+        result = _search_prices_authenticated_single(
+            item, league, browser_request=browser_request,
+            cancelled=cancelled, **shared,
+        )
+        if result.has_additional_results:
+            result = fetch_additional_prices(
+                result, browser_request=browser_request, cancelled=cancelled,
+            )
+        currencies = tuple(dict.fromkeys(
+            listing.currency.casefold() for listing in result.listings
+            if listing.currency
+        ))
+        resolver = currency_rate_resolver or _default_all_currency_rates
+        rates = resolver(league, currencies) or {}
+        if cancelled is not None and cancelled():
+            raise TradeSearchCancelled
+        return _sort_all_currency_result(result, rates)
+    if trade_currency != "chaos_divine":
         return _search_prices_authenticated_single(
             item, league, browser_request=browser_request,
             cancelled=cancelled, **options,
@@ -1750,10 +2151,22 @@ def search_prices_authenticated(
 
     shared = dict(options)
     shared["trade_currency"] = "chaos"
+    chaos_rate_limits = {}
     chaos = _search_prices_authenticated_single(
         item, league, browser_request=browser_request,
-        cancelled=cancelled, **shared,
+        cancelled=cancelled,
+        rate_limit_observer=lambda value: chaos_rate_limits.update(value),
+        **shared,
     )
+    followup_delay = _authenticated_followup_delay(chaos_rate_limits)
+    if followup_delay > 0:
+        record_trade_api_event(
+            "authenticated_currency_followup_wait",
+            delay_seconds=followup_delay,
+        )
+        (rate_limit_waiter or _wait_for_authenticated_followup)(
+            followup_delay, cancelled,
+        )
     shared["trade_currency"] = "divine"
     divine = _search_prices_authenticated_single(
         item, league, browser_request=browser_request,
@@ -1768,11 +2181,18 @@ def search_prices_authenticated(
     return _merge_chaos_divine_results(chaos, divine, comparison_rate)
 
 
-def fetch_additional_prices(result: PriceResult) -> PriceResult:
+def fetch_additional_prices(
+    result: PriceResult, *, browser_request=None,
+    cancelled: Callable[[], bool] | None = None,
+) -> PriceResult:
     """Fetch candidates 11-20 for an existing PoE2 result and merge them."""
     if result.component_results:
         expanded_components = tuple(
-            fetch_additional_prices(component)
+            fetch_additional_prices(
+                component,
+                browser_request=browser_request,
+                cancelled=cancelled,
+            )
             if component.has_additional_results
             else component
             for component in result.component_results
@@ -1789,28 +2209,44 @@ def fetch_additional_prices(result: PriceResult) -> PriceResult:
     ids = tuple(result.next_result_ids[:10])
     if not ids:
         return result
+    if cancelled is not None and cancelled():
+        raise TradeSearchCancelled
     if result.authenticated:
         from .authenticated_search import (
             require_successful_trade_result,
             run_browser_request,
         )
 
-        response = require_successful_trade_result(run_browser_request(
+        request = browser_request or run_browser_request
+        request_options = (
+            {"cancelled": cancelled} if cancelled is not None else {}
+        )
+        response = require_successful_trade_result(request(
             "fetch", queryId=result.query_id, resultIds=list(ids),
+            **request_options,
         ))
         raw = [*result.listings]
         raw.extend(
             _price_listing_from_row(row, retain_item_detail=True)
             for row in response.get("rows", ())
         )
-        return PriceResult(
-            result.league, result.query_id, result.total,
-            _group_price_listings(raw),
-            str(response.get("rateLimit", result.rate_limit)), result.web_url,
-            False, (), result.fetched_count + len(response.get("rows", ())), True,
+        listings = _group_price_listings(raw)
+        if result.conversion_rates:
+            listings = _ordered_all_currency_listings(
+                listings, dict(result.conversion_rates),
+            )
+        return replace(
+            result,
+            listings=listings,
+            rate_limit=str(response.get("rateLimit", result.rate_limit)),
+            cached=False,
+            next_result_ids=(),
+            fetched_count=result.fetched_count + len(response.get("rows", ())),
+            authenticated=True,
         )
+    request_options = {"cancelled": cancelled} if cancelled is not None else {}
     fetched, _, cached = _cached_request_json(
-        _trade_fetch_url(",".join(ids), result.query_id)
+        _trade_fetch_url(",".join(ids), result.query_id), **request_options,
     )
     raw = list(result.listings)
     for row in fetched.get("result", ()):
@@ -1835,10 +2271,17 @@ def fetch_additional_prices(result: PriceResult) -> PriceResult:
                 else "unpriced"
             ),
         ))
-    return PriceResult(
-        result.league, result.query_id, result.total, _group_price_listings(raw),
-        result.rate_limit, result.web_url, result.cached or cached,
-        (), result.fetched_count + len(ids),
+    listings = _group_price_listings(raw)
+    if result.conversion_rates:
+        listings = _ordered_all_currency_listings(
+            listings, dict(result.conversion_rates),
+        )
+    return replace(
+        result,
+        listings=listings,
+        cached=result.cached or cached,
+        next_result_ids=(),
+        fetched_count=result.fetched_count + len(ids),
     )
 
 

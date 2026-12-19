@@ -33,11 +33,10 @@ BASE_TAGS = {
     "intjewel", "mace", "one_hand_weapon", "quiver", "ring", "sceptre",
     "shield", "spear", "staff", "str_armour", "str_dex_armour",
     "str_dex_int_armour", "str_int_armour", "strjewel", "sword", "talisman",
-    "two_hand_weapon", "wand", "warstaff", "weapon",
+    "trap", "traptool", "two_hand_weapon", "wand", "warstaff", "weapon",
 }
 EXCLUDED_CATEGORIES = {
     "charm", "fishing_rod", "flask", "incursion_limb", "transcendent_limb",
-    "trap", "traptool",
 }
 MISSING_PROFILE_OVERRIDES = {
     "AbyssModBootsUlamanSuffixReducedMovementPenaltyWhileSkilling": "boots",
@@ -96,10 +95,12 @@ def trade_hashes(body: str) -> dict[str, list[str]]:
     if "tradeHashes = {" not in body:
         return {}
     section = body.split("tradeHashes = {", 1)[1]
-    return {
-        match.group(1): quoted_list(match.group(2))
-        for match in re.finditer(r"\[(\d+)\] = \{(.*?)\},", section)
-    }
+    result = {}
+    for match in re.finditer(r"\[(\d+)\] = \{(.*?)\},", section):
+        rendered = [text for text in quoted_list(match.group(2)) if text.strip()]
+        if rendered:
+            result[match.group(1)] = rendered
+    return result
 
 
 def parse_mod_file(path: Path, source: str) -> list[dict]:
@@ -132,6 +133,8 @@ def concrete_base_category(category: str, tags: tuple[str, ...]) -> str:
     """Split PoB's shared Staff base type into its concrete PoE2 categories."""
     if category == "staff" and "warstaff" in tags:
         return "quarterstaff"
+    if category == "traptool":
+        return "trap"
     return category
 
 
@@ -173,7 +176,9 @@ def classify(rows: list[dict], profiles: list[dict]) -> list[dict]:
         positive_tags = {key for key, value in row["weights"] if value > 0}
         if row["source"] in {"ModItem", "ModJewel"} and positive_tags & BASE_TAGS:
             pool = "normal"
-        elif row["source"] == "ModVeiled" and mod_tags & NAMED_DESECRATION_TAGS:
+        elif row["source"] == "ModVeiled" and (
+            (mod_tags | positive_tags) & NAMED_DESECRATION_TAGS
+        ):
             pool = "desecration_exclusive"
         elif row["source"] == "ModVeiled" and row["mod_id"].startswith("AbyssModJewel"):
             pool = "desecration_exclusive_jewel"

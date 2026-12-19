@@ -757,7 +757,132 @@ def test_base_normal_explicit_defaults_keep_magic_and_hide_rare(
     assert {row.tier for row in explicit_rows if row.enabled} == expected_tiers
 
 
-def test_reported_rare_spear_base_enables_its_fractured_mod_only():
+def test_poe2_empty_affixes_are_editable_and_crafted_mod_is_occupied():
+    modifiers = tuple(
+        ItemModifier(
+            f"Prefix {index}", kind="explicit", affix="prefix", group=index,
+            stat_id=f"explicit.prefix_{index}",
+        )
+        for index in range(2)
+    ) + tuple(
+        ItemModifier(
+            f"Suffix {index}", kind="explicit", affix="suffix", group=100 + index,
+            stat_id=f"explicit.suffix_{index}",
+        )
+        for index in range(1)
+    ) + (ItemModifier(
+        "Crafted Suffix", kind="crafted", affix="suffix", group=200,
+        stat_id="crafted.suffix",
+    ),)
+    item = ParsedItem(
+        item_class="Rings", rarity="rare", name="Test", base_type="Ruby Ring",
+        category="ring", item_level=85, modifiers=modifiers,
+    )
+
+    finished = next(
+        row for row in poe2_trade_filters(item, preset=PRESET_FINISHED)
+        if row.kind == "craft"
+    )
+    base = next(
+        row for row in poe2_trade_filters(item, preset=PRESET_BASE)
+        if row.kind == "craft"
+    )
+
+    assert (finished.stat_id, finished.min_value, finished.max_value, finished.enabled) == (
+        "pseudo.pseudo_number_of_empty_affix_mods", 2.0, None, False,
+    )
+    assert (base.stat_id, base.min_value, base.max_value, base.enabled) == (
+        "pseudo.pseudo_number_of_empty_affix_mods", 2.0, None, True,
+    )
+    assert base.stat_choices == (
+        ("pseudo.pseudo_number_of_empty_affix_mods", "任意", 2.0),
+        ("pseudo.pseudo_number_of_empty_prefix_mods", "プレフィックス", 1.0),
+        ("pseudo.pseudo_number_of_empty_suffix_mods", "サフィックス", 1.0),
+    )
+
+    finished_query = build_search_query(
+        item, stat_filters=poe2_trade_filters(item, preset=PRESET_FINISHED),
+    )["query"]
+    base_query = build_search_query(
+        item, stat_filters=poe2_trade_filters(item, preset=PRESET_BASE),
+    )["query"]
+    assert finished_query["stats"][0]["filters"] == []
+    assert base_query["stats"][0]["filters"] == [{
+        "id": "pseudo.pseudo_number_of_empty_affix_mods",
+        "value": {"min": 2.0},
+    }]
+
+
+def test_poe2_empty_affix_defaults_to_other_side_when_prefixes_are_full():
+    modifiers = tuple(
+        ItemModifier(
+            f"Prefix {index}", kind="explicit", affix="prefix", group=index,
+            stat_id=f"explicit.prefix_{index}",
+        )
+        for index in range(3)
+    ) + (ItemModifier(
+        "Suffix", kind="explicit", affix="suffix", group=100,
+        stat_id="explicit.suffix",
+    ),)
+    item = ParsedItem(
+        item_class="Rings", rarity="rare", name="Test", base_type="Ruby Ring",
+        category="ring", item_level=85, modifiers=modifiers,
+    )
+
+    row = next(
+        row for row in poe2_trade_filters(item, preset=PRESET_BASE)
+        if row.kind == "craft"
+    )
+    assert (row.stat_id, row.min_value) == (
+        "pseudo.pseudo_number_of_empty_suffix_mods", 2.0,
+    )
+    assert row.stat_choices == (
+        ("pseudo.pseudo_number_of_empty_affix_mods", "任意", 2.0),
+        ("pseudo.pseudo_number_of_empty_suffix_mods", "サフィックス", 2.0),
+    )
+
+
+def test_poe2_empty_affix_uses_jewel_and_special_modifier_limits():
+    jewel = ParsedItem(
+        item_class="Jewels", rarity="rare", name="Test", base_type="Ruby",
+        category="jewel", modifiers=(
+            ItemModifier(
+                "Prefix", kind="explicit", affix="prefix", group=1,
+                stat_id="explicit.prefix",
+            ),
+            ItemModifier(
+                "Suffix", kind="explicit", affix="suffix", group=2,
+                stat_id="explicit.suffix",
+            ),
+        ),
+    )
+    jewel_row = next(
+        row for row in poe2_trade_filters(jewel, preset=PRESET_BASE)
+        if row.kind == "craft"
+    )
+    assert (jewel_row.stat_id, jewel_row.min_value) == (
+        "pseudo.pseudo_number_of_empty_affix_mods", 2.0,
+    )
+
+    special = replace(jewel, category="ring", modifiers=(
+        *jewel.modifiers,
+        ItemModifier(
+            "Additional Prefix", (1,), kind="implicit",
+            ref="# Prefix Modifier allowed", stat_id="implicit.limit",
+        ),
+    ))
+    special_row = next(
+        row for row in poe2_trade_filters(special, preset=PRESET_BASE)
+        if row.kind == "craft"
+    )
+    assert special_row.stat_choices == (
+        ("pseudo.pseudo_number_of_empty_affix_mods", "任意", 5.0),
+        ("pseudo.pseudo_number_of_empty_prefix_mods", "プレフィックス", 3.0),
+        ("pseudo.pseudo_number_of_empty_suffix_mods", "サフィックス", 2.0),
+    )
+
+
+def test_reported_rare_spear_base_enables_fractured_mod_and_empty_affix():
     item = parse_item_text(
         (Path(__file__).parent / "fixtures" / "poe2" / "rare_spear_ja.txt").read_text(
             encoding="utf-8"
@@ -765,9 +890,10 @@ def test_reported_rare_spear_base_enables_its_fractured_mod_only():
     )
     rows = poe2_trade_filters(item, preset=PRESET_BASE)
     direct_rows = [row for row in rows if row.kind != "state"]
-    assert {row.kind for row in direct_rows} == {"crafted", "fractured"}
+    assert {row.kind for row in direct_rows} == {"craft", "crafted", "fractured"}
     assert [row.text for row in direct_rows if row.enabled] == [
-        "アタックスピードが28(26-28)%増加する"
+        "アタックスピードが28(26-28)%増加する",
+        "空きMod数",
     ]
 
 
@@ -1142,6 +1268,367 @@ def test_chaos_divine_search_runs_two_queries_and_merges_by_exchange_rate(
     assert expanded.fetched_count == 20
 
 
+def test_all_currency_two_sorts_known_prices_in_exalted_and_keeps_unknown_last(
+    monkeypatch,
+):
+    item = parse_item_text(_unique_fixture()["text"])
+    calls = []
+
+    def fake_cached_request(url, payload=None, **_kwargs):
+        if "/search/" in url:
+            calls.append(payload)
+            return {
+                "id": "all-query",
+                "result": [f"listing-{index}" for index in range(4)],
+            }, {}, False
+        return {"result": [
+            {
+                "listing": {
+                    "account": {"name": "divine"},
+                    "price": {"amount": 1, "currency": "divine"},
+                },
+                "item": {"baseType": "Focus"},
+            },
+            {
+                "listing": {
+                    "account": {"name": "exalted"},
+                    "price": {"amount": 90, "currency": "exalted"},
+                },
+                "item": {"baseType": "Focus"},
+            },
+            {
+                "listing": {
+                    "account": {"name": "mirror"},
+                    "price": {"amount": 0.1, "currency": "mirror"},
+                },
+                "item": {"baseType": "Focus"},
+            },
+            {
+                "listing": {
+                    "account": {"name": "unknown"},
+                    "price": {"amount": 0.01, "currency": "future-orb"},
+                },
+                "item": {"baseType": "Focus"},
+            },
+        ]}, {}, False
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.trade._cached_request_json", fake_cached_request,
+    )
+    resolver_calls = []
+
+    def resolve_rates(league, currencies):
+        resolver_calls.append((league, currencies))
+        return {"exalted": 1, "divine": 100, "mirror": 1000}
+
+    result = search_prices(
+        item,
+        "Standard",
+        trade_currency="any_converted",
+        currency_rate_resolver=resolve_rates,
+    )
+
+    trade_filters = calls[0]["query"]["filters"].get("trade_filters", {})
+    assert "price" not in trade_filters.get("filters", {})
+    assert resolver_calls == [(
+        "Standard", ("divine", "exalted", "mirror", "future-orb"),
+    )]
+    assert [(row.currency, row.amount) for row in result.listings] == [
+        ("exalted", 90),
+        ("divine", 1),
+        ("mirror", 0.1),
+        ("future-orb", 0.01),
+    ]
+    assert result.conversion_rates == (
+        ("divine", 100.0), ("exalted", 1.0), ("mirror", 1000.0),
+    )
+    assert result.conversion_currency == "exalted"
+
+
+def test_all_currency_two_keeps_anonymous_initial_fetch_to_ten(monkeypatch):
+    item = parse_item_text(_unique_fixture()["text"])
+    ids = [f"listing-{index}" for index in range(11)]
+    calls = []
+
+    def row(account, amount, currency):
+        return {
+            "listing": {
+                "account": {"name": account},
+                "price": {"amount": amount, "currency": currency},
+            },
+            "item": {"baseType": "Focus"},
+        }
+
+    def fake_cached_request(url, payload=None, **_kwargs):
+        calls.append((url, payload))
+        if "/search/" in url:
+            return {"id": "all-query", "result": ids}, {}, False
+        if "listing-10" in url:
+            pytest.fail("anonymous converted search must not auto-fetch 11-20")
+        return {"result": [
+            row(f"divine-{index}", 1, "divine") for index in range(10)
+        ]}, {}, False
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.trade._cached_request_json", fake_cached_request,
+    )
+    resolver_calls = []
+
+    result = search_prices(
+        item,
+        "Standard",
+        trade_currency="any_converted",
+        currency_rate_resolver=lambda league, currencies: (
+            resolver_calls.append((league, currencies))
+            or {"divine": 100}
+        ),
+    )
+
+    assert sum("/fetch/" in url for url, _payload in calls) == 1
+    assert resolver_calls == [("Standard", ("divine",))]
+    assert result.fetched_count == 10
+    assert result.has_additional_results is True
+
+
+def test_all_currency_two_preserves_official_order_when_rates_are_unavailable(
+    monkeypatch,
+):
+    item = parse_item_text(_unique_fixture()["text"])
+
+    def fake_single(_item, league, **options):
+        assert options["trade_currency"] == "any"
+        return poe2_trade.PriceResult(
+            league,
+            "all-query",
+            2,
+            (
+                poe2_trade.PriceListing(2, "future-two", "seller-two"),
+                poe2_trade.PriceListing(1, "future-one", "seller-one"),
+            ),
+        )
+
+    monkeypatch.setattr(poe2_trade, "_search_prices_single", fake_single)
+
+    result = search_prices(
+        item,
+        "Standard",
+        trade_currency="any_converted",
+        currency_rate_resolver=lambda _league, _currencies: {},
+    )
+
+    assert [row.currency for row in result.listings] == [
+        "future-two", "future-one",
+    ]
+    assert result.conversion_currency == "exalted"
+
+
+def test_default_all_currency_rates_skips_ninja_when_official_resolves_everything(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        "src.poetore.poe_ninja.default_poe_ninja_service.lookup_poe2_identities",
+        lambda *_args, **_kwargs: pytest.fail("poe.ninja lookup must be skipped"),
+    )
+    monkeypatch.setattr(
+        "src.poetore.poe_ninja.default_poe_ninja_service.divine_exalted_rate",
+        lambda *_args, **_kwargs: pytest.fail("poe.ninja lookup must be skipped"),
+    )
+    monkeypatch.setattr(
+        "src.poetore.poe_ninja.default_poe_ninja_service.exalted_chaos_rate",
+        lambda *_args, **_kwargs: pytest.fail("poe.ninja lookup must be skipped"),
+    )
+
+    def fake_resolve(_version, league, entries, *, reference_divine_rate):
+        rows = tuple(entries)
+        assert league == "Standard"
+        assert reference_divine_rate is None
+        assert [(key, tuple(names), price) for key, names, price in rows] == [
+            ("divine", ("Divine Orb",), None),
+            ("mirror", ("Mirror of Kalandra",), None),
+        ]
+        return {
+            "divine": type("Price", (), {"base_amount": 100})(),
+            "mirror": type("Price", (), {"base_amount": 50000})(),
+        }
+
+    monkeypatch.setattr(
+        "src.poetore.official_exchange.resolve_reference_prices", fake_resolve,
+    )
+
+    rates = poe2_trade._default_all_currency_rates(
+        "Standard", ("exalted", "divine", "mirror", "future-orb"),
+    )
+
+    assert rates == {"exalted": 1.0, "divine": 100.0, "mirror": 50000.0}
+
+
+def test_default_all_currency_rates_converts_poe_ninja_chaos_quotes(
+    monkeypatch,
+):
+    fallback = type("Price", (), {
+        "quote_amount": 0.2,
+        "quote_currency": "chaos",
+    })()
+    monkeypatch.setattr(
+        "src.poetore.poe_ninja.default_poe_ninja_service.lookup_poe2_identities",
+        lambda _identities, _league: (fallback,),
+    )
+    monkeypatch.setattr(
+        "src.poetore.poe_ninja.default_poe_ninja_service.divine_exalted_rate",
+        lambda _league: 100,
+    )
+    monkeypatch.setattr(
+        "src.poetore.poe_ninja.default_poe_ninja_service.exalted_chaos_rate",
+        lambda _league: 0.1,
+    )
+    monkeypatch.setattr(
+        "src.poetore.official_exchange.resolve_reference_prices",
+        lambda *_args, **_kwargs: {},
+    )
+
+    assert poe2_trade._default_all_currency_rates(
+        "Standard", ("regal",),
+    ) == {"regal": 2.0}
+
+
+def test_default_all_currency_rates_falls_back_only_for_unresolved_currencies(
+    monkeypatch,
+):
+    fallback = type("Price", (), {
+        "quote_amount": 0.2,
+        "quote_currency": "chaos",
+    })()
+    lookup_calls = []
+    monkeypatch.setattr(
+        "src.poetore.poe_ninja.default_poe_ninja_service.lookup_poe2_identities",
+        lambda identities, league: (
+            lookup_calls.append((identities, league)) or (fallback,)
+        ),
+    )
+    monkeypatch.setattr(
+        "src.poetore.poe_ninja.default_poe_ninja_service.divine_exalted_rate",
+        lambda _league: 100,
+    )
+    monkeypatch.setattr(
+        "src.poetore.poe_ninja.default_poe_ninja_service.exalted_chaos_rate",
+        lambda _league: 0.1,
+    )
+    calls = []
+
+    def fake_resolve(_version, _league, entries, *, reference_divine_rate):
+        rows = tuple(entries)
+        calls.append((rows, reference_divine_rate))
+        if reference_divine_rate is None:
+            return {
+                "divine": type("Price", (), {"base_amount": 100})(),
+                "regal": None,
+            }
+        return {"regal": None}
+
+    monkeypatch.setattr(
+        "src.poetore.official_exchange.resolve_reference_prices", fake_resolve,
+    )
+
+    rates = poe2_trade._default_all_currency_rates(
+        "Standard", ("divine", "regal"),
+    )
+
+    assert rates == {"divine": 100.0, "regal": 2.0}
+    assert lookup_calls == [(
+        (("ITEM", "Regal Orb", None, "Currency"),), "Standard",
+    )]
+    assert [tuple(row[0] for row in entries) for entries, _rate in calls] == [
+        ("divine", "regal"), ("regal",),
+    ]
+
+
+def test_all_currency_two_additional_page_reuses_the_original_rate_snapshot(
+    monkeypatch,
+):
+    initial = poe2_trade.PriceResult(
+        "Standard",
+        "all-query",
+        12,
+        (poe2_trade.PriceListing(1, "divine", "divine-seller"),),
+        next_result_ids=("listing-10", "listing-11"),
+        fetched_count=10,
+        conversion_rates=(("divine", 100.0), ("exalted", 1.0)),
+        conversion_currency="exalted",
+    )
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.trade._cached_request_json",
+        lambda *_args, **_kwargs: ({"result": [{
+            "listing": {
+                "account": {"name": "exalted-seller"},
+                "price": {"amount": 50, "currency": "exalted"},
+            },
+            "item": {"baseType": "Focus"},
+        }]}, {}, False),
+    )
+
+    expanded = fetch_additional_prices(initial)
+
+    assert [row.account for row in expanded.listings] == [
+        "exalted-seller", "divine-seller",
+    ]
+    assert expanded.conversion_rates == initial.conversion_rates
+    assert expanded.next_result_ids == ()
+
+
+def test_authenticated_all_currency_two_fetches_twenty_and_sorts():
+    item = parse_item_text(_unique_fixture()["text"])
+    calls = []
+
+    def fake_browser_request(operation, **values):
+        calls.append((operation, values))
+        if operation == "fetch":
+            return {
+                "status": "success",
+                "rows": [{
+                    "listing": {
+                        "account": {"name": "exalted"},
+                        "price": {"amount": 50, "currency": "exalted"},
+                    },
+                    "item": {"baseType": "Focus"},
+                }],
+            }
+        return {
+            "status": "success",
+            "queryId": "all-query",
+            "total": 11,
+            "resultIds": [f"listing-{index}" for index in range(11)],
+            "rows": [{
+                    "listing": {
+                        "account": {"name": f"divine-{index}"},
+                        "price": {"amount": 1, "currency": "divine"},
+                    },
+                    "item": {"baseType": "Focus"},
+                } for index in range(10)],
+        }
+
+    result = search_prices_authenticated(
+        item,
+        "Standard",
+        browser_request=fake_browser_request,
+        trade_currency="any_converted",
+        currency_rate_resolver=lambda _league, _currencies: {
+            "divine": 100,
+            "exalted": 1,
+        },
+    )
+
+    assert [operation for operation, _values in calls] == ["search", "fetch"]
+    trade_filters = calls[0][1]["payload"]["query"]["filters"].get(
+        "trade_filters", {},
+    )
+    assert "price" not in trade_filters.get("filters", {})
+    assert result.listings[0].currency == "exalted"
+    assert result.fetched_count == 11
+    assert result.has_additional_results is False
+    assert result.authenticated is True
+
+
 def test_authenticated_chaos_divine_search_uses_two_browser_queries():
     item = parse_item_text(_unique_fixture()["text"])
     calls = []
@@ -1151,7 +1638,7 @@ def test_authenticated_chaos_divine_search_uses_two_browser_queries():
             "filters"
         ]["price"]["option"]
         calls.append((operation, currency))
-        return {
+        response = {
             "status": "success",
             "queryId": f"{currency}-query",
             "total": 1,
@@ -1164,17 +1651,57 @@ def test_authenticated_chaos_divine_search_uses_two_browser_queries():
                 "item": {"baseType": "Focus"},
             }],
         }
+        if currency == "chaos":
+            response["rateLimits"] = {
+                "search": {
+                    "account": "1:3:10",
+                    "accountState": "1:3:0",
+                },
+                "fetch": {
+                    "ip": "10:5:10",
+                    "ipState": "1:5:0",
+                },
+            }
+        return response
+
+    def fake_waiter(seconds, _cancelled):
+        calls.append(("wait", seconds))
 
     result = search_prices_authenticated(
         item, "Standard", browser_request=fake_browser_request,
         trade_currency="chaos_divine",
         comparison_rate_resolver=lambda _league: 100,
+        rate_limit_waiter=fake_waiter,
     )
 
-    assert calls == [("search", "chaos"), ("search", "divine")]
+    assert calls == [
+        ("search", "chaos"), ("wait", 3.0), ("search", "divine"),
+    ]
     assert result.authenticated is True
     assert result.total == 2
     assert {row.currency for row in result.listings} == {"chaos", "divine"}
+
+
+def test_authenticated_followup_delay_uses_fallback_without_rate_headers():
+    assert poe2_trade._authenticated_followup_delay({}) == pytest.approx(0.75)
+
+
+def test_authenticated_followup_delay_skips_wait_with_available_capacity():
+    assert poe2_trade._authenticated_followup_delay({
+        "search": {
+            "account": "10:5:10",
+            "accountState": "3:5:0",
+        },
+        "fetch": {
+            "ip": "10:5:10",
+            "ipState": "2:5:0",
+        },
+    }) == 0
+
+
+def test_authenticated_followup_wait_honours_cancellation():
+    with pytest.raises(poe2_trade.TradeSearchCancelled):
+        poe2_trade._wait_for_authenticated_followup(10, lambda: True)
 
 
 def test_authenticated_price_search_fetches_next_page_through_browser(monkeypatch):
@@ -2909,6 +3436,7 @@ def test_shared_trade_options_are_sent_to_trade2_query():
         item,
         quality_min=20,
         gem_level_min=19,
+        gem_level_max=20,
         gem_sockets_min=3,
         exact_base_type=False,
         trade_currency="exalted_divine",
@@ -2918,13 +3446,42 @@ def test_shared_trade_options_are_sent_to_trade2_query():
     assert "type" not in query
     assert query["filters"]["type_filters"]["filters"]["quality"] == {"min": 20}
     assert query["filters"]["misc_filters"]["filters"] == {
-        "gem_level": {"min": 19},
+        "gem_level": {"min": 19, "max": 20},
         "gem_sockets": {"min": 3},
     }
     assert query["filters"]["trade_filters"]["filters"] == {
         "price": {"option": "exalted_divine"},
         "indexed": {"option": "3days"},
     }
+
+
+def test_voltaic_barrier_level_sixteen_uses_optional_gem_level_range():
+    item = parse_item_text("""アイテムクラス: スキルジェム
+レアリティ: ジェム
+ボルタイックバリア
+--------
+レベル: 16
+""")
+
+    minimum_query = build_search_query(item, gem_level_min=16)["query"]
+    exact_query = build_search_query(
+        item, gem_level_min=16, gem_level_max=16,
+    )["query"]
+
+    assert item.category == "active_gem"
+    assert minimum_query["filters"]["misc_filters"]["filters"]["gem_level"] == {
+        "min": 16,
+    }
+    assert exact_query["filters"]["misc_filters"]["filters"]["gem_level"] == {
+        "min": 16, "max": 16,
+    }
+
+
+def test_gem_level_range_rejects_minimum_above_maximum():
+    item = _phase45_item("phase45_gem_ja.txt")
+
+    with pytest.raises(ValueError, match="最小値は最大値以下"):
+        build_search_query(item, gem_level_min=20, gem_level_max=16)
 
 
 def test_chaos_currency_filter_is_sent_to_trade2_query():

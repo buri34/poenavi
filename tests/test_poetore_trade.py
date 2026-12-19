@@ -4416,6 +4416,50 @@ def test_four_mod_item_without_craft_does_not_offer_empty_affix_like_awakened():
     assert not any(row.kind == "craft" for row in resolve_trade_stat_filters(item))
 
 
+def test_one_empty_affix_is_optional_for_finished_and_required_for_base():
+    modifiers = tuple(
+        ItemModifier(f"Prefix {index}", kind="prefix", affix="prefix", group=index)
+        for index in range(3)
+    ) + tuple(
+        ItemModifier(f"Suffix {index}", kind="suffix", affix="suffix", group=100 + index)
+        for index in range(2)
+    )
+    item = ParsedItem(
+        item_class="Rings", rarity="Rare", name="Test", base_type="Ruby Ring",
+        category="accessory", item_level=85, modifiers=modifiers,
+    )
+
+    finished = next(
+        row for row in resolve_trade_stat_filters(item, PRESET_FINISHED)
+        if row.kind == "craft"
+    )
+    base = next(
+        row for row in resolve_trade_stat_filters(item, PRESET_BASE)
+        if row.kind == "craft"
+    )
+
+    assert (finished.stat_id, finished.min_value, finished.enabled) == (
+        "pseudo.pseudo_number_of_empty_suffix_mods", 1.0, False,
+    )
+    assert (base.stat_id, base.min_value, base.enabled) == (
+        "pseudo.pseudo_number_of_empty_suffix_mods", 1.0, True,
+    )
+
+    finished_query = build_search_query(
+        item, "Ruby Ring", resolve_trade_stat_filters(item, PRESET_FINISHED),
+        preset=PRESET_FINISHED,
+    )["query"]
+    base_query = build_search_query(
+        item, "Ruby Ring", resolve_trade_stat_filters(item, PRESET_BASE),
+        preset=PRESET_BASE,
+    )["query"]
+    assert finished_query["stats"][0]["filters"] == []
+    assert base_query["stats"][0]["filters"] == [{
+        "id": "pseudo.pseudo_number_of_empty_suffix_mods",
+        "value": {"min": 1.0},
+    }]
+
+
 def test_rare_jewel_uses_two_prefix_and_two_suffix_limits():
     item = parse_item_text("""アイテムクラス: ジュエル
 レアリティ: レア
@@ -5917,6 +5961,20 @@ def test_explicit_gem_level_minimum_overrides_stat_filter():
         item, "Arc", stat_filters=(legacy,), gem_level_min=18,
     )["query"]
     assert query["filters"]["misc_filters"]["filters"]["gem_level"] == {"min": 18}
+
+
+def test_explicit_gem_level_range_overrides_stat_filter():
+    item = _gem_item(level=20, quality=0)
+    legacy = TradeStatFilter(
+        "property.gem_level", "ジェムレベル", 20.0, "gem", True,
+    )
+    query = build_search_query(
+        item, "Arc", stat_filters=(legacy,),
+        gem_level_min=16, gem_level_max=16,
+    )["query"]
+    assert query["filters"]["misc_filters"]["filters"]["gem_level"] == {
+        "min": 16, "max": 16,
+    }
 
 
 def test_explicit_gem_quality_minimum_overrides_stat_filter():
