@@ -1958,7 +1958,7 @@ class PoetoreWindow(QWidget):
         self.item_level_tag.hide()
         self.gem_level_tag = QFrame()
         self.gem_level_tag.setObjectName("gemLevelTag")
-        self.gem_level_tag.setFixedWidth(132)
+        self.gem_level_tag.setFixedWidth(178)
         gem_level_layout = QHBoxLayout(self.gem_level_tag)
         gem_level_layout.setContentsMargins(8, 2, 6, 2)
         gem_level_layout.setSpacing(1)
@@ -1972,8 +1972,20 @@ class PoetoreWindow(QWidget):
         self.gem_level_edit.setProperty("wheelStepNumeric", True)
         self.gem_level_edit.setAlignment(Qt.AlignCenter)
         self.gem_level_edit.setFixedWidth(30)
+        self.gem_level_edit.setToolTip("検索対象の最小ジェムレベル（1～40）")
         self.gem_level_edit.textEdited.connect(self._enable_gem_level_filter)
         gem_level_layout.addWidget(self.gem_level_edit)
+        self.gem_level_range_separator = QLabel("～")
+        gem_level_layout.addWidget(self.gem_level_range_separator)
+        self.gem_level_max_edit = QLineEdit()
+        self.gem_level_max_edit.setObjectName("gemLevelMaxEdit")
+        self.gem_level_max_edit.setValidator(QIntValidator(1, 40, self.gem_level_max_edit))
+        self.gem_level_max_edit.setProperty("wheelStepNumeric", True)
+        self.gem_level_max_edit.setAlignment(Qt.AlignCenter)
+        self.gem_level_max_edit.setFixedWidth(30)
+        self.gem_level_max_edit.setToolTip("検索対象の最大ジェムレベル（1～40）")
+        self.gem_level_max_edit.textEdited.connect(self._enable_gem_level_filter)
+        gem_level_layout.addWidget(self.gem_level_max_edit)
         self.gem_level_tag.hide()
         self.gem_quality_tag = QFrame()
         self.gem_quality_tag.setObjectName("gemQualityTag")
@@ -2539,7 +2551,8 @@ class PoetoreWindow(QWidget):
         ):
             button.clicked.connect(self._mark_search_dirty)
         for editor in (
-            self.item_level_edit, self.item_level_max_edit, self.gem_level_edit,
+            self.item_level_edit, self.item_level_max_edit,
+            self.gem_level_edit, self.gem_level_max_edit,
             self.gem_quality_edit, self.gem_socket_edit, self.links_edit,
         ):
             editor.textEdited.connect(self._mark_search_dirty)
@@ -5961,7 +5974,7 @@ class PoetoreWindow(QWidget):
             if not self.sanctified_combo.isHidden() else None
         )
         item_level_min, item_level_max = self._selected_item_level_range()
-        gem_level_min = self._selected_gem_level()
+        gem_level_min, gem_level_max = self._selected_gem_level_range()
         quality_min = self._selected_quality()
         gem_sockets_min = self._selected_gem_sockets()
         links_min = self._selected_links()
@@ -6126,6 +6139,7 @@ class PoetoreWindow(QWidget):
                         item_level_min=item_level_min,
                         item_level_max=item_level_max,
                         gem_level_min=gem_level_min,
+                        gem_level_max=gem_level_max,
                         gem_sockets_min=gem_sockets_min,
                         exact_base_type=exact_base_type,
                         magic_exact=magic_exact,
@@ -6158,6 +6172,7 @@ class PoetoreWindow(QWidget):
                         item_level_min=item_level_min,
                         item_level_max=item_level_max,
                         gem_level_min=gem_level_min,
+                        gem_level_max=gem_level_max,
                         quality_min=quality_min,
                         links_min=links_min,
                         include_unidentified=include_unidentified,
@@ -6491,6 +6506,7 @@ class PoetoreWindow(QWidget):
         level = int(match.group()) if match else None
         self.gem_level_tag.setVisible(level is not None)
         self.gem_level_edit.setText(str(level) if level is not None else "")
+        self.gem_level_max_edit.clear()
         enabled = level is not None and (
             self.poe_version != POE2 or level >= 19
         )
@@ -6505,30 +6521,32 @@ class PoetoreWindow(QWidget):
     def _set_gem_level_filter_enabled(self, enabled: bool):
         self._gem_level_filter_enabled = bool(enabled)
         self.gem_level_tag.setProperty("active", self._gem_level_filter_enabled)
-        level_label = "ジェムLv＝" if self.poe_version == POE2 else "ジェムLv："
         self.gem_level_toggle.setText(
-            f"☑ {level_label}" if self._gem_level_filter_enabled else f"☐ {level_label}"
+            "☑ ジェムLv：" if self._gem_level_filter_enabled else "☐ ジェムLv："
         )
-        font = self.gem_level_edit.font()
-        font.setStrikeOut(not self._gem_level_filter_enabled)
-        self.gem_level_edit.setFont(font)
+        for editor in (self.gem_level_edit, self.gem_level_max_edit):
+            font = editor.font()
+            font.setStrikeOut(not self._gem_level_filter_enabled)
+            editor.setFont(font)
         self.gem_level_tag.style().unpolish(self.gem_level_tag)
         self.gem_level_tag.style().polish(self.gem_level_tag)
-        condition_label = (
-            "ジェムレベル完全一致条件"
-            if self.poe_version == POE2 else
-            "最小ジェムレベル条件"
-        )
         action = "無効" if self._gem_level_filter_enabled else "有効"
         self.gem_level_toggle.setToolTip(
-            f"クリックして{condition_label}を{action}にします"
+            f"クリックしてジェムレベル範囲条件を{action}にします"
         )
 
     def _selected_gem_level(self) -> int | None:
+        return self._selected_gem_level_range()[0]
+
+    def _selected_gem_level_range(self) -> tuple[int | None, int | None]:
         if self.gem_level_tag.isHidden() or not getattr(self, "_gem_level_filter_enabled", False):
-            return None
-        text = self.gem_level_edit.text().strip()
-        return int(text) if text else None
+            return None, None
+        minimum_text = self.gem_level_edit.text().strip()
+        maximum_text = self.gem_level_max_edit.text().strip()
+        return (
+            int(minimum_text) if minimum_text else None,
+            int(maximum_text) if maximum_text else None,
+        )
 
     def _configure_quality(self, item):
         preset = str(self.trade_preset_combo.currentData() or PRESET_FINISHED)

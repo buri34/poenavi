@@ -4573,6 +4573,7 @@ def build_search_query(
     include_searing: bool | None = None,
     include_tangled: bool | None = None,
     chart_area_exact: bool = True,
+    gem_level_max: int | None = None,
 ) -> dict:
     if trade_status not in TRADE_STATUS_OPTIONS:
         raise ValueError(f"未対応の取引方式です: {trade_status}")
@@ -4598,6 +4599,10 @@ def build_search_query(
         raise ValueError("アイテムレベルの最小値は最大値以下にしてください。")
     if gem_level_min is not None and not 1 <= gem_level_min <= 40:
         raise ValueError("ジェムレベルは1～40で指定してください。")
+    if gem_level_max is not None and not 1 <= gem_level_max <= 40:
+        raise ValueError("ジェムレベルは1～40で指定してください。")
+    if gem_level_min is not None and gem_level_max is not None and gem_level_min > gem_level_max:
+        raise ValueError("ジェムレベルの最小値は最大値以下にしてください。")
     if quality_min is not None and not 0 <= quality_min <= 100:
         raise ValueError("品質は0～100で指定してください。")
     if links_min is not None and not 1 <= links_min <= 6:
@@ -4969,10 +4974,13 @@ def build_search_query(
         if item_level_max is not None:
             level_filter["max"] = item_level_max
         query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]["ilvl"] = level_filter
-    if gem_level_min is not None:
-        query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]["gem_level"] = {
-            "min": gem_level_min
-        }
+    if gem_level_min is not None or gem_level_max is not None:
+        gem_level_filter = {}
+        if gem_level_min is not None:
+            gem_level_filter["min"] = gem_level_min
+        if gem_level_max is not None:
+            gem_level_filter["max"] = gem_level_max
+        query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]["gem_level"] = gem_level_filter
     if quality_min is not None:
         query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]["quality"] = {
             "min": quality_min
@@ -5125,6 +5133,7 @@ def search_prices(
     partial_result_callback: Callable[[PriceResult], None] | None = None,
     chart_area_exact: bool = True,
     cancelled: Callable[[], bool] | None = None,
+    gem_level_max: int | None = None,
 ) -> PriceResult:
     _raise_if_trade_search_cancelled(cancelled)
     if performance_trace is not None:
@@ -5158,6 +5167,7 @@ def search_prices(
         include_unidentified, include_veiled, include_foil,
         include_searing, include_tangled,
         chart_area_exact,
+        gem_level_max,
     )
     if performance_trace is not None:
         performance_trace.mark(

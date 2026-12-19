@@ -3270,6 +3270,7 @@ def test_shared_trade_options_are_sent_to_trade2_query():
         item,
         quality_min=20,
         gem_level_min=19,
+        gem_level_max=20,
         gem_sockets_min=3,
         exact_base_type=False,
         trade_currency="exalted_divine",
@@ -3279,7 +3280,7 @@ def test_shared_trade_options_are_sent_to_trade2_query():
     assert "type" not in query
     assert query["filters"]["type_filters"]["filters"]["quality"] == {"min": 20}
     assert query["filters"]["misc_filters"]["filters"] == {
-        "gem_level": {"min": 19, "max": 19},
+        "gem_level": {"min": 19, "max": 20},
         "gem_sockets": {"min": 3},
     }
     assert query["filters"]["trade_filters"]["filters"] == {
@@ -3288,7 +3289,7 @@ def test_shared_trade_options_are_sent_to_trade2_query():
     }
 
 
-def test_voltaic_barrier_level_sixteen_searches_exact_gem_level():
+def test_voltaic_barrier_level_sixteen_uses_optional_gem_level_range():
     item = parse_item_text("""アイテムクラス: スキルジェム
 レアリティ: ジェム
 ボルタイックバリア
@@ -3296,13 +3297,25 @@ def test_voltaic_barrier_level_sixteen_searches_exact_gem_level():
 レベル: 16
 """)
 
-    query = build_search_query(item, gem_level_min=16)["query"]
+    minimum_query = build_search_query(item, gem_level_min=16)["query"]
+    exact_query = build_search_query(
+        item, gem_level_min=16, gem_level_max=16,
+    )["query"]
 
     assert item.category == "active_gem"
-    assert query["filters"]["misc_filters"]["filters"]["gem_level"] == {
+    assert minimum_query["filters"]["misc_filters"]["filters"]["gem_level"] == {
         "min": 16,
-        "max": 16,
     }
+    assert exact_query["filters"]["misc_filters"]["filters"]["gem_level"] == {
+        "min": 16, "max": 16,
+    }
+
+
+def test_gem_level_range_rejects_minimum_above_maximum():
+    item = _phase45_item("phase45_gem_ja.txt")
+
+    with pytest.raises(ValueError, match="最小値は最大値以下"):
+        build_search_query(item, gem_level_min=20, gem_level_max=16)
 
 
 def test_chaos_currency_filter_is_sent_to_trade2_query():

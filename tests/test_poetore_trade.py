@@ -5919,6 +5919,20 @@ def test_explicit_gem_level_minimum_overrides_stat_filter():
     assert query["filters"]["misc_filters"]["filters"]["gem_level"] == {"min": 18}
 
 
+def test_explicit_gem_level_range_overrides_stat_filter():
+    item = _gem_item(level=20, quality=0)
+    legacy = TradeStatFilter(
+        "property.gem_level", "ジェムレベル", 20.0, "gem", True,
+    )
+    query = build_search_query(
+        item, "Arc", stat_filters=(legacy,),
+        gem_level_min=16, gem_level_max=16,
+    )["query"]
+    assert query["filters"]["misc_filters"]["filters"]["gem_level"] == {
+        "min": 16, "max": 16,
+    }
+
+
 def test_explicit_gem_quality_minimum_overrides_stat_filter():
     item = _gem_item(level=20, quality=16)
     legacy = TradeStatFilter(

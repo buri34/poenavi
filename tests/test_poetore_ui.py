@@ -1863,6 +1863,7 @@ def test_mod_value_mouse_wheel_changes_nonempty_value_by_one(
         "links_edit",
         "item_level_edit",
         "gem_level_edit",
+        "gem_level_max_edit",
         "gem_quality_edit",
         "gem_socket_edit",
         "map_tier_chip.minimum_edit",
@@ -8565,8 +8566,8 @@ def test_poe2_shared_search_controls_reach_trade_adapter(qapp):
         )
         window.input_edit.setPlainText(text)
         window.parse_current_text()
-        assert window.gem_level_toggle.text() == "☑ ジェムLv＝"
-        assert "完全一致" in window.gem_level_toggle.toolTip()
+        assert window.gem_level_toggle.text() == "☑ ジェムLv："
+        assert "範囲条件" in window.gem_level_toggle.toolTip()
         window.trade_currency_combo.setCurrentIndex(
             window.trade_currency_combo.findData("chaos_divine")
         )
@@ -8589,6 +8590,7 @@ def test_poe2_shared_search_controls_reach_trade_adapter(qapp):
         assert kwargs["trade_currency"] == "chaos_divine"
         assert kwargs["listed_within"] == "3days"
         assert kwargs["gem_level_min"] == 20
+        assert kwargs["gem_level_max"] is None
         assert kwargs["quality_min"] == 20
         assert kwargs["gem_sockets_min"] == 2
     finally:
@@ -9156,23 +9158,31 @@ def test_gem_level_chip_uses_read_level_and_can_be_toggled_and_edited(qapp):
 
         assert not window.gem_level_tag.isHidden()
         assert window.gem_level_edit.text() == "3"
+        assert window.gem_level_max_edit.text() == ""
         assert window._selected_gem_level() == 3
+        assert window._selected_gem_level_range() == (3, None)
         assert window.gem_level_toggle.text() == "☑ ジェムLv："
 
         window.gem_level_toggle.click()
         assert window._selected_gem_level() is None
+        assert window._selected_gem_level_range() == (None, None)
         assert window.gem_level_edit.font().strikeOut()
+        assert window.gem_level_max_edit.font().strikeOut()
 
         window.gem_level_edit.setFocus()
         window.gem_level_edit.selectAll()
         QTest.keyClicks(window.gem_level_edit, "5")
         assert window._selected_gem_level() == 5
+        assert window._selected_gem_level_range() == (5, None)
         assert not window.gem_level_edit.font().strikeOut()
+
+        QTest.keyClicks(window.gem_level_max_edit, "5")
+        assert window._selected_gem_level_range() == (5, 5)
     finally:
         window.close()
 
 
-def test_poe2_gem_level_chip_shows_exact_match_for_level_sixteen(qapp):
+def test_poe2_gem_level_chip_reads_minimum_and_leaves_maximum_empty(qapp):
     window = PoetoreWindow(app_config={"poe_version": "poe2"})
     try:
         item = parse_item_text("""アイテムクラス: スキルジェム
@@ -9184,14 +9194,20 @@ def test_poe2_gem_level_chip_shows_exact_match_for_level_sixteen(qapp):
         window._configure_gem_level(item)
 
         assert window.gem_level_edit.text() == "16"
+        assert window.gem_level_max_edit.text() == ""
         assert window._selected_gem_level() is None
-        assert window.gem_level_toggle.text() == "☐ ジェムLv＝"
-        assert "完全一致" in window.gem_level_toggle.toolTip()
+        assert window._selected_gem_level_range() == (None, None)
+        assert window.gem_level_toggle.text() == "☐ ジェムLv："
+        assert "範囲条件" in window.gem_level_toggle.toolTip()
 
         window.gem_level_toggle.click()
 
         assert window._selected_gem_level() == 16
-        assert window.gem_level_toggle.text() == "☑ ジェムLv＝"
+        assert window._selected_gem_level_range() == (16, None)
+        assert window.gem_level_toggle.text() == "☑ ジェムLv："
+
+        QTest.keyClicks(window.gem_level_max_edit, "16")
+        assert window._selected_gem_level_range() == (16, 16)
     finally:
         window.close()
 

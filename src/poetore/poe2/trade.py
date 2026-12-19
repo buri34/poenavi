@@ -1336,6 +1336,7 @@ def build_search_query(
     item_level_min: int | None = None,
     item_level_max: int | None = None,
     gem_level_min: int | None = None,
+    gem_level_max: int | None = None,
     gem_sockets_min: int | None = None,
     exact_base_type: bool = True,
     magic_exact: bool | None = None,
@@ -1343,6 +1344,12 @@ def build_search_query(
     trade_currency: str = "any",
     listed_within: str = "any",
 ) -> dict:
+    if gem_level_min is not None and not 1 <= gem_level_min <= 40:
+        raise ValueError("ジェムレベルは1～40で指定してください。")
+    if gem_level_max is not None and not 1 <= gem_level_max <= 40:
+        raise ValueError("ジェムレベルは1～40で指定してください。")
+    if gem_level_min is not None and gem_level_max is not None and gem_level_min > gem_level_max:
+        raise ValueError("ジェムレベルの最小値は最大値以下にしてください。")
     trade_category = TRADE_CATEGORY_BY_CATEGORY.get(item.category)
     if item.category == "shield":
         identity = resolve_identity(item.base_type, "ITEM")
@@ -1406,12 +1413,12 @@ def build_search_query(
         query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]["identified"] = {
             "option": "false"
         }
-    if gem_level_min is not None or gem_sockets_min is not None:
+    if gem_level_min is not None or gem_level_max is not None or gem_sockets_min is not None:
         misc = query["filters"].setdefault("misc_filters", {"filters": {}})["filters"]
-        if gem_level_min is not None:
+        if gem_level_min is not None or gem_level_max is not None:
             misc["gem_level"] = {
-                "min": gem_level_min,
-                "max": gem_level_min,
+                **({"min": gem_level_min} if gem_level_min is not None else {}),
+                **({"max": gem_level_max} if gem_level_max is not None else {}),
             }
         if gem_sockets_min is not None:
             misc["gem_sockets"] = {"min": gem_sockets_min}
@@ -1509,6 +1516,7 @@ def _price_search_payload(
     item_level_min: int | None = None,
     item_level_max: int | None = None,
     gem_level_min: int | None = None,
+    gem_level_max: int | None = None,
     gem_sockets_min: int | None = None,
     exact_base_type: bool = True,
     magic_exact: bool | None = None,
@@ -1522,7 +1530,8 @@ def _price_search_payload(
     payload = build_search_query(
         item, status=status, quality_min=quality_min, stat_filters=stat_filters,
         item_level_min=item_level_min, item_level_max=item_level_max,
-        gem_level_min=gem_level_min, gem_sockets_min=gem_sockets_min,
+        gem_level_min=gem_level_min, gem_level_max=gem_level_max,
+        gem_sockets_min=gem_sockets_min,
         exact_base_type=exact_base_type, magic_exact=magic_exact,
         rarity_override=rarity_override,
         trade_currency=trade_currency,
@@ -1584,6 +1593,7 @@ def _search_prices_single(
     item_level_min: int | None = None,
     item_level_max: int | None = None,
     gem_level_min: int | None = None,
+    gem_level_max: int | None = None,
     gem_sockets_min: int | None = None,
     exact_base_type: bool = True,
     magic_exact: bool | None = None,
@@ -1600,7 +1610,8 @@ def _search_prices_single(
     payload = _price_search_payload(
         item, status=status, stat_filters=stat_filters, quality_min=quality_min,
         item_level_min=item_level_min, item_level_max=item_level_max,
-        gem_level_min=gem_level_min, gem_sockets_min=gem_sockets_min,
+        gem_level_min=gem_level_min, gem_level_max=gem_level_max,
+        gem_sockets_min=gem_sockets_min,
         exact_base_type=exact_base_type, magic_exact=magic_exact,
         rarity_override=rarity_override, trade_currency=trade_currency,
         listed_within=listed_within, include_corrupted=include_corrupted,
