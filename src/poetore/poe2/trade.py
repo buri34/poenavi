@@ -1871,6 +1871,10 @@ def search_prices(
         shared = dict(options)
         shared["trade_currency"] = "any"
         result = _search_prices_single(item, league, **shared)
+        if result.has_additional_results:
+            result = fetch_additional_prices(
+                result, cancelled=options.get("cancelled"),
+            )
         currencies = tuple(dict.fromkeys(
             listing.currency.casefold() for listing in result.listings
             if listing.currency
@@ -1959,6 +1963,10 @@ def search_prices_authenticated(
             item, league, browser_request=browser_request,
             cancelled=cancelled, **shared,
         )
+        if result.has_additional_results:
+            result = fetch_additional_prices(
+                result, browser_request=browser_request, cancelled=cancelled,
+            )
         currencies = tuple(dict.fromkeys(
             listing.currency.casefold() for listing in result.listings
             if listing.currency
@@ -1994,11 +2002,18 @@ def search_prices_authenticated(
     return _merge_chaos_divine_results(chaos, divine, comparison_rate)
 
 
-def fetch_additional_prices(result: PriceResult) -> PriceResult:
+def fetch_additional_prices(
+    result: PriceResult, *, browser_request=None,
+    cancelled: Callable[[], bool] | None = None,
+) -> PriceResult:
     """Fetch candidates 11-20 for an existing PoE2 result and merge them."""
     if result.component_results:
         expanded_components = tuple(
-            fetch_additional_prices(component)
+            fetch_additional_prices(
+                component,
+                browser_request=browser_request,
+                cancelled=cancelled,
+            )
             if component.has_additional_results
             else component
             for component in result.component_results
@@ -2015,14 +2030,21 @@ def fetch_additional_prices(result: PriceResult) -> PriceResult:
     ids = tuple(result.next_result_ids[:10])
     if not ids:
         return result
+    if cancelled is not None and cancelled():
+        raise TradeSearchCancelled
     if result.authenticated:
         from .authenticated_search import (
             require_successful_trade_result,
             run_browser_request,
         )
 
-        response = require_successful_trade_result(run_browser_request(
+        request = browser_request or run_browser_request
+        request_options = (
+            {"cancelled": cancelled} if cancelled is not None else {}
+        )
+        response = require_successful_trade_result(request(
             "fetch", queryId=result.query_id, resultIds=list(ids),
+            **request_options,
         ))
         raw = [*result.listings]
         raw.extend(
@@ -2043,8 +2065,9 @@ def fetch_additional_prices(result: PriceResult) -> PriceResult:
             fetched_count=result.fetched_count + len(response.get("rows", ())),
             authenticated=True,
         )
+    request_options = {"cancelled": cancelled} if cancelled is not None else {}
     fetched, _, cached = _cached_request_json(
-        _trade_fetch_url(",".join(ids), result.query_id)
+        _trade_fetch_url(",".join(ids), result.query_id), **request_options,
     )
     raw = list(result.listings)
     for row in fetched.get("result", ()):

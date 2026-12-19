@@ -1219,6 +1219,52 @@ def test_all_currency_two_sorts_known_prices_in_exalted_and_keeps_unknown_last(
     assert result.conversion_currency == "exalted"
 
 
+def test_all_currency_two_fetches_twenty_before_converting_and_sorting(monkeypatch):
+    item = parse_item_text(_unique_fixture()["text"])
+    ids = [f"listing-{index}" for index in range(11)]
+    calls = []
+
+    def row(account, amount, currency):
+        return {
+            "listing": {
+                "account": {"name": account},
+                "price": {"amount": amount, "currency": currency},
+            },
+            "item": {"baseType": "Focus"},
+        }
+
+    def fake_cached_request(url, payload=None, **_kwargs):
+        calls.append((url, payload))
+        if "/search/" in url:
+            return {"id": "all-query", "result": ids}, {}, False
+        if "listing-10" in url:
+            return {"result": [row("exalted", 50, "exalted")]}, {}, False
+        return {"result": [
+            row(f"divine-{index}", 1, "divine") for index in range(10)
+        ]}, {}, False
+
+    monkeypatch.setattr(
+        "src.poetore.poe2.trade._cached_request_json", fake_cached_request,
+    )
+    resolver_calls = []
+
+    result = search_prices(
+        item,
+        "Standard",
+        trade_currency="any_converted",
+        currency_rate_resolver=lambda league, currencies: (
+            resolver_calls.append((league, currencies))
+            or {"divine": 100, "exalted": 1}
+        ),
+    )
+
+    assert sum("/fetch/" in url for url, _payload in calls) == 2
+    assert resolver_calls == [("Standard", ("divine", "exalted"))]
+    assert result.listings[0].account == "exalted"
+    assert result.fetched_count == 11
+    assert result.has_additional_results is False
+
+
 def test_all_currency_two_preserves_official_order_when_rates_are_unavailable(
     monkeypatch,
 ):
@@ -1405,33 +1451,35 @@ def test_all_currency_two_additional_page_reuses_the_original_rate_snapshot(
     assert expanded.next_result_ids == ()
 
 
-def test_authenticated_all_currency_two_uses_one_unfiltered_search_and_sorts():
+def test_authenticated_all_currency_two_fetches_twenty_and_sorts():
     item = parse_item_text(_unique_fixture()["text"])
     calls = []
 
     def fake_browser_request(operation, **values):
         calls.append((operation, values))
-        return {
-            "status": "success",
-            "queryId": "all-query",
-            "total": 2,
-            "resultIds": ["divine-listing", "exalted-listing"],
-            "rows": [
-                {
-                    "listing": {
-                        "account": {"name": "divine"},
-                        "price": {"amount": 1, "currency": "divine"},
-                    },
-                    "item": {"baseType": "Focus"},
-                },
-                {
+        if operation == "fetch":
+            return {
+                "status": "success",
+                "rows": [{
                     "listing": {
                         "account": {"name": "exalted"},
                         "price": {"amount": 50, "currency": "exalted"},
                     },
                     "item": {"baseType": "Focus"},
-                },
-            ],
+                }],
+            }
+        return {
+            "status": "success",
+            "queryId": "all-query",
+            "total": 11,
+            "resultIds": [f"listing-{index}" for index in range(11)],
+            "rows": [{
+                    "listing": {
+                        "account": {"name": f"divine-{index}"},
+                        "price": {"amount": 1, "currency": "divine"},
+                    },
+                    "item": {"baseType": "Focus"},
+                } for index in range(10)],
         }
 
     result = search_prices_authenticated(
@@ -1445,12 +1493,14 @@ def test_authenticated_all_currency_two_uses_one_unfiltered_search_and_sorts():
         },
     )
 
-    assert len(calls) == 1
+    assert [operation for operation, _values in calls] == ["search", "fetch"]
     trade_filters = calls[0][1]["payload"]["query"]["filters"].get(
         "trade_filters", {},
     )
     assert "price" not in trade_filters.get("filters", {})
-    assert [row.currency for row in result.listings] == ["exalted", "divine"]
+    assert result.listings[0].currency == "exalted"
+    assert result.fetched_count == 11
+    assert result.has_additional_results is False
     assert result.authenticated is True
 
 
