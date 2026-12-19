@@ -1512,7 +1512,7 @@ def test_authenticated_chaos_divine_search_uses_two_browser_queries():
             "filters"
         ]["price"]["option"]
         calls.append((operation, currency))
-        return {
+        response = {
             "status": "success",
             "queryId": f"{currency}-query",
             "total": 1,
@@ -1525,17 +1525,57 @@ def test_authenticated_chaos_divine_search_uses_two_browser_queries():
                 "item": {"baseType": "Focus"},
             }],
         }
+        if currency == "chaos":
+            response["rateLimits"] = {
+                "search": {
+                    "account": "1:3:10",
+                    "accountState": "1:3:0",
+                },
+                "fetch": {
+                    "ip": "10:5:10",
+                    "ipState": "1:5:0",
+                },
+            }
+        return response
+
+    def fake_waiter(seconds, _cancelled):
+        calls.append(("wait", seconds))
 
     result = search_prices_authenticated(
         item, "Standard", browser_request=fake_browser_request,
         trade_currency="chaos_divine",
         comparison_rate_resolver=lambda _league: 100,
+        rate_limit_waiter=fake_waiter,
     )
 
-    assert calls == [("search", "chaos"), ("search", "divine")]
+    assert calls == [
+        ("search", "chaos"), ("wait", 3.0), ("search", "divine"),
+    ]
     assert result.authenticated is True
     assert result.total == 2
     assert {row.currency for row in result.listings} == {"chaos", "divine"}
+
+
+def test_authenticated_followup_delay_uses_fallback_without_rate_headers():
+    assert poe2_trade._authenticated_followup_delay({}) == pytest.approx(0.75)
+
+
+def test_authenticated_followup_delay_skips_wait_with_available_capacity():
+    assert poe2_trade._authenticated_followup_delay({
+        "search": {
+            "account": "10:5:10",
+            "accountState": "3:5:0",
+        },
+        "fetch": {
+            "ip": "10:5:10",
+            "ipState": "2:5:0",
+        },
+    }) == 0
+
+
+def test_authenticated_followup_wait_honours_cancellation():
+    with pytest.raises(poe2_trade.TradeSearchCancelled):
+        poe2_trade._wait_for_authenticated_followup(10, lambda: True)
 
 
 def test_authenticated_price_search_fetches_next_page_through_browser(monkeypatch):

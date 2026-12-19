@@ -556,6 +556,11 @@ internal sealed class LoginForm : Form
         fetched["queryId"] = queryId;
         fetched["total"] = total;
         fetched["resultIds"] = ids;
+        var rateLimits = fetched.TryGetValue("rateLimits", out var rateLimitValue)
+            && rateLimitValue is Dictionary<string, object?> existingRateLimits
+            ? existingRateLimits : new Dictionary<string, object?>();
+        rateLimits["search"] = RateLimitSnapshot(response);
+        fetched["rateLimits"] = rateLimits;
         if (string.IsNullOrWhiteSpace(Convert.ToString(fetched["rateLimit"])))
             fetched["rateLimit"] = Header(response, "X-Rate-Limit-Account-State")
                 ?? Header(response, "X-Rate-Limit-Ip-State") ?? "";
@@ -593,6 +598,10 @@ internal sealed class LoginForm : Form
             ["rateLimit"] = Header(response, "X-Rate-Limit-Account-State")
                 ?? Header(response, "X-Rate-Limit-Ip-State") ?? "",
             ["retryAfter"] = Header(response, "Retry-After") ?? "",
+            ["rateLimits"] = new Dictionary<string, object?>
+            {
+                ["fetch"] = RateLimitSnapshot(response),
+            },
         };
     }
 
@@ -658,6 +667,18 @@ internal sealed class LoginForm : Form
 
     private static string? Header(HttpResponseMessage response, string name) =>
         response.Headers.TryGetValues(name, out var values) ? values.FirstOrDefault() : null;
+
+    private static Dictionary<string, string> RateLimitSnapshot(
+        HttpResponseMessage response
+    ) => new()
+    {
+        ["policy"] = Header(response, "X-Rate-Limit-Policy") ?? "",
+        ["rules"] = Header(response, "X-Rate-Limit-Rules") ?? "",
+        ["account"] = Header(response, "X-Rate-Limit-Account") ?? "",
+        ["accountState"] = Header(response, "X-Rate-Limit-Account-State") ?? "",
+        ["ip"] = Header(response, "X-Rate-Limit-Ip") ?? "",
+        ["ipState"] = Header(response, "X-Rate-Limit-Ip-State") ?? "",
+    };
 
     private static async Task<JsonDocument> ReadJsonAsync(HttpResponseMessage response)
     {

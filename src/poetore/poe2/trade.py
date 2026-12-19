@@ -7,10 +7,12 @@ import json
 import math
 import re
 import threading
+import time
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 from ..models import ParsedItem
+from ..performance import record_trade_api_event
 from ..trade import (
     LISTED_WITHIN_OPTIONS, PRESET_BASE, PRESET_FINISHED,
     PriceListing, PriceResult, TradeApiError, TradeLeague, TradeSearchCancelled,
@@ -1919,6 +1921,7 @@ def _search_prices_authenticated_single(
     *,
     browser_request=None,
     cancelled: Callable[[], bool] | None = None,
+    rate_limit_observer: Callable[[Mapping], None] | None = None,
     **options,
 ) -> PriceResult:
     """Run the same read-only search/fetch through the WebView2 session."""
@@ -1936,6 +1939,9 @@ def _search_prices_authenticated_single(
         "search", league=league, payload=payload, limit=10,
         cancelled=cancelled,
     ))
+    if rate_limit_observer is not None:
+        details = response.get("rateLimits")
+        rate_limit_observer(details if isinstance(details, Mapping) else {})
     query_id = str(response.get("queryId", ""))
     ids = tuple(str(value) for value in response.get("resultIds", ()))
     if not query_id:
@@ -1952,6 +1958,61 @@ def _search_prices_authenticated_single(
     )
 
 
+_AUTHENTICATED_FOLLOWUP_FALLBACK_DELAY_SECONDS = 0.75
+
+
+def _rate_limit_windows(value) -> tuple[tuple[int, int, int], ...]:
+    windows = []
+    for raw_window in str(value or "").split(","):
+        parts = raw_window.strip().split(":")
+        if len(parts) != 3:
+            continue
+        try:
+            parsed = tuple(max(0, int(float(part))) for part in parts)
+        except (TypeError, ValueError):
+            continue
+        windows.append(parsed)
+    return tuple(windows)
+
+
+def _authenticated_followup_delay(rate_limits: Mapping | None) -> float:
+    """Return the safe delay before the second Chaos-or-Divine query."""
+    if not isinstance(rate_limits, Mapping):
+        return _AUTHENTICATED_FOLLOWUP_FALLBACK_DELAY_SECONDS
+    usable = False
+    delay = 0
+    for stage in ("search", "fetch"):
+        snapshot = rate_limits.get(stage)
+        if not isinstance(snapshot, Mapping):
+            continue
+        for rule in ("account", "ip"):
+            limits = _rate_limit_windows(snapshot.get(rule))
+            states = _rate_limit_windows(snapshot.get(f"{rule}State"))
+            for limit, state in zip(limits, states, strict=False):
+                usable = True
+                maximum_hits, period_seconds, _restriction_seconds = limit
+                current_hits, _state_period, active_restriction = state
+                if active_restriction:
+                    delay = max(delay, active_restriction)
+                elif current_hits + 1 > maximum_hits:
+                    delay = max(delay, period_seconds)
+    return float(delay) if usable else _AUTHENTICATED_FOLLOWUP_FALLBACK_DELAY_SECONDS
+
+
+def _wait_for_authenticated_followup(
+    seconds: float,
+    cancelled: Callable[[], bool] | None = None,
+) -> None:
+    deadline = time.monotonic() + max(0.0, float(seconds))
+    while True:
+        if cancelled is not None and cancelled():
+            raise TradeSearchCancelled
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return
+        time.sleep(min(0.1, remaining))
+
+
 def search_prices_authenticated(
     item: ParsedItem,
     league: str,
@@ -1961,6 +2022,9 @@ def search_prices_authenticated(
     comparison_rate_resolver: Callable[[str], float | None] | None = None,
     currency_rate_resolver: (
         Callable[[str, tuple[str, ...]], Mapping[str, float]] | None
+    ) = None,
+    rate_limit_waiter: (
+        Callable[[float, Callable[[], bool] | None], None] | None
     ) = None,
     **options,
 ) -> PriceResult:
@@ -1994,10 +2058,22 @@ def search_prices_authenticated(
 
     shared = dict(options)
     shared["trade_currency"] = "chaos"
+    chaos_rate_limits = {}
     chaos = _search_prices_authenticated_single(
         item, league, browser_request=browser_request,
-        cancelled=cancelled, **shared,
+        cancelled=cancelled,
+        rate_limit_observer=lambda value: chaos_rate_limits.update(value),
+        **shared,
     )
+    followup_delay = _authenticated_followup_delay(chaos_rate_limits)
+    if followup_delay > 0:
+        record_trade_api_event(
+            "authenticated_currency_followup_wait",
+            delay_seconds=followup_delay,
+        )
+        (rate_limit_waiter or _wait_for_authenticated_followup)(
+            followup_delay, cancelled,
+        )
     shared["trade_currency"] = "divine"
     divine = _search_prices_authenticated_single(
         item, league, browser_request=browser_request,
