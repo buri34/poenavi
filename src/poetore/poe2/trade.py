@@ -1871,10 +1871,6 @@ def search_prices(
         shared = dict(options)
         shared["trade_currency"] = "any"
         result = _search_prices_single(item, league, **shared)
-        if result.has_additional_results:
-            result = fetch_additional_prices(
-                result, cancelled=options.get("cancelled"),
-            )
         currencies = tuple(dict.fromkeys(
             listing.currency.casefold() for listing in result.listings
             if listing.currency
