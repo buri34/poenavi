@@ -8801,6 +8801,69 @@ def test_poe2_enabled_authenticated_search_uses_authenticated_adapter(qapp):
         window.close()
 
 
+def test_poe2_pale_sovereigns_demand_search_includes_affinity_mods(qapp):
+    from src.poetore.poe2.trade import _price_search_payload
+
+    text = """アイテムクラス: ジュエル
+レアリティ: ユニーク
+青白い君主の要求
+ダイヤモンド
+--------
+個数制限: 1
+--------
+アイテムレベル: 82
+--------
+{ ユニークモッド }
+Lesser Agility Affinity(...)を付与する — スケールできない値
+{ ユニークモッド }
+Moderate Alacrity Affinity(...)を付与する — スケールできない値
+--------
+パッシブツリーで割り当てられたジュエルソケットにはめる。右クリックしてソケットから取り外すことができる。"""
+    window = PoetoreWindow(app_config={
+        "poe_version": "poe2",
+        "poetore": {"authenticated_price_search": {"enabled": True}},
+    })
+    try:
+        window._auto_league = "Conquerors of Wraeclast"
+        window.input_edit.setPlainText(text)
+        window.parse_current_text()
+        result = PriceResult(
+            "Conquerors of Wraeclast", "authenticated-query", 0, (),
+            authenticated=True,
+        )
+        with patch(
+            "src.poetore.poe2.trade.search_prices_authenticated",
+            return_value=result,
+        ) as search:
+            window.search_current_item()
+            for _ in range(50):
+                qapp.processEvents()
+                if search.called:
+                    break
+                QTest.qWait(10)
+
+        assert search.called
+        searched_item = search.call_args.args[0]
+        options = search.call_args.kwargs
+        query = _price_search_payload(
+            searched_item,
+            status=options["status"],
+            stat_filters=options["stat_filters"],
+            exact_base_type=options["exact_base_type"],
+            include_corrupted=options["include_corrupted"],
+        )["query"]
+        assert searched_item.name == "Pale Sovereign's Demand"
+        assert searched_item.base_type == "Diamond"
+        assert query["name"] == "Pale Sovereign's Demand"
+        assert query["type"] == "Diamond"
+        assert [row["id"] for row in query["stats"][0]["filters"]] == [
+            "explicit.stat_1867001943|13",
+            "explicit.stat_3850797892|37",
+        ]
+    finally:
+        window.close()
+
+
 def test_poe2_new_search_cancels_old_worker_and_displays_latest_result(qapp):
     window = PoetoreWindow(app_config={"poe_version": "poe2"})
     first_started = threading.Event()

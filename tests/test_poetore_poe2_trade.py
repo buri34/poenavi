@@ -3562,6 +3562,35 @@ def test_heart_of_the_well_modifiers_never_become_hidden_candidates():
     assert all(row.hidden_reason == "" for row in modifier_rows)
 
 
+def test_pale_sovereigns_demand_affinities_are_visible_and_enabled():
+    item = parse_item_text("""アイテムクラス: ジュエル
+レアリティ: ユニーク
+青白い君主の要求
+ダイヤモンド
+--------
+個数制限: 1
+--------
+アイテムレベル: 82
+--------
+{ ユニークモッド }
+Lesser Agility Affinity(...)を付与する — スケールできない値
+{ ユニークモッド }
+Moderate Alacrity Affinity(...)を付与する — スケールできない値
+--------
+パッシブツリーで割り当てられたジュエルソケットにはめる。右クリックしてソケットから取り外すことができる。""")
+
+    rows = [row for row in poe2_trade_filters(item) if row.kind == "explicit"]
+    assert [(row.stat_id, row.hidden_reason, row.enabled) for row in rows] == [
+        ("explicit.stat_1867001943|13", "", True),
+        ("explicit.stat_3850797892|37", "", True),
+    ]
+    query = build_search_query(item, stat_filters=tuple(rows))["query"]
+    assert [row["id"] for row in query["stats"][0]["filters"]] == [
+        "explicit.stat_1867001943|13",
+        "explicit.stat_3850797892|37",
+    ]
+
+
 def test_adopted_poe2_low_level_magic_adds_hidden_only_rarity_filter():
     item = ParsedItem(
         "Boots", "magic", "", "Test Boots", "boots", item_level=78,

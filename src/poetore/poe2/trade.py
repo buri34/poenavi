@@ -1089,6 +1089,7 @@ _LOW_LEVEL_MAGIC_CAPS = {
 _HIDDEN_CANDIDATE_EXCLUDED_UNIQUES = {
     "Heart of the Well", "井戸の心臓",
     "Mageblood", "メイジブラッド",
+    "Pale Sovereign's Demand", "青白い君主の要求",
 }
 _UNIQUE_TABLET_BIOME_STAT_IDS = {
     "explicit.stat_3517228691",  # Desert
