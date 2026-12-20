@@ -3591,6 +3591,41 @@ Moderate Alacrity Affinity(...)を付与する — スケールできない値
     ]
 
 
+@pytest.mark.parametrize(("class_name", "stat_id"), (
+    ("マーセナリー", "explicit.stat_738592688"),
+    ("ウォーリアー", "explicit.stat_1359862146"),
+    ("レンジャー", "explicit.stat_3116298775"),
+    ("テンプラー", "explicit.stat_1688294122"),
+    ("シャドウ", "explicit.stat_2218479786"),
+    ("ソーサレス", "explicit.stat_3359496001"),
+))
+def test_split_personality_starting_points_are_visible_and_enabled(
+    class_name, stat_id,
+):
+    item = parse_item_text(f"""アイテムクラス: ジュエル
+レアリティ: ユニーク
+分裂した人格
+ルビー
+--------
+個数制限: 1
+--------
+アイテムレベル: 84
+--------
+{{ ユニークモッド }}
+{class_name}の開始地点からパッシブスキルを割り当てられるようになる — スケールできない値
+--------
+パッシブツリーで割り当てられたジュエルソケットにはめる。右クリックしてソケットから取り外すことができる。
+--------
+コラプト状態""")
+
+    rows = [row for row in poe2_trade_filters(item) if row.kind == "explicit"]
+    assert [(row.stat_id, row.hidden_reason, row.enabled) for row in rows] == [
+        (stat_id, "", True),
+    ]
+    query = build_search_query(item, stat_filters=tuple(rows))["query"]
+    assert [row["id"] for row in query["stats"][0]["filters"]] == [stat_id]
+
+
 def test_adopted_poe2_low_level_magic_adds_hidden_only_rarity_filter():
     item = ParsedItem(
         "Boots", "magic", "", "Test Boots", "boots", item_level=78,

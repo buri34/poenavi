@@ -8864,6 +8864,66 @@ Moderate Alacrity Affinity(...)を付与する — スケールできない値
         window.close()
 
 
+def test_poe2_split_personality_search_includes_starting_point_mod(qapp):
+    from src.poetore.poe2.trade import _price_search_payload
+
+    text = """アイテムクラス: ジュエル
+レアリティ: ユニーク
+分裂した人格
+ルビー
+--------
+個数制限: 1
+--------
+アイテムレベル: 84
+--------
+{ ユニークモッド }
+テンプラーの開始地点からパッシブスキルを割り当てられるようになる — スケールできない値
+--------
+パッシブツリーで割り当てられたジュエルソケットにはめる。右クリックしてソケットから取り外すことができる。
+--------
+コラプト状態"""
+    window = PoetoreWindow(app_config={
+        "poe_version": "poe2",
+        "poetore": {"authenticated_price_search": {"enabled": True}},
+    })
+    try:
+        window._auto_league = "Conquerors of Wraeclast"
+        window.input_edit.setPlainText(text)
+        window.parse_current_text()
+        result = PriceResult(
+            "Conquerors of Wraeclast", "authenticated-query", 0, (),
+            authenticated=True,
+        )
+        with patch(
+            "src.poetore.poe2.trade.search_prices_authenticated",
+            return_value=result,
+        ) as search:
+            window.search_current_item()
+            for _ in range(50):
+                qapp.processEvents()
+                if search.called:
+                    break
+                QTest.qWait(10)
+
+        assert search.called
+        searched_item = search.call_args.args[0]
+        options = search.call_args.kwargs
+        query = _price_search_payload(
+            searched_item,
+            status=options["status"],
+            stat_filters=options["stat_filters"],
+            exact_base_type=options["exact_base_type"],
+            include_corrupted=options["include_corrupted"],
+        )["query"]
+        assert searched_item.name == "Split Personality"
+        assert query["name"] == "Split Personality"
+        assert [row["id"] for row in query["stats"][0]["filters"]] == [
+            "explicit.stat_1688294122",
+        ]
+    finally:
+        window.close()
+
+
 def test_poe2_new_search_cancels_old_worker_and_displays_latest_result(qapp):
     window = PoetoreWindow(app_config={"poe_version": "poe2"})
     first_started = threading.Event()
