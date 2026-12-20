@@ -370,6 +370,17 @@ REVIEWED_OFFICIAL_STAT_OVERRIDES = {
             "ja": "マップのエクスペディションは+#%の超過可能確率でルーニックモンスターを複製する",
         },
     },
+    # Trade2 still publishes this Ritual Tablet Stat as the fixed singular
+    # `an additional time` / `追加で1回`, while current detailed item copy
+    # exposes its 1-3 roll. Keep the same official Stat id, but restore the
+    # numeric placeholder used by the live item text.
+    "explicit.stat_120737942": {
+        "type": "explicit",
+        "text": {
+            "en": "Ritual Altars in Map allow rerolling Favours # additional times",
+            "ja": "マップのリチュアルの祭壇は恩寵を追加で#回リロールできる",
+        },
+    },
 }
 EE2_WEAPON_CATEGORIES = [
     "Bow", "Claw", "Crossbow", "Dagger", "Flail", "One Hand Axe",
