@@ -184,3 +184,19 @@ def test_reset_and_saved_timer_restore_release_pause_without_syncing_latest():
     assert window.guide_follow_paused is False
     assert window._guide_follow_latest_zone is None
     window.on_zone_entered.assert_not_called()
+
+
+def test_guide_follow_button_labels_and_tooltips():
+    window = MainWindow.__new__(MainWindow)
+    btn = Mock()
+    window.guide_follow_toggle_btn = btn
+
+    window.guide_follow_paused = False
+    window._refresh_guide_follow_button()
+    btn.setText.assert_called_with("追従停止")
+    btn.setToolTip.assert_called_with("タイマーを止めずにClient.txtからの自動追従だけを止めます")
+
+    window.guide_follow_paused = True
+    window._refresh_guide_follow_button()
+    btn.setText.assert_called_with("追従再開")
+    btn.setToolTip.assert_called_with("最新の現在地へ同期してガイド追従を再開します")

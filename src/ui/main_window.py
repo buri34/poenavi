@@ -1648,7 +1648,7 @@ class MainWindow(QMainWindow):
         
         # ── 攻略ガイド表示エリア ──
         # ガイドテキスト折りたたみトグル
-        self.guide_text_toggle_btn = QPushButton("▼ ガイドテキスト")
+        self.guide_text_toggle_btn = QPushButton("▼ 本文")
         self.guide_text_toggle_btn.setStyleSheet(f"""
             QPushButton {{
                 background: transparent; color: {Styles.TEXT_COLOR};
@@ -1661,20 +1661,13 @@ class MainWindow(QMainWindow):
         self.guide_text_toggle_btn.clicked.connect(self.toggle_guide_text)
         self.guide_text_toggle_btn.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
 
-        guide_text_header_layout = QVBoxLayout()
+        guide_text_header_layout = QHBoxLayout()
         guide_text_header_layout.setContentsMargins(0, 0, 0, 0)
         guide_text_header_layout.setSpacing(4)
-        guide_text_primary_controls = QHBoxLayout()
-        guide_text_primary_controls.setContentsMargins(0, 0, 0, 0)
-        guide_text_primary_controls.setSpacing(6)
-        guide_text_primary_controls.addWidget(self.guide_text_toggle_btn)
-        guide_text_primary_controls.addStretch()
-        guide_text_secondary_controls = QHBoxLayout()
-        guide_text_secondary_controls.setContentsMargins(0, 0, 0, 0)
-        guide_text_secondary_controls.setSpacing(6)
-        guide_text_secondary_controls.addStretch()
+        guide_text_header_layout.addWidget(self.guide_text_toggle_btn)
+        guide_text_header_layout.addStretch()
 
-        self.guide_progress_reset_btn = QPushButton("進行度リセット")
+        self.guide_progress_reset_btn = QPushButton("進行リセット")
         self.guide_progress_reset_btn.setObjectName("guideProgressResetButton")
         self.guide_progress_reset_btn.setCursor(QCursor(Qt.PointingHandCursor))
         self.guide_progress_reset_btn.setSizePolicy(
@@ -1701,7 +1694,7 @@ class MainWindow(QMainWindow):
         self.guide_progress_reset_btn.clicked.connect(
             self.confirm_guide_progress_reset
         )
-        guide_text_primary_controls.addWidget(self.guide_progress_reset_btn)
+        guide_text_header_layout.addWidget(self.guide_progress_reset_btn)
 
         self.guide_follow_toggle_btn = QPushButton()
         self.guide_follow_toggle_btn.setCursor(QCursor(Qt.PointingHandCursor))
@@ -1709,7 +1702,7 @@ class MainWindow(QMainWindow):
             QSizePolicy.Maximum, QSizePolicy.Fixed
         )
         self.guide_follow_toggle_btn.clicked.connect(self.toggle_guide_follow)
-        guide_text_primary_controls.addWidget(self.guide_follow_toggle_btn)
+        guide_text_header_layout.addWidget(self.guide_follow_toggle_btn)
 
         self.area_note_edit_button = QPushButton("📝 エリアメモ")
         self.area_note_edit_button.setCursor(QCursor(Qt.PointingHandCursor))
@@ -1730,7 +1723,7 @@ class MainWindow(QMainWindow):
         """)
         self.area_note_edit_button.clicked.connect(self.open_area_note_editor)
         self.area_note_edit_button.setEnabled(False)
-        guide_text_secondary_controls.addWidget(self.area_note_edit_button)
+        guide_text_header_layout.addWidget(self.area_note_edit_button)
 
         self.mini_navi_toggle_btn = QPushButton()
         self.mini_navi_toggle_btn.setCursor(QCursor(Qt.PointingHandCursor))
@@ -1752,10 +1745,7 @@ class MainWindow(QMainWindow):
             }}
         """)
         self.mini_navi_toggle_btn.clicked.connect(self.toggle_mini_navi_overlay)
-        guide_text_secondary_controls.addWidget(self.mini_navi_toggle_btn)
-
-        guide_text_header_layout.addLayout(guide_text_primary_controls)
-        guide_text_header_layout.addLayout(guide_text_secondary_controls)
+        guide_text_header_layout.addWidget(self.mini_navi_toggle_btn)
 
         guide_container_layout.addLayout(guide_text_header_layout)
         self._refresh_guide_follow_button()
@@ -2599,10 +2589,10 @@ class MainWindow(QMainWindow):
         if button is None:
             return
         if getattr(self, "guide_follow_paused", False):
-            button.setText("ガイド追従を再開")
+            button.setText("追従再開")
             button.setToolTip("最新の現在地へ同期してガイド追従を再開します")
         else:
-            button.setText("ガイド追従を一時停止")
+            button.setText("追従停止")
             button.setToolTip("タイマーを止めずにClient.txtからの自動追従だけを止めます")
         button.setStyleSheet(self._guide_follow_button_style())
 
@@ -2678,7 +2668,7 @@ class MainWindow(QMainWindow):
         """ガイドテキストの折りたたみ/展開"""
         self.guide_text_expanded = not self.guide_text_expanded
         self.guide_text_frame.setVisible(self.guide_text_expanded)
-        self.guide_text_toggle_btn.setText("▼ ガイドテキスト" if self.guide_text_expanded else "▶ ガイドテキスト")
+        self.guide_text_toggle_btn.setText("▼ 本文" if self.guide_text_expanded else "▶ 本文")
         self._adjust_panel_or_main("guide")
 
     def _update_poelab_link_visibility(self, zone_id: str | None):
@@ -2759,7 +2749,7 @@ class MainWindow(QMainWindow):
     def _mini_navi_toggle_text(self):
         overlay_config = self.config.get("mini_guide_overlay", {})
         enabled = bool(overlay_config.get("enabled", False))
-        return "みになびをOFF" if enabled else "みになびをON"
+        return "みになびOFF" if enabled else "みになびON"
 
     def _refresh_mini_navi_toggle(self):
         if not hasattr(self, "mini_navi_toggle_btn"):

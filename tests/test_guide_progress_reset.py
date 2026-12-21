@@ -653,6 +653,22 @@ class GuideProgressResetTest(unittest.TestCase):
         self.assertEqual(window._last_log_zone, "川岸")
         window._save_progress_flags.assert_called_once_with()
 
+    def test_guide_text_toggle_uses_short_labels(self):
+        from PySide6.QtWidgets import QPushButton
+        window = MainWindow.__new__(MainWindow)
+        window.guide_text_expanded = True
+        window.guide_text_toggle_btn = QPushButton("▼ 本文")
+        window.guide_text_frame = Mock()
+        window._adjust_panel_or_main = Mock()
+
+        MainWindow.toggle_guide_text(window)
+        self.assertFalse(window.guide_text_expanded)
+        self.assertEqual(window.guide_text_toggle_btn.text(), "▶ 本文")
+
+        MainWindow.toggle_guide_text(window)
+        self.assertTrue(window.guide_text_expanded)
+        self.assertEqual(window.guide_text_toggle_btn.text(), "▼ 本文")
+
 
 if __name__ == "__main__":
     unittest.main()
