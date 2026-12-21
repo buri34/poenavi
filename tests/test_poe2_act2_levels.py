@@ -12,17 +12,17 @@ from src.utils.poe_version_data import POE1, POE2
 ROUTE_CASES = {
     "keth": {
         "zones": {
-            "poe2_act2_area06": (21, 22, 25),
-            "poe2_act2_area07": (22, 23, 26),
-            "poe2_act2_area08": (23, 24, 27),
+            "poe2_act2_area06": (21, 23, 25),
+            "poe2_act2_area07": (22, 24, 26),
+            "poe2_act2_area08": (23, 25, 27),
         },
         "other_completion_zones": ("poe2_act2_area11", "poe2_act2_area14"),
         "own_completion_zone": "poe2_act2_area08",
     },
     "mastodon": {
         "zones": {
-            "poe2_act2_area10": (21, 25, 26),
-            "poe2_act2_area11": (22, 26, 27),
+            "poe2_act2_area10": (21, 24, 26),
+            "poe2_act2_area11": (22, 25, 27),
         },
         "other_completion_zones": ("poe2_act2_area08", "poe2_act2_area14"),
         "own_completion_zone": "poe2_act2_area11",
@@ -61,6 +61,17 @@ def test_own_route_completion_does_not_raise_its_levels(route):
 
     for zone_id, expected_levels in case["zones"].items():
         assert resolve_poe2_act2_area_level(zone_id, visits) == expected_levels[0]
+
+
+def test_league_1_0_second_route_levels_match_observed_keth_and_mastodon_values():
+    keth_completed = {"poe2_act2_area08": 1}
+    assert resolve_poe2_act2_area_level("poe2_act2_area10", keth_completed) == 24
+    assert resolve_poe2_act2_area_level("poe2_act2_area11", keth_completed) == 25
+
+    mastodon_completed = {"poe2_act2_area11": 1}
+    assert resolve_poe2_act2_area_level("poe2_act2_area06", mastodon_completed) == 23
+    assert resolve_poe2_act2_area_level("poe2_act2_area07", mastodon_completed) == 24
+    assert resolve_poe2_act2_area_level("poe2_act2_area08", mastodon_completed) == 25
 
 
 @pytest.mark.parametrize("visit_counts", (None, {}, {"poe2_act2_area08": "1"}, {"poe2_act2_area08": True}))
@@ -115,7 +126,7 @@ def test_main_window_resolves_dynamic_level_for_display_and_exp_guidance():
     window.poe_version = POE2
     window.zone_visit_counts = {"poe2_act2_area11": 1}
 
-    assert window._resolve_campaign_zone_level("poe2_act2_area06", 21) == 22
+    assert window._resolve_campaign_zone_level("poe2_act2_area06", 21) == 23
     assert window._resolve_campaign_zone_level("poe2_act2_area12", 22) == 22
 
 
@@ -170,7 +181,7 @@ def test_dynamic_level_is_passed_to_mini_navi_exp_guidance():
     window._update_guide_and_map("ケス", "poe2_act2_area06", 1)
 
     exp_guide = window.mini_navi_overlay.update_content.call_args.args[1]
-    assert exp_guide["enemy_level"] == 22
+    assert exp_guide["enemy_level"] == 23
 
 
 def test_main_window_selects_dynamic_route_guide_from_visit_counts():
