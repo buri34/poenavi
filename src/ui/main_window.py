@@ -1654,11 +1654,47 @@ class MainWindow(QMainWindow):
         self.guide_text_toggle_btn.clicked.connect(self.toggle_guide_text)
         self.guide_text_toggle_btn.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
 
-        guide_text_header_layout = QHBoxLayout()
+        guide_text_header_layout = QVBoxLayout()
         guide_text_header_layout.setContentsMargins(0, 0, 0, 0)
-        guide_text_header_layout.setSpacing(6)
-        guide_text_header_layout.addWidget(self.guide_text_toggle_btn)
-        guide_text_header_layout.addStretch()
+        guide_text_header_layout.setSpacing(4)
+        guide_text_primary_controls = QHBoxLayout()
+        guide_text_primary_controls.setContentsMargins(0, 0, 0, 0)
+        guide_text_primary_controls.setSpacing(6)
+        guide_text_primary_controls.addWidget(self.guide_text_toggle_btn)
+        guide_text_primary_controls.addStretch()
+        guide_text_secondary_controls = QHBoxLayout()
+        guide_text_secondary_controls.setContentsMargins(0, 0, 0, 0)
+        guide_text_secondary_controls.setSpacing(6)
+        guide_text_secondary_controls.addStretch()
+
+        self.guide_progress_reset_btn = QPushButton("進行度リセット")
+        self.guide_progress_reset_btn.setObjectName("guideProgressResetButton")
+        self.guide_progress_reset_btn.setCursor(QCursor(Qt.PointingHandCursor))
+        self.guide_progress_reset_btn.setSizePolicy(
+            QSizePolicy.Maximum, QSizePolicy.Fixed
+        )
+        self.guide_progress_reset_btn.setToolTip(
+            "タイマーや設定を残したまま、ガイドの進行状況を初期状態に戻します"
+        )
+        self.guide_progress_reset_btn.setStyleSheet(f"""
+            QPushButton {{
+                background: rgba(55, 38, 20, 180);
+                color: {Styles.TEXT_COLOR};
+                border: 1px solid rgba(255, 180, 80, 0.8);
+                border-radius: 5px;
+                padding: 3px 9px;
+                font-size: 11px;
+                font-weight: bold;
+            }}
+            QPushButton:hover {{
+                background: rgba(145, 82, 25, 210);
+                color: #ffffff;
+            }}
+        """)
+        self.guide_progress_reset_btn.clicked.connect(
+            self.confirm_guide_progress_reset
+        )
+        guide_text_primary_controls.addWidget(self.guide_progress_reset_btn)
 
         self.guide_follow_toggle_btn = QPushButton()
         self.guide_follow_toggle_btn.setCursor(QCursor(Qt.PointingHandCursor))
@@ -1666,7 +1702,7 @@ class MainWindow(QMainWindow):
             QSizePolicy.Maximum, QSizePolicy.Fixed
         )
         self.guide_follow_toggle_btn.clicked.connect(self.toggle_guide_follow)
-        guide_text_header_layout.addWidget(self.guide_follow_toggle_btn)
+        guide_text_primary_controls.addWidget(self.guide_follow_toggle_btn)
 
         self.area_note_edit_button = QPushButton("📝 エリアメモ")
         self.area_note_edit_button.setCursor(QCursor(Qt.PointingHandCursor))
@@ -1687,7 +1723,7 @@ class MainWindow(QMainWindow):
         """)
         self.area_note_edit_button.clicked.connect(self.open_area_note_editor)
         self.area_note_edit_button.setEnabled(False)
-        guide_text_header_layout.addWidget(self.area_note_edit_button)
+        guide_text_secondary_controls.addWidget(self.area_note_edit_button)
 
         self.mini_navi_toggle_btn = QPushButton()
         self.mini_navi_toggle_btn.setCursor(QCursor(Qt.PointingHandCursor))
@@ -1709,7 +1745,10 @@ class MainWindow(QMainWindow):
             }}
         """)
         self.mini_navi_toggle_btn.clicked.connect(self.toggle_mini_navi_overlay)
-        guide_text_header_layout.addWidget(self.mini_navi_toggle_btn)
+        guide_text_secondary_controls.addWidget(self.mini_navi_toggle_btn)
+
+        guide_text_header_layout.addLayout(guide_text_primary_controls)
+        guide_text_header_layout.addLayout(guide_text_secondary_controls)
 
         guide_container_layout.addLayout(guide_text_header_layout)
         self._refresh_guide_follow_button()
@@ -2485,6 +2524,38 @@ class MainWindow(QMainWindow):
         self.config["guide_expanded"] = self.guide_expanded
         ConfigManager.save_config(self.config)
         self._adjust_panel_or_main("guide")
+
+    def _guide_progress_reset_confirmation_text(self):
+        text = (
+            "ガイドの訪問回数と進行状況を初期状態に戻します。\n"
+            "タイマー・ラップ記録・設定は変更されません。\n"
+            "リセットしますか？"
+        )
+        if self.poe_version == POE1 and getattr(self, "part2_mode", False):
+            text += (
+                "\n\nリセット後は各エリアのガイドについて、Act切替ボタンを押下して"
+                "Act 6-10へ切り替え直してください。"
+            )
+        return text
+
+    def confirm_guide_progress_reset(self):
+        """本体のガイドヘッダーから、確認後に進行度だけを初期化する。"""
+        message = QMessageBox(self)
+        message.setWindowTitle("ガイド進行度のリセット")
+        message.setIcon(QMessageBox.Icon.Warning)
+        message.setText(self._guide_progress_reset_confirmation_text())
+        reset_button = message.addButton(
+            "リセット", QMessageBox.ButtonRole.AcceptRole
+        )
+        cancel_button = message.addButton(
+            "キャンセル", QMessageBox.ButtonRole.RejectRole
+        )
+        message.setDefaultButton(cancel_button)
+        message.setEscapeButton(cancel_button)
+        message.exec()
+        if message.clickedButton() is not reset_button:
+            return
+        self._reset_guide_progress_from_settings(self.poe_version)
 
     def _guide_follow_button_style(self):
         if getattr(self, "guide_follow_paused", False):
