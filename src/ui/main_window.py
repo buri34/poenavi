@@ -2589,10 +2589,10 @@ class MainWindow(QMainWindow):
         if button is None:
             return
         if getattr(self, "guide_follow_paused", False):
-            button.setText("追従再開")
+            button.setText("ガイド追従を再開")
             button.setToolTip("最新の現在地へ同期してガイド追従を再開します")
         else:
-            button.setText("追従停止")
+            button.setText("ガイド追従を一時停止")
             button.setToolTip("タイマーを止めずにClient.txtからの自動追従だけを止めます")
         button.setStyleSheet(self._guide_follow_button_style())
 

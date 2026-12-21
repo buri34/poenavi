@@ -193,10 +193,10 @@ def test_guide_follow_button_labels_and_tooltips():
 
     window.guide_follow_paused = False
     window._refresh_guide_follow_button()
-    btn.setText.assert_called_with("追従停止")
+    btn.setText.assert_called_with("ガイド追従を一時停止")
     btn.setToolTip.assert_called_with("タイマーを止めずにClient.txtからの自動追従だけを止めます")
 
     window.guide_follow_paused = True
     window._refresh_guide_follow_button()
-    btn.setText.assert_called_with("追従再開")
+    btn.setText.assert_called_with("ガイド追従を再開")
     btn.setToolTip.assert_called_with("最新の現在地へ同期してガイド追従を再開します")
