@@ -710,3 +710,140 @@ def format_guide_html(
         parts.append(f"<p style='margin:0;'><b style='color:#b0ff7b;'>💡 Tips / 注意点</b><br><span style='color:#ffffff;'>{tips_html}</span></p>")
     
     return "<span style='font-size:6px; line-height:50%;'><br></span>".join(parts)
+
+
+POE2_DRAFT_ACTS = (5, 6)
+POE2_DRAFT_SLOTS_PER_ACT = 15
+POE2_DRAFT_METADATA_KEY = "draft"
+
+
+def poe2_draft_slot_id(act: int, slot: int) -> str:
+    """PoE2ドラフトガイドスロットの安定IDを返す。"""
+    if act not in POE2_DRAFT_ACTS:
+        raise ValueError(f"unsupported PoE2 draft act: {act}")
+    if not 1 <= slot <= POE2_DRAFT_SLOTS_PER_ACT:
+        raise ValueError(f"unsupported PoE2 draft slot: {slot}")
+    return f"poe2_draft_act{act}_slot{slot:02d}"
+
+
+def poe2_draft_slot_label(guide_id: str) -> str:
+    """下書き枠の人間向け表示名を返す。"""
+    parsed = parse_poe2_draft_slot_id(guide_id)
+    if parsed is None:
+        return guide_id
+    act, slot = parsed
+    return f"Act {act} 下書き {slot:02d}"
+
+
+def parse_poe2_draft_slot_id(guide_id: str) -> tuple[int, int] | None:
+    """poe2_draft_act{5|6}_slot{01..15} を (act, slot) に分解する。"""
+    if not isinstance(guide_id, str) or not guide_id.startswith("poe2_draft_act"):
+        return None
+    parts = guide_id.split("_")
+    if len(parts) != 4 or parts[0] != "poe2" or parts[1] != "draft":
+        return None
+    act_part, slot_part = parts[2], parts[3]
+    if not act_part.startswith("act") or not slot_part.startswith("slot"):
+        return None
+    try:
+        act = int(act_part[3:])
+        slot = int(slot_part[4:])
+    except ValueError:
+        return None
+    if act not in POE2_DRAFT_ACTS or not (1 <= slot <= POE2_DRAFT_SLOTS_PER_ACT):
+        return None
+    return act, slot
+
+
+def _dict_has_meaningful_content(data: dict) -> bool:
+    if not isinstance(data, dict):
+        return False
+    for value in data.values():
+        if isinstance(value, str):
+            if value.strip():
+                return True
+        elif isinstance(value, dict):
+            if _dict_has_meaningful_content(value):
+                return True
+        elif isinstance(value, list):
+            if any(
+                (isinstance(item, str) and item.strip())
+                or (isinstance(item, dict) and _dict_has_meaningful_content(item))
+                or (not isinstance(item, (str, dict)) and bool(item))
+                for item in value
+            ):
+                return True
+        elif value:
+            return True
+    return False
+
+
+def _has_meaningful_guide_content(entry: dict) -> bool:
+    if not isinstance(entry, dict):
+        return False
+    if _dict_has_meaningful_content(entry.get("default", {})):
+        return True
+    flags = entry.get("flags")
+    if isinstance(flags, dict):
+        for flag_entry in flags.values():
+            if _dict_has_meaningful_content(flag_entry):
+                return True
+    return False
+
+
+def get_poe2_draft_provisional_name(guide_data: dict, guide_id: str) -> str:
+    """ドラフトスロットの仮名を返す。"""
+    if not isinstance(guide_data, dict):
+        return ""
+    entry = guide_data.get(guide_id)
+    if not isinstance(entry, dict):
+        return ""
+    metadata = entry.get(POE2_DRAFT_METADATA_KEY, {})
+    if not isinstance(metadata, dict):
+        return ""
+    name = metadata.get("provisional_name", "")
+    return name if isinstance(name, str) else ""
+
+
+def upsert_poe2_draft_entry(
+    guide_data: dict,
+    guide_id: str,
+    provisional_name: str | None = None,
+) -> bool:
+    """PoE2ドラフトスロットをスパースに更新・整理する。変更があればTrueを返す。"""
+    parsed = parse_poe2_draft_slot_id(guide_id)
+    if parsed is None or not isinstance(guide_data, dict):
+        return False
+    act, slot = parsed
+    existing = guide_data.get(guide_id)
+    entry = dict(existing) if isinstance(existing, dict) else {}
+
+    if provisional_name is not None:
+        name = provisional_name.strip()
+    else:
+        metadata = entry.get(POE2_DRAFT_METADATA_KEY, {})
+        raw_name = (
+            metadata.get("provisional_name", "")
+            if isinstance(metadata, dict)
+            else ""
+        )
+        name = raw_name.strip() if isinstance(raw_name, str) else ""
+
+    has_guide = _has_meaningful_guide_content(entry)
+    if not name and not has_guide:
+        if guide_id in guide_data:
+            del guide_data[guide_id]
+            return True
+        return False
+
+    entry[POE2_DRAFT_METADATA_KEY] = {
+        "is_draft": True,
+        "act": act,
+        "slot": slot,
+        "provisional_name": name,
+    }
+
+    if existing == entry:
+        return False
+    guide_data[guide_id] = entry
+    return True

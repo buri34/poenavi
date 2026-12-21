@@ -50,7 +50,14 @@ from src.utils.poe2_act2_levels import (
     resolve_poe2_act2_area_level,
     resolve_poe2_act2_next_route,
 )
-from src.utils.guide_data import load_guide_data, get_zone_guide, get_zone_guide_level, format_guide_html, get_mini_navi_content
+from src.utils.guide_data import (
+    format_guide_html,
+    get_mini_navi_content,
+    get_zone_guide,
+    get_zone_guide_level,
+    load_guide_data,
+    parse_poe2_draft_slot_id,
+)
 from src.utils.poe2_act5_fallback import (
     POE2_ACT5_UNKNOWN_START_GUIDE_ID,
     POE2_ACT5_UNKNOWN_START_OBJECTIVE_TITLE,
@@ -4738,6 +4745,11 @@ class MainWindow(QMainWindow):
             or getattr(self, "_active_guide_preview_id", None)
             == POE2_ACT5_UNKNOWN_START_GUIDE_ID
         )
+        active_preview_guide_id = (
+            getattr(self, "_active_guide_preview_id", None)
+            if not zone_id
+            else None
+        )
         if zone_id:
             act2_next_route = resolve_poe2_act2_next_route(
                 zone_id, getattr(self, "zone_visit_counts", {}),
@@ -4750,10 +4762,14 @@ class MainWindow(QMainWindow):
                 active_flags=self.progress_flags,
                 act2_next_route=act2_next_route,
             )
-        elif uses_act5_unknown_guide:
+        elif active_preview_guide_id or uses_act5_unknown_guide:
+            preview_guide_id = (
+                active_preview_guide_id
+                or POE2_ACT5_UNKNOWN_START_GUIDE_ID
+            )
             guide = get_zone_guide(
                 self.guide_data,
-                POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+                preview_guide_id,
                 visit=1,
                 config=self.config,
                 active_flags=self.progress_flags,
@@ -4761,7 +4777,7 @@ class MainWindow(QMainWindow):
         else:
             guide = None
 
-        voicevox_zone_id = (
+        voicevox_zone_id = active_preview_guide_id or (
             POE2_ACT5_UNKNOWN_START_GUIDE_ID
             if uses_act5_unknown_guide
             else zone_id
@@ -5575,9 +5591,9 @@ class MainWindow(QMainWindow):
         self, guide_id: str, display_name: str
     ) -> None:
         """設定で編集したガイドを進行状態へ保存せず本体に表示する。"""
-        if (
-            self.poe_version != POE2
-            or guide_id != POE2_ACT5_UNKNOWN_START_GUIDE_ID
+        if self.poe_version != POE2 or not (
+            guide_id == POE2_ACT5_UNKNOWN_START_GUIDE_ID
+            or parse_poe2_draft_slot_id(guide_id) is not None
         ):
             return
         self.guide_data = load_guide_data(self.poe_version)

@@ -641,3 +641,227 @@ def test_requested_zone_dev_save_creates_backup(monkeypatch, tmp_path):
     backups = list(tmp_path.glob("guide_data.backup-before-guide-edit-*.json"))
     assert len(backups) == 1
     assert json.loads(backups[0].read_text(encoding="utf-8")) == original
+
+
+def test_poe2_draft_slots_exact_ids_counts_and_zone_master_isolation(monkeypatch, qapp):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    dialog = SettingsDialog(current_config={"poe_version": POE2})
+
+    expected_ids = [
+        f"poe2_draft_act{act}_slot{slot:02d}"
+        for act in (5, 6)
+        for slot in range(1, 16)
+    ]
+    assert len(expected_ids) == 30
+
+    name_edits = {
+        w.objectName(): w for w in dialog.findChildren(QLineEdit)
+        if w.objectName().startswith("draftNameEdit_poe2_draft_")
+    }
+    guide_buttons = {
+        w.objectName(): w for w in dialog.findChildren(QPushButton)
+        if w.objectName().startswith("guideEditButton_poe2_draft_")
+    }
+    mini_buttons = {
+        w.objectName(): w for w in dialog.findChildren(QPushButton)
+        if w.objectName().startswith("miniNaviEditButton_poe2_draft_")
+    }
+    preview_buttons = {
+        w.objectName(): w for w in dialog.findChildren(QPushButton)
+        if w.objectName().startswith("draftPreviewButton_poe2_draft_")
+    }
+
+    assert set(name_edits.keys()) == {f"draftNameEdit_{sid}" for sid in expected_ids}
+    assert set(guide_buttons.keys()) == {f"guideEditButton_{sid}" for sid in expected_ids}
+    assert set(mini_buttons.keys()) == {f"miniNaviEditButton_{sid}" for sid in expected_ids}
+    assert set(preview_buttons.keys()) == {f"draftPreviewButton_{sid}" for sid in expected_ids}
+
+    # Zone-master isolation: draft rows must not be added to zone_spinboxes
+    zone_ids_in_spinboxes = {
+        zid
+        for widgets in dialog.zone_spinboxes.values()
+        for _edit, zid in widgets
+    }
+    assert not any(sid in zone_ids_in_spinboxes for sid in expected_ids)
+    dialog.close()
+
+
+@pytest.mark.parametrize(
+    "poe_version,env_val",
+    [
+        (POE2, None),
+        (POE1, "1"),
+    ],
+)
+def test_poe2_draft_slots_hidden_when_disabled_or_poe1(monkeypatch, qapp, poe_version, env_val):
+    if env_val is not None:
+        monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", env_val)
+    dialog = SettingsDialog(current_config={"poe_version": poe_version})
+
+    assert not [
+        w for w in dialog.findChildren(QLineEdit)
+        if w.objectName().startswith("draftNameEdit_poe2_draft_")
+    ]
+    assert not [
+        w for w in dialog.findChildren(QPushButton)
+        if w.objectName().startswith("draftPreviewButton_poe2_draft_")
+    ]
+    dialog.close()
+
+
+def test_poe2_draft_persistence_pruning_and_schema_preservation():
+    data = {}
+    slot_id = "poe2_draft_act5_slot03"
+
+    # Untouched blank does not persist
+    assert not guide_data.upsert_poe2_draft_entry(data, slot_id, "")
+    assert slot_id not in data
+
+    # Setting provisional name creates sparse entry with metadata
+    assert guide_data.upsert_poe2_draft_entry(data, slot_id, "  仮エリアA  ")
+    assert data[slot_id] == {
+        "draft": {
+            "is_draft": True,
+            "act": 5,
+            "slot": 3,
+            "provisional_name": "仮エリアA",
+        },
+    }
+
+    # Unchanged update returns False
+    assert not guide_data.upsert_poe2_draft_entry(data, slot_id, "仮エリアA")
+
+    # Preserve guide when name clears
+    data[slot_id]["default"] = {"objective": "ボスを倒す"}
+    data[slot_id]["flags"] = {"flag_a": {"objective": "フラグ目標"}}
+    assert guide_data.upsert_poe2_draft_entry(data, slot_id, "")
+    assert data[slot_id]["draft"]["provisional_name"] == ""
+    assert data[slot_id]["draft"]["is_draft"] is True
+    assert data[slot_id]["draft"]["act"] == 5
+    assert data[slot_id]["draft"]["slot"] == 3
+    assert data[slot_id]["default"] == {"objective": "ボスを倒す"}
+    assert data[slot_id]["flags"] == {"flag_a": {"objective": "フラグ目標"}}
+
+    # Preserve name when guide clears
+    assert guide_data.upsert_poe2_draft_entry(data, slot_id, "仮エリアB")
+    data[slot_id]["default"] = {"objective": ""}
+    data[slot_id]["flags"] = {}
+    assert not guide_data.upsert_poe2_draft_entry(data, slot_id, "仮エリアB")
+    assert data[slot_id]["draft"]["provisional_name"] == "仮エリアB"
+
+    # Clearing blank-only removes entry
+    assert guide_data.upsert_poe2_draft_entry(data, slot_id, "")
+    assert slot_id not in data
+
+
+def test_poe2_draft_slot_id_rejects_out_of_range_values():
+    with pytest.raises(ValueError):
+        guide_data.poe2_draft_slot_id(4, 1)
+    with pytest.raises(ValueError):
+        guide_data.poe2_draft_slot_id(5, 0)
+    with pytest.raises(ValueError):
+        guide_data.poe2_draft_slot_id(6, 16)
+
+
+def test_blank_poe2_draft_mini_navi_uses_structured_schema(monkeypatch, qapp):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    dialog = SettingsDialog(current_config={"poe_version": POE2})
+    dialog.guide_data = {}
+    captured = {}
+
+    class FakeMiniEditor:
+        def __init__(
+            self, _parent, title, sections, *,
+            show_direction=True, show_voice_text=False,
+        ):
+            captured["title"] = title
+            captured["sections"] = sections
+            captured["show_direction"] = show_direction
+            captured["show_voice_text"] = show_voice_text
+
+        def exec(self):
+            return True
+
+        def apply_to_sections(self):
+            captured["sections"][0]["guide"]["mini_navi"] = {
+                "text": "下書きみになび",
+            }
+
+    monkeypatch.setattr(
+        "src.ui.settings_dialog.MiniNaviEditorDialog", FakeMiniEditor,
+    )
+    monkeypatch.setattr(
+        "src.ui.settings_dialog.save_guide_data", lambda *_args: None,
+    )
+
+    slot_id = "poe2_draft_act5_slot01"
+    dialog._open_mini_navi_editor(QLineEdit(""), slot_id)
+
+    assert captured["title"] == f"Act 5 下書き 01 ({slot_id})"
+    assert captured["show_direction"] is False
+    assert captured["show_voice_text"] is True
+    assert dialog.guide_data[slot_id] == {
+        "draft": {
+            "is_draft": True,
+            "act": 5,
+            "slot": 1,
+            "provisional_name": "",
+        },
+        "default": {
+            "mini_navi": {"text": "下書きみになび"},
+        },
+        "flags": {},
+    }
+    dialog.close()
+
+
+def test_poe2_draft_unchanged_focus_out_does_not_save_and_flushes(monkeypatch, qapp, tmp_path):
+    guide_path = tmp_path / "guide_data_poe2.json"
+    guide_path.write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    monkeypatch.setattr(guide_data, "get_guide_path", lambda version=POE2: str(guide_path))
+
+    save_calls = []
+    orig_save = guide_data.save_guide_data
+
+    def tracking_save(data, poe_version=POE1):
+        save_calls.append(poe_version)
+        return orig_save(data, poe_version)
+
+    monkeypatch.setattr("src.ui.settings_dialog.save_guide_data", tracking_save)
+
+    preview_calls = []
+    dialog = SettingsDialog(
+        current_config={"poe_version": POE2},
+        guide_preview_callback=lambda gid, label: preview_calls.append((gid, label)),
+    )
+
+    slot5 = "poe2_draft_act5_slot01"
+    slot6 = "poe2_draft_act6_slot02"
+    edit5 = dialog.poe2_draft_name_edits[slot5]
+    edit6 = dialog.poe2_draft_name_edits[slot6]
+
+    # Unchanged focus-out does not save
+    dialog._on_draft_name_editing_finished(slot5, edit5)
+    assert save_calls == []
+
+    # Pending name flushed on preview
+    edit5.setText("仮Act5")
+    preview_btn = dialog.findChild(QPushButton, f"draftPreviewButton_{slot5}")
+    preview_btn.click()
+    assert len(save_calls) == 1
+    assert preview_calls == [(slot5, "仮Act5（下書きプレビュー）")]
+
+    # Pending name flushed on version switch
+    edit6.setText("仮Act6")
+    dialog._on_poe_version_changed(POE1, True)
+    assert len(save_calls) == 2
+    saved = json.loads(guide_path.read_text(encoding="utf-8"))
+    assert saved[slot5]["draft"]["provisional_name"] == "仮Act5"
+    assert saved[slot6]["draft"]["provisional_name"] == "仮Act6"
+    dialog.close()
+
+    reopened = SettingsDialog(current_config={"poe_version": POE2})
+    assert reopened.poe2_draft_name_edits[slot5].text() == "仮Act5"
+    assert reopened.poe2_draft_name_edits[slot6].text() == "仮Act6"
+    reopened.close()
