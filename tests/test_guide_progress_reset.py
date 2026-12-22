@@ -213,7 +213,6 @@ class GuideProgressResetTest(unittest.TestCase):
     def test_clear_progress_forgets_captured_act5_unknown_start_zone(self):
         window = MainWindow.__new__(MainWindow)
         window.progress_flags = {"act4_tavakai_dead"}
-        window.interlude_ready = set()
         window.zone_visit_counts = {}
         window._poe2_act5_unknown_start_zone = "未知のAct5エリア"
         window.act4_checklist_state = Act4ChecklistState()
@@ -313,7 +312,6 @@ class GuideProgressResetTest(unittest.TestCase):
             window = MainWindow.__new__(MainWindow)
             window.poe_version = POE2
             window.progress_flags = {"act2_traitor_clear"}
-            window.interlude_ready = {"old"}
             window.zone_visit_counts = {"poe2_act2_area06": 2}
             window._last_visit_key = "poe2_act2_area06"
             window._visited_town = True
@@ -341,7 +339,6 @@ class GuideProgressResetTest(unittest.TestCase):
             window = MainWindow.__new__(MainWindow)
             window.poe_version = POE1
             window.progress_flags = {"act7_crypt_enter"}
-            window.interlude_ready = {"old"}
             window.zone_visit_counts = {"act7_area2": 2}
             window._last_visit_key = "act7_area2"
             window._visited_town = True
@@ -586,7 +583,6 @@ class GuideProgressResetTest(unittest.TestCase):
             window = MainWindow.__new__(MainWindow)
             window.poe_version = POE2
             window.progress_flags = {"act2_traitor_clear"}
-            window.interlude_ready = {"old"}
             window.zone_visit_counts = {"poe2_act2_area06": 2}
             window._last_visit_key = "poe2_act2_area06"
             window._visited_town = True

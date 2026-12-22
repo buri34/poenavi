@@ -182,14 +182,12 @@ class Poe2ZoneIdTest(unittest.TestCase):
             get_act_list(POE2),
             [
                 "Act 1", "Act 2", "Act 3", "Act 4", "Act 5", "Act 6",
-                "幕間 1", "幕間 2", "幕間 3", "クリア",
             ],
         )
         self.assertEqual(
             get_lap_labels(POE2),
             [
                 "Act 1", "Act 2", "Act 3", "Act 4", "Act 5", "Act 6",
-                "幕間 1", "幕間 2", "幕間 3", "クリア",
             ],
         )
 

@@ -1,4 +1,4 @@
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -7,7 +7,7 @@ from src.utils.log_watcher import LogWatcher
 from src.utils.poe_progress_data import (
     get_auto_lap_triggers,
     get_special_lap_event,
-    migrate_poe2_pre_1_0_timer_state,
+    migrate_poe2_timer_state_to_act6,
 )
 from src.utils.poe_version_data import POE1, POE2, get_lap_labels
 
@@ -23,72 +23,15 @@ def test_poe2_one_point_zero_lap_layout_and_triggers():
         "Act 4",
         "Act 5",
         "Act 6",
-        "幕間 1",
-        "幕間 2",
-        "幕間 3",
-        "クリア",
     ]
     triggers = get_auto_lap_triggers(POE2)
     assert triggers["残骸"] == 5
     assert triggers["All That Remains"] == 5
-    assert triggers["ジッグラトの避難所"] == 10
-    assert triggers["The Ziggurat Refuge"] == 10
+    assert "ジッグラトの避難所" not in triggers
+    assert "The Ziggurat Refuge" not in triggers
     assert get_special_lap_event(POE2, "act4_clear") == 4
     assert get_special_lap_event(POE2, "act6_clear") == 6
-    assert get_special_lap_event(POE2, "final_clear") == 10
-
-
-def test_poe2_interlude_laps_shift_after_act5_and_act6():
-    window = MainWindow.__new__(MainWindow)
-
-    assert window._interlude_boss_zone_map() == {
-        "ホルテンの豪邸": 7,
-        "Holten Estate": 7,
-        "キーマの貯水池": 8,
-        "Qimah Reservoir": 8,
-        "クアチクの地下避難所": 9,
-        "The Cuachic Vault": 9,
-    }
-
-
-def test_poe2_interlude_and_final_laps_use_the_shifted_slots():
-    window = MainWindow.__new__(MainWindow)
-    window.auto_lap = True
-    window.is_running = True
-    window.poe_version = POE2
-    window.part2_mode = False
-    window.current_act = 7
-    window.lap_labels = get_lap_labels(POE2)
-    window.lap_times = [10, 20, 30, 40, 50, 60, None, None, None, None]
-    window.interlude_ready = {7, 8, 9}
-    window.guide_font_size = 18
-    window.guide_text_label = Mock()
-    window.map_thumbnail = Mock()
-
-    def record_lap_at(lap_num):
-        window.lap_times[lap_num - 1] = 100 + lap_num
-
-    window.record_lap_at = Mock(side_effect=record_lap_at)
-
-    window._try_auto_lap("ジッグラトの避難所")
-
-    assert [call.args[0] for call in window.record_lap_at.call_args_list] == [
-        7,
-        8,
-        9,
-        10,
-    ]
-    assert window.lap_times == [10, 20, 30, 40, 50, 60, 107, 108, 109, 110]
-    window.guide_text_label.setText.assert_called_once()
-    window.map_thumbnail.load_maps.assert_called_once_with("", part2=False)
-    assert window._interlude_start_zone_map() == {
-        "避難所": 7,
-        "The Refuge": 7,
-        "カーリバザール": 8,
-        "The Khari Bazaar": 8,
-        "森の広場": 9,
-        "The Glade": 9,
-    }
+    assert get_special_lap_event(POE2, "final_clear") is None
 
 
 @pytest.mark.parametrize("zone_name", ["残骸", "All That Remains"])
@@ -154,7 +97,29 @@ def test_act6_clear_handler_records_act6_lap_and_respects_pause():
     window._auto_lap_kitava.assert_called_once_with(6)
 
 
-def test_pre_1_0_timer_state_inserts_act5_and_act6_before_interludes():
+def test_act6_is_the_final_timer_lap_without_a_separate_clear_slot():
+    window = MainWindow.__new__(MainWindow)
+    window.auto_lap = True
+    window.is_running = True
+    window.current_act = 6
+    window.lap_times = [10, 20, 30, 40, 50, None]
+    window.lap_record_order = [1, 2, 3, 4, 5]
+    window.segment_recorder = Mock(segments=[])
+    window.get_elapsed_time = Mock(return_value=60)
+    window.update_lap_display = Mock()
+    window._save_timer_state = Mock()
+    window._has_pob_import_data = Mock(return_value=False)
+
+    with patch("src.ui.main_window.LapRecorder.save_run") as save_run:
+        window._auto_lap_kitava(6)
+
+    assert window.lap_times == [10, 20, 30, 40, 50, 60]
+    assert window.lap_record_order == [1, 2, 3, 4, 5, 6]
+    assert window.current_act == 6
+    save_run.assert_called_once()
+
+
+def test_pre_1_0_eight_lap_state_keeps_act1_to_4_and_adds_act5_and_act6():
     saved = {
         "accumulated_time": 123.0,
         "lap_times": [10, 20, 30, 40, 50, 60, 70, 80],
@@ -163,30 +128,33 @@ def test_pre_1_0_timer_state_inserts_act5_and_act6_before_interludes():
         "segments": [],
     }
 
-    migrated = migrate_poe2_pre_1_0_timer_state(saved)
+    migrated = migrate_poe2_timer_state_to_act6(saved)
 
-    assert migrated["lap_times"] == [
-        10,
-        20,
-        30,
-        40,
-        None,
-        None,
-        50,
-        60,
-        70,
-        80,
-    ]
-    assert migrated["lap_record_order"] == [1, 2, 3, 4, 8, 7, 9, 10]
-    assert migrated["current_act"] == 8
+    assert migrated["lap_times"] == [10, 20, 30, 40, None, None]
+    assert migrated["lap_record_order"] == [1, 2, 3, 4]
+    assert migrated["current_act"] == 5
     assert saved["lap_times"] == [10, 20, 30, 40, 50, 60, 70, 80]
+
+
+def test_interim_ten_lap_state_drops_removed_interludes_and_clear_slot():
+    saved = {
+        "lap_times": [10, 20, 30, 40, 50, None, 70, 80, 90, 100],
+        "lap_record_order": [1, 2, 3, 4, 5, 7, 8, 9, 10],
+        "current_act": 8,
+    }
+
+    migrated = migrate_poe2_timer_state_to_act6(saved)
+
+    assert migrated["lap_times"] == [10, 20, 30, 40, 50, None]
+    assert migrated["lap_record_order"] == [1, 2, 3, 4, 5]
+    assert migrated["current_act"] == 6
 
 
 def test_current_timer_state_is_not_migrated_again():
     saved = {
-        "lap_times": [None] * 10,
+        "lap_times": [None] * 6,
         "lap_record_order": [],
         "current_act": 1,
     }
 
-    assert migrate_poe2_pre_1_0_timer_state(saved) is saved
+    assert migrate_poe2_timer_state_to_act6(saved) is saved

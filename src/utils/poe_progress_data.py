@@ -22,8 +22,6 @@ AUTO_LAP_TRIGGERS = {
         "Kingsmarch": 3,
         "残骸": 5,
         "All That Remains": 5,
-        "ジッグラトの避難所": 10,
-        "The Ziggurat Refuge": 10,
     },
 }
 
@@ -40,17 +38,6 @@ CLEAR_MESSAGES = {
             '</div>'
         )
     },
-    POE2: {
-        "final": (
-            '<div style="text-align: center; padding: 20px;">'
-            '<span style="font-size: 18px; color: #ffd700; font-weight: bold;">'
-            '🎉キャンペーンクリア！</span><br><br>'
-            '<span style="font-size: 18px; color: #e0e0e0;">'
-            'パッシブツリーを確認し、パッシブポイントの取り忘れがないかチェックしましょう。<br>'
-            '右上の武器セットポイントが24になっていればOK</span>'
-            '</div>'
-        )
-    },
 }
 
 SPECIAL_LAP_EVENTS = {
@@ -61,37 +48,41 @@ SPECIAL_LAP_EVENTS = {
     POE2: {
         "act4_clear": 4,
         "act6_clear": 6,
-        "final_clear": 10,
     },
 }
 
-POE2_PRE_1_0_LAP_COUNT = 8
-POE2_1_0_INSERTED_LAPS = 2
+POE2_ACT6_LAP_COUNT = 6
+POE2_LEGACY_LAP_COUNTS = frozenset({8, 10})
 
 
-def migrate_poe2_pre_1_0_timer_state(saved: dict) -> dict:
-    """Act5・6追加前の8枠タイマーを1.0の10枠配置へ移行する。"""
+def migrate_poe2_timer_state_to_act6(saved: dict) -> dict:
+    """旧8枠または暫定10枠タイマーをAct1〜6の6枠へ移行する。"""
     lap_times = saved.get("lap_times")
-    if not isinstance(lap_times, list) or len(lap_times) != POE2_PRE_1_0_LAP_COUNT:
+    if not isinstance(lap_times, list) or len(lap_times) not in POE2_LEGACY_LAP_COUNTS:
         return saved
 
     migrated = dict(saved)
-    migrated["lap_times"] = [
-        *lap_times[:4],
-        None,
-        None,
-        *lap_times[4:],
-    ]
+    if len(lap_times) == 8:
+        migrated_lap_times = [*lap_times[:4], None, None]
+    else:
+        migrated_lap_times = lap_times[:POE2_ACT6_LAP_COUNT]
+    migrated["lap_times"] = migrated_lap_times
     record_order = saved.get("lap_record_order", [])
     if isinstance(record_order, list):
+        max_preserved_lap = 4 if len(lap_times) == 8 else POE2_ACT6_LAP_COUNT
         migrated["lap_record_order"] = [
-            lap if lap <= 4 else lap + POE2_1_0_INSERTED_LAPS
+            lap
             for lap in record_order
-            if isinstance(lap, int)
+            if isinstance(lap, int) and 1 <= lap <= max_preserved_lap
         ]
-    current_act = saved.get("current_act", 1)
-    if isinstance(current_act, int) and current_act > 4:
-        migrated["current_act"] = current_act + POE2_1_0_INSERTED_LAPS
+    migrated["current_act"] = next(
+        (
+            index
+            for index, lap_time in enumerate(migrated_lap_times, start=1)
+            if lap_time is None
+        ),
+        POE2_ACT6_LAP_COUNT,
+    )
     return migrated
 
 

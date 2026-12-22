@@ -3994,8 +3994,6 @@ class SettingsDialog(QDialog):
                 self.zone_scroll_inner.addWidget(draft_group)
 
         for act_name in get_act_list(self.poe_version):
-            if self.poe_version == POE2 and act_name == "クリア":
-                continue
             act_group = QGroupBox(act_name)
             act_group.setStyleSheet(f"""
                 QGroupBox {{ 

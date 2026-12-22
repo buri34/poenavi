@@ -77,9 +77,8 @@ from src.utils.feature_support import (
 from src.utils.zone_master_data import load_zone_master_data
 from src.utils.poe_progress_data import (
     get_auto_lap_triggers,
-    get_clear_message,
     get_special_lap_event,
-    migrate_poe2_pre_1_0_timer_state,
+    migrate_poe2_timer_state_to_act6,
 )
 from src.utils.pob_importer import import_pob, get_pob_skill_sets
 from src.utils.gem_resolver import load_gem_names_ja, resolve_gem_acquisition
@@ -577,7 +576,6 @@ class MainWindow(QMainWindow):
         self.act4_checklist_state = Act4ChecklistState()
         self._act4_context_active = False
         self._restore_progress_flags()
-        self.interlude_ready = set()
         # 起動時の復元中はvisitカウントしない
         self._restoring = False
         # 起動時復元で自動表示されるマップは、メインウィンドウ配置完了後に開く
@@ -2195,42 +2193,6 @@ class MainWindow(QMainWindow):
         self.config["auto_lap"] = self.auto_lap
         ConfigManager.save_config(self.config)
 
-    def _interlude_boss_zone_map(self):
-        return {
-            "ホルテンの豪邸": 7,
-            "Holten Estate": 7,
-            "キーマの貯水池": 8,
-            "Qimah Reservoir": 8,
-            "クアチクの地下避難所": 9,
-            "The Cuachic Vault": 9,
-        }
-
-    def _interlude_start_zone_map(self):
-        return {
-            "避難所": 7,
-            "The Refuge": 7,
-            "カーリバザール": 8,
-            "The Khari Bazaar": 8,
-            "森の広場": 9,
-            "The Glade": 9,
-        }
-
-    def _handle_interlude_lap_progress(self, zone_name: str):
-        if self.poe_version != POE2 or not self.is_running:
-            return
-        boss_lap = self._interlude_boss_zone_map().get(zone_name)
-        if boss_lap:
-            self.interlude_ready.add(boss_lap)
-            return
-        start_lap = self._interlude_start_zone_map().get(zone_name)
-        if not start_lap:
-            return
-        completed = sorted(lap for lap in self.interlude_ready if lap != start_lap and self.lap_times[lap - 1] is None)
-        for lap_num in completed:
-            print(f"[AUTO-LAP] {self.lap_labels[lap_num - 1]}完了 — {zone_name}到達")
-            self.record_lap_at(lap_num)
-            self.interlude_ready.discard(lap_num)
-
     def _try_auto_lap(self, zone_name: str):
         """エリア入場時に自動ラップを試行"""
         if not self.auto_lap or not self.is_running:
@@ -2240,31 +2202,6 @@ class MainWindow(QMainWindow):
             return
         # Act1トリガー(南の森)はAct6にも同名あるのでpart2_modeで判別
         if lap_num == 1 and self.part2_mode:
-            return
-
-        # PoE2の幕間1-3は自由順で記録、クリアは幕間完了後のみ
-        if self.poe_version == POE2 and 7 <= lap_num <= 9:
-            print(f"[AUTO-LAP] {self.lap_labels[lap_num - 1]}完了 — {zone_name}")
-            self.record_lap_at(lap_num)
-            return
-        if self.poe_version == POE2 and lap_num == 10:
-            pending_interludes = sorted(lap for lap in self.interlude_ready if 7 <= lap <= 9 and self.lap_times[lap - 1] is None)
-            for pending_lap in pending_interludes:
-                print(f"[AUTO-LAP] {self.lap_labels[pending_lap - 1]}完了 — キャンペーンクリア到達")
-                self.record_lap_at(pending_lap)
-                self.interlude_ready.discard(pending_lap)
-            if any(self.lap_times[i] is None for i in range(6, 9)):
-                return
-            print(f"[AUTO-LAP] {self.lap_labels[lap_num - 1]}完了 — {zone_name}")
-            self.record_lap_at(lap_num)
-            if zone_name in ("ジッグラトの避難所", "The Ziggurat Refuge"):
-                clear_html = get_clear_message(POE2, "final")
-                if clear_html:
-                    self.guide_text_label.setText(clear_html)
-                    self.guide_text_label.setStyleSheet(
-                        f"color: #e0e0e0; font-size: {self.guide_font_size}px; background: transparent;"
-                    )
-                    self.map_thumbnail.load_maps("", part2=False)
             return
 
         # 現在のActと一致する場合のみ記録（重複・順序ずれ防止）
@@ -3236,7 +3173,7 @@ class MainWindow(QMainWindow):
         if not saved:
             return
         if self.poe_version == POE2:
-            saved = migrate_poe2_pre_1_0_timer_state(saved)
+            saved = migrate_poe2_timer_state_to_act6(saved)
         self.is_running = False
         self.start_time = 0.0
         self.accumulated_time = saved.get("accumulated_time", 0.0)
@@ -4377,10 +4314,9 @@ class MainWindow(QMainWindow):
 
         # 自動ラップ判定（街エリアでも実行 — 橋の野営地/オリアスの船着場がトリガー）
         if actual_entry and not self._restoring:
-            self._handle_interlude_lap_progress(zone_name)
             self._try_auto_lap(zone_name)
 
-        # PoE2クリア後のジッグラトの避難所は通常ガイド更新を行わない
+        # 旧構成のジッグラトの避難所ログも街として扱い、直前ガイドを維持する
         if self.poe_version == POE2 and zone_name in ("ジッグラトの避難所", "The Ziggurat Refuge"):
             if actual_entry:
                 self._visited_town = True
@@ -4989,7 +4925,6 @@ class MainWindow(QMainWindow):
 
     def clear_progress_flags(self):
         self.progress_flags = set()
-        self.interlude_ready = set()
         self.zone_visit_counts = {}
         self._last_visit_key = None
         self._visited_town = False

@@ -56,7 +56,6 @@ def _make_poe2_window(guide_data: dict) -> MainWindow:
     window._update_act4_checklist_for_zone = Mock()
     window._track_live_new_character_candidate = Mock()
     window._record_last_non_town_zone = Mock()
-    window._handle_interlude_lap_progress = Mock()
     window._try_auto_lap = Mock()
     window._capture_poe2_act5_unknown_start = Mock()
     window._sync_gem_tracker_act_from_zone_act = Mock()
