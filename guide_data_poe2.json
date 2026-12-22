@@ -1013,7 +1013,9 @@
         "voice_text": "このエリアの最奥にいるボスは任意です。倒すと、空白のグレーター・ルーンを入手できます。\nまた、チェックポイント近くの「獣の檻」にいるレアモンスターを倒すと、レベル4のサポートジェムの原石を入手できます。\n次に、火山地帯へ行きます。"
       }
     },
-    "flags": {},
+    "flags": {
+      "poe2_act4_return_from_volcanic_warrens": {}
+    },
     "league_bonus_reward": {
       "text": "宝石細工師のプリズム",
       "patch": "0.5.4",
@@ -1049,7 +1051,9 @@
         "voice_text": "旅の終わりへ行きます。\n基本的なレイアウトとしては、少し脇道が存在しますが、基本的には一本道です。"
       }
     },
-    "flags": {},
+    "flags": {
+      "poe2_act4_return_from_journeys_end": {}
+    },
     "league_bonus_reward": {
       "text": "高貴のオーブ",
       "patch": "0.5.4",
@@ -1096,7 +1100,9 @@
         "voice_text": "ここでは、まず、ネクロマンサー型のモンスターがランダムにドロップする「礼拝堂の鍵」を拾いましょう。\n次に、礼拝堂をあけて永続バフを獲得します。\nその後、監禁独房へ行きます。"
       }
     },
-    "flags": {},
+    "flags": {
+      "poe2_act4_return_from_solitary_confinement": {}
+    },
     "league_bonus_reward": {
       "text": "高貴のオーブ",
       "patch": "0.5.4",
@@ -1132,7 +1138,9 @@
         "voice_text": "このエリアの中腹の広いエリアにいるボスを倒しましょう。後でクエストを提出すると、永続バフを獲得できます。\n次に、歌う大洞窟へ行きます。\n基本的なレイアウトとしては、円を描くようにエリアを回ると出口へたどり着けます。"
       }
     },
-    "flags": {},
+    "flags": {
+      "poe2_act4_return_from_singing_caverns": {}
+    },
     "league_bonus_reward": {
       "text": "熟練工のオーブ",
       "patch": "0.5.4",

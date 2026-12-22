@@ -51,6 +51,7 @@ from src.utils.poe2_act2_levels import (
     resolve_poe2_act2_next_route,
 )
 from src.utils.guide_data import (
+    derive_guide_active_flags,
     format_guide_html,
     get_mini_navi_content,
     get_zone_guide,
@@ -4741,6 +4742,11 @@ class MainWindow(QMainWindow):
             else None
         )
         if zone_id:
+            active_guide_flags = derive_guide_active_flags(
+                self.progress_flags,
+                zone_id,
+                getattr(self, "zone_visit_counts", {}),
+            )
             act2_next_route = resolve_poe2_act2_next_route(
                 zone_id, getattr(self, "zone_visit_counts", {}),
             )
@@ -4749,7 +4755,7 @@ class MainWindow(QMainWindow):
                 zone_id,
                 visit=effective_visit,
                 config=self.config,
-                active_flags=self.progress_flags,
+                active_flags=active_guide_flags,
                 act2_next_route=act2_next_route,
             )
         elif active_preview_guide_id or uses_act5_unknown_guide:
@@ -4975,9 +4981,14 @@ class MainWindow(QMainWindow):
         """進行フラグを更新し、必要ならガイド再評価する"""
         zone_id = self._get_zone_id(self.current_zone) if self.current_zone else None
         visit_num = self.zone_visit_counts.get(zone_id or self.current_zone, 1)
+        active_guide_flags = derive_guide_active_flags(
+            self.progress_flags,
+            zone_id,
+            getattr(self, "zone_visit_counts", {}),
+        )
         previous_guide = get_zone_guide(
             self.guide_data, zone_id, visit=visit_num,
-            config=self.config, active_flags=self.progress_flags,
+            config=self.config, active_flags=active_guide_flags,
             act2_next_route=resolve_poe2_act2_next_route(
                 zone_id, getattr(self, "zone_visit_counts", {}),
             ),
@@ -4995,9 +5006,14 @@ class MainWindow(QMainWindow):
         if changed:
             self._save_progress_flags()
         if self.current_zone:
+            active_guide_flags = derive_guide_active_flags(
+                self.progress_flags,
+                zone_id,
+                getattr(self, "zone_visit_counts", {}),
+            )
             next_guide = get_zone_guide(
                 self.guide_data, zone_id, visit=visit_num,
-                config=self.config, active_flags=self.progress_flags,
+                config=self.config, active_flags=active_guide_flags,
                 act2_next_route=resolve_poe2_act2_next_route(
                     zone_id, getattr(self, "zone_visit_counts", {}),
                 ),

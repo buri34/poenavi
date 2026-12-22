@@ -34,6 +34,75 @@ LEAGUE_BONUS_REWARD_PATCH = "0.5.4"
 LEAGUE_BONUS_REWARD_STATUS = "reference"
 ACT2_ROUTE_GUIDES_KEY = "act2_route_guides"
 
+# Act 4で島の奥から「船に戻る」を使った時だけ表示するガイド枠。
+# 訪問回数から都度判定し、進行フラグとしては保存しない。
+POE2_ACT4_RETURN_GUIDE_SLOTS = {
+    "poe2_act4_area01": {
+        "child_zone_id": "poe2_act4_area02",
+        "flag_key": "poe2_act4_return_from_volcanic_warrens",
+        "label": "火山地帯から船へ戻った時のガイド",
+    },
+    "poe2_act4_area03": {
+        "child_zone_id": "poe2_act4_area04",
+        "flag_key": "poe2_act4_return_from_journeys_end",
+        "label": "旅の終わりから船へ戻った時のガイド",
+    },
+    "poe2_act4_area05": {
+        "child_zone_id": "poe2_act4_area06",
+        "flag_key": "poe2_act4_return_from_solitary_confinement",
+        "label": "監禁独房から船へ戻った時のガイド",
+    },
+    "poe2_act4_area07": {
+        "child_zone_id": "poe2_act4_area08",
+        "flag_key": "poe2_act4_return_from_singing_caverns",
+        "label": "歌う大洞窟から船へ戻った時のガイド",
+    },
+}
+
+
+def get_poe2_act4_return_guide_flag(
+    zone_id: str | None,
+    zone_visit_counts: dict | None,
+) -> str | None:
+    """Act 4の帰船後ガイド条件が成立していれば専用フラグを返す。"""
+    slot = POE2_ACT4_RETURN_GUIDE_SLOTS.get(zone_id or "")
+    if not slot or not isinstance(zone_visit_counts, dict):
+        return None
+    parent_visits = zone_visit_counts.get(zone_id, 0)
+    child_visits = zone_visit_counts.get(slot["child_zone_id"], 0)
+    if parent_visits >= 2 and child_visits >= 1:
+        return slot["flag_key"]
+    return None
+
+
+def poe2_act4_return_guide_label(zone_id: str, flag_key: str) -> str | None:
+    """Act 4の帰船後ガイド枠に対応する編集UI向け名称を返す。"""
+    slot = POE2_ACT4_RETURN_GUIDE_SLOTS.get(zone_id)
+    if slot and slot["flag_key"] == flag_key:
+        return slot["label"]
+    return None
+
+
+def poe2_act4_return_guide_flag_key(zone_id: str) -> str | None:
+    """エリアに割り当てた帰船後ガイドのフラグキーを返す。"""
+    slot = POE2_ACT4_RETURN_GUIDE_SLOTS.get(zone_id)
+    return slot["flag_key"] if slot else None
+
+
+def derive_guide_active_flags(
+    progress_flags: set[str] | None,
+    zone_id: str | None,
+    zone_visit_counts: dict | None,
+) -> set[str]:
+    """保存済み進行フラグへ、その場で導出するガイド条件を加える。"""
+    active_flags = set(progress_flags or ())
+    return_guide_flag = get_poe2_act4_return_guide_flag(
+        zone_id, zone_visit_counts,
+    )
+    if return_guide_flag:
+        active_flags.add(return_guide_flag)
+    return active_flags
+
 
 def normalize_league_bonus_reward(value) -> dict | None:
     """固定報酬データを表示用の安全な形へ正規化する。"""

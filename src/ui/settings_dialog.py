@@ -25,6 +25,8 @@ from src.utils.guide_data import (
     POE2_DRAFT_ACTS,
     POE2_DRAFT_SLOTS_PER_ACT,
     get_act2_route_guides_for_edit,
+    poe2_act4_return_guide_flag_key,
+    poe2_act4_return_guide_label,
     get_poe2_draft_provisional_name,
     get_visit_guide_for_edit,
     load_guide_data,
@@ -79,6 +81,9 @@ def _flag_guide_header(zone_id: str) -> str:
 
 
 def _mini_navi_flag_section_title(zone_id: str, flag_key: str) -> str:
+    return_label = poe2_act4_return_guide_label(zone_id, flag_key)
+    if return_label:
+        return return_label
     if zone_id in ("act8_area13", "act8_area14"):
         return f"通常ルート、かつフラグ成立時: {flag_key}"
     return f"フラグ別: {flag_key}"
@@ -589,7 +594,10 @@ class GuideEditorDialog(QDialog):
         self.is_poe2_zone = self.zone_id.startswith("poe2_") if self.zone_id else False
         self.route_guides = route_guides or {}  # {"~library_detour": {...}, "~library_detour@2": {...}}
         self.flag_guides = flag_guides or {}
-        self.primary_flag_key = next(iter(self.flag_guides.keys()), "")
+        self.primary_flag_key = (
+            poe2_act4_return_guide_flag_key(self.zone_id)
+            or next(iter(self.flag_guides.keys()), "")
+        )
         if self.is_poe2_zone and self.primary_flag_key and not guide_v2:
             self.guide_v2 = self.flag_guides.get(self.primary_flag_key, {})
         
@@ -835,8 +843,14 @@ class GuideEditorDialog(QDialog):
         # zone_idからPoE1/PoE2に応じた補助ガイド説明を動的生成
         is_poe2_zone = self.zone_id.startswith("poe2_") if self.zone_id else False
         if is_poe2_zone:
-            v2_label_closed = "▶ フラグ進行後のガイド"
-            v2_label_open = "▼ フラグ進行後のガイド"
+            flag_label = (
+                poe2_act4_return_guide_label(
+                    self.zone_id, self.primary_flag_key,
+                )
+                or "フラグ進行後のガイド"
+            )
+            v2_label_closed = f"▶ {flag_label}"
+            v2_label_open = f"▼ {flag_label}"
         else:
             act_num = int(self.zone_id.split("_")[0].replace("act", "")) if self.zone_id and self.zone_id.startswith("act") else 1
             act_range = "Act6-10" if act_num >= 6 else "Act1-5"
@@ -1441,12 +1455,15 @@ class GuideSummaryEditorDialog(QDialog):
 
     COLORS = GuideEditorDialog.COLORS
 
-    def __init__(self, parent, zone_name: str, entry: dict):
+    def __init__(
+        self, parent, zone_name: str, entry: dict, zone_id: str = "",
+    ):
         super().__init__(parent)
         self.setWindowTitle(f"要約編集 — {zone_name}")
         self.resize(520, 460)
 
         self.entry = entry if isinstance(entry, dict) else {}
+        self.zone_id = zone_id
         self.default_guide = self.entry.get("default", {}) if isinstance(self.entry.get("default", {}), dict) else {}
         self.flag_guides = self.entry.get("flags", {}) if isinstance(self.entry.get("flags", {}), dict) else {}
         self.flag_editors = {}
@@ -1492,7 +1509,11 @@ class GuideSummaryEditorDialog(QDialog):
         for flag_key, guide in self.flag_guides.items():
             if not isinstance(guide, dict):
                 continue
-            flag_header = self._build_summary_header(f"フラグ進行後 summary: {flag_key}", flag_key, label_style)
+            flag_label = (
+                poe2_act4_return_guide_label(self.zone_id, flag_key)
+                or f"フラグ進行後 summary: {flag_key}"
+            )
+            flag_header = self._build_summary_header(flag_label, flag_key, label_style)
             body_layout.addLayout(flag_header)
             edit = RichTextEdit()
             edit.set_from_html(guide.get("summary", ""))
@@ -3362,7 +3383,10 @@ class SettingsDialog(QDialog):
                 if isinstance(flag_guide, dict):
                     sections.append({
                         "kind": "flag",
-                        "title": f"フラグ進行後: {flag_key}",
+                        "title": (
+                            poe2_act4_return_guide_label(zone_id, flag_key)
+                            or f"フラグ進行後: {flag_key}"
+                        ),
                         "flag_key": flag_key,
                         "guide": flag_guide,
                     })
@@ -3590,7 +3614,9 @@ class SettingsDialog(QDialog):
         if not zone_name or not zone_id or not zone_id.startswith("poe2_"):
             return
         raw_entry = self.guide_data.get(zone_id, {})
-        dialog = GuideSummaryEditorDialog(self, f"{zone_name} ({zone_id})", raw_entry)
+        dialog = GuideSummaryEditorDialog(
+            self, f"{zone_name} ({zone_id})", raw_entry, zone_id=zone_id,
+        )
         if dialog.exec():
             self.guide_data[zone_id] = dialog.apply_to_entry(raw_entry)
             self._save_edited_guide_data()
@@ -3693,7 +3719,9 @@ class SettingsDialog(QDialog):
                     if dialog.primary_flag_key:
                         if guide_v2:
                             entry["flags"][dialog.primary_flag_key] = guide_v2
-                        else:
+                        elif not poe2_act4_return_guide_label(
+                            zone_id, dialog.primary_flag_key,
+                        ):
                             entry["flags"].pop(dialog.primary_flag_key, None)
                     self.guide_data[guide_key] = entry
                 elif guide_key in self.guide_data:
