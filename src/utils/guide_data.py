@@ -57,6 +57,11 @@ POE2_ACT4_RETURN_GUIDE_SLOTS = {
         "flag_key": "poe2_act4_return_from_singing_caverns",
         "label": "歌う大洞窟から船へ戻った時のガイド",
     },
+    "poe2_act4_area10": {
+        "child_zone_id": "poe2_act4_area12",
+        "flag_key": "poe2_act4_return_from_trial_of_the_ancestors",
+        "label": "祖先の試練から船へ戻った時のガイド",
+    },
 }
 
 

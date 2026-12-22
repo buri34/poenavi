@@ -475,7 +475,7 @@
     "default": {
       "objective": "・「光なき者の通路」に入り、WPを確保する\n・「骨の穴」へ行く",
       "layout": "<span style='color:#ffffff'>・明確なパターンなし。壁沿いに進み、出口を探すのが最善。</span>",
-      "tips": "<span style=\" color:#ffffff;\">・出口寄りの１つのチェックポイント近くに必ずレアの彫像があり、そこから確定でサポートジェムの原石Lv2が入手可能。\n\n・アビスが0.4でコア入りしたので、光なき者の通路に入って、魂の井戸のウェイポイントを解放しておく。</span><span style='color:#dd66ff'>なお、2026/5/8のライブ配信によると、光なき者の通路まで数カ所の亀裂が描写される模様</span>",
+      "tips": "<span style=\" color:#ffffff;\">・出口寄りの１つのチェックポイント近くに必ずレアの彫像があり、そこから確定でサポートジェムの原石Lv2が入手可能。\n\n・アビスが0.4でコア入りしたので、光なき者の通路に入って、魂の井戸のウェイポイントを解放しておく。</span><span style='color:#dd66ff'>光なき者の通路までは数カ所の亀裂がある</span>",
       "summary": "<span style=\" color:#ffffff;\">・「光なき者の通路」に入り、WPを確保する\n・「骨の穴」へ行く</span>\n\n<span style='color:#ffffff'>出口寄りの１つのチェックポイント近くに必ずレアの彫像があり、そこから</span><span style='color:#dddd44'>サポートジェムの原石Lv2</span>\n\n<span style='color:#dd66ff'>2026/5/8のライブ配信によると、光なき者の通路まで数カ所の亀裂が描写される模様</span>",
       "mini_navi": {
         "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>光なき者の通路</span><span style='color:#ffffff'>に入り、[wp]WPを確保する</span>\n<span style=\" color:#ffffff;\">（光なき者の通路の近くには、目印として地面に、複数の亀裂がある）\n▸[move]</span><span style='color:#dddd44'>骨の穴</span><span style='color:#ffffff'>へ行く</span>",
@@ -1019,7 +1019,7 @@
         "layout": "",
         "tips": "",
         "mini_navi": {
-          "text": "<span style='color:#ffffff'>（火山地帯クリア後）</span>\n<span style='color:#ffffff'>▸マコルに話して、船で[move]</span><span style='color:#dddd44'>ケッジ湾</span><span style='color:#ffffff'>へ行く</span>\n<span style=\" color:#ffffff;\">（火山地帯未クリアなら）\n▸ボス「盲目の獣」を倒して、[move]</span><span style='color:#dddd44'>火山地帯</span><span style='color:#ffffff'>へ行く</span>",
+          "text": "<span style='color:#ff8800'>（火山地帯クリア後）</span>\n<span style='color:#ffffff'>▸マコルに話して、船で[move]</span><span style='color:#dddd44'>ケッジ湾</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ff8800'>（火山地帯未クリアなら）</span><span style=\" color:#ffffff;\">\n▸ボス「盲目の獣」を倒して、[move]</span><span style='color:#dddd44'>火山地帯</span><span style='color:#ffffff'>へ行く</span>",
           "voice_text": "火山地帯をクリア済みなら、マコルに話して、船でケッジ湾へ行きましょう。\nまだなら、ボスを倒して、火山地帯へ向かいましょう。"
         }
       }
@@ -1065,7 +1065,7 @@
         "layout": "",
         "tips": "",
         "mini_navi": {
-          "text": "<span style='color:#ffffff'>（旅の終わりクリア後）</span>\n<span style='color:#ffffff'>▸マコルに話して、船で[move]</span><span style='color:#dddd44'>放棄された監獄</span><span style='color:#ffffff'>へ行く</span>\n<span style=\" color:#ffffff;\">（旅の終わり未クリアなら）\n▸[move]</span><span style='color:#dddd44'>旅の終わり</span><span style='color:#ffffff'>へ行く</span>",
+          "text": "<span style='color:#ff8800'>（旅の終わりクリア後）</span>\n<span style='color:#ffffff'>▸マコルに話して、船で[move]</span><span style='color:#dddd44'>放棄された監獄</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ff8800'>（旅の終わり未クリアなら）</span><span style=\" color:#ffffff;\">\n▸[move]</span><span style='color:#dddd44'>旅の終わり</span><span style='color:#ffffff'>へ行く</span>",
           "voice_text": "旅の終わりをクリア済みなら、マコルに話して、船で放棄された監獄へ行きましょう。あとで街にいるトゥージェンにクエストを提出してください。\n旅の終わりがまだなら、向かいましょう。"
         }
       }
@@ -1122,7 +1122,7 @@
         "layout": "",
         "tips": "",
         "mini_navi": {
-          "text": "<span style='color:#ffffff'>（監禁独房クリア後）</span>\n<span style='color:#ffffff'>▸マコルに話して、船で[move]</span><span style='color:#dddd44'>ワーカパヌ島</span><span style='color:#ffffff'>へ行く</span>\n<span style=\" color:#ffffff;\">（監禁独房未クリアなら）\n▸礼拝堂をあけて</span><span style='color:#dddd44'>永続バフ</span><span style='color:#ffffff'>を獲得して、[move]</span><span style='color:#dddd44'>監禁独房</span><span style='color:#ffffff'>へ行く</span>",
+          "text": "<span style='color:#ff8800'>（監禁独房クリア後）</span>\n<span style='color:#ffffff'>▸マコルに話して、船で[move]</span><span style='color:#dddd44'>ワーカパヌ島</span><span style='color:#ffffff'>へ行く</span>\n<span style=\" color:#ff8800;\">（監禁独房未クリアなら）\n</span><span style='color:#ffffff'>▸礼拝堂をあけて</span><span style='color:#dddd44'>永続バフ</span><span style='color:#ffffff'>を獲得して、[move]</span><span style='color:#dddd44'>監禁独房</span><span style='color:#ffffff'>へ行く</span>",
           "voice_text": "監禁独房をクリア済みなら、マコルに話して、船でワーカパヌ島へ行きましょう。\nまだなら、礼拝堂をあけて永続バフを獲得し、監禁独房へ向かいましょう。"
         }
       }
@@ -1154,12 +1154,12 @@
   "poe2_act4_area07": {
     "default": {
       "objective": "・ボス「偉大なる白きもの」を倒す（後でクエスト提出で永続バフ獲得）\n・「歌う大洞窟」へ行く",
-      "layout": "<span style=\" color:#ffffff;\">・かなり広大なエリア。迷いやすい。\n\n・円を描くようにエリアを回ると出口へたどり着ける。\n  マップ画像は、あくまで１パターンの例。入口の位置が右下になることもある。\n  時計回りではなく、反時計回りの形になることもある。</span>\n\n・エリア内に「破れた地図の切れ端」を落とすオブジェクトあり。（エクスペディションのルーン解放のクエストアイテム）",
+      "layout": "<span style=\" color:#ffffff;\">・かなり広大なエリア。迷いやすい。\n\n・円を描くようにエリアを回ると出口へたどり着ける。\n  マップ画像は、あくまで１パターンの例。入口の位置が右下になることもある。\n  時計回りではなく、反時計回りの形になることもある。</span>\n\n・エリア内に「擦り切れた地図の切れ端」を落とすオブジェクトあり。（エクスペディションのルーン解放のクエストアイテム）",
       "tips": "・ボス「偉大なる白きもの」を倒し、ドロップするクエストアイテムを街で提出すると永続バフ\n\n<span style=\" color:#ffffff;\">・道中にいるレアのカニモンスター（近くにチェックポイントあり。海岸沿い）を倒すと、サポートジェムの原石Lv4が入手可能\n\n【ボス情報】\n偉大なる白きもの\n属性：物理\n耐性：物理、冷気\n弱点：雷</span>",
       "summary": "<span style='color:#ffffff'>・ボス「偉大なる白きもの」を倒す（後でクエスト提出で永続バフ獲得）</span>\n<span style=\" color:#ffffff;\">・「歌う大洞窟」へ行く\n</span>\n<span style='color:#ffffff'>円を描くようにエリアを回ると出口へたどり着ける</span>\n\n<span style='color:#ffffff'>道中、海辺にいるレアのカニモンスターを倒すと、サポートジェムの原石</span>",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[boss]ボス「偉大なる白きもの」を倒す（クエストで永続バフ獲得）</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>歌う大洞窟</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（円を描くようにエリアを回ると出口へたどり着ける）</span>\n<span style='color:#ffffff'>▸エリア内に「破れた地図の切れ端」を落とすオブジェクトあり</span>",
-        "voice_text": "このエリアの中腹の広いエリアにいるボスを倒しましょう。後でクエストを提出すると、永続バフを獲得できます。\n次に、歌う大洞窟へ行きます。\n基本的なレイアウトとしては、円を描くようにエリアを回ると出口へたどり着けます。\nエリア内に「破れた地図の切れ端」を落とすオブジェクトがあります"
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「偉大なる白きもの」を倒す（クエストで永続バフ獲得）</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>歌う大洞窟</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（円を描くようにエリアを回ると出口へたどり着ける）</span>\n<span style='color:#ffffff'>▸エリア内に「擦り切れた地図の切れ端」を落とすオブジェクトあり</span>",
+        "voice_text": "このエリアの中腹の広いエリアにいるボスを倒しましょう。後でクエストを提出すると、永続バフを獲得できます。\n次に、歌う大洞窟へ行きます。\n基本的なレイアウトとしては、円を描くようにエリアを回ると出口へたどり着けます。\nエリア内に「擦り切れた地図の切れ端」を落とすオブジェクトがあります"
       }
     },
     "flags": {
@@ -1168,7 +1168,7 @@
         "layout": "",
         "tips": "",
         "mini_navi": {
-          "text": "<span style='color:#ffffff'>（歌う大洞窟クリア後）</span>\n<span style='color:#ffffff'>▸マコルに話して、船で[move]</span><span style='color:#dddd44'>モズの島</span><span style='color:#ffffff'>へ行く</span>\n<span style=\" color:#ffffff;\">（歌う大洞窟未クリアなら）\n▸ボス「偉大なる白きもの」を倒して、[move]</span><span style='color:#dddd44'>歌う大洞窟</span><span style='color:#ffffff'>へ行く</span>",
+          "text": "<span style='color:#ff8800'>（歌う大洞窟クリア後）</span>\n<span style='color:#ffffff'>▸マコルに話して、船で[move]</span><span style='color:#dddd44'>モズの島</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ff8800'>（歌う大洞窟未クリアなら）</span><span style=\" color:#ffffff;\">\n▸ボス「偉大なる白きもの」を倒して、[move]</span><span style='color:#dddd44'>歌う大洞窟</span><span style='color:#ffffff'>へ行く</span>",
           "voice_text": "歌う大洞窟をクリア済みなら、マコルに話して、船でモズの島へ行きましょう。\nまだなら、ボスを倒して、歌う大洞窟へ向かいましょう。"
         }
       }
@@ -1186,7 +1186,7 @@
       "tips": "<span style='color:#ffffff'>・道中にある「誘う貝」（近くにチェックポイントあり）から、「口ずさむ真珠」が手に入る。これをキングスマーチのログに渡すと、</span><span style='color:#dddd44'>「玉虫色のアミュレット」（暗黙modに元素耐性+%）付がもらえる</span><span style=\" color:#ffffff;\">。\n\n【ボス情報】\n死の歌、ディアモラ\n属性：物理、冷気\n耐性：冷気\n弱点：雷</span>",
       "summary": "<span style=\" color:#ffffff;\">・ボス「死の歌、ディアモラ」を倒す\n・ポータルで街へ戻る\n\n（街）\nマコルに話して、船で「モズの島」へ行く</span>\n\n<span style='color:#ffffff'>推奨の進め方は、</span>\n<span style='color:#ffffff'>－まずは、右上と左上を探索する</span>\n<span style='color:#ffffff'>－どっちにもなければ中央のエリアに入る道を探す。</span>\n\n<span style='color:#ffffff'>道中にある「誘う貝」から、「口ずさむ真珠」が手に入る。キングスマーチのログに渡すと、</span><span style='color:#dddd44'>「玉虫色のアミュレット」（暗黙modに元素耐性+%）</span>",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[boss]ボス「死の歌、ディアモラ」を倒す</span>\n<span style=\" color:#ffffff;\">（エリア内の「誘う貝」から「口ずさむ真珠」を入手すると、街でレアアミュレットに）\n▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻るか、船に戻る\n▸【街】マコルに話して、船で[move]</span><span style='color:#dddd44'>モズの島</span><span style='color:#ffffff'>へ行く</span>",
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「死の歌、ディアモラ」を倒す</span>\n<span style=\" color:#ffffff;\">（エリア内の「誘う貝」から口ずさむ真珠を入手して街でレアアミュに）\n▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻るか、船に戻る\n▸【街】マコルに話して、船で[move]</span><span style='color:#dddd44'>モズの島</span><span style='color:#ffffff'>へ行く</span>",
         "voice_text": "奥にいるボスを倒しましょう。\nボスを倒したら、ポータルで街へ戻るか、船に戻ります。\n戻ったら、マコルに話して、船でモズの島へ行きます。\nちなみに、エリア内の「誘う貝」から「口ずさむ真珠」を入手すると、街でレアアミュレットを入手できます。全ての元素耐性が暗黙モッドにつく使いやすいアミュレットです。"
       }
     },
@@ -1200,11 +1200,11 @@
   "poe2_act4_area09": {
     "default": {
       "objective": "・ボス「空のスカージ」を倒す\n・ポータルで街へ戻る\n\n（街）\nマコルに話して、船で「ヒネコラの目」へ行く",
-      "layout": "<span style='color:#ffffff'>・かなり広大なエリア。ただ、基本的に一本道なので、構造はシンプル。</span>\n<span style='color:#ffffff'>  二手に分かれる道があっても、並行して道が走っているだけ。</span>\n\n・エリア内に「破れた地図の切れ端」を落とすオブジェクトあり。（エクスペディションのルーン解放のクエストアイテム）",
+      "layout": "<span style='color:#ffffff'>・かなり広大なエリア。ただ、基本的に一本道なので、構造はシンプル。</span>\n<span style='color:#ffffff'>  二手に分かれる道があっても、並行して道が走っているだけ。</span>\n\n・エリア後半に「ボロボロの地図の切れ端」を落とすオブジェクトあり。（エクスペディションのルーン解放のクエストアイテム）",
       "tips": "<span style=\" color:#ffffff;\">【ボス情報】\n空のスカージ\n属性：物理\n耐性：－\n弱点：－</span>",
       "summary": "<span style=\" color:#ffffff;\">・ボス「空のスカージ」を倒す\n・ポータルで街へ戻る\n\n（街）\nマコルに話して、船で「ヒネコラの目」へ行く</span>\n\n<span style='color:#ffffff'>かなり広大なエリア。ただ、基本的に一本道なので、構造はシンプル。</span>\n<span style='color:#ffffff'>二手に分かれる道があっても、並行して道が走っているだけ</span>",
       "mini_navi": {
-        "text": "<span style=\" color:#ffffff;\">▸[boss]ボスを倒す（基本的に一本道なので構造はシンプル）\n▸エリア内に「破れた地図の切れ端」を落とすオブジェクトあり。</span>\n<span style='color:#ffffff'>▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style='color:#ffffff'>へ戻る</span>\n<span style='color:#ffffff'>▸【街】マコルに話して、船で[move]</span><span style='color:#dddd44'>ヒネコラの目</span><span style='color:#ffffff'>へ行く</span>",
+        "text": "<span style=\" color:#ffffff;\">▸[boss]ボスを倒す（基本的に一本道なので構造はシンプル）\n▸エリア後半に「ボロボロの地図の切れ端」を落とすオブジェクトあり。</span>\n<span style='color:#ffffff'>▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style='color:#ffffff'>へ戻る</span>\n<span style='color:#ffffff'>▸【街】マコルに話して、船で[move]</span><span style='color:#dddd44'>ヒネコラの目</span><span style='color:#ffffff'>へ行く</span>",
         "voice_text": "このエリアは広大なエリアですが、基本的に一本道なので構造はシンプルです。\n最奥にいるボスを倒しましょう。\nエリアの最後のほうに「破れた地図の切れ端」を落とすオブジェクトがあります。\nボスを倒したら、ポータルで街へ戻ります。\n街では、マコルに話して、船でヒネコラの目へ行きます。"
       }
     },
@@ -1226,7 +1226,9 @@
         "voice_text": "途中途中にある３つの試練をクリアしましょう。その後、最大マナが上昇する永続バフを獲得します。\nそのまま奥へ進み、死者の殿堂へ行きます。"
       }
     },
-    "flags": {},
+    "flags": {
+      "poe2_act4_return_from_trial_of_the_ancestors": {}
+    },
     "league_bonus_reward": {
       "text": "カオスオーブ",
       "patch": "0.5.4",

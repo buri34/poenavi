@@ -36,6 +36,7 @@ def guide_data():
         ("poe2_act4_area03", "poe2_act4_area04"),
         ("poe2_act4_area05", "poe2_act4_area06"),
         ("poe2_act4_area07", "poe2_act4_area08"),
+        ("poe2_act4_area10", "poe2_act4_area12"),
     ],
 )
 def test_return_guide_condition_requires_parent_revisit_and_child_visit(
@@ -57,6 +58,32 @@ def test_return_guide_condition_requires_parent_revisit_and_child_visit(
     ) == expected
 
 
+def test_eye_of_hinekora_return_slot_metadata_and_json_blank_fallback(
+    guide_data,
+):
+    slot = POE2_ACT4_RETURN_GUIDE_SLOTS["poe2_act4_area10"]
+    assert slot == {
+        "child_zone_id": "poe2_act4_area12",
+        "flag_key": "poe2_act4_return_from_trial_of_the_ancestors",
+        "label": "祖先の試練から船へ戻った時のガイド",
+    }
+    assert get_poe2_act4_return_guide_flag(
+        "poe2_act4_area10",
+        {"poe2_act4_area10": 2, "poe2_act4_area11": 1},
+    ) is None
+
+    entry = guide_data["poe2_act4_area10"]
+    assert entry["flags"][slot["flag_key"]] == {}
+    selected = get_zone_guide(
+        guide_data,
+        "poe2_act4_area10",
+        active_flags={slot["flag_key"]},
+    )
+    for key in ("objective", "layout", "tips", "summary"):
+        assert selected.get(key) == entry["default"].get(key)
+    assert selected["mini_navi"] == entry["default"]["mini_navi"]
+
+
 def test_empty_return_slots_fall_back_to_normal_guide(guide_data):
     empty_data = copy.deepcopy(guide_data)
     for zone_id, slot in POE2_ACT4_RETURN_GUIDE_SLOTS.items():
@@ -72,9 +99,9 @@ def test_empty_return_slots_fall_back_to_normal_guide(guide_data):
         )
 
 
-def test_authored_return_slot_overrides_normal_guide(guide_data):
+@pytest.mark.parametrize("zone_id", ["poe2_act4_area01", "poe2_act4_area10"])
+def test_authored_return_slot_overrides_normal_guide(guide_data, zone_id):
     authored = copy.deepcopy(guide_data)
-    zone_id = "poe2_act4_area01"
     flag_key = POE2_ACT4_RETURN_GUIDE_SLOTS[zone_id]["flag_key"]
     authored[zone_id]["flags"][flag_key] = {
         "objective": "次の島へ向かう",
@@ -88,36 +115,51 @@ def test_authored_return_slot_overrides_normal_guide(guide_data):
     assert selected["layout"] == authored[zone_id]["default"]["layout"]
 
 
-def test_derived_return_flag_is_not_written_into_progress_flags():
+@pytest.mark.parametrize(
+    ("parent_zone_id", "child_zone_id"),
+    [
+        ("poe2_act4_area01", "poe2_act4_area02"),
+        ("poe2_act4_area10", "poe2_act4_area12"),
+    ],
+)
+def test_derived_return_flag_is_not_written_into_progress_flags(
+    parent_zone_id, child_zone_id,
+):
     progress_flags = {"existing_progress_flag"}
-    counts = {"poe2_act4_area01": 2, "poe2_act4_area02": 1}
-    return_flag = POE2_ACT4_RETURN_GUIDE_SLOTS[
-        "poe2_act4_area01"
-    ]["flag_key"]
+    counts = {parent_zone_id: 2, child_zone_id: 1}
+    return_flag = POE2_ACT4_RETURN_GUIDE_SLOTS[parent_zone_id]["flag_key"]
 
     active = derive_guide_active_flags(
-        progress_flags, "poe2_act4_area01", counts,
+        progress_flags, parent_zone_id, counts,
     )
 
     assert active == {"existing_progress_flag", return_flag}
     assert progress_flags == {"existing_progress_flag"}
 
 
-def test_editors_show_friendly_return_guide_label(qapp, guide_data):
-    zone_id = "poe2_act4_area01"
+@pytest.mark.parametrize(
+    ("zone_id", "zone_name"),
+    [
+        ("poe2_act4_area01", "キンの島"),
+        ("poe2_act4_area10", "ヒネコラの目"),
+    ],
+)
+def test_editors_show_friendly_return_guide_label(
+    qapp, guide_data, zone_id, zone_name,
+):
     entry = copy.deepcopy(guide_data[zone_id])
     slot = POE2_ACT4_RETURN_GUIDE_SLOTS[zone_id]
 
     detail = GuideEditorDialog(
         None,
-        "キンの島",
+        zone_name,
         entry["default"],
         entry["flags"][slot["flag_key"]],
         zone_id=zone_id,
         flag_guides=entry["flags"],
     )
     summary = GuideSummaryEditorDialog(
-        None, "キンの島", entry, zone_id=zone_id,
+        None, zone_name, entry, zone_id=zone_id,
     )
 
     assert detail.primary_flag_key == slot["flag_key"]
@@ -130,10 +172,16 @@ def test_editors_show_friendly_return_guide_label(qapp, guide_data):
     summary.close()
 
 
+@pytest.mark.parametrize(
+    ("zone_id", "zone_name"),
+    [
+        ("poe2_act4_area01", "キンの島"),
+        ("poe2_act4_area10", "ヒネコラの目"),
+    ],
+)
 def test_mini_navi_editor_uses_friendly_return_guide_label(
-    monkeypatch, qapp, guide_data,
+    monkeypatch, qapp, guide_data, zone_id, zone_name,
 ):
-    zone_id = "poe2_act4_area01"
     slot = POE2_ACT4_RETURN_GUIDE_SLOTS[zone_id]
     dialog = SettingsDialog(current_config={"poe_version": POE2})
     dialog.guide_data = copy.deepcopy(guide_data)
@@ -153,7 +201,7 @@ def test_mini_navi_editor_uses_friendly_return_guide_label(
     monkeypatch.setattr(
         "src.ui.settings_dialog.MiniNaviEditorDialog", FakeMiniEditor,
     )
-    dialog._open_mini_navi_editor(QLineEdit("キンの島"), zone_id)
+    dialog._open_mini_navi_editor(QLineEdit(zone_name), zone_id)
 
     assert [section["title"] for section in captured["sections"]] == [
         "通常時",
@@ -162,10 +210,16 @@ def test_mini_navi_editor_uses_friendly_return_guide_label(
     dialog.close()
 
 
+@pytest.mark.parametrize(
+    ("zone_id", "zone_name"),
+    [
+        ("poe2_act4_area01", "キンの島"),
+        ("poe2_act4_area10", "ヒネコラの目"),
+    ],
+)
 def test_blank_return_slot_is_preserved_when_detail_guide_is_saved(
-    monkeypatch, qapp, guide_data,
+    monkeypatch, qapp, guide_data, zone_id, zone_name,
 ):
-    zone_id = "poe2_act4_area01"
     slot = POE2_ACT4_RETURN_GUIDE_SLOTS[zone_id]
     dialog = SettingsDialog(current_config={"poe_version": POE2})
     dialog.guide_data = copy.deepcopy(guide_data)
@@ -198,14 +252,20 @@ def test_blank_return_slot_is_preserved_when_detail_guide_is_saved(
         "src.ui.settings_dialog.save_guide_data", lambda *_args: None,
     )
 
-    dialog._open_guide_editor(QLineEdit("キンの島"), zone_id)
+    dialog._open_guide_editor(QLineEdit(zone_name), zone_id)
 
     assert dialog.guide_data[zone_id]["flags"][slot["flag_key"]] == {}
     dialog.close()
 
 
 def test_authored_return_guides_have_voice_texts_and_area05_objective(guide_data):
-    for zone_id, slot in POE2_ACT4_RETURN_GUIDE_SLOTS.items():
+    for zone_id in (
+        "poe2_act4_area01",
+        "poe2_act4_area03",
+        "poe2_act4_area05",
+        "poe2_act4_area07",
+    ):
+        slot = POE2_ACT4_RETURN_GUIDE_SLOTS[zone_id]
         flag_body = guide_data[zone_id]["flags"][slot["flag_key"]]
         voice_text = flag_body["mini_navi"]["voice_text"].strip()
         assert voice_text
@@ -237,14 +297,9 @@ def test_authored_return_guides_have_voice_texts_and_area05_objective(guide_data
 
 
 def test_act4_torn_map_mentions_and_refined_return_voice_texts(guide_data):
-    for zone_id in (
-        "poe2_act4_area01",
-        "poe2_act4_area07",
-        "poe2_act4_area09",
-    ):
-        mini_navi = guide_data[zone_id]["default"]["mini_navi"]
-        assert "破れた地図の切れ端" in mini_navi["text"]
-        assert "破れた地図の切れ端" in mini_navi["voice_text"]
+    area01_mini = guide_data["poe2_act4_area01"]["default"]["mini_navi"]
+    assert "破れた地図の切れ端" in area01_mini["text"]
+    assert "破れた地図の切れ端" in area01_mini["voice_text"]
 
     area03_default = guide_data["poe2_act4_area03"]["default"]
     assert "引き裂かれた地図の切れ端" in area03_default["layout"]
@@ -253,6 +308,15 @@ def test_act4_torn_map_mentions_and_refined_return_voice_texts(guide_data):
     assert "破れた地図の切れ端" not in area03_default["layout"]
     assert "破れた地図の切れ端" not in area03_default["mini_navi"]["text"]
     assert "破れた地図の切れ端" not in area03_default["mini_navi"]["voice_text"]
+
+    area07_default = guide_data["poe2_act4_area07"]["default"]
+    assert "擦り切れた地図の切れ端" in area07_default["layout"]
+    assert "擦り切れた地図の切れ端" in area07_default["mini_navi"]["text"]
+    assert "擦り切れた地図の切れ端" in area07_default["mini_navi"]["voice_text"]
+
+    area09_default = guide_data["poe2_act4_area09"]["default"]
+    assert "ボロボロの地図の切れ端" in area09_default["layout"]
+    assert "ボロボロの地図の切れ端" in area09_default["mini_navi"]["text"]
 
     expected_return_voice_tails = {
         "poe2_act4_area01": "まだなら、ボスを倒して、火山地帯へ向かいましょう。",
