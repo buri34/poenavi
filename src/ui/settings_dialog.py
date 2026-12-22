@@ -3827,7 +3827,9 @@ class SettingsDialog(QDialog):
     def _save_current_zone_ui_to_memory(self):
         if not hasattr(self, "zone_spinboxes"):
             return
-        zone_data = {}
+        # 設定画面に表示していない章・互換用エリアまで保存時に消さない。
+        # 現在のUIで編集対象になっている章だけを差し替える。
+        zone_data = deepcopy(self.zone_data)
         for act_name, widgets in self.zone_spinboxes.items():
             zones = []
             for _name_edit, zone_id in widgets:
