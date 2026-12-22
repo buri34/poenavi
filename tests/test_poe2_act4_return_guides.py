@@ -36,7 +36,6 @@ def guide_data():
         ("poe2_act4_area03", "poe2_act4_area04"),
         ("poe2_act4_area05", "poe2_act4_area06"),
         ("poe2_act4_area07", "poe2_act4_area08"),
-        ("poe2_act4_area10", "poe2_act4_area12"),
     ],
 )
 def test_return_guide_condition_requires_parent_revisit_and_child_visit(
@@ -58,6 +57,31 @@ def test_return_guide_condition_requires_parent_revisit_and_child_visit(
     ) == expected
 
 
+def test_eye_of_hinekora_return_guide_condition_matches_first_parent_visit():
+    expected = POE2_ACT4_RETURN_GUIDE_SLOTS["poe2_act4_area10"]["flag_key"]
+
+    assert get_poe2_act4_return_guide_flag(
+        "poe2_act4_area10",
+        {"poe2_act4_area10": 1, "poe2_act4_area12": 1},
+    ) == expected
+    assert get_poe2_act4_return_guide_flag(
+        "poe2_act4_area10",
+        {"poe2_act4_area10": 2, "poe2_act4_area12": 1},
+    ) == expected
+    assert get_poe2_act4_return_guide_flag(
+        "poe2_act4_area10",
+        {"poe2_act4_area10": 1, "poe2_act4_area12": 0},
+    ) is None
+    assert get_poe2_act4_return_guide_flag(
+        "poe2_act4_area10",
+        {"poe2_act4_area10": 1, "poe2_act4_area11": 1},
+    ) is None
+    assert get_poe2_act4_return_guide_flag(
+        "poe2_act4_area10",
+        {"poe2_act4_area10": 2, "poe2_act4_area11": 1},
+    ) is None
+
+
 def test_eye_of_hinekora_return_slot_metadata_and_json_blank_fallback(
     guide_data,
 ):
@@ -66,10 +90,11 @@ def test_eye_of_hinekora_return_slot_metadata_and_json_blank_fallback(
         "child_zone_id": "poe2_act4_area12",
         "flag_key": "poe2_act4_return_from_trial_of_the_ancestors",
         "label": "祖先の試練から船へ戻った時のガイド",
+        "parent_min_visits": 1,
     }
     assert get_poe2_act4_return_guide_flag(
         "poe2_act4_area10",
-        {"poe2_act4_area10": 2, "poe2_act4_area11": 1},
+        {"poe2_act4_area10": 1, "poe2_act4_area11": 1},
     ) is None
 
     entry = guide_data["poe2_act4_area10"]
@@ -116,17 +141,17 @@ def test_authored_return_slot_overrides_normal_guide(guide_data, zone_id):
 
 
 @pytest.mark.parametrize(
-    ("parent_zone_id", "child_zone_id"),
+    ("parent_zone_id", "child_zone_id", "parent_visits"),
     [
-        ("poe2_act4_area01", "poe2_act4_area02"),
-        ("poe2_act4_area10", "poe2_act4_area12"),
+        ("poe2_act4_area01", "poe2_act4_area02", 2),
+        ("poe2_act4_area10", "poe2_act4_area12", 1),
     ],
 )
 def test_derived_return_flag_is_not_written_into_progress_flags(
-    parent_zone_id, child_zone_id,
+    parent_zone_id, child_zone_id, parent_visits,
 ):
     progress_flags = {"existing_progress_flag"}
-    counts = {parent_zone_id: 2, child_zone_id: 1}
+    counts = {parent_zone_id: parent_visits, child_zone_id: 1}
     return_flag = POE2_ACT4_RETURN_GUIDE_SLOTS[parent_zone_id]["flag_key"]
 
     active = derive_guide_active_flags(
