@@ -1677,21 +1677,9 @@ class MainWindow(QMainWindow):
         self.guide_progress_reset_btn.setToolTip(
             "タイマーや設定を残したまま、ガイドの進行状況を初期状態に戻します"
         )
-        self.guide_progress_reset_btn.setStyleSheet(f"""
-            QPushButton {{
-                background: rgba(55, 38, 20, 180);
-                color: {Styles.TEXT_COLOR};
-                border: 1px solid rgba(255, 180, 80, 0.8);
-                border-radius: 5px;
-                padding: 3px 9px;
-                font-size: 11px;
-                font-weight: bold;
-            }}
-            QPushButton:hover {{
-                background: rgba(145, 82, 25, 210);
-                color: #ffffff;
-            }}
-        """)
+        self.guide_progress_reset_btn.setStyleSheet(
+            self._guide_header_button_style()
+        )
         self.guide_progress_reset_btn.clicked.connect(
             self.confirm_guide_progress_reset
         )
@@ -2555,20 +2543,7 @@ class MainWindow(QMainWindow):
             return
         self._reset_guide_progress_from_settings(self.poe_version)
 
-    def _guide_follow_button_style(self):
-        if getattr(self, "guide_follow_paused", False):
-            return """
-                QPushButton {
-                    background: rgba(165, 92, 25, 215);
-                    color: #ffffff;
-                    border: 1px solid rgba(255, 180, 80, 235);
-                    border-radius: 5px;
-                    padding: 3px 9px;
-                    font-size: 11px;
-                    font-weight: bold;
-                }
-                QPushButton:hover { background: rgba(205, 118, 30, 235); }
-            """
+    def _guide_header_button_style(self):
         return f"""
             QPushButton {{
                 background: rgba(20, 30, 20, 160);
@@ -2584,6 +2559,22 @@ class MainWindow(QMainWindow):
                 color: #ffffff;
             }}
         """
+
+    def _guide_follow_button_style(self):
+        if getattr(self, "guide_follow_paused", False):
+            return """
+                QPushButton {
+                    background: rgba(165, 92, 25, 215);
+                    color: #ffffff;
+                    border: 1px solid rgba(255, 180, 80, 235);
+                    border-radius: 5px;
+                    padding: 3px 9px;
+                    font-size: 11px;
+                    font-weight: bold;
+                }
+                QPushButton:hover { background: rgba(205, 118, 30, 235); }
+            """
+        return self._guide_header_button_style()
 
     def _refresh_guide_follow_button(self):
         button = getattr(self, "guide_follow_toggle_btn", None)

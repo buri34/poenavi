@@ -200,3 +200,17 @@ def test_guide_follow_button_labels_and_tooltips():
     window._refresh_guide_follow_button()
     btn.setText.assert_called_with("ガイド追従を再開")
     btn.setToolTip.assert_called_with("最新の現在地へ同期してガイド追従を再開します")
+
+
+def test_guide_progress_reset_button_uses_normal_follow_style():
+    window = MainWindow.__new__(MainWindow)
+
+    window.guide_follow_paused = False
+    normal_follow_style = window._guide_follow_button_style()
+    reset_style = window._guide_header_button_style()
+
+    window.guide_follow_paused = True
+    paused_follow_style = window._guide_follow_button_style()
+
+    assert reset_style == normal_follow_style
+    assert reset_style != paused_follow_style
