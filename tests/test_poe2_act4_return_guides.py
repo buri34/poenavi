@@ -239,13 +239,20 @@ def test_authored_return_guides_have_voice_texts_and_area05_objective(guide_data
 def test_act4_torn_map_mentions_and_refined_return_voice_texts(guide_data):
     for zone_id in (
         "poe2_act4_area01",
-        "poe2_act4_area03",
         "poe2_act4_area07",
         "poe2_act4_area09",
     ):
         mini_navi = guide_data[zone_id]["default"]["mini_navi"]
         assert "破れた地図の切れ端" in mini_navi["text"]
         assert "破れた地図の切れ端" in mini_navi["voice_text"]
+
+    area03_default = guide_data["poe2_act4_area03"]["default"]
+    assert "引き裂かれた地図の切れ端" in area03_default["layout"]
+    assert "引き裂かれた地図の切れ端" in area03_default["mini_navi"]["text"]
+    assert "引き裂かれた地図の切れ端" in area03_default["mini_navi"]["voice_text"]
+    assert "破れた地図の切れ端" not in area03_default["layout"]
+    assert "破れた地図の切れ端" not in area03_default["mini_navi"]["text"]
+    assert "破れた地図の切れ端" not in area03_default["mini_navi"]["voice_text"]
 
     expected_return_voice_tails = {
         "poe2_act4_area01": "まだなら、ボスを倒して、火山地帯へ向かいましょう。",

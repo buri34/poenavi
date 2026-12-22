@@ -4459,7 +4459,13 @@ class MainWindow(QMainWindow):
         visit_key = zone_id if zone_id else zone_name
         last_visit_key = getattr(self, '_last_visit_key', None)
         # 街を挟んでも常にカウントするエリア（ポータルで街に戻って再入場するパターン）
-        always_count_zones = {"act5_area5", "act10_area3", "act8_area20", "act9_area2"}  # イノセンスの間, 荒廃した広場, 隠れた裏道, ヴァスティリ砂漠
+        always_count_zones = {
+            "act5_area5",
+            "act10_area3",
+            "act8_area20",
+            "act9_area2",
+            "poe2_act4_area04",
+        }  # イノセンスの間, 荒廃した広場, 隠れた裏道, ヴァスティリ砂漠, 旅の終わり
         if self._restoring:
             # 復元時はカウントアップしないが、未記録なら1回目として記録（次回訪問で2回目になるように）
             self._last_visit_key = visit_key

@@ -1051,12 +1051,12 @@
   "poe2_act4_area03": {
     "default": {
       "objective": "「旅の終わり」へ行く",
-      "layout": "<span style='color:#ffffff'>・少し脇道が存在するが、基本的には一本道</span>\n\n・エリア内に「破れた地図の切れ端」を落とすオブジェクトあり。（エクスペディションのルーン解放のクエストアイテム）",
+      "layout": "<span style='color:#ffffff'>・少し脇道が存在するが、基本的には一本道</span>\n\n・エリア内に「引き裂かれた地図の切れ端」を落とすオブジェクトあり。（エクスペディションのルーン解放のクエストアイテム）",
       "tips": "",
       "summary": "・<span style='color:#ffffff'>「旅の終わり」へ行く</span>\n\n<span style='color:#ffffff'>少し脇道が存在するが、基本的には一本道</span>",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>旅の終わり</span><span style=\" color:#ffffff;\">へ行く\n（少し脇道が存在するが、基本的には一本道）</span>\n<span style='color:#ffffff'>▸エリアの最後のほうに「破れた地図の切れ端」を落とすオブジェクトあり</span>",
-        "voice_text": "旅の終わりへ行きます。\n基本的なレイアウトとしては、少し脇道が存在しますが、基本的には一本道です。\nエリアの最後のほうに「破れた地図の切れ端」を落とすオブジェクトがあります。"
+        "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>旅の終わり</span><span style=\" color:#ffffff;\">へ行く\n（少し脇道が存在するが、基本的には一本道）</span>\n<span style='color:#ffffff'>▸エリアの最後のほうに「引き裂かれた地図の切れ端」を落とすオブジェクトあり</span>",
+        "voice_text": "旅の終わりへ行きます。\n基本的なレイアウトとしては、少し脇道が存在しますが、基本的には一本道です。\nエリアの最後のほうに「引き裂かれた地図の切れ端」を落とすオブジェクトがあります。"
       }
     },
     "flags": {

@@ -89,6 +89,12 @@ def poe2_act4_return_guide_flag_key(zone_id: str) -> str | None:
     return slot["flag_key"] if slot else None
 
 
+# 旅の終わりは初回訪問中の会話フラグで即座に2段階目ガイドへ切り替えず、
+# 街を経由した2回目以降の訪問時にのみ表示用フラグを導出する。
+POE2_ACT4_JOURNEYS_END_ZONE_ID = "poe2_act4_area04"
+POE2_ACT4_HARTLIN_FLAG = "act4_hartlin_dead"
+
+
 def derive_guide_active_flags(
     progress_flags: set[str] | None,
     zone_id: str | None,
@@ -101,6 +107,16 @@ def derive_guide_active_flags(
     )
     if return_guide_flag:
         active_flags.add(return_guide_flag)
+    if zone_id == POE2_ACT4_JOURNEYS_END_ZONE_ID:
+        visits = (
+            zone_visit_counts.get(zone_id, 0)
+            if isinstance(zone_visit_counts, dict)
+            else 0
+        )
+        if isinstance(visits, int) and not isinstance(visits, bool) and visits >= 2:
+            active_flags.add(POE2_ACT4_HARTLIN_FLAG)
+        else:
+            active_flags.discard(POE2_ACT4_HARTLIN_FLAG)
     return active_flags
 
 
