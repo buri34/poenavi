@@ -1,7 +1,7 @@
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
-from PySide6.QtWidgets import QApplication, QGroupBox, QLabel
+from PySide6.QtWidgets import QApplication, QDialog, QGroupBox, QLabel
 
 from src.ui.settings_dialog import SettingsDialog
 from src.utils.poe_version_data import POE1, POE2
@@ -382,6 +382,36 @@ def test_monastery_hotkey_is_visible_only_for_poe1(monkeypatch, qapp):
     assert dialog.monastery_row.isVisibleTo(dialog)
     assert dialog.map_check_row.isVisibleTo(dialog)
     assert dialog.gem_shop_search_settings.isVisibleTo(dialog)
+    dialog.close()
+
+
+def test_poe2_hidden_monastery_hotkey_is_not_checked_for_duplicates(qapp):
+    dialog = SettingsDialog(current_config={
+        "poe_version": POE2,
+        "hotkeys": {
+            "start_stop": "F7",
+            "reset": "F8",
+            "lap": "none",
+            "undo_lap": "none",
+            "click_through": "F6",
+            "logout": "none",
+            "exit": "F5",
+            "monastery": "F12",
+            "search_string_test": "F12",
+            "poetore_capture": "alt+d",
+            "poetore_auto_hide": "ctrl+d",
+            "poetore_close": "alt+w",
+            "map_check": "alt+f",
+            "gem_shop_search": "F2",
+            "cheat_sheets_toggle": "shift+space",
+        },
+    })
+
+    with patch("src.ui.settings_dialog.QMessageBox.warning") as warning:
+        dialog.accept()
+
+    warning.assert_not_called()
+    assert dialog.result() == QDialog.Accepted
     dialog.close()
 
 

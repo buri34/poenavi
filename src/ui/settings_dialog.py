@@ -4240,6 +4240,7 @@ class SettingsDialog(QDialog):
             "cheat_sheets_toggle": self.cheat_sheets_toggle_btn.key_text,
         }
         if self.poe_version == POE2:
+            hotkeys.pop("monastery")
             hotkeys.pop("map_check")
             hotkeys.pop("gem_shop_search")
         if not self.custom_commands_widget.validate(hotkeys):

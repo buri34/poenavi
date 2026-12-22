@@ -1128,6 +1128,7 @@ class PoetoreSettingsDialog(QDialog):
             "cheat_sheets_toggle": self.cheat_hotkey.key_text,
         }
         if self.poe_version == POE2:
+            hotkeys.pop("monastery")
             hotkeys.pop("map_check")
             hotkeys.pop("heist_curio_ocr")
         else:

@@ -40,6 +40,26 @@ def test_monastery_hotkey_is_visible_only_for_poe1():
     dialog.close()
 
 
+def test_poe2_hidden_monastery_hotkey_is_not_checked_for_duplicates():
+    QApplication.instance() or QApplication([])
+    dialog = PoetoreSettingsDialog(current_config={
+        "poe_version": POE2,
+        "hotkeys": {
+            "monastery": "F12",
+            "search_string_test": "F12",
+        },
+    })
+
+    with patch(
+        "src.ui.poetore_settings_dialog.QMessageBox.warning"
+    ) as warning:
+        dialog.accept()
+
+    warning.assert_not_called()
+    assert dialog.result() == QDialog.Accepted
+    dialog.close()
+
+
 def test_heist_curio_hotkey_is_preserved_without_general_settings_control():
     QApplication.instance() or QApplication([])
     dialog = PoetoreSettingsDialog(current_config={
