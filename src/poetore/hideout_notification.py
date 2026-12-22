@@ -84,6 +84,8 @@ def normalize_hideout_notification_settings(value) -> dict:
 
 def is_hideout_zone(zone_name: str | None) -> bool:
     value = str(zone_name or "").strip()
+    if not value:
+        return False
     folded = value.casefold()
     return (
         "隠れ家" in value

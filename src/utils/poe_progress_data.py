@@ -20,8 +20,8 @@ AUTO_LAP_TRIGGERS = {
         "Sandswept Marsh": 2,
         "キングスマーチ": 3,
         "Kingsmarch": 3,
-        "ジッグラトの避難所": 8,
-        "The Ziggurat Refuge": 8,
+        "残骸": 5,
+        "All That Remains": 5,
     },
 }
 
@@ -38,17 +38,6 @@ CLEAR_MESSAGES = {
             '</div>'
         )
     },
-    POE2: {
-        "final": (
-            '<div style="text-align: center; padding: 20px;">'
-            '<span style="font-size: 18px; color: #ffd700; font-weight: bold;">'
-            '🎉キャンペーンクリア！</span><br><br>'
-            '<span style="font-size: 18px; color: #e0e0e0;">'
-            'パッシブツリーを確認し、パッシブポイントの取り忘れがないかチェックしましょう。<br>'
-            '右上の武器セットポイントが24になっていればOK</span>'
-            '</div>'
-        )
-    },
 }
 
 SPECIAL_LAP_EVENTS = {
@@ -58,9 +47,43 @@ SPECIAL_LAP_EVENTS = {
     },
     POE2: {
         "act4_clear": 4,
-        "final_clear": 8,
+        "act6_clear": 6,
     },
 }
+
+POE2_ACT6_LAP_COUNT = 6
+POE2_LEGACY_LAP_COUNTS = frozenset({8, 10})
+
+
+def migrate_poe2_timer_state_to_act6(saved: dict) -> dict:
+    """旧8枠または暫定10枠タイマーをAct1〜6の6枠へ移行する。"""
+    lap_times = saved.get("lap_times")
+    if not isinstance(lap_times, list) or len(lap_times) not in POE2_LEGACY_LAP_COUNTS:
+        return saved
+
+    migrated = dict(saved)
+    if len(lap_times) == 8:
+        migrated_lap_times = [*lap_times[:4], None, None]
+    else:
+        migrated_lap_times = lap_times[:POE2_ACT6_LAP_COUNT]
+    migrated["lap_times"] = migrated_lap_times
+    record_order = saved.get("lap_record_order", [])
+    if isinstance(record_order, list):
+        max_preserved_lap = 4 if len(lap_times) == 8 else POE2_ACT6_LAP_COUNT
+        migrated["lap_record_order"] = [
+            lap
+            for lap in record_order
+            if isinstance(lap, int) and 1 <= lap <= max_preserved_lap
+        ]
+    migrated["current_act"] = next(
+        (
+            index
+            for index, lap_time in enumerate(migrated_lap_times, start=1)
+            if lap_time is None
+        ),
+        POE2_ACT6_LAP_COUNT,
+    )
+    return migrated
 
 
 def get_auto_lap_triggers(poe_version: str) -> dict:

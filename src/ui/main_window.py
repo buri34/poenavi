@@ -50,7 +50,15 @@ from src.utils.poe2_act2_levels import (
     resolve_poe2_act2_area_level,
     resolve_poe2_act2_next_route,
 )
-from src.utils.guide_data import load_guide_data, get_zone_guide, get_zone_guide_level, format_guide_html, get_mini_navi_content
+from src.utils.guide_data import (
+    derive_guide_active_flags,
+    format_guide_html,
+    get_mini_navi_content,
+    get_zone_guide,
+    get_zone_guide_level,
+    load_guide_data,
+    parse_poe2_draft_slot_id,
+)
 from src.utils.poe2_act5_fallback import (
     POE2_ACT5_UNKNOWN_START_GUIDE_ID,
     POE2_ACT5_UNKNOWN_START_OBJECTIVE_TITLE,
@@ -67,7 +75,11 @@ from src.utils.feature_support import (
     is_feature_supported,
 )
 from src.utils.zone_master_data import load_zone_master_data
-from src.utils.poe_progress_data import get_auto_lap_triggers, get_clear_message, get_special_lap_event
+from src.utils.poe_progress_data import (
+    get_auto_lap_triggers,
+    get_special_lap_event,
+    migrate_poe2_timer_state_to_act6,
+)
 from src.utils.pob_importer import import_pob, get_pob_skill_sets
 from src.utils.gem_resolver import load_gem_names_ja, resolve_gem_acquisition
 from src.utils.gem_shop_search import (
@@ -109,7 +121,6 @@ from src.ui.window_geometry import (
     fit_saved_window_geometry,
     fit_saved_window_size,
 )
-
 from src.ui.vendor_search_dialog import VendorSearchPresetDialog
 from src.ui.toolbar_icons import (
     image_manager_icon,
@@ -117,6 +128,8 @@ from src.ui.toolbar_icons import (
     settings_icon,
     vendor_presets_icon,
 )
+
+POE2_FIRST_VISIT_ONLY_TOWN_GUIDE_IDS = frozenset({"poe2_act6_area01"})
 
 DEFAULT_CLICK_THROUGH_HOTKEY = "F6"
 DEFAULT_GEM_SHOP_SEARCH_HOTKEY = "F2"
@@ -563,7 +576,6 @@ class MainWindow(QMainWindow):
         self.act4_checklist_state = Act4ChecklistState()
         self._act4_context_active = False
         self._restore_progress_flags()
-        self.interlude_ready = set()
         # 起動時の復元中はvisitカウントしない
         self._restoring = False
         # 起動時復元で自動表示されるマップは、メインウィンドウ配置完了後に開く
@@ -735,6 +747,7 @@ class MainWindow(QMainWindow):
         self.log_watcher.kitava_defeated.connect(self.on_kitava_defeated)
         self.log_watcher.act10_cleared.connect(self.on_act10_cleared)
         self.log_watcher.act4_cleared.connect(self.on_poe2_act4_cleared)
+        self.log_watcher.act6_cleared.connect(self.on_poe2_act6_cleared)
         self.log_watcher.progress_flag_detected.connect(
             self._on_log_progress_flag_detected
         )
@@ -1641,7 +1654,7 @@ class MainWindow(QMainWindow):
         
         # ── 攻略ガイド表示エリア ──
         # ガイドテキスト折りたたみトグル
-        self.guide_text_toggle_btn = QPushButton("▼ ガイドテキスト")
+        self.guide_text_toggle_btn = QPushButton("▼ 本文")
         self.guide_text_toggle_btn.setStyleSheet(f"""
             QPushButton {{
                 background: transparent; color: {Styles.TEXT_COLOR};
@@ -1656,9 +1669,26 @@ class MainWindow(QMainWindow):
 
         guide_text_header_layout = QHBoxLayout()
         guide_text_header_layout.setContentsMargins(0, 0, 0, 0)
-        guide_text_header_layout.setSpacing(6)
+        guide_text_header_layout.setSpacing(4)
         guide_text_header_layout.addWidget(self.guide_text_toggle_btn)
         guide_text_header_layout.addStretch()
+
+        self.guide_progress_reset_btn = QPushButton("進行リセット")
+        self.guide_progress_reset_btn.setObjectName("guideProgressResetButton")
+        self.guide_progress_reset_btn.setCursor(QCursor(Qt.PointingHandCursor))
+        self.guide_progress_reset_btn.setSizePolicy(
+            QSizePolicy.Maximum, QSizePolicy.Fixed
+        )
+        self.guide_progress_reset_btn.setToolTip(
+            "タイマーや設定を残したまま、ガイドの進行状況を初期状態に戻します"
+        )
+        self.guide_progress_reset_btn.setStyleSheet(
+            self._guide_header_button_style()
+        )
+        self.guide_progress_reset_btn.clicked.connect(
+            self.confirm_guide_progress_reset
+        )
+        guide_text_header_layout.addWidget(self.guide_progress_reset_btn)
 
         self.guide_follow_toggle_btn = QPushButton()
         self.guide_follow_toggle_btn.setCursor(QCursor(Qt.PointingHandCursor))
@@ -2163,42 +2193,6 @@ class MainWindow(QMainWindow):
         self.config["auto_lap"] = self.auto_lap
         ConfigManager.save_config(self.config)
 
-    def _interlude_boss_zone_map(self):
-        return {
-            "ホルテンの豪邸": 5,
-            "Holten Estate": 5,
-            "キーマの貯水池": 6,
-            "Qimah Reservoir": 6,
-            "クアチクの地下避難所": 7,
-            "The Cuachic Vault": 7,
-        }
-
-    def _interlude_start_zone_map(self):
-        return {
-            "避難所": 5,
-            "The Refuge": 5,
-            "カーリバザール": 6,
-            "The Khari Bazaar": 6,
-            "森の広場": 7,
-            "The Glade": 7,
-        }
-
-    def _handle_interlude_lap_progress(self, zone_name: str):
-        if self.poe_version != POE2 or not self.is_running:
-            return
-        boss_lap = self._interlude_boss_zone_map().get(zone_name)
-        if boss_lap:
-            self.interlude_ready.add(boss_lap)
-            return
-        start_lap = self._interlude_start_zone_map().get(zone_name)
-        if not start_lap:
-            return
-        completed = sorted(lap for lap in self.interlude_ready if lap != start_lap and self.lap_times[lap - 1] is None)
-        for lap_num in completed:
-            print(f"[AUTO-LAP] {self.lap_labels[lap_num - 1]}完了 — {zone_name}到達")
-            self.record_lap_at(lap_num)
-            self.interlude_ready.discard(lap_num)
-
     def _try_auto_lap(self, zone_name: str):
         """エリア入場時に自動ラップを試行"""
         if not self.auto_lap or not self.is_running:
@@ -2208,31 +2202,6 @@ class MainWindow(QMainWindow):
             return
         # Act1トリガー(南の森)はAct6にも同名あるのでpart2_modeで判別
         if lap_num == 1 and self.part2_mode:
-            return
-
-        # PoE2の幕間1-3は自由順で記録、クリアは幕間完了後のみ
-        if self.poe_version == POE2 and 5 <= lap_num <= 7:
-            print(f"[AUTO-LAP] {self.lap_labels[lap_num - 1]}完了 — {zone_name}")
-            self.record_lap_at(lap_num)
-            return
-        if self.poe_version == POE2 and lap_num == 8:
-            pending_interludes = sorted(lap for lap in self.interlude_ready if 5 <= lap <= 7 and self.lap_times[lap - 1] is None)
-            for pending_lap in pending_interludes:
-                print(f"[AUTO-LAP] {self.lap_labels[pending_lap - 1]}完了 — キャンペーンクリア到達")
-                self.record_lap_at(pending_lap)
-                self.interlude_ready.discard(pending_lap)
-            if any(self.lap_times[i] is None for i in range(4, 7)):
-                return
-            print(f"[AUTO-LAP] {self.lap_labels[lap_num - 1]}完了 — {zone_name}")
-            self.record_lap_at(lap_num)
-            if zone_name in ("ジッグラトの避難所", "The Ziggurat Refuge"):
-                clear_html = get_clear_message(POE2, "final")
-                if clear_html:
-                    self.guide_text_label.setText(clear_html)
-                    self.guide_text_label.setStyleSheet(
-                        f"color: #e0e0e0; font-size: {self.guide_font_size}px; background: transparent;"
-                    )
-                    self.map_thumbnail.load_maps("", part2=False)
             return
 
         # 現在のActと一致する場合のみ記録（重複・順序ずれ防止）
@@ -2486,20 +2455,39 @@ class MainWindow(QMainWindow):
         ConfigManager.save_config(self.config)
         self._adjust_panel_or_main("guide")
 
-    def _guide_follow_button_style(self):
-        if getattr(self, "guide_follow_paused", False):
-            return """
-                QPushButton {
-                    background: rgba(165, 92, 25, 215);
-                    color: #ffffff;
-                    border: 1px solid rgba(255, 180, 80, 235);
-                    border-radius: 5px;
-                    padding: 3px 9px;
-                    font-size: 11px;
-                    font-weight: bold;
-                }
-                QPushButton:hover { background: rgba(205, 118, 30, 235); }
-            """
+    def _guide_progress_reset_confirmation_text(self):
+        text = (
+            "ガイドの訪問回数と進行状況を初期状態に戻します。\n"
+            "タイマー・ラップ記録・設定は変更されません。\n"
+            "リセットしますか？"
+        )
+        if self.poe_version == POE1 and getattr(self, "part2_mode", False):
+            text += (
+                "\n\nリセット後は各エリアのガイドについて、Act切替ボタンを押下して"
+                "Act 6-10へ切り替え直してください。"
+            )
+        return text
+
+    def confirm_guide_progress_reset(self):
+        """本体のガイドヘッダーから、確認後に進行度だけを初期化する。"""
+        message = QMessageBox(self)
+        message.setWindowTitle("ガイド進行度のリセット")
+        message.setIcon(QMessageBox.Icon.Warning)
+        message.setText(self._guide_progress_reset_confirmation_text())
+        reset_button = message.addButton(
+            "リセット", QMessageBox.ButtonRole.AcceptRole
+        )
+        cancel_button = message.addButton(
+            "キャンセル", QMessageBox.ButtonRole.RejectRole
+        )
+        message.setDefaultButton(cancel_button)
+        message.setEscapeButton(cancel_button)
+        message.exec()
+        if message.clickedButton() is not reset_button:
+            return
+        self._reset_guide_progress_from_settings(self.poe_version)
+
+    def _guide_header_button_style(self):
         return f"""
             QPushButton {{
                 background: rgba(20, 30, 20, 160);
@@ -2515,6 +2503,22 @@ class MainWindow(QMainWindow):
                 color: #ffffff;
             }}
         """
+
+    def _guide_follow_button_style(self):
+        if getattr(self, "guide_follow_paused", False):
+            return """
+                QPushButton {
+                    background: rgba(165, 92, 25, 215);
+                    color: #ffffff;
+                    border: 1px solid rgba(255, 180, 80, 235);
+                    border-radius: 5px;
+                    padding: 3px 9px;
+                    font-size: 11px;
+                    font-weight: bold;
+                }
+                QPushButton:hover { background: rgba(205, 118, 30, 235); }
+            """
+        return self._guide_header_button_style()
 
     def _refresh_guide_follow_button(self):
         button = getattr(self, "guide_follow_toggle_btn", None)
@@ -2600,7 +2604,7 @@ class MainWindow(QMainWindow):
         """ガイドテキストの折りたたみ/展開"""
         self.guide_text_expanded = not self.guide_text_expanded
         self.guide_text_frame.setVisible(self.guide_text_expanded)
-        self.guide_text_toggle_btn.setText("▼ ガイドテキスト" if self.guide_text_expanded else "▶ ガイドテキスト")
+        self.guide_text_toggle_btn.setText("▼ 本文" if self.guide_text_expanded else "▶ 本文")
         self._adjust_panel_or_main("guide")
 
     def _update_poelab_link_visibility(self, zone_id: str | None):
@@ -2681,7 +2685,7 @@ class MainWindow(QMainWindow):
     def _mini_navi_toggle_text(self):
         overlay_config = self.config.get("mini_guide_overlay", {})
         enabled = bool(overlay_config.get("enabled", False))
-        return "みになびをOFF" if enabled else "みになびをON"
+        return "みになびOFF" if enabled else "みになびON"
 
     def _refresh_mini_navi_toggle(self):
         if not hasattr(self, "mini_navi_toggle_btn"):
@@ -2727,6 +2731,10 @@ class MainWindow(QMainWindow):
         self._sync_act4_checklist_visibility()
         if self.current_zone:
             if self._is_town_zone(self.current_zone):
+                town_guide_zone_id = self._get_town_authored_guide_zone_id(self.current_zone)
+                if town_guide_zone_id:
+                    self._update_guide_and_map(self.current_zone, town_guide_zone_id, 1)
+                    return
                 self.mini_navi_overlay.show_last_content_or_waiting()
                 return
             zone_id = self._get_zone_id(self.current_zone)
@@ -3164,6 +3172,8 @@ class MainWindow(QMainWindow):
         saved = self._load_timer_state_payload() or self._migrate_legacy_timer_state_from_config()
         if not saved:
             return
+        if self.poe_version == POE2:
+            saved = migrate_poe2_timer_state_to_act6(saved)
         self.is_running = False
         self.start_time = 0.0
         self.accumulated_time = saved.get("accumulated_time", 0.0)
@@ -4039,6 +4049,34 @@ class MainWindow(QMainWindow):
         town_zones = self.town_zones_by_version.get(self.poe_version, [])
         return zone_name in town_zones
 
+    def _get_town_authored_guide_zone_id(self, zone_name: str) -> str | None:
+        """街エリアでも専用ガイドが登録されていればその zone_id を返す。"""
+        zone_data = getattr(self, "zone_data", None)
+        guide_data = getattr(self, "guide_data", None)
+        if not isinstance(zone_data, dict) or not isinstance(guide_data, dict):
+            return None
+        zone_id = self._get_zone_id(zone_name)
+        if not zone_id:
+            return None
+        if (
+            zone_id in POE2_FIRST_VISIT_ONLY_TOWN_GUIDE_IDS
+            and getattr(self, "zone_visit_counts", {}).get(zone_id, 1) > 1
+        ):
+            return None
+        active_guide_flags = derive_guide_active_flags(
+            getattr(self, "progress_flags", set()),
+            zone_id,
+            getattr(self, "zone_visit_counts", {}),
+        )
+        guide = get_zone_guide(
+            guide_data,
+            zone_id,
+            visit=1,
+            config=getattr(self, "config", None),
+            active_flags=active_guide_flags,
+        )
+        return zone_id if guide else None
+
     def _known_zone_names(self) -> set[str]:
         names = set()
         for zones in self.zone_data.values():
@@ -4252,6 +4290,7 @@ class MainWindow(QMainWindow):
         訪問回数・自動ラップ・マップ自動表示など、実際のエリア移動時だけの副作用を抑止する。
         """
         display_zone_name = self._format_zone_display_name(zone_name)
+        previous_zone = getattr(self, "current_zone", None)
         print(
             f"[DEBUG] ENTER start: zone={zone_name}, actual_entry={actual_entry}, "
             f"poe={self.poe_version}, restoring={self._restoring}, "
@@ -4275,10 +4314,9 @@ class MainWindow(QMainWindow):
 
         # 自動ラップ判定（街エリアでも実行 — 橋の野営地/オリアスの船着場がトリガー）
         if actual_entry and not self._restoring:
-            self._handle_interlude_lap_progress(zone_name)
             self._try_auto_lap(zone_name)
 
-        # PoE2クリア後のジッグラトの避難所は通常ガイド更新を行わない
+        # 旧構成のジッグラトの避難所ログも街として扱い、直前ガイドを維持する
         if self.poe_version == POE2 and zone_name in ("ジッグラトの避難所", "The Ziggurat Refuge"):
             if actual_entry:
                 self._visited_town = True
@@ -4290,6 +4328,14 @@ class MainWindow(QMainWindow):
         # 街エリアの場合はゾーン名表示のみ更新、ガイド・マップは前のまま維持
         # （visit_overrideもリセットしない — 街を挟んでも手動切替を維持）
         if self._is_town_zone(zone_name):
+            raw_town_zone_id = self._get_zone_id(zone_name)
+            if raw_town_zone_id in POE2_FIRST_VISIT_ONLY_TOWN_GUIDE_IDS:
+                if self._restoring:
+                    self.zone_visit_counts.setdefault(raw_town_zone_id, 1)
+                elif actual_entry and previous_zone != zone_name:
+                    self.zone_visit_counts[raw_town_zone_id] = (
+                        self.zone_visit_counts.get(raw_town_zone_id, 0) + 1
+                    )
             if actual_entry:
                 self._visited_town = True  # 街通過フラグ（always_count_zones用）
             print(
@@ -4300,8 +4346,7 @@ class MainWindow(QMainWindow):
             if actual_entry:
                 self._save_progress_flags()
             self.zone_label.setText(f"🏠 {display_zone_name}")
-            if hasattr(self, "mini_navi_overlay") and self._is_mini_navi_available():
-                self.mini_navi_overlay.show_last_content_or_waiting()
+            town_guide_zone_id = self._get_town_authored_guide_zone_id(zone_name)
             # Labクリア後の街帰還 → 志す者の広場の2回目ガイドを表示
             if actual_entry and self._in_lab and self._lab_zone_id:
                 self._in_lab = False
@@ -4313,7 +4358,19 @@ class MainWindow(QMainWindow):
                 lab_zone_name = zone_name  # 日本語/英語どちらでも対応
                 self._update_guide_and_map(lab_zone_name, self._lab_zone_id, visit_num)
                 self._lab_zone_id = None
+            elif town_guide_zone_id:
+                self.advice_label.setText("")
+                self.advice_label.setStyleSheet("color: #888888; font-size: 12px;")
+                self._update_guide_and_map(
+                    zone_name,
+                    town_guide_zone_id,
+                    1,
+                    zone_changed=actual_entry,
+                    exp_level=None,
+                )
             else:
+                if hasattr(self, "mini_navi_overlay") and self._is_mini_navi_available():
+                    self.mini_navi_overlay.show_last_content_or_waiting()
                 self.advice_label.setText("（街エリア — ガイドは前のエリアを表示中）")
                 self.advice_label.setStyleSheet("color: #888888; font-size: 12px;")
             return
@@ -4390,7 +4447,13 @@ class MainWindow(QMainWindow):
         visit_key = zone_id if zone_id else zone_name
         last_visit_key = getattr(self, '_last_visit_key', None)
         # 街を挟んでも常にカウントするエリア（ポータルで街に戻って再入場するパターン）
-        always_count_zones = {"act5_area5", "act10_area3", "act8_area20", "act9_area2"}  # イノセンスの間, 荒廃した広場, 隠れた裏道, ヴァスティリ砂漠
+        always_count_zones = {
+            "act5_area5",
+            "act10_area3",
+            "act8_area20",
+            "act9_area2",
+            "poe2_act4_area04",
+        }  # イノセンスの間, 荒廃した広場, 隠れた裏道, ヴァスティリ砂漠, 旅の終わり
         if self._restoring:
             # 復元時はカウントアップしないが、未記録なら1回目として記録（次回訪問で2回目になるように）
             self._last_visit_key = visit_key
@@ -4667,7 +4730,17 @@ class MainWindow(QMainWindow):
             or getattr(self, "_active_guide_preview_id", None)
             == POE2_ACT5_UNKNOWN_START_GUIDE_ID
         )
+        active_preview_guide_id = (
+            getattr(self, "_active_guide_preview_id", None)
+            if not zone_id
+            else None
+        )
         if zone_id:
+            active_guide_flags = derive_guide_active_flags(
+                self.progress_flags,
+                zone_id,
+                getattr(self, "zone_visit_counts", {}),
+            )
             act2_next_route = resolve_poe2_act2_next_route(
                 zone_id, getattr(self, "zone_visit_counts", {}),
             )
@@ -4676,13 +4749,17 @@ class MainWindow(QMainWindow):
                 zone_id,
                 visit=effective_visit,
                 config=self.config,
-                active_flags=self.progress_flags,
+                active_flags=active_guide_flags,
                 act2_next_route=act2_next_route,
             )
-        elif uses_act5_unknown_guide:
+        elif active_preview_guide_id or uses_act5_unknown_guide:
+            preview_guide_id = (
+                active_preview_guide_id
+                or POE2_ACT5_UNKNOWN_START_GUIDE_ID
+            )
             guide = get_zone_guide(
                 self.guide_data,
-                POE2_ACT5_UNKNOWN_START_GUIDE_ID,
+                preview_guide_id,
                 visit=1,
                 config=self.config,
                 active_flags=self.progress_flags,
@@ -4690,7 +4767,7 @@ class MainWindow(QMainWindow):
         else:
             guide = None
 
-        voicevox_zone_id = (
+        voicevox_zone_id = active_preview_guide_id or (
             POE2_ACT5_UNKNOWN_START_GUIDE_ID
             if uses_act5_unknown_guide
             else zone_id
@@ -4810,6 +4887,14 @@ class MainWindow(QMainWindow):
         if lap_num:
             self._auto_lap_kitava(lap_num)
 
+    def on_poe2_act6_cleared(self):
+        """PoE2 Act6クリアイベントによる自動ラップ"""
+        if getattr(self, "guide_follow_paused", False) or self.poe_version != POE2:
+            return
+        lap_num = get_special_lap_event(self.poe_version, "act6_clear")
+        if lap_num:
+            self._auto_lap_kitava(lap_num)
+
     def _progress_flags_path(self):
         filename = get_progress_flags_filename(self.poe_version)
         if not filename:
@@ -4840,7 +4925,6 @@ class MainWindow(QMainWindow):
 
     def clear_progress_flags(self):
         self.progress_flags = set()
-        self.interlude_ready = set()
         self.zone_visit_counts = {}
         self._last_visit_key = None
         self._visited_town = False
@@ -4898,9 +4982,14 @@ class MainWindow(QMainWindow):
         """進行フラグを更新し、必要ならガイド再評価する"""
         zone_id = self._get_zone_id(self.current_zone) if self.current_zone else None
         visit_num = self.zone_visit_counts.get(zone_id or self.current_zone, 1)
+        active_guide_flags = derive_guide_active_flags(
+            self.progress_flags,
+            zone_id,
+            getattr(self, "zone_visit_counts", {}),
+        )
         previous_guide = get_zone_guide(
             self.guide_data, zone_id, visit=visit_num,
-            config=self.config, active_flags=self.progress_flags,
+            config=self.config, active_flags=active_guide_flags,
             act2_next_route=resolve_poe2_act2_next_route(
                 zone_id, getattr(self, "zone_visit_counts", {}),
             ),
@@ -4918,9 +5007,14 @@ class MainWindow(QMainWindow):
         if changed:
             self._save_progress_flags()
         if self.current_zone:
+            active_guide_flags = derive_guide_active_flags(
+                self.progress_flags,
+                zone_id,
+                getattr(self, "zone_visit_counts", {}),
+            )
             next_guide = get_zone_guide(
                 self.guide_data, zone_id, visit=visit_num,
-                config=self.config, active_flags=self.progress_flags,
+                config=self.config, active_flags=active_guide_flags,
                 act2_next_route=resolve_poe2_act2_next_route(
                     zone_id, getattr(self, "zone_visit_counts", {}),
                 ),
@@ -5504,9 +5598,9 @@ class MainWindow(QMainWindow):
         self, guide_id: str, display_name: str
     ) -> None:
         """設定で編集したガイドを進行状態へ保存せず本体に表示する。"""
-        if (
-            self.poe_version != POE2
-            or guide_id != POE2_ACT5_UNKNOWN_START_GUIDE_ID
+        if self.poe_version != POE2 or not (
+            guide_id == POE2_ACT5_UNKNOWN_START_GUIDE_ID
+            or parse_poe2_draft_slot_id(guide_id) is not None
         ):
             return
         self.guide_data = load_guide_data(self.poe_version)

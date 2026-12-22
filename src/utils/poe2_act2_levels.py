@@ -23,11 +23,11 @@ _ENDPOINT_ROUTE_BY_ZONE_ID = {
 
 # 各タプルは、他ルートの終端を0/1/2個訪問済みの場合のエリアレベル。
 _ZONE_LEVELS_BY_COMPLETED_OTHER_ROUTES = {
-    "poe2_act2_area06": (21, 22, 25),  # ケス
-    "poe2_act2_area07": (22, 23, 26),  # 失われし都市
-    "poe2_act2_area08": (23, 24, 27),  # 埋葬された神殿
-    "poe2_act2_area10": (21, 25, 26),  # マストドンの不毛地帯
-    "poe2_act2_area11": (22, 26, 27),  # 骨の穴
+    "poe2_act2_area06": (21, 23, 25),  # ケス
+    "poe2_act2_area07": (22, 24, 26),  # 失われし都市
+    "poe2_act2_area08": (23, 25, 27),  # 埋葬された神殿
+    "poe2_act2_area10": (21, 24, 26),  # マストドンの不毛地帯
+    "poe2_act2_area11": (22, 25, 27),  # 骨の穴
     "poe2_act2_area13": (21, 24, 26),  # タイタンの谷
     "poe2_act2_area14": (22, 25, 27),  # タイタンの洞窟
 }

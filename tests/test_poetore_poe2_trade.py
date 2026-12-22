@@ -513,6 +513,32 @@ def test_expedition_tablet_surpassing_duplicate_mod_resolves_to_current_trade_st
     assert sent == [{"id": "explicit.stat_779964546", "value": {"min": 36.0}}]
 
 
+def test_ritual_tablet_additional_rerolls_are_sent_as_numeric_trade_filter():
+    item = parse_item_text("""アイテムクラス: 石板
+レアリティ: レア
+神話の扇動
+リチュアルの石板
+--------
+アイテムレベル: 80
+--------
+{ 暗黙モッド }
+マップにリチュアルの祭壇を追加する
+残り使用回数 10回
+--------
+{ サフィックスモッド 「祈願の」 (ティア: 1) }
+マップのリチュアルの祭壇は恩寵を追加で3(1-3)回リロールできる
+""")
+
+    rows = poe2_trade_filters(item)
+    rerolls = next(row for row in rows if row.stat_id == "explicit.stat_120737942")
+    assert (rerolls.read_value, rerolls.roll_min, rerolls.roll_max) == (
+        3.0, 1.0, 3.0,
+    )
+    selected = tuple(replace(row, enabled=row is rerolls) for row in rows)
+    sent = build_search_query(item, stat_filters=selected)["query"]["stats"][0]["filters"]
+    assert sent == [{"id": "explicit.stat_120737942", "value": {"min": 3.0}}]
+
+
 def test_expedition_tablet_english_vaal_relic_mod_resolves_in_japanese_copy():
     item = parse_item_text("""アイテムクラス: 石板
 レアリティ: レア
@@ -3560,6 +3586,70 @@ def test_heart_of_the_well_modifiers_never_become_hidden_candidates():
     assert item.name == "Heart of the Well"
     assert len(modifier_rows) == 4
     assert all(row.hidden_reason == "" for row in modifier_rows)
+
+
+def test_pale_sovereigns_demand_affinities_are_visible_and_enabled():
+    item = parse_item_text("""アイテムクラス: ジュエル
+レアリティ: ユニーク
+青白い君主の要求
+ダイヤモンド
+--------
+個数制限: 1
+--------
+アイテムレベル: 82
+--------
+{ ユニークモッド }
+Lesser Agility Affinity(...)を付与する — スケールできない値
+{ ユニークモッド }
+Moderate Alacrity Affinity(...)を付与する — スケールできない値
+--------
+パッシブツリーで割り当てられたジュエルソケットにはめる。右クリックしてソケットから取り外すことができる。""")
+
+    rows = [row for row in poe2_trade_filters(item) if row.kind == "explicit"]
+    assert [(row.stat_id, row.hidden_reason, row.enabled) for row in rows] == [
+        ("explicit.stat_1867001943|13", "", True),
+        ("explicit.stat_3850797892|37", "", True),
+    ]
+    query = build_search_query(item, stat_filters=tuple(rows))["query"]
+    assert [row["id"] for row in query["stats"][0]["filters"]] == [
+        "explicit.stat_1867001943|13",
+        "explicit.stat_3850797892|37",
+    ]
+
+
+@pytest.mark.parametrize(("class_name", "stat_id"), (
+    ("マーセナリー", "explicit.stat_738592688"),
+    ("ウォーリアー", "explicit.stat_1359862146"),
+    ("レンジャー", "explicit.stat_3116298775"),
+    ("テンプラー", "explicit.stat_1688294122"),
+    ("シャドウ", "explicit.stat_2218479786"),
+    ("ソーサレス", "explicit.stat_3359496001"),
+))
+def test_split_personality_starting_points_are_visible_and_enabled(
+    class_name, stat_id,
+):
+    item = parse_item_text(f"""アイテムクラス: ジュエル
+レアリティ: ユニーク
+分裂した人格
+ルビー
+--------
+個数制限: 1
+--------
+アイテムレベル: 84
+--------
+{{ ユニークモッド }}
+{class_name}の開始地点からパッシブスキルを割り当てられるようになる — スケールできない値
+--------
+パッシブツリーで割り当てられたジュエルソケットにはめる。右クリックしてソケットから取り外すことができる。
+--------
+コラプト状態""")
+
+    rows = [row for row in poe2_trade_filters(item) if row.kind == "explicit"]
+    assert [(row.stat_id, row.hidden_reason, row.enabled) for row in rows] == [
+        (stat_id, "", True),
+    ]
+    query = build_search_query(item, stat_filters=tuple(rows))["query"]
+    assert [row["id"] for row in query["stats"][0]["filters"]] == [stat_id]
 
 
 def test_adopted_poe2_low_level_magic_adds_hidden_only_rarity_filter():

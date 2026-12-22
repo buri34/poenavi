@@ -154,6 +154,123 @@ def test_official_exchange_retries_expired_certificate_with_certifi(monkeypatch)
     ]
 
 
+def test_official_exchange_sends_versioned_user_agent_header(monkeypatch):
+    captured_requests = []
+
+    def fake_urlopen(request, **_kwargs):
+        captured_requests.append(request)
+        return io.BytesIO(b'{"markets": []}')
+
+    monkeypatch.setattr(official_exchange, "urlopen", fake_urlopen)
+    monkeypatch.setattr(official_exchange, "APP_VERSION", "9.9.9-test")
+
+    result = official_exchange._default_fetcher(PROFILES[POE2], HOUR_SECONDS)
+
+    assert result == {"markets": []}
+    assert len(captured_requests) == 1
+    assert (
+        captured_requests[0].get_header("User-agent")
+        == "PoENavi/9.9.9-test (contact: https://github.com/buri34/poenavi)"
+    )
+
+
+def _http_429(retry_after: str | None) -> HTTPError:
+    headers = {"Retry-After": retry_after} if retry_after is not None else {}
+    return HTTPError(
+        "https://web.poecdn.com/api/currency-exchange/poe2/3600",
+        429,
+        "Too Many Requests",
+        headers,
+        None,
+    )
+
+
+def test_official_exchange_retries_429_with_delta_seconds(monkeypatch):
+    sleeps = []
+    calls = []
+
+    def fake_urlopen(_request, **_kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise _http_429("3")
+        return io.BytesIO(b'{"markets": []}')
+
+    monkeypatch.setattr(official_exchange, "urlopen", fake_urlopen)
+    monkeypatch.setattr(official_exchange.time, "sleep", sleeps.append)
+
+    result = official_exchange._default_fetcher(PROFILES[POE2], HOUR_SECONDS)
+
+    assert result == {"markets": []}
+    assert len(calls) == 2
+    assert sleeps == [3.0]
+
+
+def test_official_exchange_retries_429_with_http_date(monkeypatch):
+    from datetime import datetime, timezone
+
+    sleeps = []
+    calls = []
+    now = datetime(2026, 12, 22, 0, 0, 0, tzinfo=timezone.utc).timestamp()
+
+    def fake_urlopen(_request, **_kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise _http_429("Tue, 22 Dec 2026 00:00:05 GMT")
+        return io.BytesIO(b'{"markets": []}')
+
+    monkeypatch.setattr(official_exchange, "urlopen", fake_urlopen)
+    monkeypatch.setattr(official_exchange.time, "time", lambda: now)
+    monkeypatch.setattr(official_exchange.time, "sleep", sleeps.append)
+
+    result = official_exchange._default_fetcher(PROFILES[POE2], HOUR_SECONDS)
+
+    assert result == {"markets": []}
+    assert len(calls) == 2
+    assert sleeps == [5.0]
+
+
+@pytest.mark.parametrize("retry_after", [None, "", "-1", "not-a-date"])
+def test_official_exchange_429_invalid_or_missing_retry_after_reraises_without_retry(
+    monkeypatch,
+    retry_after,
+):
+    sleeps = []
+    calls = []
+
+    def fake_urlopen(_request, **_kwargs):
+        calls.append(1)
+        raise _http_429(retry_after)
+
+    monkeypatch.setattr(official_exchange, "urlopen", fake_urlopen)
+    monkeypatch.setattr(official_exchange.time, "sleep", sleeps.append)
+
+    with pytest.raises(HTTPError) as exc_info:
+        official_exchange._default_fetcher(PROFILES[POE2], HOUR_SECONDS)
+
+    assert exc_info.value.code == 429
+    assert len(calls) == 1
+    assert sleeps == []
+
+
+def test_official_exchange_429_second_429_reraises(monkeypatch):
+    sleeps = []
+    calls = []
+
+    def fake_urlopen(_request, **_kwargs):
+        calls.append(1)
+        raise _http_429("2")
+
+    monkeypatch.setattr(official_exchange, "urlopen", fake_urlopen)
+    monkeypatch.setattr(official_exchange.time, "sleep", sleeps.append)
+
+    with pytest.raises(HTTPError) as exc_info:
+        official_exchange._default_fetcher(PROFILES[POE2], HOUR_SECONDS)
+
+    assert exc_info.value.code == 429
+    assert len(calls) == 2
+    assert sleeps == [2.0]
+
+
 def test_official_exchange_retries_untrusted_issuer_with_certifi(monkeypatch):
     calls = []
 

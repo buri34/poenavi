@@ -22,14 +22,24 @@ from src.ui.dialog_theme import (
 from src.utils.zone_data_poe2 import DEFAULT_ZONE_DATA_POE2
 from src.utils.guide_data import (
     LEAGUE_BONUS_REWARD_LABEL,
+    POE2_DRAFT_ACTS,
     get_act2_route_guides_for_edit,
+    is_poe2_second_visit_zone,
+    poe2_act4_return_guide_flag_key,
+    poe2_act4_return_guide_label,
+    get_poe2_draft_provisional_name,
     get_visit_guide_for_edit,
     load_guide_data,
     normalize_league_bonus_reward,
+    parse_poe2_draft_slot_id,
+    poe2_draft_slot_count,
+    poe2_draft_slot_id,
+    poe2_draft_slot_label,
     save_guide_data,
     set_act2_route_guides_for_edit,
     set_visit_guide_for_edit,
     set_zone_league_bonus_reward,
+    upsert_poe2_draft_entry,
 )
 from src.utils.poe2_act2_levels import (
     ACT2_ROUTE_LABELS,
@@ -72,6 +82,9 @@ def _flag_guide_header(zone_id: str) -> str:
 
 
 def _mini_navi_flag_section_title(zone_id: str, flag_key: str) -> str:
+    return_label = poe2_act4_return_guide_label(zone_id, flag_key)
+    if return_label:
+        return return_label
     if zone_id in ("act8_area13", "act8_area14"):
         return f"通常ルート、かつフラグ成立時: {flag_key}"
     return f"フラグ別: {flag_key}"
@@ -580,10 +593,18 @@ class GuideEditorDialog(QDialog):
         self._existing_v2_summary = self.guide_v2.get("summary", "") if isinstance(self.guide_v2, dict) else ""
         self.zone_id = zone_id
         self.is_poe2_zone = self.zone_id.startswith("poe2_") if self.zone_id else False
+        self.is_poe2_second_visit = is_poe2_second_visit_zone(self.zone_id)
         self.route_guides = route_guides or {}  # {"~library_detour": {...}, "~library_detour@2": {...}}
         self.flag_guides = flag_guides or {}
-        self.primary_flag_key = next(iter(self.flag_guides.keys()), "")
-        if self.is_poe2_zone and self.primary_flag_key and not guide_v2:
+        self.primary_flag_key = (
+            ""
+            if self.is_poe2_second_visit
+            else (
+                poe2_act4_return_guide_flag_key(self.zone_id)
+                or next(iter(self.flag_guides.keys()), "")
+            )
+        )
+        if self.is_poe2_zone and not self.is_poe2_second_visit and self.primary_flag_key and not guide_v2:
             self.guide_v2 = self.flag_guides.get(self.primary_flag_key, {})
         
         main_layout = QVBoxLayout(self)
@@ -827,9 +848,18 @@ class GuideEditorDialog(QDialog):
         
         # zone_idからPoE1/PoE2に応じた補助ガイド説明を動的生成
         is_poe2_zone = self.zone_id.startswith("poe2_") if self.zone_id else False
-        if is_poe2_zone:
-            v2_label_closed = "▶ フラグ進行後のガイド"
-            v2_label_open = "▼ フラグ進行後のガイド"
+        if self.is_poe2_second_visit:
+            v2_label_closed = "▶ 2回目のガイド（このエリアに2回目以降に訪れた場合はこちらを表示）"
+            v2_label_open = "▼ 2回目のガイド（このエリアに2回目以降に訪れた場合はこちらを表示）"
+        elif is_poe2_zone:
+            flag_label = (
+                poe2_act4_return_guide_label(
+                    self.zone_id, self.primary_flag_key,
+                )
+                or "フラグ進行後のガイド"
+            )
+            v2_label_closed = f"▶ {flag_label}"
+            v2_label_open = f"▼ {flag_label}"
         else:
             act_num = int(self.zone_id.split("_")[0].replace("act", "")) if self.zone_id and self.zone_id.startswith("act") else 1
             act_range = "Act6-10" if act_num >= 6 else "Act1-5"
@@ -1434,12 +1464,15 @@ class GuideSummaryEditorDialog(QDialog):
 
     COLORS = GuideEditorDialog.COLORS
 
-    def __init__(self, parent, zone_name: str, entry: dict):
+    def __init__(
+        self, parent, zone_name: str, entry: dict, zone_id: str = "",
+    ):
         super().__init__(parent)
         self.setWindowTitle(f"要約編集 — {zone_name}")
         self.resize(520, 460)
 
         self.entry = entry if isinstance(entry, dict) else {}
+        self.zone_id = zone_id
         self.default_guide = self.entry.get("default", {}) if isinstance(self.entry.get("default", {}), dict) else {}
         self.flag_guides = self.entry.get("flags", {}) if isinstance(self.entry.get("flags", {}), dict) else {}
         self.flag_editors = {}
@@ -1485,7 +1518,11 @@ class GuideSummaryEditorDialog(QDialog):
         for flag_key, guide in self.flag_guides.items():
             if not isinstance(guide, dict):
                 continue
-            flag_header = self._build_summary_header(f"フラグ進行後 summary: {flag_key}", flag_key, label_style)
+            flag_label = (
+                poe2_act4_return_guide_label(self.zone_id, flag_key)
+                or f"フラグ進行後 summary: {flag_key}"
+            )
+            flag_header = self._build_summary_header(flag_label, flag_key, label_style)
             body_layout.addLayout(flag_header)
             edit = RichTextEdit()
             edit.set_from_html(guide.get("summary", ""))
@@ -3323,14 +3360,56 @@ class SettingsDialog(QDialog):
     def _open_mini_navi_editor(self, name_edit: QLineEdit, zone_id: str = ""):
         """現在のPoEバージョンのガイド構造で、みになびを編集する。"""
         zone_name = name_edit.text().strip()
+        is_draft = parse_poe2_draft_slot_id(zone_id) is not None
+        if not zone_name and is_draft:
+            zone_name = poe2_draft_slot_label(zone_id)
         if not zone_name or not zone_id:
+            return
+
+        if self.poe_version == POE2 and is_poe2_second_visit_zone(zone_id):
+            guide_v1 = deepcopy(get_visit_guide_for_edit(self.guide_data, zone_id, visit=1))
+            guide_v2 = deepcopy(get_visit_guide_for_edit(self.guide_data, zone_id, visit=2))
+            sections = [
+                {
+                    "kind": "visit",
+                    "title": "1回目",
+                    "visit": 1,
+                    "route": "",
+                    "guide": guide_v1,
+                },
+                {
+                    "kind": "visit",
+                    "title": "2回目",
+                    "visit": 2,
+                    "route": "",
+                    "guide": guide_v2,
+                },
+            ]
+            dialog = MiniNaviEditorDialog(
+                self,
+                f"{zone_name} ({zone_id})",
+                sections,
+                show_direction=False,
+                show_voice_text=True,
+            )
+            if dialog.exec():
+                dialog.apply_to_sections()
+                set_visit_guide_for_edit(self.guide_data, zone_id, guide_v1, visit=1)
+                set_visit_guide_for_edit(self.guide_data, zone_id, guide_v2, visit=2)
+                if is_draft:
+                    upsert_poe2_draft_entry(
+                        self.guide_data,
+                        zone_id,
+                        provisional_name=name_edit.text(),
+                    )
+                self._save_edited_guide_data()
             return
 
         if self.poe_version == POE2:
             raw_entry = self.guide_data.get(zone_id, {})
             if not isinstance(raw_entry, dict):
                 raw_entry = {}
-            if "default" in raw_entry or "flags" in raw_entry:
+            if is_draft or "default" in raw_entry or "flags" in raw_entry:
                 default_guide = raw_entry.setdefault("default", {})
                 if not isinstance(default_guide, dict):
                     default_guide = {}
@@ -3352,7 +3431,10 @@ class SettingsDialog(QDialog):
                 if isinstance(flag_guide, dict):
                     sections.append({
                         "kind": "flag",
-                        "title": f"フラグ進行後: {flag_key}",
+                        "title": (
+                            poe2_act4_return_guide_label(zone_id, flag_key)
+                            or f"フラグ進行後: {flag_key}"
+                        ),
                         "flag_key": flag_key,
                         "guide": flag_guide,
                     })
@@ -3367,6 +3449,12 @@ class SettingsDialog(QDialog):
             if dialog.exec():
                 dialog.apply_to_sections()
                 self.guide_data[zone_id] = raw_entry
+                if is_draft:
+                    upsert_poe2_draft_entry(
+                        self.guide_data,
+                        zone_id,
+                        provisional_name=name_edit.text(),
+                    )
                 self._save_edited_guide_data()
             return
 
@@ -3574,7 +3662,9 @@ class SettingsDialog(QDialog):
         if not zone_name or not zone_id or not zone_id.startswith("poe2_"):
             return
         raw_entry = self.guide_data.get(zone_id, {})
-        dialog = GuideSummaryEditorDialog(self, f"{zone_name} ({zone_id})", raw_entry)
+        dialog = GuideSummaryEditorDialog(
+            self, f"{zone_name} ({zone_id})", raw_entry, zone_id=zone_id,
+        )
         if dialog.exec():
             self.guide_data[zone_id] = dialog.apply_to_entry(raw_entry)
             self._save_edited_guide_data()
@@ -3582,6 +3672,8 @@ class SettingsDialog(QDialog):
     def _open_guide_editor(self, name_edit: QLineEdit, zone_id: str = ""):
         """ガイドデータ編集ダイアログを開く"""
         zone_name = name_edit.text().strip()
+        if not zone_name and parse_poe2_draft_slot_id(zone_id) is not None:
+            zone_name = poe2_draft_slot_label(zone_id)
         if not zone_name or not zone_id:
             return
         
@@ -3616,7 +3708,11 @@ class SettingsDialog(QDialog):
         
         raw_entry = self.guide_data.get(guide_key, {})
         flag_guides = {}
-        if is_poe2_zone and isinstance(raw_entry, dict) and ("default" in raw_entry or "flags" in raw_entry):
+        is_poe2_second_visit = is_poe2_second_visit_zone(zone_id)
+        if is_poe2_second_visit:
+            base_guide = get_visit_guide_for_edit(self.guide_data, guide_key, visit=1)
+            flag_guide = get_visit_guide_for_edit(self.guide_data, guide_key, visit=2)
+        elif is_poe2_zone and isinstance(raw_entry, dict) and ("default" in raw_entry or "flags" in raw_entry):
             base_guide = raw_entry.get("default", {})
             flag_guides = raw_entry.get("flags", {}) if isinstance(raw_entry.get("flags", {}), dict) else {}
             flag_guide = next(iter(flag_guides.values()), {}) if flag_guides else {}
@@ -3662,7 +3758,12 @@ class SettingsDialog(QDialog):
         if dialog.exec():
             guide = dialog.get_guide()
             guide_v2 = dialog.get_guide_v2()
-            if is_poe2_zone:
+            if is_poe2_second_visit:
+                set_visit_guide_for_edit(self.guide_data, guide_key, guide, visit=1)
+                set_visit_guide_for_edit(self.guide_data, guide_key, guide_v2, visit=2)
+                if v2_key in self.guide_data:
+                    del self.guide_data[v2_key]
+            elif is_poe2_zone:
                 if any(v for v in guide.values()) or guide_v2:
                     entry = {
                         key: deepcopy(value)
@@ -3675,7 +3776,9 @@ class SettingsDialog(QDialog):
                     if dialog.primary_flag_key:
                         if guide_v2:
                             entry["flags"][dialog.primary_flag_key] = guide_v2
-                        else:
+                        elif not poe2_act4_return_guide_label(
+                            zone_id, dialog.primary_flag_key,
+                        ):
                             entry["flags"].pop(dialog.primary_flag_key, None)
                     self.guide_data[guide_key] = entry
                 elif guide_key in self.guide_data:
@@ -3705,6 +3808,12 @@ class SettingsDialog(QDialog):
                     del self.guide_data[rkey]
             
             # ガイド編集のSaveで即座にファイル保存（Settings画面のSaveを待たない）
+            if parse_poe2_draft_slot_id(guide_key) is not None:
+                upsert_poe2_draft_entry(
+                    self.guide_data,
+                    guide_key,
+                    provisional_name=name_edit.text(),
+                )
             self._save_edited_guide_data()
 
     def _save_edited_guide_data(self):
@@ -3718,7 +3827,9 @@ class SettingsDialog(QDialog):
     def _save_current_zone_ui_to_memory(self):
         if not hasattr(self, "zone_spinboxes"):
             return
-        zone_data = {}
+        # 設定画面に表示していない章・互換用エリアまで保存時に消さない。
+        # 現在のUIで編集対象になっている章だけを差し替える。
+        zone_data = deepcopy(self.zone_data)
         for act_name, widgets in self.zone_spinboxes.items():
             zones = []
             for _name_edit, zone_id in widgets:
@@ -3805,9 +3916,86 @@ class SettingsDialog(QDialog):
             special_layout.addLayout(special_row)
             self.zone_scroll_inner.addWidget(special_group)
 
+        self.poe2_draft_name_edits = {}
+        if self.poe_version == POE2 and POE2_DRAFT_ACTS and _guide_dev_editor_enabled(
+            self.poe_version, poe2_draft_slot_id(POE2_DRAFT_ACTS[0], 1)
+        ):
+            for act in POE2_DRAFT_ACTS:
+                slot_ids = [
+                    poe2_draft_slot_id(act, slot)
+                    for slot in range(1, poe2_draft_slot_count(act) + 1)
+                ]
+                if not any(slot_id in self.guide_data for slot_id in slot_ids):
+                    continue
+                draft_group = QGroupBox(f"Act {act}（下書きスロット）")
+                draft_group.setObjectName(f"poe2DraftAct{act}Group")
+                draft_layout = QVBoxLayout(draft_group)
+                draft_layout.setSpacing(2)
+                draft_note = QLabel(
+                    "正式エリア未登録の作業枠です。仮エリア名・ガイド・みになびを保存できます。"
+                )
+                draft_note.setWordWrap(True)
+                draft_note.setProperty("uiRole", "muted")
+                draft_layout.addWidget(draft_note)
+                for slot in range(1, poe2_draft_slot_count(act) + 1):
+                    slot_id = poe2_draft_slot_id(act, slot)
+                    draft_row = QHBoxLayout()
+                    draft_row.setSpacing(5)
+
+                    name_edit = QLineEdit(
+                        get_poe2_draft_provisional_name(self.guide_data, slot_id)
+                    )
+                    name_edit.setObjectName(f"draftNameEdit_{slot_id}")
+                    name_edit.setPlaceholderText(f"Act{act} 仮名 {slot:02d}")
+                    name_edit.setFixedWidth(260)
+                    name_edit.editingFinished.connect(
+                        lambda sid=slot_id, editor=name_edit:
+                        self._on_draft_name_editing_finished(sid, editor)
+                    )
+                    self.poe2_draft_name_edits[slot_id] = name_edit
+                    draft_row.addWidget(name_edit)
+
+                    guide_button = QPushButton("ガイド編集")
+                    guide_button.setObjectName(f"guideEditButton_{slot_id}")
+                    guide_button.setToolTip(f"{slot_id} のガイドを編集")
+                    guide_button.setFixedWidth(90)
+                    guide_button.setStyleSheet(Styles.BUTTON)
+                    guide_button.clicked.connect(
+                        lambda checked=False, editor=name_edit, sid=slot_id:
+                        self._open_guide_editor(editor, sid)
+                    )
+                    draft_row.addWidget(guide_button)
+
+                    mini_navi_button = QPushButton("みになび編集")
+                    mini_navi_button.setObjectName(f"miniNaviEditButton_{slot_id}")
+                    mini_navi_button.setToolTip(f"{slot_id} のみになび・読み上げを編集")
+                    mini_navi_button.setFixedWidth(100)
+                    mini_navi_button.setStyleSheet(Styles.BUTTON)
+                    mini_navi_button.clicked.connect(
+                        lambda checked=False, editor=name_edit, sid=slot_id:
+                        self._open_mini_navi_editor(editor, sid)
+                    )
+                    draft_row.addWidget(mini_navi_button)
+
+                    preview_button = QPushButton("本体でプレビュー")
+                    preview_button.setObjectName(f"draftPreviewButton_{slot_id}")
+                    preview_button.setToolTip(
+                        "設定画面を閉じ、ぽえなび本体へ一時表示します"
+                    )
+                    preview_button.setFixedWidth(125)
+                    preview_button.setStyleSheet(Styles.BUTTON)
+                    preview_button.setEnabled(callable(self.guide_preview_callback))
+                    preview_button.clicked.connect(
+                        lambda checked=False, sid=slot_id, editor=name_edit:
+                        self._preview_draft_guide(sid, editor)
+                    )
+                    draft_row.addWidget(preview_button)
+                    draft_row.addStretch()
+                    draft_layout.addLayout(draft_row)
+
+                self.zone_scroll_inner.addWidget(draft_group)
+
         for act_name in get_act_list(self.poe_version):
-            if self.poe_version == POE2 and act_name == "クリア":
-                continue
             act_group = QGroupBox(act_name)
             act_group.setStyleSheet(f"""
                 QGroupBox {{ 
@@ -3943,6 +4131,38 @@ class SettingsDialog(QDialog):
         if hasattr(self, "theme"):
             self._clear_legacy_control_styles(self.zone_scroll_widget)
 
+    def _on_draft_name_editing_finished(
+        self, slot_id: str, name_edit: QLineEdit
+    ):
+        """仮名入力の確定時、変更があった場合のみ保存する。"""
+        if upsert_poe2_draft_entry(self.guide_data, slot_id, name_edit.text()):
+            self._save_edited_guide_data()
+
+    def _flush_poe2_draft_names(self) -> bool:
+        """未確定のドラフト仮名をすべてメモリへ反映し、変更があれば保存する。"""
+        edits = getattr(self, "poe2_draft_name_edits", None)
+        if not edits:
+            return False
+        changed = False
+        for slot_id, name_edit in edits.items():
+            if upsert_poe2_draft_entry(
+                self.guide_data, slot_id, name_edit.text()
+            ):
+                changed = True
+        if changed:
+            self._save_edited_guide_data()
+        return changed
+
+    def _preview_draft_guide(self, slot_id: str, name_edit: QLineEdit):
+        """ドラフトガイドを本体へ一時表示する。"""
+        self._flush_poe2_draft_names()
+        callback = self.guide_preview_callback
+        if not callable(callback):
+            return
+        label = name_edit.text().strip() or poe2_draft_slot_label(slot_id)
+        self.reject()
+        callback(slot_id, f"{label}（下書きプレビュー）")
+
     def _preview_act5_unknown_guide(self):
         """開発用の暫定ガイドを、本体へ進行非保存で一時表示する。"""
         callback = self.guide_preview_callback
@@ -3965,6 +4185,7 @@ class SettingsDialog(QDialog):
     def _on_poe_version_changed(self, poe_version: str, checked: bool):
         if not checked or self.poe_version == poe_version:
             return
+        self._flush_poe2_draft_names()
         self._save_current_zone_ui_to_memory()
         self.poe_version = poe_version
         self.zone_data = self.zone_data_by_version.get(poe_version, self._default_zone_data_for_version(poe_version))
@@ -4000,6 +4221,7 @@ class SettingsDialog(QDialog):
             and not self.gem_shop_search_term_review.validate_term_overrides()
         ):
             return
+        self._flush_poe2_draft_names()
         hotkeys = {
             "start_stop": self.start_stop_btn.key_text,
             "reset": self.reset_btn.key_text,
@@ -4055,6 +4277,7 @@ class SettingsDialog(QDialog):
         self.reset_mini_navi_position_button.setEnabled(False)
 
     def get_settings(self):
+        self._flush_poe2_draft_names()
         self._save_current_zone_ui_to_memory()
         self.town_zones_by_version[self.poe_version] = [z.strip() for z in self.town_zones_edit.toPlainText().split("\n") if z.strip()]
 

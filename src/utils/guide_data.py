@@ -34,6 +34,98 @@ LEAGUE_BONUS_REWARD_PATCH = "0.5.4"
 LEAGUE_BONUS_REWARD_STATUS = "reference"
 ACT2_ROUTE_GUIDES_KEY = "act2_route_guides"
 
+# Act 4で島の奥から「船に戻る」を使った時だけ表示するガイド枠。
+# 訪問回数から都度判定し、進行フラグとしては保存しない。
+POE2_ACT4_RETURN_GUIDE_SLOTS = {
+    "poe2_act4_area01": {
+        "child_zone_id": "poe2_act4_area02",
+        "flag_key": "poe2_act4_return_from_volcanic_warrens",
+        "label": "火山地帯から船へ戻った時のガイド",
+    },
+    "poe2_act4_area03": {
+        "child_zone_id": "poe2_act4_area04",
+        "flag_key": "poe2_act4_return_from_journeys_end",
+        "label": "旅の終わりから船へ戻った時のガイド",
+    },
+    "poe2_act4_area05": {
+        "child_zone_id": "poe2_act4_area06",
+        "flag_key": "poe2_act4_return_from_solitary_confinement",
+        "label": "監禁独房から船へ戻った時のガイド",
+    },
+    "poe2_act4_area07": {
+        "child_zone_id": "poe2_act4_area08",
+        "flag_key": "poe2_act4_return_from_singing_caverns",
+        "label": "歌う大洞窟から船へ戻った時のガイド",
+    },
+    "poe2_act4_area10": {
+        "child_zone_id": "poe2_act4_area12",
+        "flag_key": "poe2_act4_return_from_trial_of_the_ancestors",
+        "label": "祖先の試練から船へ戻った時のガイド",
+    },
+}
+
+
+def get_poe2_act4_return_guide_flag(
+    zone_id: str | None,
+    zone_visit_counts: dict | None,
+) -> str | None:
+    """Act 4の帰船後ガイド条件が成立していれば専用フラグを返す。"""
+    slot = POE2_ACT4_RETURN_GUIDE_SLOTS.get(zone_id or "")
+    if not slot or not isinstance(zone_visit_counts, dict):
+        return None
+    parent_visits = zone_visit_counts.get(zone_id, 0)
+    child_visits = zone_visit_counts.get(slot["child_zone_id"], 0)
+    if parent_visits >= 2 and child_visits >= 1:
+        return slot["flag_key"]
+    return None
+
+
+def poe2_act4_return_guide_label(zone_id: str, flag_key: str) -> str | None:
+    """Act 4の帰船後ガイド枠に対応する編集UI向け名称を返す。"""
+    slot = POE2_ACT4_RETURN_GUIDE_SLOTS.get(zone_id)
+    if slot and slot["flag_key"] == flag_key:
+        return slot["label"]
+    return None
+
+
+def poe2_act4_return_guide_flag_key(zone_id: str) -> str | None:
+    """エリアに割り当てた帰船後ガイドのフラグキーを返す。"""
+    slot = POE2_ACT4_RETURN_GUIDE_SLOTS.get(zone_id)
+    return slot["flag_key"] if slot else None
+
+
+# 旅の終わりは初回訪問中の会話フラグで即座に2段階目ガイドへ切り替えず、
+# 会話フラグが保存済み、かつ2回目以降の訪問時にのみ有効化する。
+POE2_ACT4_JOURNEYS_END_ZONE_ID = "poe2_act4_area04"
+POE2_ACT4_HARTLIN_FLAG = "act4_hartlin_dead"
+
+
+def derive_guide_active_flags(
+    progress_flags: set[str] | None,
+    zone_id: str | None,
+    zone_visit_counts: dict | None,
+) -> set[str]:
+    """保存済み進行フラグへ、その場で導出するガイド条件を加える。"""
+    active_flags = set(progress_flags or ())
+    return_guide_flag = get_poe2_act4_return_guide_flag(
+        zone_id, zone_visit_counts,
+    )
+    if return_guide_flag:
+        active_flags.add(return_guide_flag)
+    if zone_id == POE2_ACT4_JOURNEYS_END_ZONE_ID:
+        visits = (
+            zone_visit_counts.get(zone_id, 0)
+            if isinstance(zone_visit_counts, dict)
+            else 0
+        )
+        if not (
+            isinstance(visits, int)
+            and not isinstance(visits, bool)
+            and visits >= 2
+        ):
+            active_flags.discard(POE2_ACT4_HARTLIN_FLAG)
+    return active_flags
+
 
 def normalize_league_bonus_reward(value) -> dict | None:
     """固定報酬データを表示用の安全な形へ正規化する。"""
@@ -288,6 +380,9 @@ def _entry_has_display_content(entry: dict) -> bool:
     if isinstance(mini_navi, dict):
         text = mini_navi.get("text")
         if isinstance(text, str) and text.strip():
+            return True
+        voice_text = mini_navi.get("voice_text")
+        if isinstance(voice_text, str) and voice_text.strip():
             return True
         pages = mini_navi.get("pages")
         if isinstance(pages, list) and pages:
@@ -578,6 +673,12 @@ def get_visit_guide_for_edit(guide_data: dict, zone_id: str, visit: int = 1, rou
         visits = container.get("visits", {}) if isinstance(container, dict) else {}
         guide = visits.get(str(visit), {}) if isinstance(visits, dict) else {}
         return guide if isinstance(guide, dict) else {}
+    if not route and visit == 1 and isinstance(entry, dict):
+        if _is_structured_flag_entry(entry):
+            default_guide = entry.get("default", {})
+            return default_guide if isinstance(default_guide, dict) else {}
+        if not _entry_has_guide_payload(entry):
+            return {}
     key = zone_id if not route and visit == 1 else f"{zone_id}{'~' + route if route else ''}{'@' + str(visit) if visit != 1 else ''}"
     guide = guide_data.get(key, {})
     return guide if isinstance(guide, dict) else {}
@@ -587,8 +688,24 @@ def set_visit_guide_for_edit(guide_data: dict, zone_id: str, guide: dict, visit:
     """編集UI用: 指定visitのガイドを新visits構造に保存。"""
     entry = guide_data.get(zone_id)
     if not isinstance(entry, dict) or not _is_visits_entry(entry):
-        old_base = entry if isinstance(entry, dict) and _entry_has_guide_payload(entry) else {}
-        entry = {"visits": {}}
+        preserved_meta = {}
+        old_base = {}
+        if isinstance(entry, dict):
+            if _is_structured_flag_entry(entry):
+                default_guide = entry.get("default")
+                if isinstance(default_guide, dict) and _dict_has_meaningful_content(default_guide):
+                    old_base = default_guide
+                preserved_meta = {
+                    k: v for k, v in entry.items()
+                    if k not in {"default", "flags"}
+                }
+            elif _entry_has_guide_payload(entry):
+                guide_keys = {"objective", "layout", "tips", "direction", "summary", "level", "mini_navi", "flags"}
+                old_base = {k: v for k, v in entry.items() if k in guide_keys}
+                preserved_meta = {k: v for k, v in entry.items() if k not in guide_keys}
+            else:
+                preserved_meta = dict(entry)
+        entry = {**preserved_meta, "visits": {}}
         if old_base:
             entry["visits"]["1"] = old_base
         guide_data[zone_id] = entry
@@ -710,3 +827,180 @@ def format_guide_html(
         parts.append(f"<p style='margin:0;'><b style='color:#b0ff7b;'>💡 Tips / 注意点</b><br><span style='color:#ffffff;'>{tips_html}</span></p>")
     
     return "<span style='font-size:6px; line-height:50%;'><br></span>".join(parts)
+
+
+POE2_DRAFT_ACTS = (5, 6)
+POE2_DRAFT_SLOTS_BY_ACT = {
+    5: 19,
+    6: 15,
+}
+POE2_DRAFT_METADATA_KEY = "draft"
+POE2_SECOND_VISIT_ZONE_IDS = frozenset({
+    "poe2_act5_area05",  # パトロンプラザ
+    "poe2_act5_area08",  # 聖なる墓地
+    "poe2_act5_area11",  # 堕ちたる屋敷
+})
+POE2_DRAFT_SECOND_VISIT_SLOT_IDS = frozenset({
+    "poe2_draft_act5_slot08",  # 聖なる墓地
+    "poe2_draft_act5_slot11",  # 堕ちたる屋敷
+})
+
+
+def poe2_draft_slot_count(act: int) -> int:
+    """指定ActのPoE2ドラフトガイドスロット数を返す。"""
+    if act not in POE2_DRAFT_SLOTS_BY_ACT:
+        raise ValueError(f"unsupported PoE2 draft act: {act}")
+    return POE2_DRAFT_SLOTS_BY_ACT[act]
+
+
+def is_poe2_second_visit_zone(zone_id: str | None) -> bool:
+    """PoE2で訪問回数ベース（1回目/2回目）の編集枠を持つゾーンかどうか。"""
+    return isinstance(zone_id, str) and (
+        zone_id in POE2_SECOND_VISIT_ZONE_IDS
+        or zone_id in POE2_DRAFT_SECOND_VISIT_SLOT_IDS
+    )
+
+
+def poe2_draft_slot_id(act: int, slot: int) -> str:
+    """PoE2ドラフトガイドスロットの安定IDを返す。"""
+    max_slot = poe2_draft_slot_count(act)
+    if not 1 <= slot <= max_slot:
+        raise ValueError(f"unsupported PoE2 draft slot: {slot}")
+    return f"poe2_draft_act{act}_slot{slot:02d}"
+
+
+def poe2_draft_slot_label(guide_id: str) -> str:
+    """下書き枠の人間向け表示名を返す。"""
+    parsed = parse_poe2_draft_slot_id(guide_id)
+    if parsed is None:
+        return guide_id
+    act, slot = parsed
+    return f"Act {act} 下書き {slot:02d}"
+
+
+def parse_poe2_draft_slot_id(guide_id: str) -> tuple[int, int] | None:
+    """poe2_draft_act{5|6}_slot{NN} を (act, slot) に分解する。"""
+    if not isinstance(guide_id, str) or not guide_id.startswith("poe2_draft_act"):
+        return None
+    parts = guide_id.split("_")
+    if len(parts) != 4 or parts[0] != "poe2" or parts[1] != "draft":
+        return None
+    act_part, slot_part = parts[2], parts[3]
+    if not act_part.startswith("act") or not slot_part.startswith("slot"):
+        return None
+    try:
+        act = int(act_part[3:])
+        slot = int(slot_part[4:])
+    except ValueError:
+        return None
+    max_slot = POE2_DRAFT_SLOTS_BY_ACT.get(act)
+    if max_slot is None or not (1 <= slot <= max_slot):
+        return None
+    return act, slot
+
+
+def _dict_has_meaningful_content(data: dict) -> bool:
+    if not isinstance(data, dict):
+        return False
+    for value in data.values():
+        if isinstance(value, str):
+            if value.strip():
+                return True
+        elif isinstance(value, dict):
+            if _dict_has_meaningful_content(value):
+                return True
+        elif isinstance(value, list):
+            if any(
+                (isinstance(item, str) and item.strip())
+                or (isinstance(item, dict) and _dict_has_meaningful_content(item))
+                or (not isinstance(item, (str, dict)) and bool(item))
+                for item in value
+            ):
+                return True
+        elif value:
+            return True
+    return False
+
+
+def _has_meaningful_guide_content(entry: dict) -> bool:
+    if not isinstance(entry, dict):
+        return False
+    if _dict_has_meaningful_content(entry.get("default", {})):
+        return True
+    flags = entry.get("flags")
+    if isinstance(flags, dict):
+        for flag_entry in flags.values():
+            if _dict_has_meaningful_content(flag_entry):
+                return True
+    visits = entry.get("visits")
+    if isinstance(visits, dict):
+        for visit_entry in visits.values():
+            if _dict_has_meaningful_content(visit_entry):
+                return True
+    routes = entry.get("routes")
+    if isinstance(routes, dict):
+        for route_entry in routes.values():
+            if _dict_has_meaningful_content(route_entry):
+                return True
+    return False
+
+
+def get_poe2_draft_provisional_name(guide_data: dict, guide_id: str) -> str:
+    """ドラフトスロットの仮名を返す。"""
+    if not isinstance(guide_data, dict):
+        return ""
+    entry = guide_data.get(guide_id)
+    if not isinstance(entry, dict):
+        return ""
+    metadata = entry.get(POE2_DRAFT_METADATA_KEY, {})
+    if not isinstance(metadata, dict):
+        return ""
+    name = metadata.get("provisional_name", "")
+    return name if isinstance(name, str) else ""
+
+
+def upsert_poe2_draft_entry(
+    guide_data: dict,
+    guide_id: str,
+    provisional_name: str | None = None,
+) -> bool:
+    """PoE2ドラフトスロットをスパースに更新・整理する。変更があればTrueを返す。"""
+    parsed = parse_poe2_draft_slot_id(guide_id)
+    if parsed is None or not isinstance(guide_data, dict):
+        return False
+    act, slot = parsed
+    existing = guide_data.get(guide_id)
+    entry = dict(existing) if isinstance(existing, dict) else {}
+
+    if provisional_name is not None:
+        name = provisional_name.strip()
+    else:
+        metadata = entry.get(POE2_DRAFT_METADATA_KEY, {})
+        raw_name = (
+            metadata.get("provisional_name", "")
+            if isinstance(metadata, dict)
+            else ""
+        )
+        name = raw_name.strip() if isinstance(raw_name, str) else ""
+
+    if isinstance(entry.get("visits"), dict) and not entry["visits"]:
+        entry.pop("visits", None)
+
+    has_guide = _has_meaningful_guide_content(entry)
+    if not name and not has_guide:
+        if guide_id in guide_data:
+            del guide_data[guide_id]
+            return True
+        return False
+
+    entry[POE2_DRAFT_METADATA_KEY] = {
+        "is_draft": True,
+        "act": act,
+        "slot": slot,
+        "provisional_name": name,
+    }
+
+    if existing == entry:
+        return False
+    guide_data[guide_id] = entry
+    return True

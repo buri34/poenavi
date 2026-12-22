@@ -11,7 +11,7 @@ from src.utils.poe2_act5_fallback import (
     should_capture_act5_unknown_start,
     should_use_act5_unknown_guide,
 )
-from src.utils.poe_version_data import POE1, POE2
+from src.utils.poe_version_data import POE1, POE2, get_town_zones
 
 
 def _should_capture(**overrides):
@@ -34,6 +34,7 @@ def test_captures_first_unknown_non_town_after_act4():
 
 def test_rejects_town_hideout_and_registered_zones():
     assert not _should_capture(is_town=True)
+    assert not _should_capture(zone_name="隠れ家")
     assert not _should_capture(zone_name="鰤の隠れ家")
     assert not _should_capture(zone_name="Buri's Hideout")
     assert not _should_capture(zone_id="poe2_act5_area01")
@@ -67,8 +68,11 @@ def test_does_not_replace_a_captured_zone():
 
 
 def test_hideout_name_detection_is_case_insensitive_for_english():
+    assert is_hideout_zone_name("隠れ家")
     assert is_hideout_zone_name("翡翠の隠れ家")
     assert is_hideout_zone_name("Forgotten HIDEOUT")
+    assert not is_hideout_zone_name("隠れ場所")
+    assert not is_hideout_zone_name("The Hideaway")
     assert not is_hideout_zone_name("Unknown Campaign Area")
 
 
@@ -104,6 +108,9 @@ def test_later_unknown_guide_keeps_registered_town_hideout_and_version_guards():
         **{**common, "zone_id": "poe2_act6_area01"}
     )
     assert not should_use_act5_unknown_guide(**{**common, "is_town": True})
+    assert not should_use_act5_unknown_guide(
+        **{**common, "zone_name": "隠れ家"}
+    )
     assert not should_use_act5_unknown_guide(
         **{**common, "zone_name": "鰤の隠れ家"}
     )
@@ -200,12 +207,17 @@ def test_authored_act4_completion_guide_points_to_act5():
     guide_data = json.loads(guide_path.read_text(encoding="utf-8"))
 
     guide = guide_data["poe2_act4_area16"]["flags"]["act4_tavakai_dead"]
-    assert guide["objective"].endswith("フードをかぶった者に話して、Act5へ行く")
+    assert guide["objective"].endswith(
+        "フードをかぶった者⇒セケマのアサラ⇒マコルに話して、Act5へ行く"
+    )
     assert "ヴァスティリ" not in guide["objective"]
+    assert (
+        "フードをかぶった者⇒セケマのアサラ⇒マコルに話して"
+        in guide["mini_navi"]["text"]
+    )
     assert "Act5" in guide["mini_navi"]["text"]
     assert guide["mini_navi"]["voice_text"].endswith("Act5へ行きます。")
     assert guide["tips"] == ""
-    assert guide["summary"] == guide["objective"]
     assert all(
         "幕間" not in text
         for text in (
@@ -216,3 +228,77 @@ def test_authored_act4_completion_guide_points_to_act5():
             guide["mini_navi"]["voice_text"],
         )
     )
+
+
+def test_poe2_campaign_towns_and_migrated_formal_act5_6_guides():
+    repo_root = Path(__file__).resolve().parents[1]
+    expected_towns = (
+        "隠れ場所",
+        "The Hideaway",
+        "残骸",
+        "All That Remains",
+        "ジッグラトの避難所",
+        "The Ziggurat Refuge",
+    )
+    for town_name in expected_towns:
+        assert town_name in get_town_zones(POE2)
+        assert town_name not in get_town_zones(POE1)
+
+    zone_master = json.loads(
+        (repo_root / "data" / "zone_data.json").read_text(encoding="utf-8")
+    )
+    for town_name in expected_towns:
+        assert town_name in zone_master["town_zones_by_version"][POE2]
+        assert town_name not in zone_master["town_zones_by_version"][POE1]
+
+    guide_data = json.loads(
+        (repo_root / "guide_data_poe2.json").read_text(encoding="utf-8")
+    )
+    assert not any(key.startswith("poe2_draft_") for key in guide_data)
+    assert not any(
+        isinstance(entry, dict) and "draft" in entry
+        for entry in guide_data.values()
+    )
+
+    # Formal Act 5 guides exist for all non-town areas; Hideaway has no empty entry
+    assert "poe2_act5_area01" in guide_data
+    assert "poe2_act5_area02" not in guide_data
+    for area_num in range(3, 19):
+        assert f"poe2_act5_area{area_num:02d}" in guide_data
+
+    # Formal Act 6 guides exist for area01..08; Ziggurat Refuge has no empty entry
+    for area_num in range(1, 9):
+        assert f"poe2_act6_area{area_num:02d}" in guide_data
+    assert "poe2_act6_area09" not in guide_data
+
+    expected_act5_tail = {
+        "poe2_act5_area16": "貴族のテラス",
+        "poe2_act5_area17": "救世主の広場",
+        "poe2_act5_area18": "Act6へ",
+    }
+    for zone_id, objective_fragment in expected_act5_tail.items():
+        entry = guide_data[zone_id]
+        assert objective_fragment in entry["default"]["objective"]
+
+    # Plaza of Patrons merged visits 1 and 2
+    plaza = guide_data["poe2_act5_area05"]
+    assert set(plaza["visits"]) == {"1", "2"}
+    assert "大闘技場" in plaza["visits"]["1"]["objective"]
+    assert "大闘技場" in plaza["visits"]["1"]["mini_navi"]["text"]
+    assert "永遠なる万神殿" in plaza["visits"]["2"]["objective"]
+    assert "flags" not in plaza
+    assert "default" not in plaza
+
+    # Hallowed Tombs and Fallen Estates preserve visits 1 and 2
+    for zone_id in ("poe2_act5_area08", "poe2_act5_area11"):
+        entry = guide_data[zone_id]
+        assert set(entry["visits"]) == {"1", "2"}
+        assert entry["visits"]["1"]["objective"]
+        assert entry["visits"]["1"]["mini_navi"]["text"]
+        assert entry["visits"]["2"]["objective"]
+        assert entry["visits"]["2"]["mini_navi"]["text"]
+        assert "flags" not in entry
+        assert "default" not in entry
+
+    # All That Remains preserves its authored guide despite being a town
+    assert "穢れた大地" in guide_data["poe2_act6_area01"]["default"]["objective"]

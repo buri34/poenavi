@@ -1749,6 +1749,39 @@ def test_reported_breach_tablet_resolves_uses_and_variable_rare_monster_line():
     ]
 
 
+def test_reported_ritual_tablet_resolves_variable_additional_rerolls():
+    item = parse_item_text("""アイテムクラス: 石板
+レアリティ: レア
+神話の扇動
+リチュアルの石板
+--------
+アイテムレベル: 80
+--------
+{ 暗黙モッド }
+マップにリチュアルの祭壇を追加する
+残り使用回数 10回
+--------
+{ プレフィックスモッド「高い」 (ティア: 1) }
+マップでの獲得経験値が18(12-18)%増加する
+{ プレフィックスモッド「溢れる」 (ティア: 1) }
+マップのモンスターレアリティが20(15-20)%増加する
+{ サフィックスモッド 「教義の」 (ティア: 1) }
+マップのリチュアルの祭壇で恩寵のリロールでコストとして消費するトリビュートが28(30-20)%減少する
+{ サフィックスモッド 「祈願の」 (ティア: 1) }
+マップのリチュアルの祭壇は恩寵を追加で3(1-3)回リロールできる
+--------
+自身のマップデバイスで使用してマップにモッドを追加できる。""")
+
+    rerolls = next(
+        mod for mod in item.modifiers if mod.stat_id == "explicit.stat_120737942"
+    )
+    assert (rerolls.values, rerolls.roll_min, rerolls.roll_max) == (
+        (3.0,), 1.0, 3.0,
+    )
+    assert (rerolls.affix, rerolls.tier) == ("suffix", 1)
+    assert unresolved_modifier_warnings(item, poe2_trade_filters(item)) == ()
+
+
 def test_phase45_runemastered_base_and_desecrated_state_are_not_collapsed():
     text = (Path(__file__).parent / "fixtures" / "poe2" / "phase45_runemastered_ja.txt").read_text(
         encoding="utf-8"

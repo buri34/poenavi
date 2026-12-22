@@ -19,6 +19,8 @@ import unicodedata
 from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from datetime import timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -27,6 +29,7 @@ import certifi
 
 from src.utils.config_manager import ConfigManager
 from src.utils.poe_version_data import POE1, POE2
+from src.version import APP_VERSION
 
 HOUR_SECONDS = 3600
 WINDOW_HOURS = 24
@@ -432,6 +435,48 @@ def _read_official_exchange_payload(
         return json.load(response)
 
 
+def _parse_retry_after(value: str | None, *, now: float | None = None) -> float | None:
+    if value is None:
+        return None
+    raw = value.strip()
+    if not raw:
+        return None
+    try:
+        seconds = float(raw)
+    except ValueError:
+        seconds = None
+    if seconds is not None:
+        if math.isfinite(seconds) and seconds >= 0:
+            return seconds
+        return None
+    try:
+        dt = parsedate_to_datetime(raw)
+    except (TypeError, ValueError):
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    current_time = time.time() if now is None else now
+    return max(0.0, dt.timestamp() - current_time)
+
+
+def _read_official_exchange_payload_with_retry(
+    request: Request,
+    *,
+    context: ssl.SSLContext | None = None,
+) -> object:
+    try:
+        return _read_official_exchange_payload(request, context=context)
+    except HTTPError as exc:
+        if exc.code != 429:
+            raise
+        retry_after = exc.headers.get("Retry-After") if exc.headers is not None else None
+        delay = _parse_retry_after(retry_after)
+        if delay is None:
+            raise
+        time.sleep(delay)
+        return _read_official_exchange_payload(request, context=context)
+
+
 def _default_fetcher(profile: RealmProfile, hour: int) -> dict:
     url = f"https://web.poecdn.com/api/currency-exchange{profile.api_path}/{hour}"
     request = Request(
@@ -439,16 +484,16 @@ def _default_fetcher(profile: RealmProfile, hour: int) -> dict:
         headers={
             "Accept": "application/json",
             "Accept-Encoding": "identity",
-            "User-Agent": "PoENavi/poetore-official-shadow",
+            "User-Agent": f"PoENavi/{APP_VERSION} (contact: https://github.com/buri34/poenavi)",
         },
     )
     try:
-        payload = _read_official_exchange_payload(request)
+        payload = _read_official_exchange_payload_with_retry(request)
     except (URLError, ssl.SSLError, ssl.CertificateError) as exc:
         if classify_sync_failure(exc) not in CERTIFI_FALLBACK_REASONS:
             raise
         fallback_context = ssl.create_default_context(cafile=certifi.where())
-        payload = _read_official_exchange_payload(
+        payload = _read_official_exchange_payload_with_retry(
             request,
             context=fallback_context,
         )

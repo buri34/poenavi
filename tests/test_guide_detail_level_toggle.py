@@ -14,6 +14,9 @@ from src.utils.poe_version_data import POE1, POE2
 from src.utils.poe2_act5_fallback import POE2_ACT5_UNKNOWN_START_GUIDE_ID
 
 
+POE2_DRAFT_GUIDE_ID = "poe2_draft_act5_slot01"
+
+
 @unittest.skipIf(MainWindow is None, f"GUI dependencies unavailable: {IMPORT_ERROR}")
 class GuideDetailLevelToggleTest(unittest.TestCase):
     @patch("src.ui.main_window.load_guide_data")
@@ -76,6 +79,104 @@ class GuideDetailLevelToggleTest(unittest.TestCase):
         self.assertIsNone(window._active_guide_preview_id)
         self.assertEqual(result, "handled")
         window._handle_zone_entered.assert_called_once_with("実際のエリア", True)
+
+    @patch("src.ui.main_window.load_guide_data")
+    def test_settings_preview_accepts_poe2_draft_guide(
+        self, load_guide_data_mock,
+    ):
+        guide_data = {
+            POE2_DRAFT_GUIDE_ID: {
+                "draft": {
+                    "is_draft": True,
+                    "act": 5,
+                    "slot": 1,
+                    "provisional_name": "仮エリア",
+                },
+                "default": {"objective": "下書き本文"},
+                "flags": {},
+            }
+        }
+        load_guide_data_mock.return_value = guide_data
+        window = MainWindow.__new__(MainWindow)
+        window.poe_version = POE2
+        window.guide_expanded = True
+        window.zone_label = Mock()
+        window.advice_label = Mock()
+        window._update_guide_and_map = Mock()
+        window.showNormal = Mock()
+        window.raise_ = Mock()
+        window.activateWindow = Mock()
+
+        window._preview_guide_from_settings(
+            POE2_DRAFT_GUIDE_ID,
+            "仮エリア（下書きプレビュー）",
+        )
+
+        self.assertIs(window.guide_data, guide_data)
+        self.assertEqual(window._active_guide_preview_id, POE2_DRAFT_GUIDE_ID)
+        window._update_guide_and_map.assert_called_once_with(
+            "仮エリア（下書きプレビュー）",
+            None,
+            1,
+            zone_changed=False,
+        )
+
+    def test_draft_preview_id_resolves_its_own_guide(self):
+        window = MainWindow.__new__(MainWindow)
+        window.poe_version = POE2
+        window.config = {
+            "mini_guide_overlay": {"enabled": True, "display_mode": "standard"},
+        }
+        window.guide_data = {
+            POE2_DRAFT_GUIDE_ID: {
+                "draft": {
+                    "is_draft": True,
+                    "act": 5,
+                    "slot": 1,
+                    "provisional_name": "仮エリア",
+                },
+                "default": {
+                    "objective": "下書き本文",
+                    "mini_navi": {"text": "下書きみになび"},
+                },
+                "flags": {},
+            }
+        }
+        window._active_guide_preview_id = POE2_DRAFT_GUIDE_ID
+        window._poe2_act5_unknown_start_zone = None
+        window.progress_flags = set()
+        window.visit_override = None
+        window.zone_data = {}
+        window.part2_mode = False
+        window.guide_font_size = 18
+        window.player_level = 1
+        window.monster_levels = {}
+        window._restoring = False
+        window.guide_text_label = Mock()
+        window.mini_navi_overlay = Mock()
+        window.map_thumbnail = Mock()
+        window._current_area_note = ""
+        window._last_voicevox_guide_key = None
+        window._update_area_note = Mock()
+        window._update_poelab_link_visibility = Mock()
+        window._speak_poe2_guide = Mock()
+        window._is_town_zone = Mock(return_value=False)
+
+        window._update_guide_and_map(
+            "仮エリア（下書きプレビュー）",
+            None,
+            1,
+            zone_changed=False,
+        )
+
+        rendered_html = window.guide_text_label.setText.call_args.args[0]
+        self.assertIn("下書き本文", rendered_html)
+        window.mini_navi_overlay.update_content.assert_called_once_with(
+            {"text": "下書きみになび", "direction": "none"},
+            None,
+            zone_id=None,
+            has_area_note=False,
+        )
 
     def test_act5_unknown_start_zone_uses_reserved_guide(self):
         window = MainWindow.__new__(MainWindow)
@@ -175,7 +276,7 @@ class GuideDetailLevelToggleTest(unittest.TestCase):
 
         window._refresh_mini_navi_toggle()
 
-        window.mini_navi_toggle_btn.setText.assert_called_with("みになびをON")
+        window.mini_navi_toggle_btn.setText.assert_called_with("みになびON")
         window.mini_navi_toggle_btn.setVisible.assert_called_once_with(True)
 
     def test_mini_navi_toggle_is_visible_in_poe1_when_guide_expanded(self):
@@ -187,7 +288,7 @@ class GuideDetailLevelToggleTest(unittest.TestCase):
 
         window._refresh_mini_navi_toggle()
 
-        window.mini_navi_toggle_btn.setText.assert_called_with("みになびをON")
+        window.mini_navi_toggle_btn.setText.assert_called_with("みになびON")
         window.mini_navi_toggle_btn.setVisible.assert_called_once_with(True)
 
     def test_switching_to_poe2_keeps_mini_navi_and_recreates_old_poe1_poetore(self):
@@ -415,10 +516,10 @@ class GuideDetailLevelToggleTest(unittest.TestCase):
             window.poe_version = poe_version
             for locked in (True, False):
                 window.config = {"mini_guide_overlay": {"enabled": True, "locked": locked}}
-                self.assertEqual(window._mini_navi_toggle_text(), "みになびをOFF")
+                self.assertEqual(window._mini_navi_toggle_text(), "みになびOFF")
 
                 window.config["mini_guide_overlay"]["enabled"] = False
-                self.assertEqual(window._mini_navi_toggle_text(), "みになびをON")
+                self.assertEqual(window._mini_navi_toggle_text(), "みになびON")
 
     def test_mini_navi_main_toggle_does_not_change_lock_state(self):
         for locked in (True, False):

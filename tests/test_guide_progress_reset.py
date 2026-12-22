@@ -13,6 +13,55 @@ from src.utils.new_character_history import NewCharacterHistoryResult
 from src.utils.poe_version_data import POE1, POE2
 
 
+class FakeResetMessageBox:
+    class Icon:
+        Warning = "warning"
+
+    class ButtonRole:
+        AcceptRole = "accept"
+        RejectRole = "reject"
+
+    click_role = "reject"
+    instance = None
+
+    def __init__(self, parent):
+        self.parent = parent
+        self.buttons = []
+        self.default_button = None
+        self.escape_button = None
+        self.clicked_button = None
+        type(self).instance = self
+
+    def setWindowTitle(self, title):
+        self.title = title
+
+    def setIcon(self, icon):
+        self.icon = icon
+
+    def setText(self, text):
+        self.text = text
+
+    def addButton(self, text, role):
+        button = object()
+        self.buttons.append((text, role, button))
+        return button
+
+    def setDefaultButton(self, button):
+        self.default_button = button
+
+    def setEscapeButton(self, button):
+        self.escape_button = button
+
+    def exec(self):
+        self.clicked_button = next(
+            button for _text, role, button in self.buttons
+            if role == type(self).click_role
+        )
+
+    def clickedButton(self):
+        return self.clicked_button
+
+
 class GuideProgressResetTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -108,10 +157,62 @@ class GuideProgressResetTest(unittest.TestCase):
         self.assertEqual(window.accumulated_time, 123.4)
         self.assertEqual(window.lap_times, [10.0, 20.0])
 
+    def test_main_reset_confirmation_adds_poe1_act6_to_10_guidance_only_when_needed(self):
+        window = MainWindow.__new__(MainWindow)
+        window.poe_version = POE1
+        window.part2_mode = False
+
+        base_text = MainWindow._guide_progress_reset_confirmation_text(window)
+        self.assertEqual(
+            base_text,
+            "ガイドの訪問回数と進行状況を初期状態に戻します。\n"
+            "タイマー・ラップ記録・設定は変更されません。\n"
+            "リセットしますか？",
+        )
+
+        window.part2_mode = True
+        self.assertEqual(
+            MainWindow._guide_progress_reset_confirmation_text(window),
+            base_text
+            + "\n\nリセット後は各エリアのガイドについて、Act切替ボタンを押下して"
+            "Act 6-10へ切り替え直してください。",
+        )
+
+        window.poe_version = POE2
+        self.assertEqual(
+            MainWindow._guide_progress_reset_confirmation_text(window),
+            base_text,
+        )
+
+    def test_main_reset_confirmation_uses_named_buttons_and_defaults_to_cancel(self):
+        window = MainWindow.__new__(MainWindow)
+        window.poe_version = POE1
+        window.part2_mode = False
+        window._reset_guide_progress_from_settings = Mock()
+
+        FakeResetMessageBox.click_role = "reject"
+        with patch("src.ui.main_window.QMessageBox", FakeResetMessageBox):
+            MainWindow.confirm_guide_progress_reset(window)
+
+        message = FakeResetMessageBox.instance
+        self.assertEqual(message.title, "ガイド進行度のリセット")
+        self.assertEqual(
+            [(text, role) for text, role, _button in message.buttons],
+            [("リセット", "accept"), ("キャンセル", "reject")],
+        )
+        cancel_button = message.buttons[1][2]
+        self.assertIs(message.default_button, cancel_button)
+        self.assertIs(message.escape_button, cancel_button)
+        window._reset_guide_progress_from_settings.assert_not_called()
+
+        FakeResetMessageBox.click_role = "accept"
+        with patch("src.ui.main_window.QMessageBox", FakeResetMessageBox):
+            MainWindow.confirm_guide_progress_reset(window)
+        window._reset_guide_progress_from_settings.assert_called_once_with(POE1)
+
     def test_clear_progress_forgets_captured_act5_unknown_start_zone(self):
         window = MainWindow.__new__(MainWindow)
         window.progress_flags = {"act4_tavakai_dead"}
-        window.interlude_ready = set()
         window.zone_visit_counts = {}
         window._poe2_act5_unknown_start_zone = "未知のAct5エリア"
         window.act4_checklist_state = Act4ChecklistState()
@@ -211,7 +312,6 @@ class GuideProgressResetTest(unittest.TestCase):
             window = MainWindow.__new__(MainWindow)
             window.poe_version = POE2
             window.progress_flags = {"act2_traitor_clear"}
-            window.interlude_ready = {"old"}
             window.zone_visit_counts = {"poe2_act2_area06": 2}
             window._last_visit_key = "poe2_act2_area06"
             window._visited_town = True
@@ -239,7 +339,6 @@ class GuideProgressResetTest(unittest.TestCase):
             window = MainWindow.__new__(MainWindow)
             window.poe_version = POE1
             window.progress_flags = {"act7_crypt_enter"}
-            window.interlude_ready = {"old"}
             window.zone_visit_counts = {"act7_area2": 2}
             window._last_visit_key = "act7_area2"
             window._visited_town = True
@@ -484,7 +583,6 @@ class GuideProgressResetTest(unittest.TestCase):
             window = MainWindow.__new__(MainWindow)
             window.poe_version = POE2
             window.progress_flags = {"act2_traitor_clear"}
-            window.interlude_ready = {"old"}
             window.zone_visit_counts = {"poe2_act2_area06": 2}
             window._last_visit_key = "poe2_act2_area06"
             window._visited_town = True
@@ -550,6 +648,22 @@ class GuideProgressResetTest(unittest.TestCase):
         window._reset_guide_progress_from_settings.assert_not_called()
         self.assertEqual(window._last_log_zone, "川岸")
         window._save_progress_flags.assert_called_once_with()
+
+    def test_guide_text_toggle_uses_short_labels(self):
+        from PySide6.QtWidgets import QPushButton
+        window = MainWindow.__new__(MainWindow)
+        window.guide_text_expanded = True
+        window.guide_text_toggle_btn = QPushButton("▼ 本文")
+        window.guide_text_frame = Mock()
+        window._adjust_panel_or_main = Mock()
+
+        MainWindow.toggle_guide_text(window)
+        self.assertFalse(window.guide_text_expanded)
+        self.assertEqual(window.guide_text_toggle_btn.text(), "▶ 本文")
+
+        MainWindow.toggle_guide_text(window)
+        self.assertTrue(window.guide_text_expanded)
+        self.assertEqual(window.guide_text_toggle_btn.text(), "▼ 本文")
 
 
 if __name__ == "__main__":
