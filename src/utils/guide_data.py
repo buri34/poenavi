@@ -835,6 +835,11 @@ POE2_DRAFT_SLOTS_BY_ACT = {
     6: 15,
 }
 POE2_DRAFT_METADATA_KEY = "draft"
+POE2_SECOND_VISIT_ZONE_IDS = frozenset({
+    "poe2_act5_area05",  # パトロンプラザ
+    "poe2_act5_area08",  # 聖なる墓地
+    "poe2_act5_area11",  # 堕ちたる屋敷
+})
 POE2_DRAFT_SECOND_VISIT_SLOT_IDS = frozenset({
     "poe2_draft_act5_slot08",  # 聖なる墓地
     "poe2_draft_act5_slot11",  # 堕ちたる屋敷
@@ -850,7 +855,10 @@ def poe2_draft_slot_count(act: int) -> int:
 
 def is_poe2_second_visit_zone(zone_id: str | None) -> bool:
     """PoE2で訪問回数ベース（1回目/2回目）の編集枠を持つゾーンかどうか。"""
-    return isinstance(zone_id, str) and zone_id in POE2_DRAFT_SECOND_VISIT_SLOT_IDS
+    return isinstance(zone_id, str) and (
+        zone_id in POE2_SECOND_VISIT_ZONE_IDS
+        or zone_id in POE2_DRAFT_SECOND_VISIT_SLOT_IDS
+    )
 
 
 def poe2_draft_slot_id(act: int, slot: int) -> str:

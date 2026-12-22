@@ -230,54 +230,75 @@ def test_authored_act4_completion_guide_points_to_act5():
     )
 
 
-def test_poe2_campaign_town_kakurega_and_bundled_act5_6_drafts():
+def test_poe2_campaign_towns_and_migrated_formal_act5_6_guides():
     repo_root = Path(__file__).resolve().parents[1]
-    for town_name in ("隠れ場所", "The Hideaway"):
+    expected_towns = (
+        "隠れ場所",
+        "The Hideaway",
+        "残骸",
+        "All That Remains",
+        "ジッグラトの避難所",
+        "The Ziggurat Refuge",
+    )
+    for town_name in expected_towns:
         assert town_name in get_town_zones(POE2)
         assert town_name not in get_town_zones(POE1)
 
     zone_master = json.loads(
         (repo_root / "data" / "zone_data.json").read_text(encoding="utf-8")
     )
-    for town_name in ("隠れ場所", "The Hideaway"):
+    for town_name in expected_towns:
         assert town_name in zone_master["town_zones_by_version"][POE2]
         assert town_name not in zone_master["town_zones_by_version"][POE1]
 
     guide_data = json.loads(
         (repo_root / "guide_data_poe2.json").read_text(encoding="utf-8")
     )
-    for slot in range(1, 20):
-        assert f"poe2_draft_act5_slot{slot:02d}" in guide_data
-    assert guide_data["poe2_draft_act5_slot16"] == {
-        "draft": {
-            "is_draft": True,
-            "act": 5,
-            "slot": 16,
-            "provisional_name": "隠れ場所",
-        },
-    }
-    expected_act5_tail = {
-        17: ("行列の広間", "貴族のテラス"),
-        18: ("貴族のテラス", "救世主の広場"),
-        19: ("救世主の広場", "Act6へ"),
-    }
-    for slot, (zone_name, objective_fragment) in expected_act5_tail.items():
-        entry = guide_data[f"poe2_draft_act5_slot{slot:02d}"]
-        assert entry["draft"]["provisional_name"] == zone_name
-        assert objective_fragment in entry["default"]["objective"]
-    for slot in range(1, 9):
-        assert f"poe2_draft_act6_slot{slot:02d}" in guide_data
-    for slot in range(9, 16):
-        assert f"poe2_draft_act6_slot{slot:02d}" not in guide_data
+    assert not any(key.startswith("poe2_draft_") for key in guide_data)
+    assert not any(
+        isinstance(entry, dict) and "draft" in entry
+        for entry in guide_data.values()
+    )
 
-    for slot_id, expected_name in (
-        ("poe2_draft_act5_slot08", "聖なる墓地"),
-        ("poe2_draft_act5_slot11", "堕ちたる屋敷"),
-    ):
-        entry = guide_data[slot_id]
-        assert entry["draft"]["provisional_name"] == expected_name
+    # Formal Act 5 guides exist for all non-town areas; Hideaway has no empty entry
+    assert "poe2_act5_area01" in guide_data
+    assert "poe2_act5_area02" not in guide_data
+    for area_num in range(3, 19):
+        assert f"poe2_act5_area{area_num:02d}" in guide_data
+
+    # Formal Act 6 guides exist for area01..08; Ziggurat Refuge has no empty entry
+    for area_num in range(1, 9):
+        assert f"poe2_act6_area{area_num:02d}" in guide_data
+    assert "poe2_act6_area09" not in guide_data
+
+    expected_act5_tail = {
+        "poe2_act5_area16": "貴族のテラス",
+        "poe2_act5_area17": "救世主の広場",
+        "poe2_act5_area18": "Act6へ",
+    }
+    for zone_id, objective_fragment in expected_act5_tail.items():
+        entry = guide_data[zone_id]
+        assert objective_fragment in entry["default"]["objective"]
+
+    # Plaza of Patrons merged visits 1 and 2
+    plaza = guide_data["poe2_act5_area05"]
+    assert set(plaza["visits"]) == {"1", "2"}
+    assert "大闘技場" in plaza["visits"]["1"]["objective"]
+    assert "大闘技場" in plaza["visits"]["1"]["mini_navi"]["text"]
+    assert "永遠なる万神殿" in plaza["visits"]["2"]["objective"]
+    assert "flags" not in plaza
+    assert "default" not in plaza
+
+    # Hallowed Tombs and Fallen Estates preserve visits 1 and 2
+    for zone_id in ("poe2_act5_area08", "poe2_act5_area11"):
+        entry = guide_data[zone_id]
         assert set(entry["visits"]) == {"1", "2"}
+        assert entry["visits"]["1"]["objective"]
+        assert entry["visits"]["1"]["mini_navi"]["text"]
         assert entry["visits"]["2"]["objective"]
         assert entry["visits"]["2"]["mini_navi"]["text"]
         assert "flags" not in entry
         assert "default" not in entry
+
+    # All That Remains preserves its authored guide despite being a town
+    assert "穢れた大地" in guide_data["poe2_act6_area01"]["default"]["objective"]

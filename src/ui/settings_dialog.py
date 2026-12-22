@@ -3915,10 +3915,16 @@ class SettingsDialog(QDialog):
             self.zone_scroll_inner.addWidget(special_group)
 
         self.poe2_draft_name_edits = {}
-        if self.poe_version == POE2 and _guide_dev_editor_enabled(
+        if self.poe_version == POE2 and POE2_DRAFT_ACTS and _guide_dev_editor_enabled(
             self.poe_version, poe2_draft_slot_id(POE2_DRAFT_ACTS[0], 1)
         ):
             for act in POE2_DRAFT_ACTS:
+                slot_ids = [
+                    poe2_draft_slot_id(act, slot)
+                    for slot in range(1, poe2_draft_slot_count(act) + 1)
+                ]
+                if not any(slot_id in self.guide_data for slot_id in slot_ids):
+                    continue
                 draft_group = QGroupBox(f"Act {act}（下書きスロット）")
                 draft_group.setObjectName(f"poe2DraftAct{act}Group")
                 draft_layout = QVBoxLayout(draft_group)

@@ -2787,6 +2787,10 @@ class MainWindow(QMainWindow):
         self._sync_act4_checklist_visibility()
         if self.current_zone:
             if self._is_town_zone(self.current_zone):
+                town_guide_zone_id = self._get_town_authored_guide_zone_id(self.current_zone)
+                if town_guide_zone_id:
+                    self._update_guide_and_map(self.current_zone, town_guide_zone_id, 1)
+                    return
                 self.mini_navi_overlay.show_last_content_or_waiting()
                 return
             zone_id = self._get_zone_id(self.current_zone)
@@ -4099,6 +4103,29 @@ class MainWindow(QMainWindow):
         town_zones = self.town_zones_by_version.get(self.poe_version, [])
         return zone_name in town_zones
 
+    def _get_town_authored_guide_zone_id(self, zone_name: str) -> str | None:
+        """街エリアでも専用ガイドが登録されていればその zone_id を返す。"""
+        zone_data = getattr(self, "zone_data", None)
+        guide_data = getattr(self, "guide_data", None)
+        if not isinstance(zone_data, dict) or not isinstance(guide_data, dict):
+            return None
+        zone_id = self._get_zone_id(zone_name)
+        if not zone_id:
+            return None
+        active_guide_flags = derive_guide_active_flags(
+            getattr(self, "progress_flags", set()),
+            zone_id,
+            getattr(self, "zone_visit_counts", {}),
+        )
+        guide = get_zone_guide(
+            guide_data,
+            zone_id,
+            visit=1,
+            config=getattr(self, "config", None),
+            active_flags=active_guide_flags,
+        )
+        return zone_id if guide else None
+
     def _known_zone_names(self) -> set[str]:
         names = set()
         for zones in self.zone_data.values():
@@ -4360,8 +4387,7 @@ class MainWindow(QMainWindow):
             if actual_entry:
                 self._save_progress_flags()
             self.zone_label.setText(f"🏠 {display_zone_name}")
-            if hasattr(self, "mini_navi_overlay") and self._is_mini_navi_available():
-                self.mini_navi_overlay.show_last_content_or_waiting()
+            town_guide_zone_id = self._get_town_authored_guide_zone_id(zone_name)
             # Labクリア後の街帰還 → 志す者の広場の2回目ガイドを表示
             if actual_entry and self._in_lab and self._lab_zone_id:
                 self._in_lab = False
@@ -4373,7 +4399,19 @@ class MainWindow(QMainWindow):
                 lab_zone_name = zone_name  # 日本語/英語どちらでも対応
                 self._update_guide_and_map(lab_zone_name, self._lab_zone_id, visit_num)
                 self._lab_zone_id = None
+            elif town_guide_zone_id:
+                self.advice_label.setText("")
+                self.advice_label.setStyleSheet("color: #888888; font-size: 12px;")
+                self._update_guide_and_map(
+                    zone_name,
+                    town_guide_zone_id,
+                    1,
+                    zone_changed=actual_entry,
+                    exp_level=None,
+                )
             else:
+                if hasattr(self, "mini_navi_overlay") and self._is_mini_navi_available():
+                    self.mini_navi_overlay.show_last_content_or_waiting()
                 self.advice_label.setText("（街エリア — ガイドは前のエリアを表示中）")
                 self.advice_label.setStyleSheet("color: #888888; font-size: 12px;")
             return

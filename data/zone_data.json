@@ -1339,6 +1339,172 @@
                     "zone_en": "Plunder's Point"
                 }
             ],
+            "Act 5": [
+                {
+                    "id": "poe2_act5_area01",
+                    "zone": "オリアスの港",
+                    "level": 0,
+                    "zone_en": "Oriath Harbour"
+                },
+                {
+                    "id": "poe2_act5_area02",
+                    "zone": "隠れ場所",
+                    "level": 0,
+                    "zone_en": "The Hideaway"
+                },
+                {
+                    "id": "poe2_act5_area03",
+                    "zone": "セオポリスのスラム",
+                    "level": 0,
+                    "zone_en": "Slums of Theopolis"
+                },
+                {
+                    "id": "poe2_act5_area04",
+                    "zone": "貯水槽",
+                    "level": 0,
+                    "zone_en": "The Cisterns"
+                },
+                {
+                    "id": "poe2_act5_area05",
+                    "zone": "パトロンプラザ",
+                    "level": 0,
+                    "zone_en": "Plaza of Patrons"
+                },
+                {
+                    "id": "poe2_act5_area06",
+                    "zone": "大闘技場",
+                    "level": 0,
+                    "zone_en": "The Grand Arena"
+                },
+                {
+                    "id": "poe2_act5_area07",
+                    "zone": "永遠なる万神殿",
+                    "level": 0,
+                    "zone_en": "Eternal Pantheon"
+                },
+                {
+                    "id": "poe2_act5_area08",
+                    "zone": "聖なる墓地",
+                    "level": 0,
+                    "zone_en": "The Hallowed Tombs"
+                },
+                {
+                    "id": "poe2_act5_area09",
+                    "zone": "感染した納骨堂",
+                    "level": 0,
+                    "zone_en": "Blighted Crypt"
+                },
+                {
+                    "id": "poe2_act5_area10",
+                    "zone": "セシリアの庭園",
+                    "level": 0,
+                    "zone_en": "Gardens of Cecilia"
+                },
+                {
+                    "id": "poe2_act5_area11",
+                    "zone": "堕ちたる屋敷",
+                    "level": 0,
+                    "zone_en": "Fallen Estates"
+                },
+                {
+                    "id": "poe2_act5_area12",
+                    "zone": "快楽の巣窟",
+                    "level": 0,
+                    "zone_en": "Den of Pleasure"
+                },
+                {
+                    "id": "poe2_act5_area13",
+                    "zone": "ハイテンプラーの屋敷",
+                    "level": 0,
+                    "zone_en": "Estate of the High Templar"
+                },
+                {
+                    "id": "poe2_act5_area14",
+                    "zone": "地下聖堂",
+                    "level": 0,
+                    "zone_en": "The Undercroft"
+                },
+                {
+                    "id": "poe2_act5_area15",
+                    "zone": "九人の揺りかご",
+                    "level": 0,
+                    "zone_en": "Cradle of the Nine"
+                },
+                {
+                    "id": "poe2_act5_area16",
+                    "zone": "行列の広間",
+                    "level": 0,
+                    "zone_en": "The Procession Hall"
+                },
+                {
+                    "id": "poe2_act5_area17",
+                    "zone": "貴族のテラス",
+                    "level": 0,
+                    "zone_en": "Noble Terraces"
+                },
+                {
+                    "id": "poe2_act5_area18",
+                    "zone": "救世主の広場",
+                    "level": 0,
+                    "zone_en": "Square of the Saviour"
+                }
+            ],
+            "Act 6": [
+                {
+                    "id": "poe2_act6_area01",
+                    "zone": "残骸",
+                    "level": 0,
+                    "zone_en": "All That Remains"
+                },
+                {
+                    "id": "poe2_act6_area02",
+                    "zone": "穢れた大地",
+                    "level": 0,
+                    "zone_en": "Corrupted Expanse"
+                },
+                {
+                    "id": "poe2_act6_area03",
+                    "zone": "アサラの夢",
+                    "level": 0,
+                    "zone_en": "Asala's Dream"
+                },
+                {
+                    "id": "poe2_act6_area04",
+                    "zone": "ドリヤニの夢",
+                    "level": 0,
+                    "zone_en": "Doryani's Dream"
+                },
+                {
+                    "id": "poe2_act6_area05",
+                    "zone": "タヴァカイの夢",
+                    "level": 0,
+                    "zone_en": "Tavakai's Dream"
+                },
+                {
+                    "id": "poe2_act6_area06",
+                    "zone": "オリアナの夢",
+                    "level": 0,
+                    "zone_en": "Oriana's Dream"
+                },
+                {
+                    "id": "poe2_act6_area07",
+                    "zone": "魔獣の領域",
+                    "level": 0,
+                    "zone_en": "Domain of the Beast"
+                },
+                {
+                    "id": "poe2_act6_area08",
+                    "zone": "悪夢の中枢",
+                    "level": 0,
+                    "zone_en": "Nexus of Nightmare"
+                },
+                {
+                    "id": "poe2_act6_area09",
+                    "zone": "ジッグラトの避難所",
+                    "level": 0,
+                    "zone_en": "The Ziggurat Refuge"
+                }
+            ],
             "幕間 1": [
                 {
                     "id": "poe2_interlude1_area01",
@@ -1496,7 +1662,11 @@
             "森の広場",
             "The Glade",
             "隠れ場所",
-            "The Hideaway"
+            "The Hideaway",
+            "残骸",
+            "All That Remains",
+            "ジッグラトの避難所",
+            "The Ziggurat Refuge"
         ]
     }
 }
