@@ -1780,7 +1780,15 @@
         "layout": "・スピリットバフを取得するため、まずはひたすら左手の壁沿いに沿って進む。\n・左手の壁沿いを守って、最後は、少し下側へ移動しつつ左へいくと出口。",
         "tips": "",
         "mini_navi": {
-          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>感染した納骨堂</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（スピリットバフを取得するため、まずは左手の壁沿いに沿って進む。</span>\n<span style='color:#ffffff'>　左手の壁沿いを守って、最後は、少し下側へ移動しつつ左へいくと出口。</span>"
+          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>感染した納骨堂</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（スピリットバフを取得するため、まずは左手の壁沿いに沿って進む。</span>\n<span style='color:#ffffff'>  左手の壁沿いを守って、最後は、少し下側へ移動しつつ左へいくと出口。</span>"
+        }
+      },
+      "2": {
+        "objective": "「セシリアの庭園」へ行く",
+        "layout": "感染した納骨堂から入ってきたら、左手の壁沿いに沿って上へ進んでいくと出口",
+        "tips": "",
+        "mini_navi": {
+          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>セシリアの庭園</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（感染した納骨堂から入ってきたら、左手の壁沿いに沿って上へ進んでいくと出口）</span>"
         }
       }
     }
@@ -1833,6 +1841,14 @@
         "tips": "",
         "mini_navi": {
           "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>快楽の巣窟</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（はじめは道なりに進んでいき、一度建物の中に入ったら、そこからひたすら左手の壁沿いに進んでいくと、辿り着ける）</span>"
+        }
+      },
+      "2": {
+        "objective": "・セドラスとフードをかぶった者と話す\n・「ハイテンプラーの屋敷」へ行く",
+        "layout": "・快楽の巣窟から入ってきたら、一旦、チェックポイントがある位置まで戻り、そこから今度は<span style='color:#dddd44'>左上方向へ</span>行く。\n・<span style='color:#dddd44'>「荒れた中庭」が見つかったら、そこからは右手の壁沿いに</span>進んでいくと、チェックポイントの近くにセドラスを呼べるポイントがあるので、イベント。\n・その後、右上方向へ進んでいくと、出口",
+        "tips": "",
+        "mini_navi": {
+          "text": "<span style='color:#ffffff'>▸セドラスとフードをかぶった者と話す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>ハイテンプラーの屋敷</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（快楽の巣窟から、一旦、チェックポイントがある位置まで戻り、そこから今度は左上方向へ）</span>"
         }
       }
     }
@@ -2042,6 +2058,57 @@
       "tips": "ここからはボスと二連戦。デーモン（第一形態）を倒すと、一旦そこでチェックポイントセーブ。",
       "mini_navi": {
         "text": "<span style='color:#ffffff'>▸道なりにいって、下の階層へ</span>\n<span style='color:#ffffff'>▸[boss]ボス「デーモン」を倒す</span>\n<span style='color:#ffffff'>（ボスと二連戦。デーモン（第一形態）を倒すと、一旦チェックポイントセーブ。）</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot17": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 17,
+      "provisional_name": "行列の広間"
+    },
+    "default": {
+      "objective": "・ボス「ユートピアの教皇、ネロ」を倒す\n・「貴族のテラス」へ行く",
+      "layout": "・ボスエリアは、エリア全体のかなり上の位置にあるため、ひたすら右上または上へ進んでいくとボスエリア。\n・ボス討伐後は、右上または右へ進んでいくと、出口",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「ユートピアの教皇、ネロ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>貴族のテラス</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（ボスエリアは、エリア全体のかなり上の位置にあるため、ひたすら右上または上へ進む）</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot18": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 18,
+      "provisional_name": "貴族のテラス"
+    },
+    "default": {
+      "objective": "・ボス「救世主の槌、マグヌス」を倒す\n・レバーを操作する\n・「救世主の広場」へ行く",
+      "layout": "・全体として、<span style='color:#dddd44'>ボスエリアは入口からまっすぐ右の先に位置</span>しているので、道なりにくねくね進みながら右を目指す",
+      "tips": "・途中にある希望の鐘から「可能性のオーブ」、凶兆の鐘から「王者のオーブ（上級）」が手に入る",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「救世主の槌、マグヌス」を倒す</span>\n<span style='color:#ffffff'>▸レバーを操作し、[move]救世主の広場へ行く</span>\n<span style='color:#ffffff'>（全体として、ボスエリアは入口からまっすぐ右の先に位置。道なりに上下しながら右へ進むこと）</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot19": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 19,
+      "provisional_name": "救世主の広場"
+    },
+    "default": {
+      "objective": "・ボス「救世主、ルメリウス」を倒す\n・Act6へ",
+      "layout": "・まずはひたすら左上へ。\n・途中、タヴァカイがいる行き止まりにぶつかるので、そこからは左下へ\n・しばらくいって、やや広めのエリアにきたら、上を進んで右上へいけばボスエリア",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「救世主、ルメリウス」を倒す</span>\n<span style='color:#ffffff'>（スタートはひたすら左上へ。途中、タヴァカイがいる行き止まりにぶつかるので、そこからは左下へ。</span>\n<span style='color:#ffffff'>しばらく行って広めのエリアにきたら、右上方向でボスエリア）</span>"
       }
     },
     "flags": {}

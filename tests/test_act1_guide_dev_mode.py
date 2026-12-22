@@ -680,10 +680,14 @@ def test_poe2_draft_slots_exact_ids_counts_and_zone_master_isolation(monkeypatch
     assert set(mini_buttons.keys()) == {f"miniNaviEditButton_{sid}" for sid in expected_ids}
     assert set(preview_buttons.keys()) == {f"draftPreviewButton_{sid}" for sid in expected_ids}
 
-    # Act 5 slot16 is prefilled as 隠れ場所 and slots 17..19 are blank
-    assert name_edits["draftNameEdit_poe2_draft_act5_slot16"].text() == "隠れ場所"
-    for slot in range(17, 20):
-        assert name_edits[f"draftNameEdit_poe2_draft_act5_slot{slot:02d}"].text() == ""
+    expected_act5_tail_names = {
+        16: "隠れ場所",
+        17: "行列の広間",
+        18: "貴族のテラス",
+        19: "救世主の広場",
+    }
+    for slot, zone_name in expected_act5_tail_names.items():
+        assert name_edits[f"draftNameEdit_poe2_draft_act5_slot{slot:02d}"].text() == zone_name
 
     # Zone-master isolation: draft rows must not be added to zone_spinboxes
     zone_ids_in_spinboxes = {

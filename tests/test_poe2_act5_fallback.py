@@ -246,7 +246,7 @@ def test_poe2_campaign_town_kakurega_and_bundled_act5_6_drafts():
     guide_data = json.loads(
         (repo_root / "guide_data_poe2.json").read_text(encoding="utf-8")
     )
-    for slot in range(1, 16):
+    for slot in range(1, 20):
         assert f"poe2_draft_act5_slot{slot:02d}" in guide_data
     assert guide_data["poe2_draft_act5_slot16"] == {
         "draft": {
@@ -256,8 +256,15 @@ def test_poe2_campaign_town_kakurega_and_bundled_act5_6_drafts():
             "provisional_name": "隠れ場所",
         },
     }
-    for slot in range(17, 20):
-        assert f"poe2_draft_act5_slot{slot:02d}" not in guide_data
+    expected_act5_tail = {
+        17: ("行列の広間", "貴族のテラス"),
+        18: ("貴族のテラス", "救世主の広場"),
+        19: ("救世主の広場", "Act6へ"),
+    }
+    for slot, (zone_name, objective_fragment) in expected_act5_tail.items():
+        entry = guide_data[f"poe2_draft_act5_slot{slot:02d}"]
+        assert entry["draft"]["provisional_name"] == zone_name
+        assert objective_fragment in entry["default"]["objective"]
     for slot in range(1, 9):
         assert f"poe2_draft_act6_slot{slot:02d}" in guide_data
     for slot in range(9, 16):
@@ -269,6 +276,8 @@ def test_poe2_campaign_town_kakurega_and_bundled_act5_6_drafts():
     ):
         entry = guide_data[slot_id]
         assert entry["draft"]["provisional_name"] == expected_name
-        assert "visits" in entry and "1" in entry["visits"]
+        assert set(entry["visits"]) == {"1", "2"}
+        assert entry["visits"]["2"]["objective"]
+        assert entry["visits"]["2"]["mini_navi"]["text"]
         assert "flags" not in entry
         assert "default" not in entry
