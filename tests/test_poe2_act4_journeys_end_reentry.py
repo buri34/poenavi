@@ -102,7 +102,7 @@ def test_first_visit_suppresses_persisted_hartlin_flag_for_display(
 
 
 @pytest.mark.parametrize("visits", [2, 3])
-def test_second_visit_activates_hartlin_stage_without_dialogue_flag(
+def test_second_visit_without_dialogue_flag_keeps_default_guide(
     guide_data, visits,
 ):
     progress_flags = set()
@@ -113,8 +113,32 @@ def test_second_visit_activates_hartlin_stage_without_dialogue_flag(
         {POE2_ACT4_JOURNEYS_END_ZONE_ID: visits},
     )
 
-    assert POE2_ACT4_HARTLIN_FLAG in active_flags
+    assert POE2_ACT4_HARTLIN_FLAG not in active_flags
     assert progress_flags == set()
+    selected = get_zone_guide(
+        guide_data,
+        POE2_ACT4_JOURNEYS_END_ZONE_ID,
+        visit=visits,
+        active_flags=active_flags,
+    )
+    assert "ハートリン船長" in selected["objective"]
+    assert "オムニファビア" not in selected["objective"]
+
+
+@pytest.mark.parametrize("visits", [2, 3])
+def test_second_visit_with_dialogue_flag_activates_hartlin_stage(
+    guide_data, visits,
+):
+    progress_flags = {POE2_ACT4_HARTLIN_FLAG}
+
+    active_flags = derive_guide_active_flags(
+        progress_flags,
+        POE2_ACT4_JOURNEYS_END_ZONE_ID,
+        {POE2_ACT4_JOURNEYS_END_ZONE_ID: visits},
+    )
+
+    assert POE2_ACT4_HARTLIN_FLAG in active_flags
+    assert progress_flags == {POE2_ACT4_HARTLIN_FLAG}
     selected = get_zone_guide(
         guide_data,
         POE2_ACT4_JOURNEYS_END_ZONE_ID,
@@ -135,12 +159,19 @@ def test_unrelated_flags_and_other_zones_are_preserved():
     )
     assert first_visit_flags == {"act4_tavakai_dead", "custom_flag"}
 
-    second_visit_flags = derive_guide_active_flags(
+    second_visit_without_flag = derive_guide_active_flags(
         {"custom_flag"},
         POE2_ACT4_JOURNEYS_END_ZONE_ID,
         {POE2_ACT4_JOURNEYS_END_ZONE_ID: 2},
     )
-    assert second_visit_flags == {"custom_flag", POE2_ACT4_HARTLIN_FLAG}
+    assert second_visit_without_flag == {"custom_flag"}
+
+    second_visit_with_flag = derive_guide_active_flags(
+        {"custom_flag", POE2_ACT4_HARTLIN_FLAG},
+        POE2_ACT4_JOURNEYS_END_ZONE_ID,
+        {POE2_ACT4_JOURNEYS_END_ZONE_ID: 2},
+    )
+    assert second_visit_with_flag == {"custom_flag", POE2_ACT4_HARTLIN_FLAG}
 
     other_zone_flags = derive_guide_active_flags(
         progress_flags,
@@ -179,7 +210,7 @@ def test_dialogue_flag_on_first_visit_is_recorded_without_switching_guide(
     window._speak_poe2_guide.assert_not_called()
 
 
-def test_town_mediated_reentry_increments_visit_and_switches_guide_without_dialogue(
+def test_town_mediated_reentry_without_flag_stays_default_and_duplicate_unchanged(
     guide_data,
 ):
     window = _make_poe2_window(guide_data)
@@ -205,9 +236,59 @@ def test_town_mediated_reentry_increments_visit_and_switches_guide_without_dialo
     assert window._visited_town is False
     assert POE2_ACT4_HARTLIN_FLAG not in window.progress_flags
     reentry_html = window.guide_text_label.setText.call_args.args[0]
+    assert "ハートリン船長" in reentry_html
+    assert "オムニファビア" not in reentry_html
+
+    # Duplicate same-zone log line after visit 2 without town must not increment.
+    window.on_zone_entered("旅の終わり")
+    assert window.zone_visit_counts[POE2_ACT4_JOURNEYS_END_ZONE_ID] == 2
+
+
+def test_town_mediated_reentry_with_flag_switches_guide(guide_data):
+    window = _make_poe2_window(guide_data)
+
+    window.on_zone_entered("ケッジ湾")
+    window.on_zone_entered("旅の終わり")
+    assert window.zone_visit_counts[POE2_ACT4_JOURNEYS_END_ZONE_ID] == 1
+
+    window.set_progress_flag(POE2_ACT4_HARTLIN_FLAG)
+    assert POE2_ACT4_HARTLIN_FLAG in window.progress_flags
+    assert "ハートリン船長" in window.guide_text_label.setText.call_args.args[0]
+    assert "オムニファビア" not in window.guide_text_label.setText.call_args.args[0]
+
+    # Visit town, then re-enter Journey's End with dialogue flag persisted.
+    window.on_zone_entered("キングスマーチ")
+    assert window._visited_town is True
+
+    window.on_zone_entered("旅の終わり")
+    assert window.zone_visit_counts[POE2_ACT4_JOURNEYS_END_ZONE_ID] == 2
+    assert window._visited_town is False
+    reentry_html = window.guide_text_label.setText.call_args.args[0]
     assert "フレイヤ・ハートリン" in reentry_html
     assert "オムニファビア" in reentry_html
 
     # Duplicate same-zone log line after visit 2 without town must not increment.
     window.on_zone_entered("旅の終わり")
     assert window.zone_visit_counts[POE2_ACT4_JOURNEYS_END_ZONE_ID] == 2
+
+
+def test_non_town_round_trip_counts_as_second_visit_but_still_requires_flag(
+    guide_data,
+):
+    window = _make_poe2_window(guide_data)
+
+    window.on_zone_entered("ケッジ湾")
+    window.on_zone_entered("旅の終わり")
+    window.on_zone_entered("ケッジ湾")
+    window.on_zone_entered("旅の終わり")
+
+    assert window.zone_visit_counts[POE2_ACT4_JOURNEYS_END_ZONE_ID] == 2
+    without_flag_html = window.guide_text_label.setText.call_args.args[0]
+    assert "ハートリン船長" in without_flag_html
+    assert "オムニファビア" not in without_flag_html
+
+    window.set_progress_flag(POE2_ACT4_HARTLIN_FLAG)
+
+    with_flag_html = window.guide_text_label.setText.call_args.args[0]
+    assert "フレイヤ・ハートリン" in with_flag_html
+    assert "オムニファビア" in with_flag_html

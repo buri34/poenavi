@@ -90,7 +90,7 @@ def poe2_act4_return_guide_flag_key(zone_id: str) -> str | None:
 
 
 # 旅の終わりは初回訪問中の会話フラグで即座に2段階目ガイドへ切り替えず、
-# 街を経由した2回目以降の訪問時にのみ表示用フラグを導出する。
+# 会話フラグが保存済み、かつ2回目以降の訪問時にのみ有効化する。
 POE2_ACT4_JOURNEYS_END_ZONE_ID = "poe2_act4_area04"
 POE2_ACT4_HARTLIN_FLAG = "act4_hartlin_dead"
 
@@ -113,9 +113,11 @@ def derive_guide_active_flags(
             if isinstance(zone_visit_counts, dict)
             else 0
         )
-        if isinstance(visits, int) and not isinstance(visits, bool) and visits >= 2:
-            active_flags.add(POE2_ACT4_HARTLIN_FLAG)
-        else:
+        if not (
+            isinstance(visits, int)
+            and not isinstance(visits, bool)
+            and visits >= 2
+        ):
             active_flags.discard(POE2_ACT4_HARTLIN_FLAG)
     return active_flags
 
