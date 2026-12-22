@@ -177,7 +177,7 @@ class Poe2ZoneIdTest(unittest.TestCase):
             self.assertEqual(dup_ja, [], f"Duplicate Japanese names in {label}")
             self.assertEqual(dup_en, [], f"Duplicate English names in {label}")
 
-    def test_poe2_act_list_includes_act5_and_act6_without_changing_lap_labels(self):
+    def test_poe2_act_and_lap_lists_include_act5_and_act6(self):
         self.assertEqual(
             get_act_list(POE2),
             [
@@ -188,7 +188,7 @@ class Poe2ZoneIdTest(unittest.TestCase):
         self.assertEqual(
             get_lap_labels(POE2),
             [
-                "Act 1", "Act 2", "Act 3", "Act 4",
+                "Act 1", "Act 2", "Act 3", "Act 4", "Act 5", "Act 6",
                 "幕間 1", "幕間 2", "幕間 3", "クリア",
             ],
         )

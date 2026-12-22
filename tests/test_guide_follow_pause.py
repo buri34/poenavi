@@ -87,6 +87,7 @@ def test_log_progress_and_special_events_are_ignored_while_paused():
     window.on_kitava_defeated()
     window.on_act10_cleared()
     window.on_poe2_act4_cleared()
+    window.on_poe2_act6_cleared()
 
     window.set_progress_flag.assert_not_called()
     window._set_part2.assert_not_called()

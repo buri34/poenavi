@@ -58,7 +58,7 @@ POE_VERSION_DEFINITIONS = {
             "幕間 1", "幕間 2", "幕間 3", "クリア",
         ],
         "lap_labels": [
-            "Act 1", "Act 2", "Act 3", "Act 4",
+            "Act 1", "Act 2", "Act 3", "Act 4", "Act 5", "Act 6",
             "幕間 1", "幕間 2", "幕間 3", "クリア",
         ],
         "guide_file": "guide_data_poe2.json",

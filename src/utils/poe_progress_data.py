@@ -20,8 +20,10 @@ AUTO_LAP_TRIGGERS = {
         "Sandswept Marsh": 2,
         "キングスマーチ": 3,
         "Kingsmarch": 3,
-        "ジッグラトの避難所": 8,
-        "The Ziggurat Refuge": 8,
+        "残骸": 5,
+        "All That Remains": 5,
+        "ジッグラトの避難所": 10,
+        "The Ziggurat Refuge": 10,
     },
 }
 
@@ -58,9 +60,39 @@ SPECIAL_LAP_EVENTS = {
     },
     POE2: {
         "act4_clear": 4,
-        "final_clear": 8,
+        "act6_clear": 6,
+        "final_clear": 10,
     },
 }
+
+POE2_PRE_1_0_LAP_COUNT = 8
+POE2_1_0_INSERTED_LAPS = 2
+
+
+def migrate_poe2_pre_1_0_timer_state(saved: dict) -> dict:
+    """Act5・6追加前の8枠タイマーを1.0の10枠配置へ移行する。"""
+    lap_times = saved.get("lap_times")
+    if not isinstance(lap_times, list) or len(lap_times) != POE2_PRE_1_0_LAP_COUNT:
+        return saved
+
+    migrated = dict(saved)
+    migrated["lap_times"] = [
+        *lap_times[:4],
+        None,
+        None,
+        *lap_times[4:],
+    ]
+    record_order = saved.get("lap_record_order", [])
+    if isinstance(record_order, list):
+        migrated["lap_record_order"] = [
+            lap if lap <= 4 else lap + POE2_1_0_INSERTED_LAPS
+            for lap in record_order
+            if isinstance(lap, int)
+        ]
+    current_act = saved.get("current_act", 1)
+    if isinstance(current_act, int) and current_act > 4:
+        migrated["current_act"] = current_act + POE2_1_0_INSERTED_LAPS
+    return migrated
 
 
 def get_auto_lap_triggers(poe_version: str) -> dict:

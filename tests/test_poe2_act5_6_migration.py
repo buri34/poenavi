@@ -191,6 +191,50 @@ def test_all_that_remains_displays_authored_guide_despite_being_town(
     window.mini_navi_overlay.show_last_content_or_waiting.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    "town_name,next_zone",
+    [("残骸", "穢れた大地"), ("All That Remains", "Corrupted Expanse")],
+)
+def test_all_that_remains_preserves_previous_guide_from_second_visit(
+    runtime_zone_master, poe2_guide_data, town_name, next_zone,
+):
+    runtime_zones = runtime_zone_master["zone_data_by_version"][POE2]
+    runtime_towns = runtime_zone_master["town_zones_by_version"][POE2]
+    window = _make_poe2_window(runtime_zones, runtime_towns, poe2_guide_data)
+
+    window.on_zone_entered(town_name)
+    assert window.zone_visit_counts["poe2_act6_area01"] == 1
+
+    window.on_zone_entered(next_zone)
+    window.guide_text_label.reset_mock()
+    window.mini_navi_overlay.reset_mock()
+    window.advice_label.reset_mock()
+
+    window.on_zone_entered(town_name)
+
+    assert window.zone_visit_counts["poe2_act6_area01"] == 2
+    window.guide_text_label.setText.assert_not_called()
+    window.mini_navi_overlay.show_last_content_or_waiting.assert_called_once()
+    window.advice_label.setText.assert_called_with(
+        "（街エリア — ガイドは前のエリアを表示中）"
+    )
+
+
+@pytest.mark.parametrize("zone_name", ["残骸", "All That Remains"])
+def test_duplicate_all_that_remains_entry_does_not_consume_second_visit(
+    runtime_zone_master, poe2_guide_data, zone_name,
+):
+    runtime_zones = runtime_zone_master["zone_data_by_version"][POE2]
+    runtime_towns = runtime_zone_master["town_zones_by_version"][POE2]
+    window = _make_poe2_window(runtime_zones, runtime_towns, poe2_guide_data)
+
+    window.on_zone_entered(zone_name)
+    window.on_zone_entered(zone_name)
+
+    assert window.zone_visit_counts["poe2_act6_area01"] == 1
+    assert window._get_town_authored_guide_zone_id(zone_name) == "poe2_act6_area01"
+
+
 @pytest.mark.parametrize("zone_name", ["残骸", "All That Remains"])
 def test_enabling_mini_navi_in_all_that_remains_shows_authored_guide(
     monkeypatch, runtime_zone_master, poe2_guide_data, zone_name,
@@ -214,6 +258,30 @@ def test_enabling_mini_navi_in_all_that_remains_shows_authored_guide(
     mini_payload = window.mini_navi_overlay.update_content.call_args.args[0]
     assert "穢れた大地" in mini_payload["text"]
     window.mini_navi_overlay.show_last_content_or_waiting.assert_not_called()
+
+
+@pytest.mark.parametrize("zone_name", ["残骸", "All That Remains"])
+def test_enabling_mini_navi_on_later_all_that_remains_visit_keeps_previous_content(
+    monkeypatch, runtime_zone_master, poe2_guide_data, zone_name,
+):
+    runtime_zones = runtime_zone_master["zone_data_by_version"][POE2]
+    runtime_towns = runtime_zone_master["town_zones_by_version"][POE2]
+    window = _make_poe2_window(runtime_zones, runtime_towns, poe2_guide_data)
+    window.config = {"mini_guide_overlay": {"enabled": False, "locked": True}}
+    window.current_zone = zone_name
+    window.zone_visit_counts["poe2_act6_area01"] = 2
+    window._is_mini_navi_available = Mock(return_value=True)
+    window._refresh_mini_navi_toggle = Mock()
+    window._sync_act4_checklist_visibility = Mock()
+    monkeypatch.setattr(
+        "src.ui.main_window.ConfigManager.save_config",
+        lambda *_a: None,
+    )
+
+    window.toggle_mini_navi_overlay()
+
+    window.mini_navi_overlay.update_content.assert_not_called()
+    window.mini_navi_overlay.show_last_content_or_waiting.assert_called_once()
 
 
 @pytest.mark.parametrize(

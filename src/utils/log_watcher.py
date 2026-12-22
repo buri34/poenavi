@@ -23,6 +23,7 @@ class LogWatcher(QObject):
     kitava_defeated = Signal()      # Act5キタヴァ討伐検知
     act10_cleared = Signal()        # Act10キタヴァ討伐検知
     act4_cleared = Signal()         # PoE2 Act4クリア検知
+    act6_cleared = Signal()         # PoE2 Act6クリア検知
     progress_flag_detected = Signal(str)  # PoE2進行フラグ (例: act1_rustking_dead)
     
     # ログ行のパターン（日本語クライアント）
@@ -241,6 +242,9 @@ class LogWatcher(QObject):
             if "フードをかぶった者: 終わりだ、タヴァカイ。" in line or "The Hooded One: It is over, Tavakai." in line:
                 self.progress_flag_detected.emit("act4_tavakai_dead")
                 self.act4_cleared.emit()
+                return
+            if "フードをかぶった者: ついに……終わったのだ！" in line:
+                self.act6_cleared.emit()
                 return
             if "ウーナ: 自然の精たちが！何を" in line or "Una: The fey spirits!" in line:
                 self.progress_flag_detected.emit("interlude1_siora_dead")

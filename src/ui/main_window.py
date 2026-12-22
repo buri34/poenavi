@@ -75,7 +75,12 @@ from src.utils.feature_support import (
     is_feature_supported,
 )
 from src.utils.zone_master_data import load_zone_master_data
-from src.utils.poe_progress_data import get_auto_lap_triggers, get_clear_message, get_special_lap_event
+from src.utils.poe_progress_data import (
+    get_auto_lap_triggers,
+    get_clear_message,
+    get_special_lap_event,
+    migrate_poe2_pre_1_0_timer_state,
+)
 from src.utils.pob_importer import import_pob, get_pob_skill_sets
 from src.utils.gem_resolver import load_gem_names_ja, resolve_gem_acquisition
 from src.utils.gem_shop_search import (
@@ -117,7 +122,6 @@ from src.ui.window_geometry import (
     fit_saved_window_geometry,
     fit_saved_window_size,
 )
-
 from src.ui.vendor_search_dialog import VendorSearchPresetDialog
 from src.ui.toolbar_icons import (
     image_manager_icon,
@@ -125,6 +129,8 @@ from src.ui.toolbar_icons import (
     settings_icon,
     vendor_presets_icon,
 )
+
+POE2_FIRST_VISIT_ONLY_TOWN_GUIDE_IDS = frozenset({"poe2_act6_area01"})
 
 DEFAULT_CLICK_THROUGH_HOTKEY = "F6"
 DEFAULT_GEM_SHOP_SEARCH_HOTKEY = "F2"
@@ -743,6 +749,7 @@ class MainWindow(QMainWindow):
         self.log_watcher.kitava_defeated.connect(self.on_kitava_defeated)
         self.log_watcher.act10_cleared.connect(self.on_act10_cleared)
         self.log_watcher.act4_cleared.connect(self.on_poe2_act4_cleared)
+        self.log_watcher.act6_cleared.connect(self.on_poe2_act6_cleared)
         self.log_watcher.progress_flag_detected.connect(
             self._on_log_progress_flag_detected
         )
@@ -2190,22 +2197,22 @@ class MainWindow(QMainWindow):
 
     def _interlude_boss_zone_map(self):
         return {
-            "ホルテンの豪邸": 5,
-            "Holten Estate": 5,
-            "キーマの貯水池": 6,
-            "Qimah Reservoir": 6,
-            "クアチクの地下避難所": 7,
-            "The Cuachic Vault": 7,
+            "ホルテンの豪邸": 7,
+            "Holten Estate": 7,
+            "キーマの貯水池": 8,
+            "Qimah Reservoir": 8,
+            "クアチクの地下避難所": 9,
+            "The Cuachic Vault": 9,
         }
 
     def _interlude_start_zone_map(self):
         return {
-            "避難所": 5,
-            "The Refuge": 5,
-            "カーリバザール": 6,
-            "The Khari Bazaar": 6,
-            "森の広場": 7,
-            "The Glade": 7,
+            "避難所": 7,
+            "The Refuge": 7,
+            "カーリバザール": 8,
+            "The Khari Bazaar": 8,
+            "森の広場": 9,
+            "The Glade": 9,
         }
 
     def _handle_interlude_lap_progress(self, zone_name: str):
@@ -2236,17 +2243,17 @@ class MainWindow(QMainWindow):
             return
 
         # PoE2の幕間1-3は自由順で記録、クリアは幕間完了後のみ
-        if self.poe_version == POE2 and 5 <= lap_num <= 7:
+        if self.poe_version == POE2 and 7 <= lap_num <= 9:
             print(f"[AUTO-LAP] {self.lap_labels[lap_num - 1]}完了 — {zone_name}")
             self.record_lap_at(lap_num)
             return
-        if self.poe_version == POE2 and lap_num == 8:
-            pending_interludes = sorted(lap for lap in self.interlude_ready if 5 <= lap <= 7 and self.lap_times[lap - 1] is None)
+        if self.poe_version == POE2 and lap_num == 10:
+            pending_interludes = sorted(lap for lap in self.interlude_ready if 7 <= lap <= 9 and self.lap_times[lap - 1] is None)
             for pending_lap in pending_interludes:
                 print(f"[AUTO-LAP] {self.lap_labels[pending_lap - 1]}完了 — キャンペーンクリア到達")
                 self.record_lap_at(pending_lap)
                 self.interlude_ready.discard(pending_lap)
-            if any(self.lap_times[i] is None for i in range(4, 7)):
+            if any(self.lap_times[i] is None for i in range(6, 9)):
                 return
             print(f"[AUTO-LAP] {self.lap_labels[lap_num - 1]}完了 — {zone_name}")
             self.record_lap_at(lap_num)
@@ -3228,6 +3235,8 @@ class MainWindow(QMainWindow):
         saved = self._load_timer_state_payload() or self._migrate_legacy_timer_state_from_config()
         if not saved:
             return
+        if self.poe_version == POE2:
+            saved = migrate_poe2_pre_1_0_timer_state(saved)
         self.is_running = False
         self.start_time = 0.0
         self.accumulated_time = saved.get("accumulated_time", 0.0)
@@ -4112,6 +4121,11 @@ class MainWindow(QMainWindow):
         zone_id = self._get_zone_id(zone_name)
         if not zone_id:
             return None
+        if (
+            zone_id in POE2_FIRST_VISIT_ONLY_TOWN_GUIDE_IDS
+            and getattr(self, "zone_visit_counts", {}).get(zone_id, 1) > 1
+        ):
+            return None
         active_guide_flags = derive_guide_active_flags(
             getattr(self, "progress_flags", set()),
             zone_id,
@@ -4339,6 +4353,7 @@ class MainWindow(QMainWindow):
         訪問回数・自動ラップ・マップ自動表示など、実際のエリア移動時だけの副作用を抑止する。
         """
         display_zone_name = self._format_zone_display_name(zone_name)
+        previous_zone = getattr(self, "current_zone", None)
         print(
             f"[DEBUG] ENTER start: zone={zone_name}, actual_entry={actual_entry}, "
             f"poe={self.poe_version}, restoring={self._restoring}, "
@@ -4377,6 +4392,14 @@ class MainWindow(QMainWindow):
         # 街エリアの場合はゾーン名表示のみ更新、ガイド・マップは前のまま維持
         # （visit_overrideもリセットしない — 街を挟んでも手動切替を維持）
         if self._is_town_zone(zone_name):
+            raw_town_zone_id = self._get_zone_id(zone_name)
+            if raw_town_zone_id in POE2_FIRST_VISIT_ONLY_TOWN_GUIDE_IDS:
+                if self._restoring:
+                    self.zone_visit_counts.setdefault(raw_town_zone_id, 1)
+                elif actual_entry and previous_zone != zone_name:
+                    self.zone_visit_counts[raw_town_zone_id] = (
+                        self.zone_visit_counts.get(raw_town_zone_id, 0) + 1
+                    )
             if actual_entry:
                 self._visited_town = True  # 街通過フラグ（always_count_zones用）
             print(
@@ -4925,6 +4948,14 @@ class MainWindow(QMainWindow):
         if getattr(self, "guide_follow_paused", False):
             return
         lap_num = get_special_lap_event(self.poe_version, "act4_clear")
+        if lap_num:
+            self._auto_lap_kitava(lap_num)
+
+    def on_poe2_act6_cleared(self):
+        """PoE2 Act6クリアイベントによる自動ラップ"""
+        if getattr(self, "guide_follow_paused", False) or self.poe_version != POE2:
+            return
+        lap_num = get_special_lap_event(self.poe_version, "act6_clear")
         if lap_num:
             self._auto_lap_kitava(lap_num)
 
