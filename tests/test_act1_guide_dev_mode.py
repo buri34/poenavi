@@ -680,8 +680,8 @@ def test_poe2_draft_slots_exact_ids_counts_and_zone_master_isolation(monkeypatch
     assert set(mini_buttons.keys()) == {f"miniNaviEditButton_{sid}" for sid in expected_ids}
     assert set(preview_buttons.keys()) == {f"draftPreviewButton_{sid}" for sid in expected_ids}
 
-    # Act 5 slot16 is prefilled as 隠れ家 and slots 17..19 are blank
-    assert name_edits["draftNameEdit_poe2_draft_act5_slot16"].text() == "隠れ家"
+    # Act 5 slot16 is prefilled as 隠れ場所 and slots 17..19 are blank
+    assert name_edits["draftNameEdit_poe2_draft_act5_slot16"].text() == "隠れ場所"
     for slot in range(17, 20):
         assert name_edits[f"draftNameEdit_poe2_draft_act5_slot{slot:02d}"].text() == ""
 

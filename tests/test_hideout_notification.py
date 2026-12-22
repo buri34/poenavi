@@ -55,8 +55,8 @@ def test_hideout_settings_are_complete_and_bounded():
 
 
 def test_hideout_zone_supports_japanese_and_case_insensitive_english():
-    assert not is_hideout_zone("隠れ家")
-    assert not is_hideout_zone(" 隠れ家 ")
+    assert is_hideout_zone("隠れ家")
+    assert is_hideout_zone(" 隠れ家 ")
     assert is_hideout_zone("夕暮れの隠れ家")
     assert is_hideout_zone("Coastal Hideout")
     assert is_hideout_zone("COASTAL HIDEOUT")
@@ -68,21 +68,12 @@ def test_hideout_zone_supports_japanese_and_case_insensitive_english():
     assert not is_hideout_zone("Kingsmarch")
 
 
-def test_timer_does_not_trigger_in_exact_campaign_town_kakurega():
+def test_timer_triggers_in_exact_japanese_hideout_name():
     state = HideoutTimerState(duration_seconds=10)
     state.enable("隠れ家", now=0.0)
-    assert not state.in_hideout
-    assert state.button_text(15.0) == "隠れ家滞在通知\nON"
-    assert state.consume_due_notification(15.0) is None
-
-    state.enter_zone("夕暮れの隠れ家", now=20.0)
     assert state.in_hideout
-    assert state.button_text(25.0) == "隠れ家滞在通知\n0:05"
-
-    state.enter_zone("隠れ家", now=26.0)
-    assert not state.in_hideout
-    assert state.button_text(40.0) == "隠れ家滞在通知\nON"
-    assert state.consume_due_notification(40.0) is None
+    assert state.button_text(5.0) == "隠れ家滞在通知\n0:05"
+    assert state.consume_due_notification(10.0) is not None
 
 
 def test_timer_starts_in_rogue_harbour():
