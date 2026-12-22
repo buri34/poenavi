@@ -60,6 +60,7 @@ def test_hideout_zone_supports_japanese_and_case_insensitive_english():
     assert is_hideout_zone("夕暮れの隠れ家")
     assert is_hideout_zone("Coastal Hideout")
     assert is_hideout_zone("COASTAL HIDEOUT")
+    assert not is_hideout_zone("The Hideaway")
     assert is_hideout_zone("Hideout")
     assert is_hideout_zone("ローグハーバー")
     assert is_hideout_zone("Rogue Harbour")

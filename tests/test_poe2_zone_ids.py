@@ -71,14 +71,16 @@ class Poe2ZoneIdTest(unittest.TestCase):
         self.assertEqual(runtime_by_name["Plunder's Point"], expected)
 
     def test_kakurega_is_in_poe2_town_zones_without_draft_runtime_zone_ids(self):
-        self.assertIn("隠れ場所", POE2_TOWN_ZONES)
-        self.assertIn("隠れ場所", get_town_zones(POE2))
-        self.assertNotIn("隠れ場所", get_town_zones(POE1))
+        for town_name in ("隠れ場所", "The Hideaway"):
+            self.assertIn(town_name, POE2_TOWN_ZONES)
+            self.assertIn(town_name, get_town_zones(POE2))
+            self.assertNotIn(town_name, get_town_zones(POE1))
 
         zone_master_path = Path(__file__).resolve().parents[1] / "data" / "zone_data.json"
         zone_master = json.loads(zone_master_path.read_text(encoding="utf-8"))
-        self.assertIn("隠れ場所", zone_master["town_zones_by_version"][POE2])
-        self.assertNotIn("隠れ場所", zone_master["town_zones_by_version"][POE1])
+        for town_name in ("隠れ場所", "The Hideaway"):
+            self.assertIn(town_name, zone_master["town_zones_by_version"][POE2])
+            self.assertNotIn(town_name, zone_master["town_zones_by_version"][POE1])
 
         default_ids = [
             zone["id"] for _, zone in flatten_zone_data(DEFAULT_ZONE_DATA_POE2)

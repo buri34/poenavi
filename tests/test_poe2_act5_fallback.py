@@ -72,6 +72,7 @@ def test_hideout_name_detection_is_case_insensitive_for_english():
     assert is_hideout_zone_name("翡翠の隠れ家")
     assert is_hideout_zone_name("Forgotten HIDEOUT")
     assert not is_hideout_zone_name("隠れ場所")
+    assert not is_hideout_zone_name("The Hideaway")
     assert not is_hideout_zone_name("Unknown Campaign Area")
 
 
@@ -231,14 +232,16 @@ def test_authored_act4_completion_guide_points_to_act5():
 
 def test_poe2_campaign_town_kakurega_and_bundled_act5_6_drafts():
     repo_root = Path(__file__).resolve().parents[1]
-    assert "隠れ場所" in get_town_zones(POE2)
-    assert "隠れ場所" not in get_town_zones(POE1)
+    for town_name in ("隠れ場所", "The Hideaway"):
+        assert town_name in get_town_zones(POE2)
+        assert town_name not in get_town_zones(POE1)
 
     zone_master = json.loads(
         (repo_root / "data" / "zone_data.json").read_text(encoding="utf-8")
     )
-    assert "隠れ場所" in zone_master["town_zones_by_version"][POE2]
-    assert "隠れ場所" not in zone_master["town_zones_by_version"][POE1]
+    for town_name in ("隠れ場所", "The Hideaway"):
+        assert town_name in zone_master["town_zones_by_version"][POE2]
+        assert town_name not in zone_master["town_zones_by_version"][POE1]
 
     guide_data = json.loads(
         (repo_root / "guide_data_poe2.json").read_text(encoding="utf-8")
