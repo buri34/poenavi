@@ -58,11 +58,12 @@ def test_return_guide_condition_requires_parent_revisit_and_child_visit(
 
 
 def test_empty_return_slots_fall_back_to_normal_guide(guide_data):
+    empty_data = copy.deepcopy(guide_data)
     for zone_id, slot in POE2_ACT4_RETURN_GUIDE_SLOTS.items():
-        entry = guide_data[zone_id]
-        assert entry["flags"][slot["flag_key"]] == {}
+        empty_data[zone_id]["flags"][slot["flag_key"]] = {}
+        entry = empty_data[zone_id]
         selected = get_zone_guide(
-            guide_data, zone_id, active_flags={slot["flag_key"]},
+            empty_data, zone_id, active_flags={slot["flag_key"]},
         )
         for key in ("objective", "layout", "tips", "summary"):
             assert selected.get(key) == entry["default"].get(key)
@@ -136,6 +137,7 @@ def test_mini_navi_editor_uses_friendly_return_guide_label(
     slot = POE2_ACT4_RETURN_GUIDE_SLOTS[zone_id]
     dialog = SettingsDialog(current_config={"poe_version": POE2})
     dialog.guide_data = copy.deepcopy(guide_data)
+    dialog.guide_data[zone_id]["flags"][slot["flag_key"]] = {}
     captured = {}
 
     class FakeMiniEditor:
@@ -167,6 +169,7 @@ def test_blank_return_slot_is_preserved_when_detail_guide_is_saved(
     slot = POE2_ACT4_RETURN_GUIDE_SLOTS[zone_id]
     dialog = SettingsDialog(current_config={"poe_version": POE2})
     dialog.guide_data = copy.deepcopy(guide_data)
+    dialog.guide_data[zone_id]["flags"][slot["flag_key"]] = {}
 
     class FakeGuideEditor:
         def __init__(
@@ -199,3 +202,35 @@ def test_blank_return_slot_is_preserved_when_detail_guide_is_saved(
 
     assert dialog.guide_data[zone_id]["flags"][slot["flag_key"]] == {}
     dialog.close()
+
+
+def test_authored_return_guides_have_voice_texts_and_area05_objective(guide_data):
+    for zone_id, slot in POE2_ACT4_RETURN_GUIDE_SLOTS.items():
+        flag_body = guide_data[zone_id]["flags"][slot["flag_key"]]
+        voice_text = flag_body["mini_navi"]["voice_text"].strip()
+        assert voice_text
+        assert "クリア済み" in voice_text
+        assert "まだなら" in voice_text
+
+    area05_flag = guide_data["poe2_act4_area05"]["flags"][
+        POE2_ACT4_RETURN_GUIDE_SLOTS["poe2_act4_area05"]["flag_key"]
+    ]
+    assert "監禁独房クリア後" in area05_flag["objective"]
+    assert "ワーカパヌ島" in area05_flag["objective"]
+    assert "監禁独房未クリアなら" in area05_flag["objective"]
+    assert "礼拝堂" in area05_flag["objective"]
+    assert "永続バフ" in area05_flag["objective"]
+    assert "監禁独房" in area05_flag["objective"]
+
+    for zone_id, destination in (
+        ("poe2_act4_area02", "ケッジ湾"),
+        ("poe2_act4_area06", "ワーカパヌ島"),
+        ("poe2_act4_area08", "モズの島"),
+    ):
+        child_voice = guide_data[zone_id]["default"]["mini_navi"][
+            "voice_text"
+        ]
+        assert "ポータルで街へ戻るか、船に戻ります" in child_voice
+        assert f"戻ったら、マコルに話して、船で{destination}へ行きます" in (
+            child_voice
+        )

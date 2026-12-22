@@ -1014,7 +1014,15 @@
       }
     },
     "flags": {
-      "poe2_act4_return_from_volcanic_warrens": {}
+      "poe2_act4_return_from_volcanic_warrens": {
+        "objective": "（火山地帯クリア後）\nマコルに話して、船で「ケッジ湾」へ行く\n（火山地帯未クリアなら）\n・ボス「盲目の獣」を倒す\n・「火山地帯」へ行く",
+        "layout": "",
+        "tips": "",
+        "mini_navi": {
+          "text": "<span style='color:#ffffff'>（火山地帯クリア後）</span>\n<span style='color:#ffffff'>▸マコルに話して、船で[move]</span><span style='color:#dddd44'>ケッジ湾</span><span style='color:#ffffff'>へ行く</span>\n<span style=\" color:#ffffff;\">（火山地帯未クリアなら）\n▸ボス「盲目の獣」を倒して、[move]</span><span style='color:#dddd44'>火山地帯</span><span style='color:#ffffff'>へ行く</span>",
+          "voice_text": "火山地帯をクリア済みなら、マコルに話して、船でケッジ湾へ行きましょう。\nまだなら、ボス「盲目の獣」を倒して、火山地帯へ向かいましょう。"
+        }
+      }
     },
     "league_bonus_reward": {
       "text": "宝石細工師のプリズム",
@@ -1024,13 +1032,13 @@
   },
   "poe2_act4_area02": {
     "default": {
-      "objective": "・ボス「キンの領主、クルトォグ」を倒す\n・ポータルで街へ戻る\n\n（街）\nマコルに話して、船で「ケッジ湾」へ行く",
+      "objective": "・ボス「キンの領主、クルトォグ」を倒す\n・ポータルで街へ戻るか、船に戻る\n\n（街）\nマコルに話して、船で「ケッジ湾」へ行く",
       "layout": "<span style='color:#ffffff'>・広大なエリア。上部にボスがいる。</span>",
       "tips": "<span style='color:#ffffff'>・道中にある「火山の巣」には、２体のレアモンスターがいる（「ボルタキシック、サルフィロックス」と「溶けし者、マグマノア」）。</span><span style='color:#dddd44'>倒すと、確定でレア指輪をドロップ</span><span style=\" color:#ffffff;\">する。\n\n【ボス情報】\nキンの領主、クルトォグ\n属性：物理、雷\n耐性：物理、雷\n弱点：－</span>",
       "summary": "<span style=\" color:#ffffff;\">・ボス「キンの領主、クルトォグ」を倒す\n・ポータルで街へ戻る\n\n（街）\nマコルに話して、船で「ケッジ湾」へ行く</span>\n\n<span style='color:#ffffff'>広大なエリア。上部にボスがいる。</span>\n\n<span style='color:#ffffff'>道中にある「火山の巣」の２体のレアmobから</span><span style='color:#dddd44'>レア指輪</span>",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[boss]ボス「キンの領主、クルトォグ」を倒す</span>\n<span style=\" color:#ffffff;\">▸（任意）火山の巣にいるレアmobから確定でレア指輪\n▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻る\n▸【街】マコルに話して、船で[move]</span><span style='color:#dddd44'>ケッジ湾</span><span style='color:#ffffff'>へ行く</span>",
-        "voice_text": "最奥にいるボスを倒しましょう。\n任意で、エリアの中腹にある火山の巣にいるレアモンスターからレア指輪を確定で入手できます。\nボスを倒したら、ポータルで街へ戻ります。\n街では、マコルに話して、船でケッジ湾へ行きます。"
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「キンの領主、クルトォグ」を倒す</span>\n<span style=\" color:#ffffff;\">▸（任意）火山の巣にいるレアmobから確定でレア指輪\n▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻るか、船に戻る\n▸【街】マコルに話して、船で[move]</span><span style='color:#dddd44'>ケッジ湾</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "最奥にいるボスを倒しましょう。\n任意で、エリアの中腹にある火山の巣にいるレアモンスターからレア指輪を確定で入手できます。\nボスを倒したら、ポータルで街へ戻るか、船に戻ります。\n戻ったら、マコルに話して、船でケッジ湾へ行きます。"
       }
     },
     "flags": {},
@@ -1052,7 +1060,15 @@
       }
     },
     "flags": {
-      "poe2_act4_return_from_journeys_end": {}
+      "poe2_act4_return_from_journeys_end": {
+        "objective": "（旅の終わりクリア後）\n・マコルに話して、船で「放棄された監獄」へ行く\n※あとで、街にいるトゥージェンにクエストを提出する\n（旅の終わり未クリアなら）\n・「旅の終わり」へ行く",
+        "layout": "",
+        "tips": "",
+        "mini_navi": {
+          "text": "<span style='color:#ffffff'>（旅の終わりクリア後）</span>\n<span style='color:#ffffff'>▸マコルに話して、船で[move]</span><span style='color:#dddd44'>放棄された監獄</span><span style='color:#ffffff'>へ行く</span>\n<span style=\" color:#ffffff;\">（旅の終わり未クリアなら）\n▸[move]</span><span style='color:#dddd44'>旅の終わり</span><span style='color:#ffffff'>へ行く</span>",
+          "voice_text": "旅の終わりをクリア済みなら、マコルに話して、船で放棄された監獄へ行きましょう。あとで街にいるトゥージェンにクエストを提出してください。\nまだなら、旅の終わりへ向かいましょう。"
+        }
+      }
     },
     "league_bonus_reward": {
       "text": "高貴のオーブ",
@@ -1101,7 +1117,15 @@
       }
     },
     "flags": {
-      "poe2_act4_return_from_solitary_confinement": {}
+      "poe2_act4_return_from_solitary_confinement": {
+        "objective": "（監禁独房クリア後）\nマコルに話して、船で「ワーカパヌ島」へ行く\n（監禁独房未クリアなら）\n・礼拝堂をあけて永続バフを獲得する\n・「監禁独房」へ行く",
+        "layout": "",
+        "tips": "",
+        "mini_navi": {
+          "text": "<span style='color:#ffffff'>（監禁独房クリア後）</span>\n<span style='color:#ffffff'>▸マコルに話して、船で[move]</span><span style='color:#dddd44'>ワーカパヌ島</span><span style='color:#ffffff'>へ行く</span>\n<span style=\" color:#ffffff;\">（監禁独房未クリアなら）\n▸礼拝堂をあけて</span><span style='color:#dddd44'>永続バフ</span><span style='color:#ffffff'>を獲得して、[move]</span><span style='color:#dddd44'>監禁独房</span><span style='color:#ffffff'>へ行く</span>",
+          "voice_text": "監禁独房をクリア済みなら、マコルに話して、船でワーカパヌ島へ行きましょう。\nまだなら、礼拝堂をあけて永続バフを獲得し、監禁独房へ向かいましょう。"
+        }
+      }
     },
     "league_bonus_reward": {
       "text": "高貴のオーブ",
@@ -1116,8 +1140,8 @@
       "tips": "<span style=\" color:#ffffff;\">【ボス情報】\nプリズナー\n属性：物理、冷気\n耐性：物理、冷気\n弱点：－</span>",
       "summary": "<span style=\" color:#ffffff;\">・ボス「プリズナー」を倒す\n・ポータルで街へ戻る\n\n（街）\nマコルに話して、船で「ワーカパヌ島」へ行く</span>\n\n<span style='color:#ffffff'>波が打ち寄せてくる側の壁を伝っていけば、必ず出口にたどり着く</span>\n\n<span style='color:#ffffff'>柵の壁部分は、リープスラムやパウンスで飛び越えることができるので、ショートカットが可能</span>",
       "mini_navi": {
-        "text": "<span style=\" color:#ffffff;\">▸[boss]ボス「プリズナー」を倒す\n▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻る\n▸【街】マコルに話して、船で[move]</span><span style='color:#dddd44'>ワーカパヌ島</span><span style='color:#ffffff'>へ行く</span>",
-        "voice_text": "最奥にいるボスを倒しましょう。\nボスを倒したら、ポータルで街へ戻ります。\n街では、マコルに話して、船でワーカパヌ島へ行きます。"
+        "text": "<span style=\" color:#ffffff;\">▸[boss]ボス「プリズナー」を倒す\n▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻るか、船に戻る\n▸【街】マコルに話して、船で[move]</span><span style='color:#dddd44'>ワーカパヌ島</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "最奥にいるボスを倒しましょう。\nボスを倒したら、ポータルで街へ戻るか、船に戻ります。\n戻ったら、マコルに話して、船でワーカパヌ島へ行きます。"
       }
     },
     "flags": {},
@@ -1139,7 +1163,15 @@
       }
     },
     "flags": {
-      "poe2_act4_return_from_singing_caverns": {}
+      "poe2_act4_return_from_singing_caverns": {
+        "objective": "（歌う大洞窟クリア後）\n・マコルに話して、船で「モズの島」へ行く\n（歌う大洞窟未クリアなら）\n・ボス「偉大なる白きもの」を倒す（後でクエスト提出で永続バフ獲得）\n・「歌う大洞窟」へ行く",
+        "layout": "",
+        "tips": "",
+        "mini_navi": {
+          "text": "<span style='color:#ffffff'>（歌う大洞窟クリア後）</span>\n<span style='color:#ffffff'>▸マコルに話して、船で[move]</span><span style='color:#dddd44'>モズの島</span><span style='color:#ffffff'>へ行く</span>\n<span style=\" color:#ffffff;\">（歌う大洞窟未クリアなら）\n▸ボス「偉大なる白きもの」を倒して、[move]</span><span style='color:#dddd44'>歌う大洞窟</span><span style='color:#ffffff'>へ行く</span>",
+          "voice_text": "歌う大洞窟をクリア済みなら、マコルに話して、船でモズの島へ行きましょう。\nまだなら、ボス「偉大なる白きもの」を倒して、歌う大洞窟へ向かいましょう。"
+        }
+      }
     },
     "league_bonus_reward": {
       "text": "熟練工のオーブ",
@@ -1154,8 +1186,8 @@
       "tips": "<span style='color:#ffffff'>・道中にある「誘う貝」（近くにチェックポイントあり）から、「口ずさむ真珠」が手に入る。これをキングスマーチのログに渡すと、</span><span style='color:#dddd44'>「玉虫色のアミュレット」（暗黙modに元素耐性+%）付がもらえる</span><span style=\" color:#ffffff;\">。\n\n【ボス情報】\n死の歌、ディアモラ\n属性：物理、冷気\n耐性：冷気\n弱点：雷</span>",
       "summary": "<span style=\" color:#ffffff;\">・ボス「死の歌、ディアモラ」を倒す\n・ポータルで街へ戻る\n\n（街）\nマコルに話して、船で「モズの島」へ行く</span>\n\n<span style='color:#ffffff'>推奨の進め方は、</span>\n<span style='color:#ffffff'>－まずは、右上と左上を探索する</span>\n<span style='color:#ffffff'>－どっちにもなければ中央のエリアに入る道を探す。</span>\n\n<span style='color:#ffffff'>道中にある「誘う貝」から、「口ずさむ真珠」が手に入る。キングスマーチのログに渡すと、</span><span style='color:#dddd44'>「玉虫色のアミュレット」（暗黙modに元素耐性+%）</span>",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[boss]ボス「死の歌、ディアモラ」を倒す</span>\n<span style=\" color:#ffffff;\">（エリア内の「誘う貝」から「口ずさむ真珠」を入手すると、街でレアアミュレットに）\n▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻る\n▸【街】マコルに話して、船で[move]</span><span style='color:#dddd44'>モズの島</span><span style='color:#ffffff'>へ行く</span>",
-        "voice_text": "奥にいるボスを倒しましょう。\nボスを倒したら、ポータルで街へ戻ります。\n街では、マコルに話して、船でモズの島へ行きます。\nちなみに、エリア内の「誘う貝」から「口ずさむ真珠」を入手すると、街でレアアミュレットを入手できます。全ての元素耐性が暗黙モッドにつく使いやすいアミュレットです。"
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「死の歌、ディアモラ」を倒す</span>\n<span style=\" color:#ffffff;\">（エリア内の「誘う貝」から「口ずさむ真珠」を入手すると、街でレアアミュレットに）\n▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻るか、船に戻る\n▸【街】マコルに話して、船で[move]</span><span style='color:#dddd44'>モズの島</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "奥にいるボスを倒しましょう。\nボスを倒したら、ポータルで街へ戻るか、船に戻ります。\n戻ったら、マコルに話して、船でモズの島へ行きます。\nちなみに、エリア内の「誘う貝」から「口ずさむ真珠」を入手すると、街でレアアミュレットを入手できます。全ての元素耐性が暗黙モッドにつく使いやすいアミュレットです。"
       }
     },
     "flags": {},
