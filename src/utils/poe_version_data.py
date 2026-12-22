@@ -23,6 +23,7 @@ POE2_TOWN_ZONES = [
     "避難所", "The Refuge",
     "カーリバザール", "The Khari Bazaar",
     "森の広場", "The Glade",
+    "隠れ家",
 ]
 
 POE_VERSION_LABELS = {

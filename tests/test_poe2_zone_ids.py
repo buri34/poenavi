@@ -3,6 +3,7 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
+from src.utils.poe_version_data import POE1, POE2, POE2_TOWN_ZONES, get_town_zones
 from src.utils.zone_data_poe2 import DEFAULT_ZONE_DATA_POE2
 
 
@@ -68,6 +69,26 @@ class Poe2ZoneIdTest(unittest.TestCase):
         }
         self.assertEqual(default_by_name["Plunder's Point"], expected)
         self.assertEqual(runtime_by_name["Plunder's Point"], expected)
+
+    def test_kakurega_is_in_poe2_town_zones_without_draft_runtime_zone_ids(self):
+        self.assertIn("隠れ家", POE2_TOWN_ZONES)
+        self.assertIn("隠れ家", get_town_zones(POE2))
+        self.assertNotIn("隠れ家", get_town_zones(POE1))
+
+        zone_master_path = Path(__file__).resolve().parents[1] / "data" / "zone_data.json"
+        zone_master = json.loads(zone_master_path.read_text(encoding="utf-8"))
+        self.assertIn("隠れ家", zone_master["town_zones_by_version"][POE2])
+        self.assertNotIn("隠れ家", zone_master["town_zones_by_version"][POE1])
+
+        default_ids = [
+            zone["id"] for _, zone in flatten_zone_data(DEFAULT_ZONE_DATA_POE2)
+        ]
+        runtime_ids = [
+            zone["id"]
+            for _, zone in flatten_zone_data(zone_master["zone_data_by_version"][POE2])
+        ]
+        self.assertFalse(any(zid.startswith("poe2_draft_") for zid in default_ids))
+        self.assertFalse(any(zid.startswith("poe2_draft_") for zid in runtime_ids))
 
 
 if __name__ == "__main__":

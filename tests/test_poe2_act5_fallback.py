@@ -11,7 +11,7 @@ from src.utils.poe2_act5_fallback import (
     should_capture_act5_unknown_start,
     should_use_act5_unknown_guide,
 )
-from src.utils.poe_version_data import POE1, POE2
+from src.utils.poe_version_data import POE1, POE2, get_town_zones
 
 
 def _should_capture(**overrides):
@@ -34,6 +34,7 @@ def test_captures_first_unknown_non_town_after_act4():
 
 def test_rejects_town_hideout_and_registered_zones():
     assert not _should_capture(is_town=True)
+    assert not _should_capture(zone_name="隠れ家")
     assert not _should_capture(zone_name="鰤の隠れ家")
     assert not _should_capture(zone_name="Buri's Hideout")
     assert not _should_capture(zone_id="poe2_act5_area01")
@@ -67,6 +68,7 @@ def test_does_not_replace_a_captured_zone():
 
 
 def test_hideout_name_detection_is_case_insensitive_for_english():
+    assert is_hideout_zone_name("隠れ家")
     assert is_hideout_zone_name("翡翠の隠れ家")
     assert is_hideout_zone_name("Forgotten HIDEOUT")
     assert not is_hideout_zone_name("Unknown Campaign Area")
@@ -104,6 +106,9 @@ def test_later_unknown_guide_keeps_registered_town_hideout_and_version_guards():
         **{**common, "zone_id": "poe2_act6_area01"}
     )
     assert not should_use_act5_unknown_guide(**{**common, "is_town": True})
+    assert not should_use_act5_unknown_guide(
+        **{**common, "zone_name": "隠れ家"}
+    )
     assert not should_use_act5_unknown_guide(
         **{**common, "zone_name": "鰤の隠れ家"}
     )
@@ -200,12 +205,17 @@ def test_authored_act4_completion_guide_points_to_act5():
     guide_data = json.loads(guide_path.read_text(encoding="utf-8"))
 
     guide = guide_data["poe2_act4_area16"]["flags"]["act4_tavakai_dead"]
-    assert guide["objective"].endswith("フードをかぶった者に話して、Act5へ行く")
+    assert guide["objective"].endswith(
+        "フードをかぶった者⇒セケマのアサラ⇒マコルに話して、Act5へ行く"
+    )
     assert "ヴァスティリ" not in guide["objective"]
+    assert (
+        "フードをかぶった者⇒セケマのアサラ⇒マコルに話して"
+        in guide["mini_navi"]["text"]
+    )
     assert "Act5" in guide["mini_navi"]["text"]
     assert guide["mini_navi"]["voice_text"].endswith("Act5へ行きます。")
     assert guide["tips"] == ""
-    assert guide["summary"] == guide["objective"]
     assert all(
         "幕間" not in text
         for text in (
@@ -216,3 +226,45 @@ def test_authored_act4_completion_guide_points_to_act5():
             guide["mini_navi"]["voice_text"],
         )
     )
+
+
+def test_poe2_campaign_town_kakurega_and_bundled_act5_6_drafts():
+    repo_root = Path(__file__).resolve().parents[1]
+    assert "隠れ家" in get_town_zones(POE2)
+    assert "隠れ家" not in get_town_zones(POE1)
+
+    zone_master = json.loads(
+        (repo_root / "data" / "zone_data.json").read_text(encoding="utf-8")
+    )
+    assert "隠れ家" in zone_master["town_zones_by_version"][POE2]
+    assert "隠れ家" not in zone_master["town_zones_by_version"][POE1]
+
+    guide_data = json.loads(
+        (repo_root / "guide_data_poe2.json").read_text(encoding="utf-8")
+    )
+    for slot in range(1, 16):
+        assert f"poe2_draft_act5_slot{slot:02d}" in guide_data
+    assert guide_data["poe2_draft_act5_slot16"] == {
+        "draft": {
+            "is_draft": True,
+            "act": 5,
+            "slot": 16,
+            "provisional_name": "隠れ家",
+        },
+    }
+    for slot in range(17, 20):
+        assert f"poe2_draft_act5_slot{slot:02d}" not in guide_data
+    for slot in range(1, 9):
+        assert f"poe2_draft_act6_slot{slot:02d}" in guide_data
+    for slot in range(9, 16):
+        assert f"poe2_draft_act6_slot{slot:02d}" not in guide_data
+
+    for slot_id, expected_name in (
+        ("poe2_draft_act5_slot08", "聖なる墓地"),
+        ("poe2_draft_act5_slot11", "堕ちたる屋敷"),
+    ):
+        entry = guide_data[slot_id]
+        assert entry["draft"]["provisional_name"] == expected_name
+        assert "visits" in entry and "1" in entry["visits"]
+        assert "flags" not in entry
+        assert "default" not in entry

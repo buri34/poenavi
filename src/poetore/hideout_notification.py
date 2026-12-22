@@ -44,6 +44,9 @@ _HIDEOUT_EQUIVALENT_ZONES = frozenset({
     "rogue harbour",
     "the rogue harbour",
 })
+_NON_HIDEOUT_EXACT_ZONES = frozenset({
+    "隠れ家",
+})
 
 
 def normalize_hideout_notification_settings(value) -> dict:
@@ -84,6 +87,8 @@ def normalize_hideout_notification_settings(value) -> dict:
 
 def is_hideout_zone(zone_name: str | None) -> bool:
     value = str(zone_name or "").strip()
+    if not value or value in _NON_HIDEOUT_EXACT_ZONES:
+        return False
     folded = value.casefold()
     return (
         "隠れ家" in value

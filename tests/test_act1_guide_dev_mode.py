@@ -647,12 +647,16 @@ def test_poe2_draft_slots_exact_ids_counts_and_zone_master_isolation(monkeypatch
     monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
     dialog = SettingsDialog(current_config={"poe_version": POE2})
 
-    expected_ids = [
-        f"poe2_draft_act{act}_slot{slot:02d}"
-        for act in (5, 6)
-        for slot in range(1, 16)
+    expected_act5_ids = [
+        f"poe2_draft_act5_slot{slot:02d}" for slot in range(1, 20)
     ]
-    assert len(expected_ids) == 30
+    expected_act6_ids = [
+        f"poe2_draft_act6_slot{slot:02d}" for slot in range(1, 16)
+    ]
+    expected_ids = expected_act5_ids + expected_act6_ids
+    assert len(expected_act5_ids) == 19
+    assert len(expected_act6_ids) == 15
+    assert len(expected_ids) == 34
 
     name_edits = {
         w.objectName(): w for w in dialog.findChildren(QLineEdit)
@@ -675,6 +679,11 @@ def test_poe2_draft_slots_exact_ids_counts_and_zone_master_isolation(monkeypatch
     assert set(guide_buttons.keys()) == {f"guideEditButton_{sid}" for sid in expected_ids}
     assert set(mini_buttons.keys()) == {f"miniNaviEditButton_{sid}" for sid in expected_ids}
     assert set(preview_buttons.keys()) == {f"draftPreviewButton_{sid}" for sid in expected_ids}
+
+    # Act 5 slot16 is prefilled as 隠れ家 and slots 17..19 are blank
+    assert name_edits["draftNameEdit_poe2_draft_act5_slot16"].text() == "隠れ家"
+    for slot in range(17, 20):
+        assert name_edits[f"draftNameEdit_poe2_draft_act5_slot{slot:02d}"].text() == ""
 
     # Zone-master isolation: draft rows must not be added to zone_spinboxes
     zone_ids_in_spinboxes = {
@@ -755,12 +764,259 @@ def test_poe2_draft_persistence_pruning_and_schema_preservation():
 
 
 def test_poe2_draft_slot_id_rejects_out_of_range_values():
+    assert guide_data.poe2_draft_slot_count(5) == 19
+    assert guide_data.poe2_draft_slot_count(6) == 15
+    assert guide_data.poe2_draft_slot_id(5, 19) == "poe2_draft_act5_slot19"
+    assert guide_data.poe2_draft_slot_id(6, 15) == "poe2_draft_act6_slot15"
+    assert guide_data.parse_poe2_draft_slot_id("poe2_draft_act5_slot19") == (5, 19)
+    assert guide_data.parse_poe2_draft_slot_id("poe2_draft_act6_slot15") == (6, 15)
+    assert guide_data.parse_poe2_draft_slot_id("poe2_draft_act5_slot20") is None
+    assert guide_data.parse_poe2_draft_slot_id("poe2_draft_act6_slot16") is None
+
     with pytest.raises(ValueError):
         guide_data.poe2_draft_slot_id(4, 1)
     with pytest.raises(ValueError):
         guide_data.poe2_draft_slot_id(5, 0)
     with pytest.raises(ValueError):
+        guide_data.poe2_draft_slot_id(5, 20)
+    with pytest.raises(ValueError):
+        guide_data.poe2_draft_slot_id(6, 0)
+    with pytest.raises(ValueError):
         guide_data.poe2_draft_slot_id(6, 16)
+
+
+def test_poe2_draft_visits_only_content_is_not_pruned_and_preserves_metadata():
+    slot_id = "poe2_draft_act5_slot08"
+    data = {
+        slot_id: {
+            "draft": {
+                "is_draft": True,
+                "act": 5,
+                "slot": 8,
+                "provisional_name": "聖なる墓地",
+            },
+            "visits": {
+                "2": {
+                    "mini_navi": {
+                        "voice_text": "2回目の読み上げ",
+                    },
+                },
+            },
+        },
+    }
+
+    assert guide_data.upsert_poe2_draft_entry(data, slot_id, "")
+    assert slot_id in data
+    assert data[slot_id]["draft"] == {
+        "is_draft": True,
+        "act": 5,
+        "slot": 8,
+        "provisional_name": "",
+    }
+    assert data[slot_id]["visits"]["2"]["mini_navi"]["voice_text"] == "2回目の読み上げ"
+    assert guide_data.get_zone_guide(data, slot_id, visit=2)["mini_navi"]["voice_text"] == "2回目の読み上げ"
+
+    # Clearing both provisional name and all visit content prunes the entry
+    data[slot_id]["visits"] = {}
+    assert guide_data.upsert_poe2_draft_entry(data, slot_id, "")
+    assert slot_id not in data
+
+
+@pytest.mark.parametrize(
+    "slot_id,slot_num,zone_name",
+    [
+        ("poe2_draft_act5_slot08", 8, "聖なる墓地"),
+        ("poe2_draft_act5_slot11", 11, "堕ちたる屋敷"),
+    ],
+)
+def test_poe2_draft_second_visit_guide_editor_labels_and_save_path(
+    monkeypatch, qapp, slot_id, slot_num, zone_name,
+):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+
+    editor_dialog = GuideEditorDialog(
+        None,
+        zone_name,
+        {"objective": "1回目目標", "mini_navi": {"text": "1回目みに", "voice_text": "1回目音声"}},
+        guide_v2={"objective": "", "mini_navi": {"text": "2回目みに", "voice_text": "2回目音声"}},
+        zone_id=slot_id,
+    )
+    assert editor_dialog.is_poe2_second_visit is True
+    assert editor_dialog.primary_flag_key == ""
+    assert "2回目" in editor_dialog.v2_toggle_btn.text()
+    assert "フラグ" not in editor_dialog.v2_toggle_btn.text()
+    editor_dialog.v2_objective_edit.setPlainText("2回目目標")
+    assert editor_dialog.get_guide()["mini_navi"] == {"text": "1回目みに", "voice_text": "1回目音声"}
+    assert editor_dialog.get_guide_v2()["objective"] == "2回目目標"
+    assert editor_dialog.get_guide_v2()["mini_navi"] == {"text": "2回目みに", "voice_text": "2回目音声"}
+    editor_dialog.close()
+
+    dialog = SettingsDialog(current_config={"poe_version": POE2})
+    dialog.guide_data = {
+        slot_id: {
+            "draft": {
+                "is_draft": True,
+                "act": 5,
+                "slot": slot_num,
+                "provisional_name": zone_name,
+            },
+            "visits": {
+                "1": {
+                    "objective": "1回目旧目標",
+                    "mini_navi": {"text": "1回目みに", "voice_text": "1回目音声"},
+                },
+            },
+        },
+    }
+
+    class FakeSecondVisitGuideEditor:
+        primary_flag_key = ""
+
+        def __init__(self, _parent, _display_name, base_guide, v2_guide, **kwargs):
+            self._base_guide = base_guide
+            self._v2_guide = v2_guide
+            self._zone_id = kwargs.get("zone_id")
+
+        def exec(self):
+            return True
+
+        def get_guide(self):
+            return {
+                "objective": "1回目新目標",
+                "layout": "",
+                "tips": "",
+                "mini_navi": self._base_guide.get("mini_navi"),
+            }
+
+        def get_guide_v2(self):
+            return {
+                "objective": "2回目新目標",
+                "layout": "2回目レイアウト",
+                "tips": "2回目Tips",
+            }
+
+        def get_route_guides(self):
+            return {}
+
+    monkeypatch.setattr(
+        "src.ui.settings_dialog.GuideEditorDialog", FakeSecondVisitGuideEditor,
+    )
+    monkeypatch.setattr(
+        "src.ui.settings_dialog.save_guide_data", lambda *_args: None,
+    )
+
+    dialog._open_guide_editor(QLineEdit(zone_name), slot_id)
+
+    entry = dialog.guide_data[slot_id]
+    assert entry["draft"] == {
+        "is_draft": True,
+        "act": 5,
+        "slot": slot_num,
+        "provisional_name": zone_name,
+    }
+    assert "flags" not in entry
+    assert "default" not in entry
+    assert entry["visits"]["1"]["objective"] == "1回目新目標"
+    assert entry["visits"]["1"]["mini_navi"] == {"text": "1回目みに", "voice_text": "1回目音声"}
+    assert entry["visits"]["2"] == {
+        "objective": "2回目新目標",
+        "layout": "2回目レイアウト",
+        "tips": "2回目Tips",
+    }
+    assert guide_data.get_zone_guide(dialog.guide_data, slot_id, visit=1)["objective"] == "1回目新目標"
+    assert guide_data.get_zone_guide(dialog.guide_data, slot_id, visit=2)["objective"] == "2回目新目標"
+    dialog.close()
+
+
+@pytest.mark.parametrize(
+    "slot_id,slot_num,zone_name",
+    [
+        ("poe2_draft_act5_slot08", 8, "聖なる墓地"),
+        ("poe2_draft_act5_slot11", 11, "堕ちたる屋敷"),
+    ],
+)
+def test_poe2_draft_second_visit_mini_navi_editor_labels_and_save_path(
+    monkeypatch, qapp, slot_id, slot_num, zone_name,
+):
+    monkeypatch.setenv("POENAVI_POE2_GUIDE_DEV", "1")
+    dialog = SettingsDialog(current_config={"poe_version": POE2})
+    dialog.guide_data = {
+        slot_id: {
+            "draft": {
+                "is_draft": True,
+                "act": 5,
+                "slot": slot_num,
+                "provisional_name": zone_name,
+            },
+            "visits": {
+                "1": {
+                    "objective": "1回目目標",
+                    "mini_navi": {"text": "1回目旧みに"},
+                },
+            },
+        },
+    }
+    captured = {}
+
+    class FakeSecondVisitMiniEditor:
+        def __init__(
+            self, _parent, title, sections, *,
+            show_direction=True, show_voice_text=False,
+        ):
+            captured["title"] = title
+            captured["sections"] = sections
+            captured["show_direction"] = show_direction
+            captured["show_voice_text"] = show_voice_text
+
+        def exec(self):
+            return True
+
+        def apply_to_sections(self):
+            captured["sections"][0]["guide"]["mini_navi"] = {
+                "text": "1回目新みに",
+                "voice_text": "1回目読み上げ",
+            }
+            captured["sections"][1]["guide"]["mini_navi"] = {
+                "text": "2回目新みに",
+                "voice_text": "2回目読み上げ",
+            }
+
+    monkeypatch.setattr(
+        "src.ui.settings_dialog.MiniNaviEditorDialog", FakeSecondVisitMiniEditor,
+    )
+    monkeypatch.setattr(
+        "src.ui.settings_dialog.save_guide_data", lambda *_args: None,
+    )
+
+    dialog._open_mini_navi_editor(QLineEdit(zone_name), slot_id)
+
+    assert [section["title"] for section in captured["sections"]] == ["1回目", "2回目"]
+    assert captured["show_direction"] is False
+    assert captured["show_voice_text"] is True
+
+    entry = dialog.guide_data[slot_id]
+    assert entry["draft"] == {
+        "is_draft": True,
+        "act": 5,
+        "slot": slot_num,
+        "provisional_name": zone_name,
+    }
+    assert "flags" not in entry
+    assert "default" not in entry
+    assert entry["visits"]["1"] == {
+        "objective": "1回目目標",
+        "mini_navi": {
+            "text": "1回目新みに",
+            "voice_text": "1回目読み上げ",
+        },
+    }
+    assert entry["visits"]["2"] == {
+        "mini_navi": {
+            "text": "2回目新みに",
+            "voice_text": "2回目読み上げ",
+        },
+    }
+    dialog.close()
 
 
 def test_blank_poe2_draft_mini_navi_uses_structured_schema(monkeypatch, qapp):

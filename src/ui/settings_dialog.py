@@ -23,8 +23,8 @@ from src.utils.zone_data_poe2 import DEFAULT_ZONE_DATA_POE2
 from src.utils.guide_data import (
     LEAGUE_BONUS_REWARD_LABEL,
     POE2_DRAFT_ACTS,
-    POE2_DRAFT_SLOTS_PER_ACT,
     get_act2_route_guides_for_edit,
+    is_poe2_second_visit_zone,
     poe2_act4_return_guide_flag_key,
     poe2_act4_return_guide_label,
     get_poe2_draft_provisional_name,
@@ -32,6 +32,7 @@ from src.utils.guide_data import (
     load_guide_data,
     normalize_league_bonus_reward,
     parse_poe2_draft_slot_id,
+    poe2_draft_slot_count,
     poe2_draft_slot_id,
     poe2_draft_slot_label,
     save_guide_data,
@@ -592,13 +593,18 @@ class GuideEditorDialog(QDialog):
         self._existing_v2_summary = self.guide_v2.get("summary", "") if isinstance(self.guide_v2, dict) else ""
         self.zone_id = zone_id
         self.is_poe2_zone = self.zone_id.startswith("poe2_") if self.zone_id else False
+        self.is_poe2_second_visit = is_poe2_second_visit_zone(self.zone_id)
         self.route_guides = route_guides or {}  # {"~library_detour": {...}, "~library_detour@2": {...}}
         self.flag_guides = flag_guides or {}
         self.primary_flag_key = (
-            poe2_act4_return_guide_flag_key(self.zone_id)
-            or next(iter(self.flag_guides.keys()), "")
+            ""
+            if self.is_poe2_second_visit
+            else (
+                poe2_act4_return_guide_flag_key(self.zone_id)
+                or next(iter(self.flag_guides.keys()), "")
+            )
         )
-        if self.is_poe2_zone and self.primary_flag_key and not guide_v2:
+        if self.is_poe2_zone and not self.is_poe2_second_visit and self.primary_flag_key and not guide_v2:
             self.guide_v2 = self.flag_guides.get(self.primary_flag_key, {})
         
         main_layout = QVBoxLayout(self)
@@ -842,7 +848,10 @@ class GuideEditorDialog(QDialog):
         
         # zone_idからPoE1/PoE2に応じた補助ガイド説明を動的生成
         is_poe2_zone = self.zone_id.startswith("poe2_") if self.zone_id else False
-        if is_poe2_zone:
+        if self.is_poe2_second_visit:
+            v2_label_closed = "▶ 2回目のガイド（このエリアに2回目以降に訪れた場合はこちらを表示）"
+            v2_label_open = "▼ 2回目のガイド（このエリアに2回目以降に訪れた場合はこちらを表示）"
+        elif is_poe2_zone:
             flag_label = (
                 poe2_act4_return_guide_label(
                     self.zone_id, self.primary_flag_key,
@@ -3357,6 +3366,45 @@ class SettingsDialog(QDialog):
         if not zone_name or not zone_id:
             return
 
+        if self.poe_version == POE2 and is_poe2_second_visit_zone(zone_id):
+            guide_v1 = deepcopy(get_visit_guide_for_edit(self.guide_data, zone_id, visit=1))
+            guide_v2 = deepcopy(get_visit_guide_for_edit(self.guide_data, zone_id, visit=2))
+            sections = [
+                {
+                    "kind": "visit",
+                    "title": "1回目",
+                    "visit": 1,
+                    "route": "",
+                    "guide": guide_v1,
+                },
+                {
+                    "kind": "visit",
+                    "title": "2回目",
+                    "visit": 2,
+                    "route": "",
+                    "guide": guide_v2,
+                },
+            ]
+            dialog = MiniNaviEditorDialog(
+                self,
+                f"{zone_name} ({zone_id})",
+                sections,
+                show_direction=False,
+                show_voice_text=True,
+            )
+            if dialog.exec():
+                dialog.apply_to_sections()
+                set_visit_guide_for_edit(self.guide_data, zone_id, guide_v1, visit=1)
+                set_visit_guide_for_edit(self.guide_data, zone_id, guide_v2, visit=2)
+                if is_draft:
+                    upsert_poe2_draft_entry(
+                        self.guide_data,
+                        zone_id,
+                        provisional_name=name_edit.text(),
+                    )
+                self._save_edited_guide_data()
+            return
+
         if self.poe_version == POE2:
             raw_entry = self.guide_data.get(zone_id, {})
             if not isinstance(raw_entry, dict):
@@ -3660,7 +3708,11 @@ class SettingsDialog(QDialog):
         
         raw_entry = self.guide_data.get(guide_key, {})
         flag_guides = {}
-        if is_poe2_zone and isinstance(raw_entry, dict) and ("default" in raw_entry or "flags" in raw_entry):
+        is_poe2_second_visit = is_poe2_second_visit_zone(zone_id)
+        if is_poe2_second_visit:
+            base_guide = get_visit_guide_for_edit(self.guide_data, guide_key, visit=1)
+            flag_guide = get_visit_guide_for_edit(self.guide_data, guide_key, visit=2)
+        elif is_poe2_zone and isinstance(raw_entry, dict) and ("default" in raw_entry or "flags" in raw_entry):
             base_guide = raw_entry.get("default", {})
             flag_guides = raw_entry.get("flags", {}) if isinstance(raw_entry.get("flags", {}), dict) else {}
             flag_guide = next(iter(flag_guides.values()), {}) if flag_guides else {}
@@ -3706,7 +3758,12 @@ class SettingsDialog(QDialog):
         if dialog.exec():
             guide = dialog.get_guide()
             guide_v2 = dialog.get_guide_v2()
-            if is_poe2_zone:
+            if is_poe2_second_visit:
+                set_visit_guide_for_edit(self.guide_data, guide_key, guide, visit=1)
+                set_visit_guide_for_edit(self.guide_data, guide_key, guide_v2, visit=2)
+                if v2_key in self.guide_data:
+                    del self.guide_data[v2_key]
+            elif is_poe2_zone:
                 if any(v for v in guide.values()) or guide_v2:
                     entry = {
                         key: deepcopy(value)
@@ -3872,7 +3929,7 @@ class SettingsDialog(QDialog):
                 draft_note.setWordWrap(True)
                 draft_note.setProperty("uiRole", "muted")
                 draft_layout.addWidget(draft_note)
-                for slot in range(1, POE2_DRAFT_SLOTS_PER_ACT + 1):
+                for slot in range(1, poe2_draft_slot_count(act) + 1):
                     slot_id = poe2_draft_slot_id(act, slot)
                     draft_row = QHBoxLayout()
                     draft_row.setSpacing(5)

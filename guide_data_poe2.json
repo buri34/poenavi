@@ -1331,12 +1331,12 @@
     },
     "flags": {
       "act4_tavakai_dead": {
-        "objective": "・ポータルで街へ戻る\n\n（街）\n・フードをかぶった者に話して、Act5へ行く",
+        "objective": "・ポータルで街へ戻る\n\n（街）\n・フードをかぶった者⇒セケマのアサラ⇒マコルに話して、Act5へ行く",
         "layout": "",
         "tips": "",
         "summary": "・ポータルで街へ戻る\n\n（街）\n・フードをかぶった者に話して、Act5へ行く",
         "mini_navi": {
-          "text": "<span style='color:#ffffff'>▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻る\n▸【街】フードをかぶった者に話して、[move]</span><span style='color:#dddd44'>Act5</span><span style='color:#ffffff'>へ行く</span>",
+          "text": "<span style='color:#ffffff'>▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style=\" color:#ffffff;\">へ戻る\n▸【街】フードをかぶった者⇒セケマのアサラ⇒マコルに話して、[move]</span><span style='color:#dddd44'>Act5</span><span style='color:#ffffff'>へ行く</span>",
           "voice_text": "まず、ポータルで街へ戻ります。\n街では、フードをかぶった者に話して、Act5へ行きます。"
         }
       }
@@ -1647,6 +1647,401 @@
       "mini_navi": {
         "voice_text": "ここからは今期実装の新エリアです。\nAct攻略の心得をぽえなび本体のガイドに表示しているので、適宜参考にしてください。",
         "text": "<span style='color:#ff8800'>【ここからは今期実装の新エリア】</span>\n<span style='color:#ff8800'>Act攻略の心得をぽえなび本体のガイドに表示しているので、適宜参考にしてください。</span>\n<span style='color:#ff8800'>みになびの表示はこれ以降更新されないため、OFF推奨。</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot01": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 1,
+      "provisional_name": "オリアスの港"
+    },
+    "default": {
+      "objective": "・孤立した男を助ける\n・ボス「見張り軍曹、オディグ」を倒す\n・「隠れ場所」へ行く",
+      "layout": "・左方向へ長く横に伸びるレイアウト\n・基本は左に進みつつ、行き止まりにぶつかったら下に回っていくと進みやすい",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸孤立した男を助ける</span>\n<span style='color:#ffffff'>▸ボス「見張り軍曹、オディグ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>隠れ場所</span><span style='color:#ffffff'>へ行く</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot02": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 2,
+      "provisional_name": "セオポリスのスラム"
+    },
+    "default": {
+      "objective": "・ボス「スラム生まれの女親分、ウルシア」を倒す\n・「貯水槽」へ行く",
+      "layout": "・横に長く伸びた形のレイアウト。<span style='color:#dddd44'>入口からずっと左手側の壁沿いに進め</span>ばボスエリアへ到達できる\n・ボス討伐後は左下から奥へ進む",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸ボス「スラム生まれの女親分、ウルシア」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>貯水槽</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（入口からずっと左手側の壁沿いに進めばボスエリアへ到達できる）</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot03": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 3,
+      "provisional_name": "貯水槽"
+    },
+    "default": {
+      "objective": "・ボス「害獣の王」を倒す\n・「パトロンプラザ」へ行く",
+      "layout": "・ひたすら左上方向へ進めばボスエリアと出口がある。\n・その際、左手側の壁沿いに進んでいけば、以下のクエストのオブジェクトがある。\n\n・水車に付着した<span style='color:#dddd44'>ゴキブリの巣を破壊するクエストをクリアで、最大ライフ+5</span>%（街でエルウィニアンに話しかけてクエスト提出）",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸水車のゴキブリの巣を破壊で</span><span style='color:#dddd44'>最大ライフ+5%</span>\n<span style='color:#ffffff'>▸ボス「害獣の王」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>パトロンプラザ</span><span style='color:#ffffff'>へ行く</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot04": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 4,
+      "provisional_name": "パトロンプラザ"
+    },
+    "default": {
+      "objective": "「大闘技場」へ行く",
+      "layout": "・<span style='color:#dddd44'>開始から左手側の壁沿いに進んでいき</span>、途中「剣の王」ほか、たくさんの銅像のオブジェクトとチェックポイントがある場所に付いたら、右上へ行くと「大闘技場」",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>大闘技場</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（開始から左手側の壁沿いに進んでいき、途中「剣の王」ほか銅像とチェックポイントがある場所に付いたら、右上へ行く）</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot05": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 5,
+      "provisional_name": "大闘技場"
+    },
+    "default": {
+      "objective": "・ボス「トラーサスのサイクロプス、スラックス」を倒す\n・ポータルで街へ戻る\n\n（街）\n・セドラスへクエストを提出する\n・エルウィニアンへクエストを提出する\n・WPから「パトロンプラザ」へ行く",
+      "layout": "・一番最初のチェックポイントがある空間を抜けたら、<span style='color:#dddd44'>その後は大きくぐるっとエリアを時計回りに回っていく</span>形。",
+      "tips": "・途中、「傷ついたカシウス」から装備品を獲得できる。\n・ボスを倒したら、ヴェロニカを拾って街へ（<span style='color:#dddd44'>スキルポイント+2</span>）",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「トラーサスのサイクロプス、スラックス」を倒す</span>\n<span style='color:#ffffff'>（最初のチェックポイントの後、エリアを大きく時計回りに回る）</span>\n<span style='color:#ffffff'>▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style='color:#ffffff'>へ戻り、NPCへクエストを提出</span>\n<span style='color:#ffffff'>▸WPから[move]パトロンプラザへ行く</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot06": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 6,
+      "provisional_name": "パトロンプラザ"
+    },
+    "default": {
+      "objective": "・チェックポイントを使って、剣の王のオブジェクト前へ飛ぶ\n・「永遠なる万神殿」へ行く",
+      "layout": "剣の王のオブジェクト前から左手の壁沿いへ左上へ進むと出口",
+      "tips": ""
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot07": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 7,
+      "provisional_name": "永遠なる万神殿"
+    },
+    "default": {
+      "objective": "・セドラスとフードをかぶった者と話す\n・イノセンスと話す\n・「聖なる墓地」へ行く",
+      "layout": "・入口からそのまままっすぐ入ってきた方向のまま、左上へいくと<span style='color:#dddd44'>「美徳の像」がある。そこから左へいくとイベント</span>。\n・イベント後右上に道なりにいくと、出口",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸入口からまっすぐ左上へいくと「美徳の像」。そこから左へ進んでいくとイベント</span>\n<span style='color:#ffffff'>▸セドラスとフードをかぶった者と話し、イノセンスと話す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>聖なる墓地</span><span style='color:#ffffff'>へ行く</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot08": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 8,
+      "provisional_name": "聖なる墓地"
+    },
+    "visits": {
+      "1": {
+        "objective": "・「感染した納骨堂」へ行く",
+        "layout": "・スピリットバフを取得するため、まずはひたすら左手の壁沿いに沿って進む。\n・左手の壁沿いを守って、最後は、少し下側へ移動しつつ左へいくと出口。",
+        "tips": "",
+        "mini_navi": {
+          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>感染した納骨堂</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（スピリットバフを取得するため、まずは左手の壁沿いに沿って進む。</span>\n<span style='color:#ffffff'>　左手の壁沿いを守って、最後は、少し下側へ移動しつつ左へいくと出口。</span>"
+        }
+      }
+    }
+  },
+  "poe2_draft_act5_slot09": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 9,
+      "provisional_name": "感染した納骨堂"
+    },
+    "default": {
+      "objective": "・ボス「ブライトの心臓」を倒す\n・チェックポイントで入口に戻り、「聖なる墓地」へ戻る",
+      "layout": "・全体の左下奥にボスエリア",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸エリア全体の左下奥にボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボス「ブライトの心臓」を倒す</span>\n<span style='color:#ffffff'>▸チェックポイントで入口に戻り、[move]</span><span style='color:#dddd44'>聖なる墓地</span><span style='color:#ffffff'>へ戻る</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot10": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 10,
+      "provisional_name": "セシリアの庭園"
+    },
+    "default": {
+      "objective": "・「堕ちたる屋敷」へ行く",
+      "layout": "",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸道なりに進み、[move]</span><span style='color:#dddd44'>堕ちたる屋敷</span><span style='color:#ffffff'>へ行く</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot11": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 11,
+      "provisional_name": "堕ちたる屋敷"
+    },
+    "visits": {
+      "1": {
+        "objective": "「快楽の巣窟」へ行く",
+        "layout": "・まずは、「快楽の巣窟」のエリアを目指してスキルポイント+2を取得する。\n・はじめは道なりに進んでいき、<span style='color:#dddd44'>一度建物の中に入ったら、そこからひたすら左手の壁沿いに進んでいく</span>と、「快楽の巣窟」へ",
+        "tips": "",
+        "mini_navi": {
+          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>快楽の巣窟</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（はじめは道なりに進んでいき、一度建物の中に入ったら、そこからひたすら左手の壁沿いに進んでいくと、辿り着ける）</span>"
+        }
+      }
+    }
+  },
+  "poe2_draft_act5_slot12": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 12,
+      "provisional_name": "快楽の巣窟"
+    },
+    "default": {
+      "objective": "・ボス「芸人、アルマンド」を倒す\n・チェックポイントで入口に戻り、「堕ちたる屋敷」へ戻る",
+      "layout": "・<span style='color:#dddd44'>左手の壁沿いに沿って左へ進んでいく</span>とボスエリア",
+      "tips": "・ボスを倒すと、<span style='color:#dddd44'>スキルポイント+2</span>",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸左手の壁沿いに沿って左へ進んでいくとボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボス「芸人、アルマンド」を倒す</span>\n<span style='color:#ffffff'>▸チェックポイントで入口に戻り、[move]</span><span style='color:#dddd44'>堕ちたる屋敷</span><span style='color:#ffffff'>へ戻る</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot13": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 13,
+      "provisional_name": "ハイテンプラーの屋敷"
+    },
+    "default": {
+      "objective": "・1Fで２つ、2Fで２つの胸像を拾う\n・ボス「苦悶の獣、シロ」を倒す\n・「地下聖堂」へ行く",
+      "layout": "・1Fの左右、2Fの左右にそれぞれクエストアイテムの胸像が落ちているので、合計４つ回収する\n・2Fから1Fの中央広間へ降りて、台座に胸像をセットして、ボス戦",
+      "tips": "・1Fの右上のジェムリングの装置から、確定で宝石細工師のプリズムを獲得",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸1Fの左右、2Fの左右でそれぞれ胸像を拾う（計４つ）</span>\n<span style='color:#ffffff'>▸[boss]ボス「苦悶の獣、シロ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>地下聖堂</span><span style='color:#ffffff'>へ行く</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot14": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 14,
+      "provisional_name": "地下聖堂"
+    },
+    "default": {
+      "objective": "「九人の揺りかご」へ行く",
+      "layout": "・大きくぐるっと、時計回りに回っていくレイアウト。\n・3/4週くらい時計回りしたら、右上に進んでいくと、出口",
+      "tips": "・途中、蜘蛛のレアmobを倒すと確定で宝飾職人のオーブ（上級）（？検証不十分）",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸大きくぐるっと、時計回りに回っていくレイアウト。</span>\n<span style='color:#ffffff'>　3/4周くらい時計回りしたら、右上に進んでいくと、出口</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>九人の揺りかご</span><span style='color:#ffffff'>へ行く</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot15": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 15,
+      "provisional_name": "九人の揺りかご"
+    },
+    "default": {
+      "objective": "・ボス「九人の守護者、パウリウス」を倒す\n・イノセンス、フードをかぶった者に話す\n・「行列の広間」へ行く",
+      "layout": "・前半と後半で大きく２エリアあり。前半は、大きくぐるっと、反時計回りに回っていくレイアウト。\n・3/4周くらい反時計回りしたら、右上に進んでいくと、イベント。（「儀式を見届けろ」の表示\n・その後は、時計回りに進んでいくと、ボスエリア",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸前半は、大きくぐるっと、反時計回りに回っていくレイアウト。</span>\n<span style='color:#ffffff'>　後半は、時計回りに進んでいくと、ボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボス「九人の守護者、パウリウス」を倒す</span>\n<span style='color:#ffffff'>▸イノセンス、フードをかぶった者に話し、[move]</span><span style='color:#dddd44'>行列の広間</span><span style='color:#ffffff'>へ</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act5_slot16": {
+    "draft": {
+      "is_draft": true,
+      "act": 5,
+      "slot": 16,
+      "provisional_name": "隠れ家"
+    }
+  },
+  "poe2_draft_act6_slot01": {
+    "draft": {
+      "is_draft": true,
+      "act": 6,
+      "slot": 1,
+      "provisional_name": "残骸"
+    },
+    "default": {
+      "objective": "・「穢れた大地」へ行く",
+      "layout": "",
+      "tips": ""
+    },
+    "flags": {}
+  },
+  "poe2_draft_act6_slot02": {
+    "draft": {
+      "is_draft": true,
+      "act": 6,
+      "slot": 2,
+      "provisional_name": "穢れた大地"
+    },
+    "default": {
+      "objective": "・「アサラの夢」「ドリヤニの夢」「タヴァカイの夢」へ行く\n（３つの夢をクリア後）\n・フードをかぶった者に話す\n・「オリアナの夢」へ行く",
+      "layout": "以降、３つのエリアでボスを倒す必要があるが、攻略順は任意。\n時計回りで位置を言うと、アサラ（左）→ドリヤニ（上）→タヴァカイ（右）の順番",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸アサラ（左）、ドリヤニ（上）、タヴァカイ（右）の夢をクリアする</span>\n\n<span style='color:#ff8800'>（３つの夢をクリア後）</span>\n<span style='color:#ffffff'>▸フードをかぶった者に話し、[move]</span><span style='color:#dddd44'>オリアナの夢</span><span style='color:#ffffff'>へ行く</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act6_slot03": {
+    "draft": {
+      "is_draft": true,
+      "act": 6,
+      "slot": 3,
+      "provisional_name": "アサラの夢"
+    },
+    "default": {
+      "objective": "・ボス「神性のセケマ、アサラ」を倒す\n・繭をアクティベートして救出\n・「穢れた大地」へ行く",
+      "layout": "・入口から出口まで、Sの字を描くルートでたどりつける（Sの↓の先が入口で、↑がボスエリア）",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸入口から出口まで、Sの字を描くルートでたどりつける（Sの↓の先が入口で、↑がボスエリア）</span>\n<span style='color:#ffffff'>▸[boss]ボス「神性のセケマ、アサラ」を倒す</span>\n<span style='color:#ffffff'>▸繭をアクティベートして救出し、[move]</span><span style='color:#dddd44'>穢れた大地</span><span style='color:#ffffff'>へ行く</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act6_slot04": {
+    "draft": {
+      "is_draft": true,
+      "act": 6,
+      "slot": 4,
+      "provisional_name": "ドリヤニの夢"
+    },
+    "default": {
+      "objective": "・ボス「奇才、ドリヤニ」を倒す\n・繭をアクティベートして救出\n・「穢れた大地」へ行く",
+      "layout": "まっすぐ左上に進み、チェックポイントがある行き止まりにぶつかったら、左下に道なりに進めばボスエリア",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸まっすぐ左上に進み、チェックポイントがある行き止まりにぶつかったら、左下に道なりに進めばボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボス「奇才、ドリヤニ」を倒す</span>\n<span style='color:#ffffff'>▸繭をアクティベートして救出し、[move]</span><span style='color:#dddd44'>穢れた大地</span><span style='color:#ffffff'>へ行く</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act6_slot05": {
+    "draft": {
+      "is_draft": true,
+      "act": 6,
+      "slot": 5,
+      "provisional_name": "タヴァカイの夢"
+    },
+    "default": {
+      "objective": "・ボス「ナクラマコイのタヴァカイ」を倒す\n・繭をアクティベートして救出\n・「穢れた大地」へ行く",
+      "layout": "・まっすぐ右上に進み、チェックポイントがある行き止まりにぶつかったら、右下に橋をわたり、あとは時計回りに進んで「ラダー」から2Fへ\n・継続して、時計回りに上へ進んでいくと、ボスエリア",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸まっすぐ右上に進み、チェックポイントがある行き止まりにぶつかったら、時計回りに進んでラダーから2Fへ。時計回りに上へいくとボス</span>\n<span style='color:#ffffff'>▸[boss]ボス「ナクラマコイのタヴァカイ」を倒す</span>\n<span style='color:#ffffff'>▸繭をアクティベートして救出し、[move]</span><span style='color:#dddd44'>穢れた大地</span><span style='color:#ffffff'>へ行く</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act6_slot06": {
+    "draft": {
+      "is_draft": true,
+      "act": 6,
+      "slot": 6,
+      "provisional_name": "オリアナの夢"
+    },
+    "default": {
+      "objective": "・オリアナに話す\n・ボス「砕けしオリアナ」を倒す\n・「魔獣の領域」へ行く",
+      "layout": "・ボスエリアは、入口から見て、上方向。左上方向に進みつつ行き止まりにぶつかったら上へ進めるルートを選びながら、進んでいくとボスエリア。",
+      "tips": "・オリアナを倒すと、<span style='color:#dddd44'>スキルポイント+2</span>",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸ボスエリアは、入口から見て、上方向。</span>\n<span style='color:#ffffff'>▸オリアナに話し、[boss]ボス「砕けしオリアナ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>魔獣の領域</span><span style='color:#ffffff'>へ行く</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act6_slot07": {
+    "draft": {
+      "is_draft": true,
+      "act": 6,
+      "slot": 7,
+      "provisional_name": "魔獣の領域"
+    },
+    "default": {
+      "objective": "・「悪夢の中枢」へ行く",
+      "layout": "・まっすぐ左上へ進んだあと、行き止まりにぶつかったら左方向へ進むと出口。",
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸まっすぐ左上へ進んだあと、行き止まりにぶつかったら左方向へ進むと出口。</span>\n<span style='color:#ffffff'>・[move]</span><span style='color:#dddd44'>悪夢の中枢</span><span style='color:#ffffff'>へ行く</span>"
+      }
+    },
+    "flags": {}
+  },
+  "poe2_draft_act6_slot08": {
+    "draft": {
+      "is_draft": true,
+      "act": 6,
+      "slot": 8,
+      "provisional_name": "悪夢の中枢"
+    },
+    "default": {
+      "objective": "・ボス「デーモン」（第一形態）を倒す\n・ボス「デーモン」（第二形態）を倒す",
+      "layout": "・入口から右手沿いに進んでいき、「降りる」から下の階層へ\n・引き続き、右手沿いに進んでいき、「降りる」からさらに下の階層へ\n・今度は、左手沿いに進んでいき、「降りる」からさらに下の階層へ\n・今度は、右手沿いに進んでいき、ボスエリア",
+      "tips": "ここからはボスと二連戦。デーモン（第一形態）を倒すと、一旦そこでチェックポイントセーブ。",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸道なりにいって、下の階層へ</span>\n<span style='color:#ffffff'>▸[boss]ボス「デーモン」を倒す</span>\n<span style='color:#ffffff'>（ボスと二連戦。デーモン（第一形態）を倒すと、一旦チェックポイントセーブ。）</span>"
       }
     },
     "flags": {}
