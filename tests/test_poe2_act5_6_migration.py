@@ -100,6 +100,25 @@ def test_japanese_and_english_runtime_lookup_resolve_same_id_and_guide(
                     assert ja_guide is not None
 
 
+def test_operational_guide_edits_are_preserved(poe2_guide_data):
+    area01 = poe2_guide_data["poe2_act5_area01"]["default"]
+    assert "セドラスに話す" in area01["objective"]
+    assert "[boss]ボス「見張り軍曹、オディグ」" in area01["mini_navi"]["text"]
+
+    area03_mini = poe2_guide_data["poe2_act5_area03"]["default"]["mini_navi"]["text"]
+    assert "[boss]ボス「スラム生まれの女親分、ウルシア」" in area03_mini
+
+    area04_mini = poe2_guide_data["poe2_act5_area04"]["default"]["mini_navi"]["text"]
+    assert "入口から左手側の壁沿い" in area04_mini
+    assert "[boss]ボス「害獣の王」" in area04_mini
+
+    area17_mini = poe2_guide_data["poe2_act5_area17"]["default"]["mini_navi"]["text"]
+    assert "[move]</span><span style='color:#dddd44'>救世主の広場" in area17_mini
+
+    remains_mini = poe2_guide_data["poe2_act6_area01"]["default"]["mini_navi"]["text"]
+    assert "[move]</span><span style='color:#dddd44'>穢れた大地" in remains_mini
+
+
 @pytest.mark.parametrize(
     "zone_id,first_ja,first_en,mid_ja,mid_en,v1_fragment,v2_fragment",
     [

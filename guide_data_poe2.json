@@ -1653,11 +1653,11 @@
   },
   "poe2_act5_area01": {
     "default": {
-      "objective": "・孤立した男を助ける\n・ボス「見張り軍曹、オディグ」を倒す\n・「隠れ場所」へ行く",
+      "objective": "・孤立した男を助ける\n・ボス「見張り軍曹、オディグ」を倒す\n・「隠れ場所」へ行く\n\n（街）\n・セドラスに話す\n・「セオポリスのスラム」へ行く",
       "layout": "・左方向へ長く横に伸びるレイアウト\n・基本は左に進みつつ、行き止まりにぶつかったら下に回っていくと進みやすい",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸孤立した男を助ける</span>\n<span style='color:#ffffff'>▸ボス「見張り軍曹、オディグ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>隠れ場所</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸孤立した男を助ける</span>\n<span style='color:#ffffff'>▸[boss]ボス「見張り軍曹、オディグ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>隠れ場所</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>▸【街】セドラスに話して[move]</span><span style='color:#dddd44'>セオポリスのスラム</span><span style='color:#ffffff'>へ</span>"
       }
     },
     "flags": {}
@@ -1668,7 +1668,7 @@
       "layout": "・横に長く伸びた形のレイアウト。<span style='color:#dddd44'>入口からずっと左手側の壁沿いに進め</span>ばボスエリアへ到達できる\n・ボス討伐後は左下から奥へ進む",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸ボス「スラム生まれの女親分、ウルシア」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>貯水槽</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（入口からずっと左手側の壁沿いに進めばボスエリアへ到達できる）</span>"
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「スラム生まれの女親分、ウルシア」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>貯水槽</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（入口からずっと左手側の壁沿いに進めばボスエリアへ到達できる）</span>"
       }
     },
     "flags": {}
@@ -1679,7 +1679,7 @@
       "layout": "・ひたすら左上方向へ進めばボスエリアと出口がある。\n・その際、左手側の壁沿いに進んでいけば、以下のクエストのオブジェクトがある。\n\n・水車に付着した<span style='color:#dddd44'>ゴキブリの巣を破壊するクエストをクリアで、最大ライフ+5</span>%（街でエルウィニアンに話しかけてクエスト提出）",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸水車のゴキブリの巣を破壊で</span><span style='color:#dddd44'>最大ライフ+5%</span>\n<span style='color:#ffffff'>▸ボス「害獣の王」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>パトロンプラザ</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸水車のゴキブリの巣を破壊で</span><span style='color:#dddd44'>最大ライフ+5%</span>\n<span style='color:#ffffff'>（入口から左手側の壁沿いに進んでいけば、見つけやすい）</span>\n<span style='color:#ffffff'>▸[boss]ボス「害獣の王」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>パトロンプラザ</span><span style='color:#ffffff'>へ行く</span>"
       }
     },
     "flags": {}
@@ -1730,7 +1730,7 @@
         "layout": "・スピリットバフを取得するため、まずはひたすら左手の壁沿いに沿って進む。\n・左手の壁沿いを守って、最後は、少し下側へ移動しつつ左へいくと出口。",
         "tips": "",
         "mini_navi": {
-          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>感染した納骨堂</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（スピリットバフを取得するため、まずは左手の壁沿いに沿って進む。</span>\n<span style='color:#ffffff'>  左手の壁沿いを守って、最後は、少し下側へ移動しつつ左へいくと出口。</span>"
+          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>感染した納骨堂</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（スピリットバフを取得するため。まずは左手の壁沿いに沿って進む。</span>\n<span style='color:#ffffff'>  左手の壁沿いを守って、最後は、少し下側へ移動しつつ左へいくと出口。</span>"
         }
       },
       "2": {
@@ -1846,7 +1846,7 @@
       "layout": "・全体として、<span style='color:#dddd44'>ボスエリアは入口からまっすぐ右の先に位置</span>しているので、道なりにくねくね進みながら右を目指す",
       "tips": "・途中にある希望の鐘から「可能性のオーブ」、凶兆の鐘から「王者のオーブ（上級）」が手に入る",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[boss]ボス「救世主の槌、マグヌス」を倒す</span>\n<span style='color:#ffffff'>▸レバーを操作し、[move]救世主の広場へ行く</span>\n<span style='color:#ffffff'>（全体として、ボスエリアは入口からまっすぐ右の先に位置。道なりに上下しながら右へ進むこと）</span>"
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「救世主の槌、マグヌス」を倒す</span>\n<span style='color:#ffffff'>▸レバーを操作し、[move]</span><span style='color:#dddd44'>救世主の広場</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（全体として、ボスエリアは入口からまっすぐ右の先に位置。道なりに上下しながら右へ進むこと）</span>"
       }
     },
     "flags": {}
@@ -1866,7 +1866,10 @@
     "default": {
       "objective": "・「穢れた大地」へ行く",
       "layout": "",
-      "tips": ""
+      "tips": "",
+      "mini_navi": {
+        "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>穢れた大地</span><span style='color:#ffffff'>へ行く</span>"
+      }
     },
     "flags": {}
   },
