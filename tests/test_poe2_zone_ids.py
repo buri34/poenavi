@@ -15,36 +15,36 @@ from src.utils.zone_data_poe2 import DEFAULT_ZONE_DATA_POE2
 
 
 EXPECTED_ACT5_ZONES = [
-    ("poe2_act5_area01", "オリアスの港", "Oriath Harbour"),
-    ("poe2_act5_area02", "隠れ場所", "The Hideaway"),
-    ("poe2_act5_area03", "セオポリスのスラム", "Slums of Theopolis"),
-    ("poe2_act5_area04", "貯水槽", "The Cisterns"),
-    ("poe2_act5_area05", "パトロンプラザ", "Plaza of Patrons"),
-    ("poe2_act5_area06", "大闘技場", "The Grand Arena"),
-    ("poe2_act5_area07", "永遠なる万神殿", "Eternal Pantheon"),
-    ("poe2_act5_area08", "聖なる墓地", "The Hallowed Tombs"),
-    ("poe2_act5_area09", "感染した納骨堂", "Blighted Crypt"),
-    ("poe2_act5_area10", "セシリアの庭園", "Gardens of Cecilia"),
-    ("poe2_act5_area11", "堕ちたる屋敷", "Fallen Estates"),
-    ("poe2_act5_area12", "快楽の巣窟", "Den of Pleasure"),
-    ("poe2_act5_area13", "ハイテンプラーの屋敷", "Estate of the High Templar"),
-    ("poe2_act5_area14", "地下聖堂", "The Undercroft"),
-    ("poe2_act5_area15", "九人の揺りかご", "Cradle of the Nine"),
-    ("poe2_act5_area16", "行列の広間", "The Procession Hall"),
-    ("poe2_act5_area17", "貴族のテラス", "Noble Terraces"),
-    ("poe2_act5_area18", "救世主の広場", "Square of the Saviour"),
+    ("poe2_act5_area01", "オリアスの港", 54, "Oriath Harbour"),
+    ("poe2_act5_area02", "隠れ場所", 0, "The Hideaway"),
+    ("poe2_act5_area03", "セオポリスのスラム", 54, "Slums of Theopolis"),
+    ("poe2_act5_area04", "貯水槽", 55, "The Cisterns"),
+    ("poe2_act5_area05", "パトロンプラザ", 55, "Plaza of Patrons"),
+    ("poe2_act5_area06", "大闘技場", 56, "The Grand Arena"),
+    ("poe2_act5_area07", "永遠なる万神殿", 56, "Eternal Pantheon"),
+    ("poe2_act5_area08", "聖なる墓地", 56, "The Hallowed Tombs"),
+    ("poe2_act5_area09", "感染した納骨堂", 58, "Blighted Crypt"),
+    ("poe2_act5_area10", "セシリアの庭園", 57, "Gardens of Cecilia"),
+    ("poe2_act5_area11", "堕ちたる屋敷", 57, "Fallen Estates"),
+    ("poe2_act5_area12", "快楽の巣窟", 59, "Den of Pleasure"),
+    ("poe2_act5_area13", "ハイテンプラーの屋敷", 58, "Estate of the High Templar"),
+    ("poe2_act5_area14", "地下聖堂", 58, "The Undercroft"),
+    ("poe2_act5_area15", "九人の揺りかご", 59, "Cradle of the Nine"),
+    ("poe2_act5_area16", "行列の広間", 59, "The Procession Hall"),
+    ("poe2_act5_area17", "貴族のテラス", 60, "Noble Terraces"),
+    ("poe2_act5_area18", "救世主の広場", 60, "Square of the Saviour"),
 ]
 
 EXPECTED_ACT6_ZONES = [
-    ("poe2_act6_area01", "残骸", "All That Remains"),
-    ("poe2_act6_area02", "穢れた大地", "Corrupted Expanse"),
-    ("poe2_act6_area03", "アサラの夢", "Asala's Dream"),
-    ("poe2_act6_area04", "ドリヤニの夢", "Doryani's Dream"),
-    ("poe2_act6_area05", "タヴァカイの夢", "Tavakai's Dream"),
-    ("poe2_act6_area06", "オリアナの夢", "Oriana's Dream"),
-    ("poe2_act6_area07", "魔獣の領域", "Domain of the Beast"),
-    ("poe2_act6_area08", "悪夢の中枢", "Nexus of Nightmare"),
-    ("poe2_act6_area09", "ジッグラトの避難所", "The Ziggurat Refuge"),
+    ("poe2_act6_area01", "残骸", 0, "All That Remains"),
+    ("poe2_act6_area02", "穢れた大地", 61, "Corrupted Expanse"),
+    ("poe2_act6_area03", "アサラの夢", 63, "Asala's Dream"),
+    ("poe2_act6_area04", "ドリヤニの夢", 63, "Doryani's Dream"),
+    ("poe2_act6_area05", "タヴァカイの夢", 63, "Tavakai's Dream"),
+    ("poe2_act6_area06", "オリアナの夢", 63, "Oriana's Dream"),
+    ("poe2_act6_area07", "魔獣の領域", 64, "Domain of the Beast"),
+    ("poe2_act6_area08", "悪夢の中枢", 64, "Nexus of Nightmare"),
+    ("poe2_act6_area09", "ジッグラトの避難所", 0, "The Ziggurat Refuge"),
 ]
 
 
@@ -148,12 +148,12 @@ class Poe2ZoneIdTest(unittest.TestCase):
 
         expected_by_act = {
             "Act 5": [
-                {"id": zid, "zone": ja, "level": 0, "zone_en": en}
-                for zid, ja, en in EXPECTED_ACT5_ZONES
+                {"id": zid, "zone": ja, "level": level, "zone_en": en}
+                for zid, ja, level, en in EXPECTED_ACT5_ZONES
             ],
             "Act 6": [
-                {"id": zid, "zone": ja, "level": 0, "zone_en": en}
-                for zid, ja, en in EXPECTED_ACT6_ZONES
+                {"id": zid, "zone": ja, "level": level, "zone_en": en}
+                for zid, ja, level, en in EXPECTED_ACT6_ZONES
             ],
         }
         for act_name, expected_zones in expected_by_act.items():
