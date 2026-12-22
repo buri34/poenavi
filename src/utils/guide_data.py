@@ -61,7 +61,6 @@ POE2_ACT4_RETURN_GUIDE_SLOTS = {
         "child_zone_id": "poe2_act4_area12",
         "flag_key": "poe2_act4_return_from_trial_of_the_ancestors",
         "label": "祖先の試練から船へ戻った時のガイド",
-        "parent_min_visits": 1,
     },
 }
 
@@ -74,10 +73,9 @@ def get_poe2_act4_return_guide_flag(
     slot = POE2_ACT4_RETURN_GUIDE_SLOTS.get(zone_id or "")
     if not slot or not isinstance(zone_visit_counts, dict):
         return None
-    parent_min_visits = slot.get("parent_min_visits", 2)
     parent_visits = zone_visit_counts.get(zone_id, 0)
     child_visits = zone_visit_counts.get(slot["child_zone_id"], 0)
-    if parent_visits >= parent_min_visits and child_visits >= 1:
+    if parent_visits >= 2 and child_visits >= 1:
         return slot["flag_key"]
     return None
 
