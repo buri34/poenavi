@@ -539,6 +539,44 @@ def test_ritual_tablet_additional_rerolls_are_sent_as_numeric_trade_filter():
     assert sent == [{"id": "explicit.stat_120737942", "value": {"min": 3.0}}]
 
 
+def test_ritual_tablet_gold_found_copy_alias_resolves_without_metadata_warning():
+    item = parse_item_text("""アイテムクラス: 石板
+レアリティ: レア
+金色の祭儀
+リチュアルの石板
+--------
+アイテムレベル: 82
+--------
+{ 暗黙モッド }
+マップにリチュアルの祭壇を追加する
+残り使用回数 10回
+--------
+{ プレフィックスモッド「黄金の」 (ティア: 1) }
+マップで見つかるゴールドが31(25-35)%追加する
+""")
+
+    gold = next(
+        mod for mod in item.modifiers
+        if mod.stat_id == "explicit.stat_1276056105"
+    )
+    assert (gold.values, gold.roll_min, gold.roll_max) == (
+        (31.0,), 25.0, 35.0,
+    )
+
+    rows = poe2_trade_filters(item)
+    gold_row = next(
+        row for row in rows if row.stat_id == "explicit.stat_1276056105"
+    )
+    assert (gold_row.read_value, gold_row.roll_min, gold_row.roll_max) == (
+        31.0, 25.0, 35.0,
+    )
+    assert unresolved_modifier_warnings(item, rows) == ()
+
+    selected = tuple(replace(row, enabled=row is gold_row) for row in rows)
+    sent = build_search_query(item, stat_filters=selected)["query"]["stats"][0]["filters"]
+    assert sent == [{"id": "explicit.stat_1276056105", "value": {"min": 31.0}}]
+
+
 def test_expedition_tablet_english_vaal_relic_mod_resolves_in_japanese_copy():
     item = parse_item_text("""アイテムクラス: 石板
 レアリティ: レア

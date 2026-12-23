@@ -160,6 +160,27 @@ EE2_SOUL_CORE_OFFICIAL_STATS = {
     },
 }
 REVIEWED_OFFICIAL_STAT_OVERRIDES = {
+    # Ritual Tablet detailed copy uses this compact wording, while Trade2
+    # publishes the same Stat with `増加する (金貨の山)`.  Keep the official
+    # text canonical and accept the verified in-game copy as an exact alias.
+    "explicit.stat_1276056105": {
+        "type": "explicit", "text": {
+            "en": "#% increased Gold found in Map (Gold Piles)",
+            "ja": "マップで見つかるゴールドが#%増加する (金貨の山)",
+        },
+        "text_aliases": {
+            "ja": ["マップで見つかるゴールドが#%追加する"],
+        },
+    },
+    "fractured.stat_1276056105": {
+        "type": "fractured", "text": {
+            "en": "#% increased Gold found in Map (Gold Piles)",
+            "ja": "マップで見つかるゴールドが#%増加する (金貨の山)",
+        },
+        "text_aliases": {
+            "ja": ["マップで見つかるゴールドが#%追加する"],
+        },
+    },
     # Trade2 publishes the weapon-local and global Critical Hit Chance Stats
     # with identical visible text.  Keep the verified weapon Stat annotated as
     # Local internally so the parser can select it from the item category.

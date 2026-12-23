@@ -381,6 +381,26 @@ def test_reviewed_official_trap_metadata_is_complete():
     assert OFFICIAL_TRAP_SOURCE in stats["source_revisions"]
 
 
+def test_reviewed_ritual_tablet_gold_copy_alias_is_runtime_ready():
+    stats = json.loads((OUTPUT / "stat_index.json").read_text(encoding="utf-8"))
+    by_id = {row["id"]: row for row in stats["entries"]}
+    rebuilt_by_id = {row["id"]: row for row in build_stat_index()["entries"]}
+    alias = "マップで見つかるゴールドが#%追加する"
+
+    for stat_id, stat_type in (
+        ("explicit.stat_1276056105", "explicit"),
+        ("fractured.stat_1276056105", "fractured"),
+    ):
+        row = by_id[stat_id]
+        assert row["type"] == stat_type
+        assert row["text_aliases"]["ja"] == [alias]
+        assert rebuilt_by_id[stat_id] == row
+        candidates = resolve_stat_line_candidates(
+            alias.replace("#", "31"), preferred_type=stat_type,
+        )
+        assert stat_id in {candidate["id"] for candidate, _values in candidates}
+
+
 def test_reviewed_v0165_official_metadata_is_complete_and_runtime_ready():
     reviewed = json.loads(V0165_REVIEWED_OVERRIDES.read_text(encoding="utf-8"))
     v103_reviewed = _v103_reviewed_overrides()

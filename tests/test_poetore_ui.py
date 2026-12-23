@@ -11120,6 +11120,35 @@ def test_poe2_waystone_item_rarity_is_visible_and_tablet_copy_has_no_warning(qap
         window.close()
 
 
+def test_poe2_ritual_tablet_gold_copy_has_resolved_filter_and_no_warning(qapp):
+    tablet = """アイテムクラス: 石板
+レアリティ: レア
+金色の祭儀
+リチュアルの石板
+--------
+アイテムレベル: 82
+--------
+{ 暗黙モッド }
+マップにリチュアルの祭壇を追加する
+残り使用回数 10回
+--------
+{ プレフィックスモッド「黄金の」 (ティア: 1) }
+マップで見つかるゴールドが31(25-35)%追加する
+"""
+    window = PoetoreWindow(app_config={"poe_version": "poe2", "poetore": {}})
+    try:
+        window.input_edit.setPlainText(tablet)
+        window.parse_current_text()
+
+        assert window.mod_warning.isHidden()
+        assert any(
+            row.stat_id == "explicit.stat_1276056105"
+            for row in window._selected_stat_filters()
+        )
+    finally:
+        window.close()
+
+
 @pytest.mark.parametrize(
     ("rarity_label", "expected_rarity", "expected_text"),
     (
