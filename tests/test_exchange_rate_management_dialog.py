@@ -32,6 +32,7 @@ from src.ui.exchange_rate_management_dialog import (
     DIALOG_DEFAULT_HEIGHT,
     DIALOG_MINIMUM_HEIGHT,
     RATE_PAIR_DRAG_MIME,
+    REGISTERED_COMPACT_HEIGHT,
     REGISTERED_ROW_MIN_HEIGHT,
     ExchangeRateManagementDialog,
 )
@@ -366,9 +367,11 @@ def test_pair_editor_uses_two_labeled_cards_and_footer(qapp, tmp_path):
             for button in dialog.currency_buttons.values()
         )
         assert dialog.preview_label.objectName() == "ratePairPreview"
-        assert (
-            dialog.preview_label.geometry().top() > dialog.item_card.geometry().bottom()
+        preview_top = dialog.preview_label.mapTo(dialog, QPoint()).y()
+        item_bottom = (
+            dialog.item_card.mapTo(dialog, QPoint()).y() + dialog.item_card.height()
         )
+        assert preview_top > item_bottom
         assert dialog.preview_label.text() == "アイテムと通貨を選択してください"
     finally:
         dialog.close()
@@ -381,6 +384,58 @@ def test_registered_pair_name_uses_bidirectional_symbol(qapp, tmp_path):
         assert pair_name is not None
         assert " ⇔ " in pair_name.text()
         assert " → " not in pair_name.text()
+    finally:
+        dialog.close()
+
+
+def test_registered_rows_show_position_drag_handle_and_reorder_guidance(
+    qapp, tmp_path
+):
+    dialog, *_ = make_dialog(qapp, tmp_path)
+    try:
+        handle = dialog.findChild(QLabel, "ratePairDragHandle0")
+        position = dialog.findChild(QLabel, "ratePairPosition0")
+
+        assert handle is not None
+        assert handle.text() == "≡"
+        assert "ドラッグ" in handle.toolTip()
+        assert position is not None
+        assert position.text() == "1"
+        assert "ドラッグ" in dialog.registered_hint.text()
+        assert dialog.reorder_mode_button.text() == "並び替え"
+    finally:
+        dialog.close()
+
+
+def test_reorder_mode_hides_add_editor_and_expands_registered_list(qapp, tmp_path):
+    dialog, *_ = make_dialog(qapp, tmp_path)
+    try:
+        assert dialog.registered_scroll.height() == REGISTERED_COMPACT_HEIGHT
+        assert dialog.add_section.isVisible()
+        assert dialog.footer_copy_widget.isVisible()
+        assert dialog.add_button.isVisible()
+        assert dialog.close_button.isVisible()
+
+        dialog.reorder_mode_button.click()
+        qapp.processEvents()
+
+        assert dialog.reorder_mode_button.isChecked()
+        assert dialog.reorder_mode_button.text() == "並び替えを終了"
+        assert not dialog.add_section.isVisible()
+        assert not dialog.footer_copy_widget.isVisible()
+        assert not dialog.add_button.isVisible()
+        assert dialog.close_button.isVisible()
+        assert dialog.close_button.width() < dialog.width() // 2
+        assert dialog.registered_scroll.height() > REGISTERED_COMPACT_HEIGHT
+
+        dialog.reorder_mode_button.click()
+        qapp.processEvents()
+
+        assert not dialog.reorder_mode_button.isChecked()
+        assert dialog.add_section.isVisible()
+        assert dialog.footer_copy_widget.isVisible()
+        assert dialog.add_button.isVisible()
+        assert dialog.registered_scroll.height() == REGISTERED_COMPACT_HEIGHT
     finally:
         dialog.close()
 
@@ -593,6 +648,36 @@ def test_dragging_near_registered_list_edge_auto_scrolls(qapp, tmp_path):
         dialog.registered_widget._auto_scroll(content_position)
 
         assert scroll_bar.value() > 0
+    finally:
+        dialog.close()
+
+
+def test_move_preserves_registered_scroll_and_highlights_target_row(qapp, tmp_path):
+    catalog = exchange_catalog_by_id(POE1)
+    extras = [
+        item_id
+        for item_id in catalog
+        if item_id not in {DIVINE_ORB_ID, CHAOS_ORB_ID, EXALTED_ORB_ID}
+    ][:19]
+    dialog, store, *_ = make_dialog(qapp, tmp_path, available_ids=list(extras))
+    try:
+        for item_id in extras:
+            store.add(POE1, item_id, DIVINE_ORB_ID)
+        dialog._render_registered_pairs()
+        dialog.reorder_mode_button.click()
+        qapp.processEvents()
+
+        scroll_bar = dialog.registered_scroll.verticalScrollBar()
+        assert scroll_bar.maximum() > 0
+        scroll_bar.setValue(scroll_bar.maximum() // 2)
+        before_scroll = scroll_bar.value()
+
+        dialog._move_down(10)
+        qapp.processEvents()
+
+        assert abs(scroll_bar.value() - before_scroll) <= REGISTERED_ROW_MIN_HEIGHT + 5
+        target_row = dialog.registered_widget._rows[11]
+        assert target_row.property("reorderTarget") is True
     finally:
         dialog.close()
 

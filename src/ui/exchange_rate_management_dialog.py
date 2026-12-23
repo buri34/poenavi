@@ -55,6 +55,7 @@ CATEGORY_VISIBLE_ROWS = 15
 DIALOG_DEFAULT_HEIGHT = 760
 DIALOG_MINIMUM_HEIGHT = 670
 REGISTERED_ROW_MIN_HEIGHT = 38
+REGISTERED_COMPACT_HEIGHT = 160
 
 
 class _IconSignals(QObject):
@@ -289,6 +290,21 @@ class ExchangeRateManagementDialog(QDialog):
                 color: {theme.text}; background-color: {theme.accent_soft};
                 border-color: {theme.accent}; font-weight: 700;
             }}
+            QDialog[dialogTheme="poetore"] QWidget[ratePairRow="true"] {{
+                background-color: transparent;
+                border: 1px solid transparent;
+                border-radius: {theme.compact_radius}px;
+            }}
+            QDialog[dialogTheme="poetore"] QWidget[ratePairRow="true"][reorderTarget="true"] {{
+                background-color: {theme.accent_soft};
+                border-color: {theme.accent};
+            }}
+            QDialog[dialogTheme="poetore"] QLabel[rateDragHandle="true"] {{
+                color: {theme.muted_text}; font-size: 18px; font-weight: 700;
+            }}
+            QDialog[dialogTheme="poetore"] QLabel[ratePairPosition="true"] {{
+                color: {theme.muted_text};
+            }}
             """
         )
         root = QVBoxLayout(self)
@@ -299,14 +315,28 @@ class ExchangeRateManagementDialog(QDialog):
         self.title_label.setProperty("uiRole", "title")
         root.addWidget(self.title_label)
 
+        registered_header = QHBoxLayout()
+        registered_header.setSpacing(10)
         self.registered_title = QLabel("登録済み")
         self.registered_title.setProperty("uiRole", "section")
-        root.addWidget(self.registered_title)
+        registered_header.addWidget(self.registered_title)
+        self.registered_hint = QLabel("≡ をドラッグ、または矢印で表示順を変更")
+        self.registered_hint.setObjectName("ratePairReorderHint")
+        self.registered_hint.setProperty("uiRole", "muted")
+        registered_header.addWidget(self.registered_hint, 1)
+        self.reorder_mode_button = QPushButton("並び替え")
+        self.reorder_mode_button.setObjectName("ratePairReorderMode")
+        self.reorder_mode_button.setCheckable(True)
+        self.reorder_mode_button.setToolTip("登録済みレートの一覧を広げて並び替えます")
+        self.reorder_mode_button.setAccessibleName("登録済みレートを並び替え")
+        self.reorder_mode_button.toggled.connect(self._set_reorder_mode)
+        registered_header.addWidget(self.reorder_mode_button)
+        root.addLayout(registered_header)
         self.registered_scroll = QScrollArea()
         self.registered_scroll.setObjectName("registeredPairsScroll")
         self.registered_scroll.setWidgetResizable(True)
         self.registered_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.registered_scroll.setFixedHeight(175)
+        self.registered_scroll.setFixedHeight(REGISTERED_COMPACT_HEIGHT)
         self.registered_scroll.viewport().setStyleSheet(
             f"background: {theme.surface}; color: {theme.text};"
         )
@@ -321,11 +351,16 @@ class ExchangeRateManagementDialog(QDialog):
         self.registered_layout.setSpacing(5)
         self.registered_widget.reordered.connect(self._drag_reorder)
         self.registered_scroll.setWidget(self.registered_widget)
-        root.addWidget(self.registered_scroll)
+        root.addWidget(self.registered_scroll, 1)
 
+        self.add_section = QWidget()
+        self.add_section.setObjectName("ratePairAddSection")
+        add_section_layout = QVBoxLayout(self.add_section)
+        add_section_layout.setContentsMargins(0, 0, 0, 0)
+        add_section_layout.setSpacing(12)
         self.add_title = QLabel("追加するペア")
         self.add_title.setProperty("uiRole", "section")
-        root.addWidget(self.add_title)
+        add_section_layout.addWidget(self.add_title)
 
         selection_row = QHBoxLayout()
         selection_row.setSpacing(10)
@@ -429,11 +464,15 @@ class ExchangeRateManagementDialog(QDialog):
             button.toggled.connect(self._selection_changed)
         currency_layout.addStretch()
         selection_row.addWidget(self.currency_card)
-        root.addLayout(selection_row, 1)
+        add_section_layout.addLayout(selection_row, 1)
+        root.addWidget(self.add_section, 1)
 
         footer = QHBoxLayout()
         footer.setSpacing(10)
-        footer_copy = QVBoxLayout()
+        self.footer_copy_widget = QWidget()
+        self.footer_copy_widget.setObjectName("ratePairFooterCopy")
+        footer_copy = QVBoxLayout(self.footer_copy_widget)
+        footer_copy.setContentsMargins(0, 0, 0, 0)
         footer_copy.setSpacing(2)
         self.preview_label = QLabel("アイテムと通貨を選択してください")
         self.preview_label.setObjectName("ratePairPreview")
@@ -444,7 +483,10 @@ class ExchangeRateManagementDialog(QDialog):
         self.validation_label.setWordWrap(True)
         self.validation_label.setProperty("state", "error")
         footer_copy.addWidget(self.validation_label)
-        footer.addLayout(footer_copy, 1)
+        footer.addWidget(self.footer_copy_widget, 1)
+        self.reorder_footer_spacer = QWidget()
+        self.reorder_footer_spacer.setVisible(False)
+        footer.addWidget(self.reorder_footer_spacer, 1)
         self.add_button = QPushButton("追加")
         self.add_button.setProperty("buttonRole", "primary")
         self.add_button.setAccessibleName("選択したレートを追加")
@@ -458,6 +500,30 @@ class ExchangeRateManagementDialog(QDialog):
 
         for item_id in BASE_CURRENCY_IDS:
             self._request_item_icon(item_id)
+
+    def _set_reorder_mode(self, enabled: bool) -> None:
+        """Give the registered list the dialog height while reordering."""
+        self.add_section.setVisible(not enabled)
+        self.footer_copy_widget.setVisible(not enabled)
+        self.reorder_footer_spacer.setVisible(enabled)
+        self.add_button.setVisible(not enabled)
+        self.reorder_mode_button.setText(
+            "並び替えを終了" if enabled else "並び替え"
+        )
+        self.reorder_mode_button.setAccessibleName(
+            "並び替えを終了" if enabled else "登録済みレートを並び替え"
+        )
+        self.registered_hint.setText(
+            "≡ をドラッグして移動できます。矢印ボタンでも1件ずつ移動できます"
+            if enabled
+            else "≡ をドラッグ、または矢印で表示順を変更"
+        )
+        if enabled:
+            self.registered_scroll.setMinimumHeight(0)
+            self.registered_scroll.setMaximumHeight(16777215)
+        else:
+            self.registered_scroll.setFixedHeight(REGISTERED_COMPACT_HEIGHT)
+        self.layout().activate()
 
     def update_available_item_ids(self, item_ids: Collection[str]) -> None:
         updated = frozenset(item_ids)
@@ -636,7 +702,17 @@ class ExchangeRateManagementDialog(QDialog):
         self._selection_changed()
         self.on_changed()
 
-    def _render_registered_pairs(self) -> None:
+    def _render_registered_pairs(
+        self,
+        *,
+        focus_index: int | None = None,
+        preserve_scroll: bool = False,
+    ) -> None:
+        previous_scroll = (
+            self.registered_scroll.verticalScrollBar().value()
+            if preserve_scroll
+            else None
+        )
         self.registered_widget.set_rows([])
         self.registered_widget.setMinimumHeight(0)
         while self.registered_layout.count():
@@ -655,6 +731,9 @@ class ExchangeRateManagementDialog(QDialog):
         for index, pair in enumerate(pairs):
             row = _RegisteredPairRow(index)
             row.setObjectName(f"registeredPairRow{index}")
+            row.setProperty("ratePairRow", True)
+            row.setProperty("reorderTarget", index == focus_index)
+            row.setFocusPolicy(Qt.StrongFocus)
             row.setAccessibleName(
                 f"{self.catalog[pair.left_item_id].japanese_name}から"
                 f"{self.catalog[pair.right_item_id].japanese_name}。"
@@ -662,7 +741,23 @@ class ExchangeRateManagementDialog(QDialog):
             )
             row_layout = QHBoxLayout(row)
             row_layout.setContentsMargins(3, 2, 3, 2)
+            row_layout.setSpacing(6)
             row.setMinimumHeight(REGISTERED_ROW_MIN_HEIGHT)
+            drag_handle = QLabel("≡")
+            drag_handle.setObjectName(f"ratePairDragHandle{index}")
+            drag_handle.setProperty("rateDragHandle", True)
+            drag_handle.setAlignment(Qt.AlignCenter)
+            drag_handle.setFixedWidth(18)
+            drag_handle.setToolTip("ドラッグして表示順を変更")
+            drag_handle.setAttribute(Qt.WA_TransparentForMouseEvents)
+            row_layout.addWidget(drag_handle)
+            position = QLabel(str(index + 1))
+            position.setObjectName(f"ratePairPosition{index}")
+            position.setProperty("ratePairPosition", True)
+            position.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            position.setFixedWidth(22)
+            position.setAttribute(Qt.WA_TransparentForMouseEvents)
+            row_layout.addWidget(position)
             name = QLabel(
                 f"{self.catalog[pair.left_item_id].japanese_name} ⇔ "
                 f"{self.catalog[pair.right_item_id].japanese_name}"
@@ -703,8 +798,32 @@ class ExchangeRateManagementDialog(QDialog):
             )
             content_height += self.registered_layout.spacing() * (len(registered_rows) - 1)
         self.registered_widget.setMinimumHeight(content_height)
+        if previous_scroll is not None:
+            QTimer.singleShot(
+                0,
+                lambda value=previous_scroll, index=focus_index: (
+                    self._restore_registered_position(value, index)
+                ),
+            )
         if hasattr(self, "add_button"):
             self._selection_changed()
+
+    def _restore_registered_position(
+        self,
+        scroll_value: int,
+        focus_index: int | None,
+    ) -> None:
+        scroll_bar = self.registered_scroll.verticalScrollBar()
+        scroll_bar.setValue(min(scroll_value, scroll_bar.maximum()))
+        if focus_index is None or not (0 <= focus_index < len(self.registered_widget._rows)):
+            return
+        row = self.registered_widget._rows[focus_index]
+        self.registered_scroll.ensureWidgetVisible(
+            row,
+            0,
+            REGISTERED_ROW_MIN_HEIGHT,
+        )
+        row.setFocus(Qt.OtherFocusReason)
 
     def _icon_button(self, icon_type, label: str) -> QPushButton:
         button = QPushButton()
@@ -733,20 +852,34 @@ class ExchangeRateManagementDialog(QDialog):
 
     def _move_up(self, index: int) -> None:
         if self.store.move_up(self.poe_version, index):
-            self._render_registered_pairs()
+            self._render_registered_pairs(
+                focus_index=index - 1,
+                preserve_scroll=True,
+            )
             self.on_changed()
 
     def _move_down(self, index: int) -> None:
         if self.store.move_down(self.poe_version, index):
-            self._render_registered_pairs()
+            self._render_registered_pairs(
+                focus_index=index + 1,
+                preserve_scroll=True,
+            )
             self.on_changed()
 
     def _drag_reorder(self, source: int, destination: int) -> None:
         if self.store.move_to(self.poe_version, source, destination):
-            self._render_registered_pairs()
+            self._render_registered_pairs(
+                focus_index=destination,
+                preserve_scroll=True,
+            )
             self.on_changed()
 
     def _delete(self, index: int) -> None:
         self.store.remove(self.poe_version, index)
-        self._render_registered_pairs()
+        remaining_count = len(self.store.pairs(self.poe_version))
+        next_index = min(index, remaining_count - 1) if remaining_count else None
+        self._render_registered_pairs(
+            focus_index=next_index,
+            preserve_scroll=True,
+        )
         self.on_changed()
