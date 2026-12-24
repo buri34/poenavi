@@ -3753,6 +3753,26 @@ Moderate Alacrity Affinity(...)を付与する — スケールできない値
     ]
 
 
+def test_localized_pale_sovereigns_demand_affinities_are_visible_and_enabled():
+    copied = Path("tests/fixtures/poe2/pale_sovereigns_demand_ja_localized.txt").read_text(
+        encoding="utf-8",
+    )
+    item = parse_item_text(copied)
+
+    rows = [row for row in poe2_trade_filters(item) if row.kind == "explicit"]
+    assert [(row.stat_id, row.hidden_reason, row.enabled) for row in rows] == [
+        ("explicit.stat_1867001943|17", "", True),
+        ("explicit.stat_3850797892|21", "", True),
+        ("explicit.stat_2541588780|7", "", True),
+    ]
+    query = build_search_query(item, stat_filters=tuple(rows))["query"]
+    assert [row["id"] for row in query["stats"][0]["filters"]] == [
+        "explicit.stat_1867001943|17",
+        "explicit.stat_3850797892|21",
+        "explicit.stat_2541588780|7",
+    ]
+
+
 @pytest.mark.parametrize(("class_name", "stat_id"), (
     ("マーセナリー", "explicit.stat_738592688"),
     ("ウォーリアー", "explicit.stat_1359862146"),

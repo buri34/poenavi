@@ -649,16 +649,27 @@ def _affinity_reviewed_stats() -> dict:
     payload = json.loads(AFFINITY_REVIEWED_STATS.read_text(encoding="utf-8"))
     if payload.get("schema_version") != 1:
         raise ValueError("unsupported Affinity reviewed Stat schema")
+    translations = payload.get("translations")
+    if not isinstance(translations, dict):
+        raise ValueError("Affinity reviewed translations are missing")
+    translated_levels = translations.get("levels")
+    translated_names = translations.get("names")
+    if not isinstance(translated_levels, dict) or not isinstance(translated_names, dict):
+        raise ValueError("Affinity reviewed translations are incomplete")
     families = payload.get("families")
     if not isinstance(families, list) or len(families) != 3:
         raise ValueError("Affinity reviewed Stats must contain three families")
     entries = []
+    option_names = set()
     for family in families:
         stat_id = str(family.get("stat_id", ""))
         level = str(family.get("level", ""))
         options = family.get("options")
         if not stat_id or not level or not isinstance(options, list) or not options:
             raise ValueError("Affinity reviewed Stat family is incomplete")
+        translated_level = str(translated_levels.get(level, ""))
+        if not translated_level:
+            raise ValueError(f"Affinity reviewed level translation is missing: {level}")
         option_ids = [row.get("id") for row in options]
         if len(option_ids) != len(set(option_ids)):
             raise ValueError("Affinity reviewed option IDs must be unique per family")
@@ -667,16 +678,27 @@ def _affinity_reviewed_stats() -> dict:
             option_id = option.get("id")
             if not isinstance(option_id, int) or option_id <= 0 or not name:
                 raise ValueError("Affinity reviewed option is incomplete")
+            translated_name = str(translated_names.get(name, ""))
+            if not translated_name:
+                raise ValueError(f"Affinity reviewed name translation is missing: {name}")
+            option_names.add(name)
+            legacy_ja = f"{level} {name} Affinityを付与する"
             entries.append({
                 "id": f"{stat_id}|{option_id}",
                 "type": "explicit",
                 "text": {
                     "en": f"Grants {level} {name} Affinity",
-                    "ja": f"{level} {name} Affinityを付与する",
+                    "ja": (
+                        f"{translated_name}アフィニティー "
+                        f"({translated_level})を付与する"
+                    ),
                 },
+                "text_aliases": {"ja": [legacy_ja]},
             })
     if len(entries) != 97 or len({row["id"] for row in entries}) != 97:
         raise ValueError("Affinity reviewed Stats must expand to 97 unique IDs")
+    if option_names != set(translated_names):
+        raise ValueError("Affinity reviewed name translations must match option names")
     return {**payload, "stat_entries": entries}
 
 

@@ -8814,9 +8814,11 @@ def test_poe2_pale_sovereigns_demand_search_includes_affinity_mods(qapp):
 アイテムレベル: 82
 --------
 { ユニークモッド }
-Lesser Agility Affinity(...)を付与する — スケールできない値
+抵抗アフィニティー (下級)(...)を付与する — スケールできない値
 { ユニークモッド }
-Moderate Alacrity Affinity(...)を付与する — スケールできない値
+生命アフィニティー (中級)(...)を付与する — スケールできない値
+{ ユニークモッド }
+生命アフィニティー (上級)(...)を付与する — スケールできない値
 --------
 パッシブツリーで割り当てられたジュエルソケットにはめる。右クリックしてソケットから取り外すことができる。"""
     window = PoetoreWindow(app_config={
@@ -8857,8 +8859,9 @@ Moderate Alacrity Affinity(...)を付与する — スケールできない値
         assert query["name"] == "Pale Sovereign's Demand"
         assert query["type"] == "Diamond"
         assert [row["id"] for row in query["stats"][0]["filters"]] == [
-            "explicit.stat_1867001943|13",
-            "explicit.stat_3850797892|37",
+            "explicit.stat_1867001943|17",
+            "explicit.stat_3850797892|21",
+            "explicit.stat_2541588780|7",
         ]
     finally:
         window.close()

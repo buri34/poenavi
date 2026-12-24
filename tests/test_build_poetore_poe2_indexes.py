@@ -152,14 +152,20 @@ def test_stat_index_contains_all_reviewed_affinity_stats():
 def test_all_reviewed_affinity_copy_lines_resolve_with_glossary_marker():
     reviewed = _affinity_reviewed_stats()
     for row in reviewed["stat_entries"]:
-        copied = row["text"]["ja"].replace(
-            "Affinityを付与する",
-            "Affinity(...)を付与する — スケールできない値",
+        copies = (
+            row["text"]["ja"].replace(
+                "を付与する", "(...)を付与する — スケールできない値",
+            ),
+            row["text_aliases"]["ja"][0].replace(
+                "Affinityを付与する",
+                "Affinity(...)を付与する — スケールできない値",
+            ),
         )
-        candidates = resolve_stat_line_candidates(
-            copied, preferred_type="explicit", item_category="jewel",
-        )
-        assert {entry["id"] for entry, _values in candidates} == {row["id"]}
+        for copied in copies:
+            candidates = resolve_stat_line_candidates(
+                copied, preferred_type="explicit", item_category="jewel",
+            )
+            assert {entry["id"] for entry, _values in candidates} == {row["id"]}
 
 
 @pytest.mark.parametrize(

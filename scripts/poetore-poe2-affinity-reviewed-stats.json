@@ -2,22 +2,96 @@
   "schema_version": 1,
   "source": {
     "component": "PoE2 1.0 reviewed Affinity Stats",
-    "verified_at": "2026-12-17T04:06:21Z",
+    "verified_at": "2026-12-24T13:40:48Z",
     "official": {
       "stats_en": {
         "url": "https://www.pathofexile.com/api/trade2/data/stats",
-        "sha256": "89700b68865c7fb7930eea28c73c4fe2565ae37dec328d96b0c9be4ca5d42d0c",
-        "bytes": 976236
+        "sha256": "d6d2c9da705de4a751fc129765231ed1b1bc70098e7e08426b68d9cadbc14534",
+        "bytes": 992901
       },
       "stats_ja": {
         "url": "https://jp.pathofexile.com/api/trade2/data/stats",
-        "sha256": "e899f29a252626321f86d4d0579b14994106fc9807f8d30ed3e1b6c227271620",
-        "bytes": 1657994
+        "sha256": "9f40d13c6d0e62e15ee352f8cec29d13967387844b266466d9159e12734c037d",
+        "bytes": 1687833
       }
     },
     "selection": {
       "family_count": 3,
       "entry_count": 97
+    }
+  },
+  "translations": {
+    "levels": {
+      "Lesser": "下級",
+      "Moderate": "中級",
+      "Greater": "上級"
+    },
+    "names": {
+      "Molten": "溶融",
+      "Glacial": "氷河",
+      "Fulmination": "雷撃",
+      "Entropy": "崩壊",
+      "Impact": "衝撃",
+      "Leadership": "統率",
+      "Vitae": "生命",
+      "Anima": "霊魂",
+      "Resilience": "強靭",
+      "Elusion": "回避",
+      "Aegis": "防護",
+      "Menace": "脅威",
+      "Agility": "俊敏",
+      "Influence": "威光",
+      "Assault": "攻撃",
+      "Arcana": "秘術",
+      "Defiance": "抵抗",
+      "Wasting": "衰弱",
+      "Bewitchment": "呪術",
+      "Scorching": "灼熱",
+      "Infernal": "業火",
+      "Arctic": "極寒",
+      "Gelid": "氷結",
+      "Static": "静電",
+      "Charged": "帯電",
+      "Viscera": "臓腑",
+      "Lancing": "刺突",
+      "Subdual": "制圧",
+      "Crushing": "粉砕",
+      "Osteomancy": "骨術",
+      "Root": "根茎",
+      "Horde": "大群",
+      "Bond": "絆",
+      "Adjuration": "号令",
+      "Thirst": "渇き",
+      "Hunger": "飢餓",
+      "Sanguimancy": "血術",
+      "Welling": "湧出",
+      "Satiety": "豊満",
+      "Initiative": "先制",
+      "Marksman": "射手",
+      "Reaper": "死神",
+      "Skulking": "潜伏",
+      "Tumble": "転身",
+      "Alacrity": "機敏",
+      "Vigour": "活力",
+      "Morale": "士気",
+      "Enhancement": "増強",
+      "Bastion": "要塞",
+      "Berserk": "狂戦士",
+      "Flow": "流転",
+      "Boast": "豪語",
+      "Monument": "石碑",
+      "Siege": "攻城",
+      "Slinger": "投射",
+      "Idolatry": "偶像崇拝",
+      "Principle": "真理",
+      "Dispersion": "拡散",
+      "Insulation": "断熱",
+      "Conduction": "伝道",
+      "Order": "秩序",
+      "Virulence": "猛毒",
+      "Anemia": "貧血",
+      "Ruination": "破滅",
+      "Liturgy": "典礼"
     }
   },
   "families": [
