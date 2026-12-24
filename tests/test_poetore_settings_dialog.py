@@ -40,6 +40,26 @@ def test_monastery_hotkey_is_visible_only_for_poe1():
     dialog.close()
 
 
+def test_poe2_hidden_monastery_hotkey_is_not_checked_for_duplicates():
+    QApplication.instance() or QApplication([])
+    dialog = PoetoreSettingsDialog(current_config={
+        "poe_version": POE2,
+        "hotkeys": {
+            "monastery": "F12",
+            "search_string_test": "F12",
+        },
+    })
+
+    with patch(
+        "src.ui.poetore_settings_dialog.QMessageBox.warning"
+    ) as warning:
+        dialog.accept()
+
+    warning.assert_not_called()
+    assert dialog.result() == QDialog.Accepted
+    dialog.close()
+
+
 def test_heist_curio_hotkey_is_preserved_without_general_settings_control():
     QApplication.instance() or QApplication([])
     dialog = PoetoreSettingsDialog(current_config={
@@ -880,13 +900,14 @@ def test_poetore_settings_rejects_duplicate_common_hotkeys():
     )
 
     with patch(
-        "src.ui.poetore_settings_dialog.QMessageBox.warning"
+        "src.ui.poetore_settings_dialog.show_hotkey_duplicate_dialog"
     ) as warning:
         dialog.accept()
 
     assert dialog.result() != QDialog.Accepted
     warning.assert_called_once()
-    assert "f5" in warning.call_args.args[2].casefold()
+    assert "ctrl+f5" in warning.call_args.args[1]
+    assert warning.call_args.args[2]["exit"] == "キャラクター選択へ戻る"
     dialog.close()
 
 
@@ -903,13 +924,13 @@ def test_poetore_settings_rejects_close_hotkey_duplicate():
     )
 
     with patch(
-        "src.ui.poetore_settings_dialog.QMessageBox.warning"
+        "src.ui.poetore_settings_dialog.show_hotkey_duplicate_dialog"
     ) as warning:
         dialog.accept()
 
     assert dialog.result() != QDialog.Accepted
     warning.assert_called_once()
-    assert "alt+d" in warning.call_args.args[2].casefold()
+    assert "alt+d" in warning.call_args.args[1]
     dialog.close()
 
 
@@ -925,13 +946,13 @@ def test_poetore_settings_rejects_search_preset_hotkey_duplicate():
     )
 
     with patch(
-        "src.ui.poetore_settings_dialog.QMessageBox.warning"
+        "src.ui.poetore_settings_dialog.show_hotkey_duplicate_dialog"
     ) as warning:
         dialog.accept()
 
     assert dialog.result() != QDialog.Accepted
     warning.assert_called_once()
-    assert "alt+d" in warning.call_args.args[2].casefold()
+    assert "alt+d" in warning.call_args.args[1]
     dialog.close()
 
 

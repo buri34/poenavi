@@ -2494,6 +2494,12 @@ _ATZOATL_HIDDEN_ROOM_IDS = _atzoatl_room_ids(
     "healing_room_3",
 )
 
+_ATZOATL_EXPLOSIVES_ROOM_IDS = _atzoatl_room_ids(
+    "explosives_room_1",
+    "explosives_room_2",
+    "explosives_room_3",
+)
+
 _ATZOATL_REMOVE_ROOM_IDS = _atzoatl_room_ids(
     "banquet_hall",
     "antechamber",
@@ -2508,9 +2514,6 @@ _ATZOATL_REMOVE_ROOM_IDS = _atzoatl_room_ids(
     "empowering_room_1",
     "empowering_room_2",
     "empowering_room_3",
-    "explosives_room_1",
-    "explosives_room_2",
-    "explosives_room_3",
     "corruption_room_1",
     "corruption_room_2",
     "gem_room_1",
@@ -2542,7 +2545,10 @@ _ATZOATL_REMOVE_ROOM_IDS = _atzoatl_room_ids(
     "boss_lightning_2",
     "healing_room_1",
     "healing_room_2",
-)
+) | _ATZOATL_EXPLOSIVES_ROOM_IDS
+
+_ATZOATL_ROOM_OPEN = 1
+_ATZOATL_ROOM_OBSTRUCTED = 2
 
 # ゲーム内日本語と公式Trade APIの日本語に差がある部屋。
 _ATZOATL_ROOM_STAT_ALIASES = {
@@ -2581,15 +2587,17 @@ def _atzoatl_room_filters(
 
     opened_headers = {"開放された部屋:", "Open Rooms:", "Opened Rooms:"}
     obstructed_headers = {"塞がれた部屋:", "Obstructed Rooms:", "Blocked Rooms:"}
-    room_headers = opened_headers | obstructed_headers
-    inside_rooms = False
+    room_state: int | None = None
     result = []
     for raw_line in item.raw_text.splitlines():
         line = raw_line.strip()
-        if line in room_headers:
-            inside_rooms = True
+        if line in opened_headers:
+            room_state = _ATZOATL_ROOM_OPEN
             continue
-        if not inside_rooms:
+        if line in obstructed_headers:
+            room_state = _ATZOATL_ROOM_OBSTRUCTED
+            continue
+        if room_state is None:
             continue
         if line == "--------":
             break
@@ -2601,8 +2609,15 @@ def _atzoatl_room_filters(
             entry = by_id.get(alias_id or "")
         if entry is None:
             continue
+        option_text = next((
+            str(option.get("text", ""))
+            for option in (entry.get("option") or {}).get("options", ())
+            if option.get("id") == room_state
+        ), None)
         result.append(TradeStatFilter(
             str(entry["id"]), line, None, "pseudo", True,
+            option_value=room_state,
+            option_text=option_text,
             selection_reason="Atzoatlの部屋",
         ))
     return tuple(result)
@@ -2611,7 +2626,12 @@ def _atzoatl_room_filters(
 def _apply_atzoatl_room_rules(
     filters: list[TradeStatFilter],
 ) -> list[TradeStatFilter]:
-    """Atzoatl部屋を価値別に整理し、開放状態に依存せず検索する。"""
+    """Awakened準拠でAtzoatl部屋を価値・開通状態別に整理する。"""
+    has_open_explosives = any(
+        row.stat_id in _ATZOATL_EXPLOSIVES_ROOM_IDS
+        and row.option_value == _ATZOATL_ROOM_OPEN
+        for row in filters
+    )
     adjusted = []
     for row in filters:
         if not (
@@ -2620,7 +2640,11 @@ def _apply_atzoatl_room_rules(
         ):
             adjusted.append(row)
             continue
-        if row.stat_id in _ATZOATL_REMOVE_ROOM_IDS:
+        is_obstructed = row.option_value == _ATZOATL_ROOM_OBSTRUCTED
+        if (
+            row.stat_id in _ATZOATL_REMOVE_ROOM_IDS
+            or (is_obstructed and not has_open_explosives)
+        ):
             continue
         hidden = row.stat_id in _ATZOATL_HIDDEN_ROOM_IDS
         enabled = (
@@ -2630,8 +2654,10 @@ def _apply_atzoatl_room_rules(
         adjusted.append(replace(
             row,
             enabled=enabled,
-            option_value=None,
-            option_text=None,
+            # 開通済みは公式APIのOpen Roomを維持する。未開通でも
+            # 開通済み爆薬部屋があれば到達可能なので状態を限定しない。
+            option_value=None if is_obstructed else row.option_value,
+            option_text=None if is_obstructed else row.option_text,
             hidden_reason=(
                 "Awakened: 低優先度のAtzoatl部屋を非表示" if hidden else ""
             ),

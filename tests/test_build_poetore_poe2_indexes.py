@@ -152,14 +152,20 @@ def test_stat_index_contains_all_reviewed_affinity_stats():
 def test_all_reviewed_affinity_copy_lines_resolve_with_glossary_marker():
     reviewed = _affinity_reviewed_stats()
     for row in reviewed["stat_entries"]:
-        copied = row["text"]["ja"].replace(
-            "Affinityを付与する",
-            "Affinity(...)を付与する — スケールできない値",
+        copies = (
+            row["text"]["ja"].replace(
+                "を付与する", "(...)を付与する — スケールできない値",
+            ),
+            row["text_aliases"]["ja"][0].replace(
+                "Affinityを付与する",
+                "Affinity(...)を付与する — スケールできない値",
+            ),
         )
-        candidates = resolve_stat_line_candidates(
-            copied, preferred_type="explicit", item_category="jewel",
-        )
-        assert {entry["id"] for entry, _values in candidates} == {row["id"]}
+        for copied in copies:
+            candidates = resolve_stat_line_candidates(
+                copied, preferred_type="explicit", item_category="jewel",
+            )
+            assert {entry["id"] for entry, _values in candidates} == {row["id"]}
 
 
 @pytest.mark.parametrize(
@@ -379,6 +385,26 @@ def test_reviewed_official_trap_metadata_is_complete():
     }
     assert OFFICIAL_TRAP_SOURCE in identity["source_revisions"]
     assert OFFICIAL_TRAP_SOURCE in stats["source_revisions"]
+
+
+def test_reviewed_ritual_tablet_gold_copy_alias_is_runtime_ready():
+    stats = json.loads((OUTPUT / "stat_index.json").read_text(encoding="utf-8"))
+    by_id = {row["id"]: row for row in stats["entries"]}
+    rebuilt_by_id = {row["id"]: row for row in build_stat_index()["entries"]}
+    alias = "マップで見つかるゴールドが#%追加する"
+
+    for stat_id, stat_type in (
+        ("explicit.stat_1276056105", "explicit"),
+        ("fractured.stat_1276056105", "fractured"),
+    ):
+        row = by_id[stat_id]
+        assert row["type"] == stat_type
+        assert row["text_aliases"]["ja"] == [alias]
+        assert rebuilt_by_id[stat_id] == row
+        candidates = resolve_stat_line_candidates(
+            alias.replace("#", "31"), preferred_type=stat_type,
+        )
+        assert stat_id in {candidate["id"] for candidate, _values in candidates}
 
 
 def test_reviewed_v0165_official_metadata_is_complete_and_runtime_ready():
@@ -1246,11 +1272,11 @@ def test_resolve_ee2_revision_rejects_non_git_and_mismatch(tmp_path):
 
 def test_generated_related_items_match_locked_ee2_and_have_price_hints():
     generated = json.loads((OUTPUT / "related_item_groups.json").read_text(encoding="utf-8"))
-    assert generated["source"]["revision"] == "d72afb83bc0888919a89d3c3744acee2c597e9c8"
+    assert generated["source"]["revision"] == "dc19510b9fcd82ca590c67477bde2f0683277904"
     assert EE2_SOUL_CORE_REVISION in {
         row["revision"] for row in generated["source_revisions"]
     }
-    assert len(generated["groups"]) == 115
+    assert len(generated["groups"]) == 73
     first = generated["groups"][0]
     assert first["query"][0] == {
         "id": "ITEM::Primary Calamity Fragment", "namespace": "ITEM",
@@ -1290,8 +1316,12 @@ def test_reviewed_related_item_japanese_overrides_are_in_runtime_indexes():
         for row in (*group.get("query", ()), *group.get("items", ()))
     }
     assert {key: identity_names.get(key) for key in expected} == expected
-    assert {key: related_names.get(key) for key in expected} == expected
-    assert len(expected) == 24
+    active_expected = {
+        key: value for key, value in expected.items() if key in related_names
+    }
+    assert {key: related_names.get(key) for key in active_expected} == active_expected
+    assert active_expected[("UNIQUE", "Collapsing Horizon")] == "崩壊する地平線"
+    assert len(expected) == 25
 
 
 def test_reviewed_related_item_identity_updates_keep_price_hints():
@@ -1302,24 +1332,23 @@ def test_reviewed_related_item_identity_updates_keep_price_hints():
     ]
     by_id = {row["id"]: row for row in rows}
 
-    assert by_id["GEM::Uhtred's Augury"]["display_name"] == "ウートレドの予兆"
-    assert by_id["GEM::Uhtred's Exodus"]["display_name"] == "ウートレドの大移動"
-    assert by_id["GEM::Uhtred's Omen"]["display_name"] == "ウートレドの前兆"
-    assert by_id["UNIQUE::Kingsguard // Full Plate"]["display_name"] == "キングスガード"
-    assert by_id["ITEM::Legacy of Kingsguard"]["ninja_type"] == "SoulCores"
+    collapsing = by_id["UNIQUE::Collapsing Horizon // Aeonic Quarterstaff"]
+    assert collapsing["display_name"] == "崩壊する地平線"
+    assert collapsing["variant"] == "Aeonic Quarterstaff"
+    assert collapsing["ninja_type"] == "UniqueWeapons"
+    assert "UNIQUE::Collapsing Horizon // Wyrm Quarterstaff" not in by_id
 
-    legacy = by_id["ITEM::Legacy of Edyrn's Tusks"]
-    assert legacy["display_name"] == "エディルンの牙の遺産"
-    assert legacy["ninja_type"] == "SoulCores"
-    unique = by_id["UNIQUE::Edyrn's Tusks // Iron Cuirass"]
-    assert unique["display_name"] == "エディルンの牙"
-    assert unique["ninja_type"] == "UniqueArmours"
-    assert "ITEM::Legacy of Edyrns Tusks" not in by_id
-    assert "UNIQUE::Edyrns Tusks // Iron Cuirass" not in by_id
+    simulacrum = next(
+        group for group in related["groups"]
+        if any(row["name"] == "Simulacrum" for row in group["query"])
+    )
+    assert {row["name"] for row in simulacrum["query"]} == {
+        "Simulacrum", "Simulacrum Splinter",
+    }
 
 
 def test_build_related_items_is_reproducible_from_locked_ee2():
-    ee2_root = __import__("pathlib").Path("/tmp/poe2-upstream-audit.SsKQia/ee2")
+    ee2_root = __import__("pathlib").Path("/tmp/ee2-audit-20261224")
     if not ee2_root.exists():
         pytest.skip("locked EE2 checkout is not available")
     generated = json.loads((OUTPUT / "related_item_groups.json").read_text(encoding="utf-8"))

@@ -8814,9 +8814,11 @@ def test_poe2_pale_sovereigns_demand_search_includes_affinity_mods(qapp):
 アイテムレベル: 82
 --------
 { ユニークモッド }
-Lesser Agility Affinity(...)を付与する — スケールできない値
+抵抗アフィニティー (下級)(...)を付与する — スケールできない値
 { ユニークモッド }
-Moderate Alacrity Affinity(...)を付与する — スケールできない値
+生命アフィニティー (中級)(...)を付与する — スケールできない値
+{ ユニークモッド }
+生命アフィニティー (上級)(...)を付与する — スケールできない値
 --------
 パッシブツリーで割り当てられたジュエルソケットにはめる。右クリックしてソケットから取り外すことができる。"""
     window = PoetoreWindow(app_config={
@@ -8857,8 +8859,9 @@ Moderate Alacrity Affinity(...)を付与する — スケールできない値
         assert query["name"] == "Pale Sovereign's Demand"
         assert query["type"] == "Diamond"
         assert [row["id"] for row in query["stats"][0]["filters"]] == [
-            "explicit.stat_1867001943|13",
-            "explicit.stat_3850797892|37",
+            "explicit.stat_1867001943|17",
+            "explicit.stat_3850797892|21",
+            "explicit.stat_2541588780|7",
         ]
     finally:
         window.close()
@@ -11116,6 +11119,35 @@ def test_poe2_waystone_item_rarity_is_visible_and_tablet_copy_has_no_warning(qap
         window.parse_current_text()
         assert window.mod_warning.isHidden()
         assert window._parsed_item.properties["残り使用回数"] == "10"
+    finally:
+        window.close()
+
+
+def test_poe2_ritual_tablet_gold_copy_has_resolved_filter_and_no_warning(qapp):
+    tablet = """アイテムクラス: 石板
+レアリティ: レア
+金色の祭儀
+リチュアルの石板
+--------
+アイテムレベル: 82
+--------
+{ 暗黙モッド }
+マップにリチュアルの祭壇を追加する
+残り使用回数 10回
+--------
+{ プレフィックスモッド「黄金の」 (ティア: 1) }
+マップで見つかるゴールドが31(25-35)%追加する
+"""
+    window = PoetoreWindow(app_config={"poe_version": "poe2", "poetore": {}})
+    try:
+        window.input_edit.setPlainText(tablet)
+        window.parse_current_text()
+
+        assert window.mod_warning.isHidden()
+        assert any(
+            row.stat_id == "explicit.stat_1276056105"
+            for row in window._selected_stat_filters()
+        )
     finally:
         window.close()
 

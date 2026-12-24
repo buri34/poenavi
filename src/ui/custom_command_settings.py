@@ -158,7 +158,24 @@ class CustomCommandSettingsWidget(QWidget):
             )
         return rows
 
-    def validate(self, existing_hotkeys: dict[str, str]) -> bool:
+    def hotkey_labels(self) -> dict[str, str]:
+        return {
+            f"custom_command:{index}": row["name"] or f"任意コマンド {index + 1}"
+            for index, row in enumerate(self.commands())
+            if row["enabled"] and row["command"].startswith("/")
+        }
+
+    def hotkey_widgets(self) -> dict[str, HotkeyButton]:
+        return {
+            f"custom_command:{index}": self.table.cellWidget(index, 2)
+            for index in range(self.table.rowCount())
+        }
+
+    def validate(
+        self,
+        existing_hotkeys: dict[str, str],
+        duplicate_handler=None,
+    ) -> bool:
         from src.utils.global_hotkeys import find_duplicate_hotkeys
 
         commands = self.commands()
@@ -181,6 +198,9 @@ class CustomCommandSettingsWidget(QWidget):
         combined.update(custom_command_hotkeys(commands))
         duplicates = find_duplicate_hotkeys(combined)
         if duplicates:
+            if duplicate_handler is not None:
+                duplicate_handler(duplicates)
+                return False
             keys = "、".join(duplicates)
             QMessageBox.warning(
                 self,

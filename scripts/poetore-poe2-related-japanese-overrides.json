@@ -3,13 +3,15 @@
   "description": "Reviewed Japanese identity fallbacks for EE2 related-item query identities missing from the locked Japanese item data.",
   "aliases": [
     {"from":"ITEM::Legacy of Edyrns Tusks","to":"ITEM::Legacy of Edyrn's Tusks"},
-    {"from":"UNIQUE::Edyrns Tusks // Iron Cuirass","to":"UNIQUE::Edyrn's Tusks // Iron Cuirass"}
+    {"from":"UNIQUE::Edyrns Tusks // Iron Cuirass","to":"UNIQUE::Edyrn's Tusks // Iron Cuirass"},
+    {"from":"UNIQUE::Collapsing Horizon // Wyrm Quarterstaff","to":"UNIQUE::Collapsing Horizon // Aeonic Quarterstaff"}
   ],
   "overrides": [
     {"namespace":"GEM","ref_name":"Techrod's Revenge","japanese":"テクロッドの復讐"},
     {"namespace":"GEM","ref_name":"Uhtred's Augury","japanese":"ウートレドの予兆"},
     {"namespace":"GEM","ref_name":"Uhtred's Exodus","japanese":"ウートレドの大移動"},
     {"namespace":"GEM","ref_name":"Uhtred's Omen","japanese":"ウートレドの前兆"},
+    {"namespace":"UNIQUE","ref_name":"Collapsing Horizon","japanese":"崩壊する地平線"},
     {"namespace":"ITEM","ref_name":"Legacy of Bramblejack","japanese":"ブランブルジャックの遺産"},
     {"namespace":"ITEM","ref_name":"Legacy of Edyrn's Tusks","japanese":"エディルンの牙の遺産","category":"SoulCore"},
     {"namespace":"ITEM","ref_name":"Legacy of Kingsguard","japanese":"キングスガードの遺産","category":"SoulCore"},

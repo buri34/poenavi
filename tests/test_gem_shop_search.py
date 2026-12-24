@@ -18,10 +18,7 @@ from src.ui.main_window import (
     _gem_shop_hotkey_matches,
     _listener_hotkey_name,
 )
-from src.ui.settings_dialog import (
-    SettingsDialog,
-    find_duplicate_hotkeys,
-)
+from src.ui.settings_dialog import SettingsDialog
 from src.utils import gem_shop_search
 from src.utils.gem_shop_search import (
     HoldTrigger,
@@ -32,6 +29,7 @@ from src.utils.gem_shop_search import (
     get_gem_shop_search_feedback,
 )
 from src.utils.gem_resolver import load_gem_names_ja
+from src.utils.global_hotkeys import find_duplicate_hotkeys
 from src.utils.poe_version_data import POE1, POE2
 from src.utils.window_focus import is_path_of_exile_process_name
 

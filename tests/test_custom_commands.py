@@ -1,9 +1,15 @@
-from src.ui.custom_command_settings import custom_command_hotkeys, normalized_custom_commands
-from src.ui.custom_command_settings import CustomCommandSettingsWidget
-from PySide6.QtWidgets import QApplication
+from unittest.mock import Mock
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeyEvent
+from PySide6.QtWidgets import QApplication
+
 from src.ui.app_theme import POETORE_THEME
+from src.ui.custom_command_settings import (
+    CustomCommandSettingsWidget,
+    custom_command_hotkeys,
+    normalized_custom_commands,
+)
 from src.ui.settings_dialog import HotkeyButton
 
 
@@ -41,3 +47,16 @@ def test_custom_command_hotkey_cell_captures_keys_and_uses_requested_theme():
     assert widget.commands()[0]["hotkey"] == "Ctrl+H"
     assert POETORE_THEME.background in widget.table.styleSheet()
     assert POETORE_THEME.accent in widget.table.styleSheet()
+
+
+def test_custom_command_duplicate_uses_injected_dedicated_dialog_handler():
+    QApplication.instance() or QApplication([])
+    widget = CustomCommandSettingsWidget([
+        {"enabled": True, "name": "隠れ家へ移動", "hotkey": "F5", "command": "/hideout"}
+    ])
+    handler = Mock()
+
+    assert not widget.validate({"exit": "F5"}, handler)
+    handler.assert_called_once_with({"f5": ["exit", "custom_command:0"]})
+    assert widget.hotkey_labels() == {"custom_command:0": "隠れ家へ移動"}
+    assert widget.hotkey_widgets()["custom_command:0"] is widget.table.cellWidget(0, 2)

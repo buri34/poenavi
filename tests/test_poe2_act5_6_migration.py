@@ -111,12 +111,40 @@ def test_operational_guide_edits_are_preserved(poe2_guide_data):
     area04_mini = poe2_guide_data["poe2_act5_area04"]["default"]["mini_navi"]["text"]
     assert "入口から左手側の壁沿い" in area04_mini
     assert "[boss]ボス「害獣の王」" in area04_mini
+    area04_voice = poe2_guide_data["poe2_act5_area04"]["default"]["mini_navi"]["voice_text"]
+    assert "街でクエストを提出すると最大ライフが増加します" in area04_voice
 
     area17_mini = poe2_guide_data["poe2_act5_area17"]["default"]["mini_navi"]["text"]
     assert "[move]</span><span style='color:#dddd44'>救世主の広場" in area17_mini
 
     remains_mini = poe2_guide_data["poe2_act6_area01"]["default"]["mini_navi"]["text"]
     assert "[move]</span><span style='color:#dddd44'>穢れた大地" in remains_mini
+
+
+def test_act5_and_act6_authored_mini_navi_have_voice_text(poe2_guide_data):
+    missing = []
+
+    def collect_missing(value, path):
+        if not isinstance(value, dict):
+            return
+        mini_navi = value.get("mini_navi")
+        if isinstance(mini_navi, dict) and mini_navi.get("text"):
+            voice_text = mini_navi.get("voice_text")
+            if not isinstance(voice_text, str) or not voice_text.strip():
+                missing.append("/".join(path))
+        for key, child in value.items():
+            if key != "mini_navi":
+                collect_missing(child, (*path, str(key)))
+
+    for zone_id, entry in poe2_guide_data.items():
+        if zone_id.startswith(("poe2_act5_", "poe2_act6_")):
+            collect_missing(entry, (zone_id,))
+
+    assert missing == []
+
+    second_visit = poe2_guide_data["poe2_act5_area05"]["visits"]["2"]["mini_navi"]
+    assert "永遠なる万神殿" in second_visit["text"]
+    assert "永遠なる万神殿" in second_visit["voice_text"]
 
 
 @pytest.mark.parametrize(

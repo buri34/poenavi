@@ -270,6 +270,123 @@ def _stat_groups_from_filters(filters) -> list[dict]:
     return groups
 
 
+_MAGEBLOOD_NAMES = {"Mageblood", "メイジブラッド"}
+_MAGEBLOOD_LEGACY_STAT_PREFIX = "explicit.stat_264262054|"
+_MAGEBLOOD_LEGACY_STAT_IDS = tuple(
+    f"{_MAGEBLOOD_LEGACY_STAT_PREFIX}{option}" for option in range(1, 15)
+)
+_MAGEBLOOD_EASY_DUPLICATE_FILTERS = {
+    3: (1, ({"min": 4},)),
+    2: (4, ({"min": 1}, {"min": 2}, {"min": 3})),
+    1: (7, ({"min": 1}, {"min": 2}, {"max": 2})),
+}
+
+
+def _is_mageblood_legacy_stat(stat_id: str | None) -> bool:
+    return bool(stat_id and stat_id.startswith(_MAGEBLOOD_LEGACY_STAT_PREFIX))
+
+
+def _without_mageblood_legacy_filters(groups: list[dict]) -> list[dict]:
+    """Remove Legacy option rows before rebuilding their multiplicity semantics."""
+    cleaned = []
+    for group in groups:
+        filters = [
+            row for row in group.get("filters", ())
+            if not _is_mageblood_legacy_stat(row.get("id"))
+        ]
+        if filters or group.get("type") == "and":
+            cleaned.append({**group, "filters": filters})
+    return cleaned
+
+
+def _mageblood_stat_groups(
+    item: ParsedItem, stat_filters: tuple | None,
+) -> list[dict]:
+    """Build EE2-compatible count filters for duplicate Mageblood Legacies.
+
+    Trade2 treats repeated identical filters in an ``and`` group as one
+    condition. Mageblood therefore needs its four Legacy slots represented as
+    distinct known options plus a count group describing duplicate slots.
+    """
+    if stat_filters is None:
+        groups = _stat_groups_from_modifiers(item.modifiers)
+        selected_ids = {
+            modifier.stat_id for modifier in item.modifiers
+            if _is_mageblood_legacy_stat(modifier.stat_id)
+        }
+    else:
+        groups = _stat_groups_from_filters(stat_filters)
+        selected_ids = {
+            row.stat_id for row in stat_filters
+            if row.enabled and _is_mageblood_legacy_stat(row.stat_id)
+        }
+
+    legacy_rows = [
+        modifier.stat_id for modifier in item.modifiers
+        if _is_mageblood_legacy_stat(modifier.stat_id)
+    ]
+    distinct_ids = tuple(dict.fromkeys(legacy_rows))
+    if not legacy_rows:
+        return groups
+
+    duplicate_count = len(legacy_rows) - len(distinct_ids)
+    known_ids = tuple(stat_id for stat_id in distinct_ids if stat_id in selected_ids)
+    known_count = len(known_ids)
+    if duplicate_count + known_count > len(legacy_rows):
+        raise ValueError("MagebloodのLegacy条件が4枠を超えています。")
+
+    groups = _without_mageblood_legacy_filters(groups)
+    direct = groups[0]["filters"]
+    if stat_filters is not None and not known_ids:
+        # PoENavi has no separate "Duplicates" checkbox. Unchecking every
+        # Legacy row must therefore remove both known and multiplicity filters.
+        return groups
+    if duplicate_count == 0:
+        direct.extend(_trade_filter_row(stat_id) for stat_id in known_ids)
+        return groups
+
+    if known_count + duplicate_count == len(legacy_rows):
+        if duplicate_count == len(legacy_rows) - 1:
+            direct.extend(
+                _trade_filter_row(stat_id, len(legacy_rows)) for stat_id in known_ids
+            )
+            return groups
+        count_min, ranges = _MAGEBLOOD_EASY_DUPLICATE_FILTERS[duplicate_count]
+        direct.extend(_trade_filter_row(stat_id) for stat_id in known_ids)
+        groups.append({
+            "type": "count",
+            "value": {"min": count_min},
+            "filters": [
+                {"id": stat_id, "value": dict(value_range)}
+                for stat_id in known_ids
+                for value_range in ranges
+            ],
+        })
+        return groups
+
+    direct.extend(_trade_filter_row(stat_id) for stat_id in known_ids)
+    if duplicate_count == 1:
+        groups.append({
+            "type": "count",
+            "value": {"min": 1},
+            "filters": [
+                _trade_filter_row(stat_id, 2) for stat_id in _MAGEBLOOD_LEGACY_STAT_IDS
+            ],
+        })
+        return groups
+    if duplicate_count == 2:
+        groups.append({
+            "type": "count",
+            "value": {"min": 2, "max": 2},
+            "filters": [
+                _trade_filter_row(stat_id, 1, 3)
+                for stat_id in _MAGEBLOOD_LEGACY_STAT_IDS
+            ],
+        })
+        return groups
+    raise ValueError(f"未対応のMageblood重複数です: {duplicate_count}")
+
+
 def _property_float(item: ParsedItem, *names: str) -> float | None:
     wanted = {name.casefold() for name in names}
     for name, raw_value in item.properties.items():
@@ -1463,8 +1580,13 @@ def build_search_query(
     query = {
         "status": {"option": _STATUS_OPTIONS.get(status, status)},
         "stats": (
-            _stat_groups_from_filters(stat_filters)
-            if stat_filters is not None else _stat_groups_from_modifiers(item.modifiers)
+            _mageblood_stat_groups(item, stat_filters)
+            if item.name in _MAGEBLOOD_NAMES
+            else (
+                _stat_groups_from_filters(stat_filters)
+                if stat_filters is not None
+                else _stat_groups_from_modifiers(item.modifiers)
+            )
         ),
         "filters": {"type_filters": {"filters": type_filters}},
     }

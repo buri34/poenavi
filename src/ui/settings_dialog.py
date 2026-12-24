@@ -19,6 +19,10 @@ from src.ui.dialog_theme import (
     apply_dialog_theme,
     build_dialog_stylesheet,
 )
+from src.ui.hotkey_duplicate_dialog import (
+    clear_hotkey_conflict_highlights,
+    show_hotkey_duplicate_dialog,
+)
 from src.utils.zone_data_poe2 import DEFAULT_ZONE_DATA_POE2
 from src.utils.guide_data import (
     LEAGUE_BONUS_REWARD_LABEL,
@@ -58,7 +62,6 @@ from src.utils.gem_shop_search import (
     build_unique_gem_search_terms,
     validate_gem_shop_search_term_override,
 )
-from src.utils.global_hotkeys import find_duplicate_hotkeys
 from src.ui.window_flags import (
     MINI_TOPMOST_ALWAYS,
     MINI_TOPMOST_NEVER,
@@ -4240,34 +4243,52 @@ class SettingsDialog(QDialog):
             "cheat_sheets_toggle": self.cheat_sheets_toggle_btn.key_text,
         }
         if self.poe_version == POE2:
+            hotkeys.pop("monastery")
             hotkeys.pop("map_check")
             hotkeys.pop("gem_shop_search")
-        if not self.custom_commands_widget.validate(hotkeys):
-            return
-        duplicates = find_duplicate_hotkeys(hotkeys)
-        if duplicates:
-            labels = {
-                "start_stop": "開始/停止",
-                "reset": "リセット",
-                "lap": "ラップ（次のAct）",
-                "undo_lap": "ラップ取消",
-                "click_through": "クリックスルー",
-                "logout": "ログアウト",
-                "exit": "キャラクター選択へ戻る",
-                "monastery": "修道院へ移動",
-                "search_string_test": "検索文字列の貼り付け",
-                "poetore_capture": "ぽえとれ検索（操作モード）",
-                "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
-                "poetore_close": "ぽえとれを閉じる",
-                "map_check": "Map Modチェック",
-                "gem_shop_search": "ジェムショップ検索",
-                "cheat_sheets_toggle": "Cheat sheets表示",
-            }
-            details = "\n".join(
-                f"{key}: {'、'.join(labels[action] for action in actions)}"
-                for key, actions in duplicates.items()
-            )
-            QMessageBox.warning(self, "ホットキー重複", f"同じキーが複数の操作に設定されています。\n\n{details}")
+        hotkey_widgets = {
+            "start_stop": self.start_stop_btn,
+            "reset": self.reset_btn,
+            "lap": self.lap_btn,
+            "undo_lap": self.undo_lap_btn,
+            "click_through": self.click_through_btn,
+            "logout": self.logout_btn,
+            "exit": self.exit_btn,
+            "monastery": self.monastery_btn,
+            "search_string_test": self.search_string_test_btn,
+            "poetore_capture": self.poetore_capture_btn,
+            "poetore_auto_hide": self.poetore_auto_hide_btn,
+            "poetore_close": self.poetore_close_btn,
+            "map_check": self.map_check_btn,
+            "gem_shop_search": self.gem_shop_search_btn,
+            "cheat_sheets_toggle": self.cheat_sheets_toggle_btn,
+        }
+        labels = {
+            "start_stop": "開始/停止",
+            "reset": "リセット",
+            "lap": "ラップ（次のAct）",
+            "undo_lap": "ラップ取消",
+            "click_through": "クリックスルー",
+            "logout": "ログアウト",
+            "exit": "キャラクター選択へ戻る",
+            "monastery": "修道院へ移動",
+            "search_string_test": "検索文字列の貼り付け",
+            "poetore_capture": "ぽえとれ検索（操作モード）",
+            "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
+            "poetore_close": "ぽえとれを閉じる",
+            "map_check": "Map Modチェック",
+            "gem_shop_search": "ジェムショップ検索",
+            "cheat_sheets_toggle": "Cheat sheets表示",
+        }
+        labels.update(self.custom_commands_widget.hotkey_labels())
+        hotkey_widgets.update(self.custom_commands_widget.hotkey_widgets())
+        clear_hotkey_conflict_highlights(hotkey_widgets)
+        if not self.custom_commands_widget.validate(
+            hotkeys,
+            lambda duplicates: show_hotkey_duplicate_dialog(
+                self, duplicates, labels, hotkey_widgets
+            ),
+        ):
             return
         super().accept()
 

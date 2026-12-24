@@ -1657,7 +1657,8 @@
       "layout": "・左方向へ長く横に伸びるレイアウト\n・基本は左に進みつつ、行き止まりにぶつかったら下に回っていくと進みやすい",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸孤立した男を助ける</span>\n<span style='color:#ffffff'>▸[boss]ボス「見張り軍曹、オディグ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>隠れ場所</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>▸【街】セドラスに話して[move]</span><span style='color:#dddd44'>セオポリスのスラム</span><span style='color:#ffffff'>へ</span>"
+        "text": "<span style='color:#ffffff'>▸孤立した男を助ける</span>\n<span style='color:#ffffff'>▸[boss]ボス「見張り軍曹、オディグ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>隠れ場所</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>▸【街】セドラスに話して[move]</span><span style='color:#dddd44'>セオポリスのスラム</span><span style='color:#ffffff'>へ</span>",
+        "voice_text": "まず、孤立した男を助けます。\n次に、ボスの見張り軍曹、オディグを倒します。\nその後、隠れ場所へ行きます。\n隠れ場所ではセドラスに話して、セオポリスのスラムへ進みます。"
       }
     },
     "flags": {}
@@ -1668,7 +1669,8 @@
       "layout": "・横に長く伸びた形のレイアウト。<span style='color:#dddd44'>入口からずっと左手側の壁沿いに進め</span>ばボスエリアへ到達できる\n・ボス討伐後は左下から奥へ進む",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[boss]ボス「スラム生まれの女親分、ウルシア」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>貯水槽</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（入口からずっと左手側の壁沿いに進めばボスエリアへ到達できる）</span>"
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「スラム生まれの女親分、ウルシア」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>貯水槽</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（入口からずっと左手側の壁沿いに進めばボスエリアへ到達できる）</span>",
+        "voice_text": "入口から左手の壁沿いに進み、ボスエリアを目指します。\nボスのスラム生まれの女親分、ウルシアを倒したら、貯水槽へ進みます。"
       }
     },
     "flags": {}
@@ -1679,7 +1681,8 @@
       "layout": "・ひたすら左上方向へ進めばボスエリアと出口がある。\n・その際、左手側の壁沿いに進んでいけば、以下のクエストのオブジェクトがある。\n\n・水車に付着した<span style='color:#dddd44'>ゴキブリの巣を破壊するクエストをクリアで、最大ライフ+5</span>%（街でエルウィニアンに話しかけてクエスト提出）",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸水車のゴキブリの巣を破壊で</span><span style='color:#dddd44'>最大ライフ+5%</span>\n<span style='color:#ffffff'>（入口から左手側の壁沿いに進んでいけば、見つけやすい）</span>\n<span style='color:#ffffff'>▸[boss]ボス「害獣の王」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>パトロンプラザ</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸水車のゴキブリの巣を破壊で</span><span style='color:#dddd44'>最大ライフ+5%</span>\n<span style='color:#ffffff'>（入口から左手側の壁沿いに進んでいけば、見つけやすい）</span>\n<span style='color:#ffffff'>▸[boss]ボス「害獣の王」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>パトロンプラザ</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "入口から左手の壁沿いに進み、水車のゴキブリの巣を破壊します。街でクエストを提出すると最大ライフが増加します。\n次に、ボスの害獣の王を倒します。\nその後、パトロンプラザへ進みます。"
       }
     },
     "flags": {}
@@ -1691,13 +1694,18 @@
         "layout": "・<span style='color:#dddd44'>開始から左手側の壁沿いに進んでいき</span>、途中「剣の王」ほか、たくさんの銅像のオブジェクトとチェックポイントがある場所に付いたら、右上へ行くと「大闘技場」",
         "tips": "",
         "mini_navi": {
-          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>大闘技場</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（開始から左手側の壁沿いに進んでいき、途中「剣の王」ほか銅像とチェックポイントがある場所に付いたら、右上へ行く）</span>"
+          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>大闘技場</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（開始から左手側の壁沿いに進んでいき、途中「剣の王」ほか銅像とチェックポイントがある場所に付いたら、右上へ行く）</span>",
+          "voice_text": "左手の壁沿いに進みます。\n剣の王などの銅像とチェックポイントがある場所に着いたら、右上へ進み、大闘技場へ行きます。"
         }
       },
       "2": {
         "objective": "・チェックポイントを使って、剣の王のオブジェクト前へ飛ぶ\n・「永遠なる万神殿」へ行く",
         "layout": "剣の王のオブジェクト前から左手の壁沿いへ左上へ進むと出口",
-        "tips": ""
+        "tips": "",
+        "mini_navi": {
+          "text": "<span style='color:#ffffff'>▸チェックポイントを使って、剣の王のオブジェクト前へ飛ぶ</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>永遠なる万神殿</span><span style='color:#ffffff'>へ行く</span>",
+          "voice_text": "チェックポイントを使って、剣の王の像の前へ移動します。\nそこから左手の壁沿いに左上へ進み、永遠なる万神殿へ行きます。"
+        }
       }
     }
   },
@@ -1707,7 +1715,8 @@
       "layout": "・一番最初のチェックポイントがある空間を抜けたら、<span style='color:#dddd44'>その後は大きくぐるっとエリアを時計回りに回っていく</span>形。",
       "tips": "・途中、「傷ついたカシウス」から装備品を獲得できる。\n・ボスを倒したら、ヴェロニカを拾って街へ（<span style='color:#dddd44'>スキルポイント+2</span>）",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[boss]ボス「トラーサスのサイクロプス、スラックス」を倒す</span>\n<span style='color:#ffffff'>（最初のチェックポイントの後、エリアを大きく時計回りに回る）</span>\n<span style='color:#ffffff'>▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style='color:#ffffff'>へ戻り、NPCへクエストを提出</span>\n<span style='color:#ffffff'>▸WPから[move]パトロンプラザへ行く</span>"
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「トラーサスのサイクロプス、スラックス」を倒す</span>\n<span style='color:#ffffff'>（最初のチェックポイントの後、エリアを大きく時計回りに回る）</span>\n<span style='color:#ffffff'>▸ポータルで[town]</span><span style='color:#dddd44'>街</span><span style='color:#ffffff'>へ戻り、NPCへクエストを提出</span>\n<span style='color:#ffffff'>▸WPから[move]パトロンプラザへ行く</span>",
+        "voice_text": "最初のチェックポイントを過ぎたら、エリアを大きく時計回りに進みます。\nボスのトラーサスのサイクロプス、スラックスを倒したら、ポータルで街へ戻ります。\n街でクエストを提出し、ウェイポイントからパトロンプラザへ戻ります。"
       }
     },
     "flags": {}
@@ -1718,7 +1727,8 @@
       "layout": "・入口からそのまままっすぐ入ってきた方向のまま、左上へいくと<span style='color:#dddd44'>「美徳の像」がある。そこから左へいくとイベント</span>。\n・イベント後右上に道なりにいくと、出口",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸入口からまっすぐ左上へいくと「美徳の像」。そこから左へ進んでいくとイベント</span>\n<span style='color:#ffffff'>▸セドラスとフードをかぶった者と話し、イノセンスと話す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>聖なる墓地</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸入口からまっすぐ左上へいくと「美徳の像」。そこから左へ進んでいくとイベント</span>\n<span style='color:#ffffff'>▸セドラスとフードをかぶった者と話し、イノセンスと話す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>聖なる墓地</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "入口からまっすぐ左上へ進み、美徳の像を見つけます。そこから左へ進み、イベントを開始します。\nセドラス、フードをかぶった者、イノセンスと話したら、聖なる墓地へ進みます。"
       }
     },
     "flags": {}
@@ -1730,7 +1740,8 @@
         "layout": "・スピリットバフを取得するため、まずはひたすら左手の壁沿いに沿って進む。\n・左手の壁沿いを守って、最後は、少し下側へ移動しつつ左へいくと出口。",
         "tips": "",
         "mini_navi": {
-          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>感染した納骨堂</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（スピリットバフを取得するため。まずは左手の壁沿いに沿って進む。</span>\n<span style='color:#ffffff'>  左手の壁沿いを守って、最後は、少し下側へ移動しつつ左へいくと出口。</span>"
+          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>感染した納骨堂</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（スピリットバフを取得するため。まずは左手の壁沿いに沿って進む。</span>\n<span style='color:#ffffff'>  左手の壁沿いを守って、最後は、少し下側へ移動しつつ左へいくと出口。</span>",
+          "voice_text": "スピリットの永続バフを取得するため、感染した納骨堂へ向かいます。\n左手の壁沿いに進み、最後は少し下へ移動しながら左へ進むと出口です。"
         }
       },
       "2": {
@@ -1738,7 +1749,8 @@
         "layout": "感染した納骨堂から入ってきたら、左手の壁沿いに沿って上へ進んでいくと出口",
         "tips": "",
         "mini_navi": {
-          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>セシリアの庭園</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（感染した納骨堂から入ってきたら、左手の壁沿いに沿って上へ進んでいくと出口）</span>"
+          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>セシリアの庭園</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（感染した納骨堂から入ってきたら、左手の壁沿いに沿って上へ進んでいくと出口）</span>",
+          "voice_text": "感染した納骨堂から戻ったら、左手の壁沿いに上へ進みます。\n出口を見つけて、セシリアの庭園へ行きます。"
         }
       }
     }
@@ -1749,7 +1761,8 @@
       "layout": "・全体の左下奥にボスエリア",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸エリア全体の左下奥にボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボス「ブライトの心臓」を倒す</span>\n<span style='color:#ffffff'>▸チェックポイントで入口に戻り、[move]</span><span style='color:#dddd44'>聖なる墓地</span><span style='color:#ffffff'>へ戻る</span>"
+        "text": "<span style='color:#ffffff'>▸エリア全体の左下奥にボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボス「ブライトの心臓」を倒す</span>\n<span style='color:#ffffff'>▸チェックポイントで入口に戻り、[move]</span><span style='color:#dddd44'>聖なる墓地</span><span style='color:#ffffff'>へ戻る</span>",
+        "voice_text": "エリアの左下奥へ進み、ボスのブライトの心臓を倒します。\n倒したらチェックポイントで入口へ戻り、聖なる墓地へ戻ります。"
       }
     },
     "flags": {}
@@ -1760,7 +1773,8 @@
       "layout": "",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸道なりに進み、[move]</span><span style='color:#dddd44'>堕ちたる屋敷</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸道なりに進み、[move]</span><span style='color:#dddd44'>堕ちたる屋敷</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "道なりに進み、堕ちたる屋敷へ行きます。"
       }
     },
     "flags": {}
@@ -1772,7 +1786,8 @@
         "layout": "・まずは、「快楽の巣窟」のエリアを目指してスキルポイント+2を取得する。\n・はじめは道なりに進んでいき、<span style='color:#dddd44'>一度建物の中に入ったら、そこからひたすら左手の壁沿いに進んでいく</span>と、「快楽の巣窟」へ",
         "tips": "",
         "mini_navi": {
-          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>快楽の巣窟</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（はじめは道なりに進んでいき、一度建物の中に入ったら、そこからひたすら左手の壁沿いに進んでいくと、辿り着ける）</span>"
+          "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>快楽の巣窟</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（はじめは道なりに進んでいき、一度建物の中に入ったら、そこからひたすら左手の壁沿いに進んでいくと、辿り着ける）</span>",
+          "voice_text": "まずは道なりに進みます。\n建物の中へ入ったら、左手の壁沿いに進み、快楽の巣窟へ行きます。"
         }
       },
       "2": {
@@ -1780,7 +1795,8 @@
         "layout": "・快楽の巣窟から入ってきたら、一旦、チェックポイントがある位置まで戻り、そこから今度は<span style='color:#dddd44'>左上方向へ</span>行く。\n・<span style='color:#dddd44'>「荒れた中庭」が見つかったら、そこからは右手の壁沿いに</span>進んでいくと、チェックポイントの近くにセドラスを呼べるポイントがあるので、イベント。\n・その後、右上方向へ進んでいくと、出口",
         "tips": "",
         "mini_navi": {
-          "text": "<span style='color:#ffffff'>▸セドラスとフードをかぶった者と話す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>ハイテンプラーの屋敷</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（快楽の巣窟から、一旦、チェックポイントがある位置まで戻り、そこから今度は左上方向へ）</span>"
+          "text": "<span style='color:#ffffff'>▸セドラスとフードをかぶった者と話す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>ハイテンプラーの屋敷</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（快楽の巣窟から、一旦、チェックポイントがある位置まで戻り、そこから今度は左上方向へ）</span>",
+          "voice_text": "快楽の巣窟から戻ったら、チェックポイントの位置まで戻り、左上へ進みます。\nセドラスとフードをかぶった者に話したら、ハイテンプラーの屋敷へ行きます。"
         }
       }
     }
@@ -1791,7 +1807,8 @@
       "layout": "・<span style='color:#dddd44'>左手の壁沿いに沿って左へ進んでいく</span>とボスエリア",
       "tips": "・ボスを倒すと、<span style='color:#dddd44'>スキルポイント+2</span>",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸左手の壁沿いに沿って左へ進んでいくとボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボス「芸人、アルマンド」を倒す</span>\n<span style='color:#ffffff'>▸チェックポイントで入口に戻り、[move]</span><span style='color:#dddd44'>堕ちたる屋敷</span><span style='color:#ffffff'>へ戻る</span>"
+        "text": "<span style='color:#ffffff'>▸左手の壁沿いに沿って左へ進んでいくとボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボス「芸人、アルマンド」を倒す</span>\n<span style='color:#ffffff'>▸チェックポイントで入口に戻り、[move]</span><span style='color:#dddd44'>堕ちたる屋敷</span><span style='color:#ffffff'>へ戻る</span>",
+        "voice_text": "左手の壁沿いに進み、ボスエリアを目指します。\nボスの芸人、アルマンドを倒したら、チェックポイントで入口へ戻り、堕ちたる屋敷へ戻ります。"
       }
     },
     "flags": {}
@@ -1802,7 +1819,8 @@
       "layout": "・1Fの左右、2Fの左右にそれぞれクエストアイテムの胸像が落ちているので、合計４つ回収する\n・2Fから1Fの中央広間へ降りて、台座に胸像をセットして、ボス戦",
       "tips": "・1Fの右上のジェムリングの装置から、確定で宝石細工師のプリズムを獲得",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸1Fの左右、2Fの左右でそれぞれ胸像を拾う（計４つ）</span>\n<span style='color:#ffffff'>▸[boss]ボス「苦悶の獣、シロ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>地下聖堂</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸1Fの左右、2Fの左右でそれぞれ胸像を拾う（計４つ）</span>\n<span style='color:#ffffff'>▸[boss]ボス「苦悶の獣、シロ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>地下聖堂</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "1階の左右と2階の左右で、胸像を合計4つ集めます。\n次に、ボスの苦悶の獣、シロを倒します。\nその後、地下聖堂へ進みます。"
       }
     },
     "flags": {}
@@ -1813,7 +1831,8 @@
       "layout": "・大きくぐるっと、時計回りに回っていくレイアウト。\n・3/4週くらい時計回りしたら、右上に進んでいくと、出口",
       "tips": "・途中、蜘蛛のレアmobを倒すと確定で宝飾職人のオーブ（上級）（？検証不十分）",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸大きくぐるっと、時計回りに回っていくレイアウト。</span>\n<span style='color:#ffffff'>　3/4周くらい時計回りしたら、右上に進んでいくと、出口</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>九人の揺りかご</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸大きくぐるっと、時計回りに回っていくレイアウト。</span>\n<span style='color:#ffffff'>　3/4周くらい時計回りしたら、右上に進んでいくと、出口</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>九人の揺りかご</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "エリアを大きく時計回りに進みます。\n4分の3周ほど進んだら右上へ向かい、九人の揺りかごへ行きます。"
       }
     },
     "flags": {}
@@ -1824,7 +1843,8 @@
       "layout": "・前半と後半で大きく２エリアあり。前半は、大きくぐるっと、反時計回りに回っていくレイアウト。\n・3/4周くらい反時計回りしたら、右上に進んでいくと、イベント。（「儀式を見届けろ」の表示\n・その後は、時計回りに進んでいくと、ボスエリア",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸前半は、大きくぐるっと、反時計回りに回っていくレイアウト。</span>\n<span style='color:#ffffff'>　後半は、時計回りに進んでいくと、ボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボス「九人の守護者、パウリウス」を倒す</span>\n<span style='color:#ffffff'>▸イノセンス、フードをかぶった者に話し、[move]</span><span style='color:#dddd44'>行列の広間</span><span style='color:#ffffff'>へ</span>"
+        "text": "<span style='color:#ffffff'>▸前半は、大きくぐるっと、反時計回りに回っていくレイアウト。</span>\n<span style='color:#ffffff'>　後半は、時計回りに進んでいくと、ボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボス「九人の守護者、パウリウス」を倒す</span>\n<span style='color:#ffffff'>▸イノセンス、フードをかぶった者に話し、[move]</span><span style='color:#dddd44'>行列の広間</span><span style='color:#ffffff'>へ</span>",
+        "voice_text": "前半は大きく反時計回りに進み、後半は時計回りに進んでボスエリアを目指します。\nボスの九人の守護者、パウリウスを倒します。\nイノセンスとフードをかぶった者に話したら、行列の広間へ進みます。"
       }
     },
     "flags": {}
@@ -1835,7 +1855,8 @@
       "layout": "・ボスエリアは、エリア全体のかなり上の位置にあるため、ひたすら右上または上へ進んでいくとボスエリア。\n・ボス討伐後は、右上または右へ進んでいくと、出口",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[boss]ボス「ユートピアの教皇、ネロ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>貴族のテラス</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（ボスエリアは、エリア全体のかなり上の位置にあるため、ひたすら右上または上へ進む）</span>"
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「ユートピアの教皇、ネロ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>貴族のテラス</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（ボスエリアは、エリア全体のかなり上の位置にあるため、ひたすら右上または上へ進む）</span>",
+        "voice_text": "右上か上へ進み、ボスエリアを目指します。\nボスのユートピアの教皇、ネロを倒したら、貴族のテラスへ進みます。"
       }
     },
     "flags": {}
@@ -1846,7 +1867,8 @@
       "layout": "・全体として、<span style='color:#dddd44'>ボスエリアは入口からまっすぐ右の先に位置</span>しているので、道なりにくねくね進みながら右を目指す",
       "tips": "・途中にある希望の鐘から「可能性のオーブ」、凶兆の鐘から「王者のオーブ（上級）」が手に入る",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[boss]ボス「救世主の槌、マグヌス」を倒す</span>\n<span style='color:#ffffff'>▸レバーを操作し、[move]</span><span style='color:#dddd44'>救世主の広場</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（全体として、ボスエリアは入口からまっすぐ右の先に位置。道なりに上下しながら右へ進むこと）</span>"
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「救世主の槌、マグヌス」を倒す</span>\n<span style='color:#ffffff'>▸レバーを操作し、[move]</span><span style='color:#dddd44'>救世主の広場</span><span style='color:#ffffff'>へ行く</span>\n<span style='color:#ffffff'>（全体として、ボスエリアは入口からまっすぐ右の先に位置。道なりに上下しながら右へ進むこと）</span>",
+        "voice_text": "道なりに上下しながら右へ進み、ボスエリアを目指します。\nボスの救世主の槌、マグヌスを倒します。\nレバーを操作したら、救世主の広場へ進みます。"
       }
     },
     "flags": {}
@@ -1857,7 +1879,8 @@
       "layout": "・まずはひたすら左上へ。\n・途中、タヴァカイがいる行き止まりにぶつかるので、そこからは左下へ\n・しばらくいって、やや広めのエリアにきたら、上を進んで右上へいけばボスエリア",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[boss]ボス「救世主、ルメリウス」を倒す</span>\n<span style='color:#ffffff'>（スタートはひたすら左上へ。途中、タヴァカイがいる行き止まりにぶつかるので、そこからは左下へ。</span>\n<span style='color:#ffffff'>しばらく行って広めのエリアにきたら、右上方向でボスエリア）</span>"
+        "text": "<span style='color:#ffffff'>▸[boss]ボス「救世主、ルメリウス」を倒す</span>\n<span style='color:#ffffff'>（スタートはひたすら左上へ。途中、タヴァカイがいる行き止まりにぶつかるので、そこからは左下へ。</span>\n<span style='color:#ffffff'>しばらく行って広めのエリアにきたら、右上方向でボスエリア）</span>",
+        "voice_text": "まずは左上へ進みます。タヴァカイがいる行き止まりに着いたら、左下へ進みます。\n広めの場所に着いたら右上へ進み、ボスの救世主、ルメリウスを倒します。"
       }
     },
     "flags": {}
@@ -1868,7 +1891,8 @@
       "layout": "",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>穢れた大地</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>穢れた大地</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "穢れた大地へ行きます。"
       }
     },
     "flags": {}
@@ -1879,7 +1903,8 @@
       "layout": "以降、３つのエリアでボスを倒す必要があるが、攻略順は任意。\n時計回りで位置を言うと、アサラ（左）→ドリヤニ（上）→タヴァカイ（右）の順番",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸アサラ（左）、ドリヤニ（上）、タヴァカイ（右）の夢をクリアする</span>\n\n<span style='color:#ff8800'>（３つの夢をクリア後）</span>\n<span style='color:#ffffff'>▸フードをかぶった者に話し、[move]</span><span style='color:#dddd44'>オリアナの夢</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸アサラ（左）、ドリヤニ（上）、タヴァカイ（右）の夢をクリアする</span>\n\n<span style='color:#ff8800'>（３つの夢をクリア後）</span>\n<span style='color:#ffffff'>▸フードをかぶった者に話し、[move]</span><span style='color:#dddd44'>オリアナの夢</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "アサラの夢は左、ドリヤニの夢は上、タヴァカイの夢は右にあります。順番は自由です。\n3つの夢をクリアしたら、フードをかぶった者に話して、オリアナの夢へ行きます。"
       }
     },
     "flags": {}
@@ -1890,7 +1915,8 @@
       "layout": "・入口から出口まで、Sの字を描くルートでたどりつける（Sの↓の先が入口で、↑がボスエリア）",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸入口から出口まで、Sの字を描くルートでたどりつける（Sの↓の先が入口で、↑がボスエリア）</span>\n<span style='color:#ffffff'>▸[boss]ボス「神性のセケマ、アサラ」を倒す</span>\n<span style='color:#ffffff'>▸繭をアクティベートして救出し、[move]</span><span style='color:#dddd44'>穢れた大地</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸入口から出口まで、Sの字を描くルートでたどりつける（Sの↓の先が入口で、↑がボスエリア）</span>\n<span style='color:#ffffff'>▸[boss]ボス「神性のセケマ、アサラ」を倒す</span>\n<span style='color:#ffffff'>▸繭をアクティベートして救出し、[move]</span><span style='color:#dddd44'>穢れた大地</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "エリアをS字に進み、ボスエリアを目指します。\nボスの神性のセケマ、アサラを倒します。\n繭をアクティベートして救出したら、穢れた大地へ戻ります。"
       }
     },
     "flags": {}
@@ -1901,7 +1927,8 @@
       "layout": "まっすぐ左上に進み、チェックポイントがある行き止まりにぶつかったら、左下に道なりに進めばボスエリア",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸まっすぐ左上に進み、チェックポイントがある行き止まりにぶつかったら、左下に道なりに進めばボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボス「奇才、ドリヤニ」を倒す</span>\n<span style='color:#ffffff'>▸繭をアクティベートして救出し、[move]</span><span style='color:#dddd44'>穢れた大地</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸まっすぐ左上に進み、チェックポイントがある行き止まりにぶつかったら、左下に道なりに進めばボスエリア</span>\n<span style='color:#ffffff'>▸[boss]ボス「奇才、ドリヤニ」を倒す</span>\n<span style='color:#ffffff'>▸繭をアクティベートして救出し、[move]</span><span style='color:#dddd44'>穢れた大地</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "まっすぐ左上へ進み、チェックポイントがある行き止まりに着いたら、左下へ道なりに進みます。\nボスの奇才、ドリヤニを倒します。\n繭をアクティベートして救出したら、穢れた大地へ戻ります。"
       }
     },
     "flags": {}
@@ -1912,7 +1939,8 @@
       "layout": "・まっすぐ右上に進み、チェックポイントがある行き止まりにぶつかったら、右下に橋をわたり、あとは時計回りに進んで「ラダー」から2Fへ\n・継続して、時計回りに上へ進んでいくと、ボスエリア",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸まっすぐ右上に進み、チェックポイントがある行き止まりにぶつかったら、時計回りに進んでラダーから2Fへ。時計回りに上へいくとボス</span>\n<span style='color:#ffffff'>▸[boss]ボス「ナクラマコイのタヴァカイ」を倒す</span>\n<span style='color:#ffffff'>▸繭をアクティベートして救出し、[move]</span><span style='color:#dddd44'>穢れた大地</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸まっすぐ右上に進み、チェックポイントがある行き止まりにぶつかったら、時計回りに進んでラダーから2Fへ。時計回りに上へいくとボス</span>\n<span style='color:#ffffff'>▸[boss]ボス「ナクラマコイのタヴァカイ」を倒す</span>\n<span style='color:#ffffff'>▸繭をアクティベートして救出し、[move]</span><span style='color:#dddd44'>穢れた大地</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "まっすぐ右上へ進み、チェックポイントがある行き止まりに着いたら、時計回りに進みます。ラダーから2階へ上がり、さらに時計回りに進みます。\nボスのナクラマコイのタヴァカイを倒します。\n繭をアクティベートして救出したら、穢れた大地へ戻ります。"
       }
     },
     "flags": {}
@@ -1923,7 +1951,8 @@
       "layout": "・ボスエリアは、入口から見て、上方向。左上方向に進みつつ行き止まりにぶつかったら上へ進めるルートを選びながら、進んでいくとボスエリア。",
       "tips": "・オリアナを倒すと、<span style='color:#dddd44'>スキルポイント+2</span>",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸ボスエリアは、入口から見て、上方向。</span>\n<span style='color:#ffffff'>▸オリアナに話し、[boss]ボス「砕けしオリアナ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>魔獣の領域</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸ボスエリアは、入口から見て、上方向。</span>\n<span style='color:#ffffff'>▸オリアナに話し、[boss]ボス「砕けしオリアナ」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>魔獣の領域</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "入口から上方向へ進み、ボスエリアを目指します。\nオリアナに話して、ボスの砕けしオリアナを倒します。\nその後、魔獣の領域へ進みます。"
       }
     },
     "flags": {}
@@ -1934,7 +1963,8 @@
       "layout": "・まっすぐ左上へ進んだあと、行き止まりにぶつかったら左方向へ進むと出口。",
       "tips": "",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸まっすぐ左上へ進んだあと、行き止まりにぶつかったら左方向へ進むと出口。</span>\n<span style='color:#ffffff'>・[move]</span><span style='color:#dddd44'>悪夢の中枢</span><span style='color:#ffffff'>へ行く</span>"
+        "text": "<span style='color:#ffffff'>▸まっすぐ左上へ進んだあと、行き止まりにぶつかったら左方向へ進むと出口。</span>\n<span style='color:#ffffff'>・[move]</span><span style='color:#dddd44'>悪夢の中枢</span><span style='color:#ffffff'>へ行く</span>",
+        "voice_text": "まっすぐ左上へ進みます。\n行き止まりに着いたら左へ進み、悪夢の中枢へ行きます。"
       }
     },
     "flags": {}
@@ -1945,7 +1975,8 @@
       "layout": "・入口から右手沿いに進んでいき、「降りる」から下の階層へ\n・引き続き、右手沿いに進んでいき、「降りる」からさらに下の階層へ\n・今度は、左手沿いに進んでいき、「降りる」からさらに下の階層へ\n・今度は、右手沿いに進んでいき、ボスエリア",
       "tips": "ここからはボスと二連戦。デーモン（第一形態）を倒すと、一旦そこでチェックポイントセーブ。",
       "mini_navi": {
-        "text": "<span style='color:#ffffff'>▸道なりにいって、下の階層へ</span>\n<span style='color:#ffffff'>▸[boss]ボス「デーモン」を倒す</span>\n<span style='color:#ffffff'>（ボスと二連戦。デーモン（第一形態）を倒すと、一旦チェックポイントセーブ。）</span>"
+        "text": "<span style='color:#ffffff'>▸道なりにいって、下の階層へ</span>\n<span style='color:#ffffff'>▸[boss]ボス「デーモン」を倒す</span>\n<span style='color:#ffffff'>（ボスと二連戦。デーモン（第一形態）を倒すと、一旦チェックポイントセーブ。）</span>",
+        "voice_text": "右手沿い、右手沿い、左手沿い、最後に右手沿いの順で進み、下の階層へ降りていきます。\n最奥でボスのデーモンを倒します。ボスは二連戦で、第一形態を倒すとチェックポイントが保存されます。"
       }
     },
     "flags": {}
