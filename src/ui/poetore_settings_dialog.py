@@ -58,6 +58,10 @@ from src.ui.dialog_theme import (
     apply_dialog_theme,
     build_dialog_stylesheet,
 )
+from src.ui.hotkey_duplicate_dialog import (
+    clear_hotkey_conflict_highlights,
+    show_hotkey_duplicate_dialog,
+)
 from src.ui.settings_dialog import AutoHideHotkeyWidget, HotkeyButton
 from src.ui.window_flags import (
     TOPMOST_ALWAYS,
@@ -66,7 +70,6 @@ from src.ui.window_flags import (
     topmost_mode_from_config,
 )
 from src.utils.feature_support import POETORE, is_feature_supported
-from src.utils.global_hotkeys import find_duplicate_hotkeys
 from src.utils.poe_version_data import POE1, POE2, POE_VERSION_ORDER, get_poe_label
 
 
@@ -1134,31 +1137,37 @@ class PoetoreSettingsDialog(QDialog):
         else:
             hotkeys.pop("expedition_reward_ocr")
             hotkeys.pop("desecration_tier_ocr")
-        if not self.custom_commands_widget.validate(hotkeys):
-            return
-        duplicates = find_duplicate_hotkeys(hotkeys)
-        if duplicates:
-            labels = {
-                "exit": "キャラクター選択へ戻る",
-                "monastery": "修道院へ移動",
-                "search_string_test": "検索文字列の貼り付け",
-                "poetore_capture": "ぽえとれ検索（操作モード）",
-                "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
-                "poetore_close": "ぽえとれを閉じる",
-                "expedition_reward_ocr": "エクスペディション報酬読取",
-                "desecration_tier_ocr": "アビス冒涜Modティア読取",
-                "heist_curio_ocr": "ハイスト報酬読取",
-                "map_check": "Map Modチェック",
-                "cheat_sheets_toggle": "Cheat sheets表示",
-            }
-            details = "\n".join(
-                f"{key}: {'、'.join(labels[action] for action in actions)}"
-                for key, actions in duplicates.items()
-            )
-            QMessageBox.warning(
-                self,
-                "ホットキー重複",
-                f"同じキーが複数の操作に設定されています。\n\n{details}",
-            )
+        hotkey_widgets = {
+            "exit": self.exit_hotkey,
+            "monastery": self.monastery_hotkey,
+            "search_string_test": self.search_string_hotkey,
+            "poetore_capture": self.capture_hotkey,
+            "poetore_auto_hide": self.auto_hide_hotkey,
+            "poetore_close": self.close_hotkey,
+            "map_check": self.map_check_hotkey,
+            "cheat_sheets_toggle": self.cheat_hotkey,
+        }
+        labels = {
+            "exit": "キャラクター選択へ戻る",
+            "monastery": "修道院へ移動",
+            "search_string_test": "検索文字列の貼り付け",
+            "poetore_capture": "ぽえとれ検索（操作モード）",
+            "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
+            "poetore_close": "ぽえとれを閉じる",
+            "expedition_reward_ocr": "エクスペディション報酬読取",
+            "desecration_tier_ocr": "アビス冒涜Modティア読取",
+            "heist_curio_ocr": "ハイスト報酬読取",
+            "map_check": "Map Modチェック",
+            "cheat_sheets_toggle": "Cheat sheets表示",
+        }
+        labels.update(self.custom_commands_widget.hotkey_labels())
+        hotkey_widgets.update(self.custom_commands_widget.hotkey_widgets())
+        clear_hotkey_conflict_highlights(hotkey_widgets)
+        if not self.custom_commands_widget.validate(
+            hotkeys,
+            lambda duplicates: show_hotkey_duplicate_dialog(
+                self, duplicates, labels, hotkey_widgets
+            ),
+        ):
             return
         super().accept()

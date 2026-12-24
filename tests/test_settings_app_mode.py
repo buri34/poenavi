@@ -415,6 +415,32 @@ def test_poe2_hidden_monastery_hotkey_is_not_checked_for_duplicates(qapp):
     dialog.close()
 
 
+def test_settings_uses_dedicated_dialog_for_visible_hotkey_duplicates(qapp):
+    dialog = SettingsDialog(current_config={
+        "poe_version": POE2,
+        "hotkeys": {
+            "exit": "F12",
+            "search_string_test": "F12",
+            "monastery": "F12",
+        },
+    })
+
+    with patch(
+        "src.ui.settings_dialog.show_hotkey_duplicate_dialog"
+    ) as duplicate_dialog:
+        dialog.accept()
+
+    assert dialog.result() != QDialog.Accepted
+    duplicate_dialog.assert_called_once()
+    assert duplicate_dialog.call_args.args[1] == {
+        "f12": ["exit", "search_string_test"]
+    }
+    assert duplicate_dialog.call_args.args[2]["search_string_test"] == (
+        "検索文字列の貼り付け"
+    )
+    dialog.close()
+
+
 def test_poe1_route_settings_are_visible_only_for_poe1(monkeypatch, qapp):
     monkeypatch.setattr("src.ui.settings_dialog.save_zone_master_data", lambda *_args: None)
     dialog = SettingsDialog(current_config={
