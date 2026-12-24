@@ -111,6 +111,8 @@ def test_operational_guide_edits_are_preserved(poe2_guide_data):
     area04_mini = poe2_guide_data["poe2_act5_area04"]["default"]["mini_navi"]["text"]
     assert "入口から左手側の壁沿い" in area04_mini
     assert "[boss]ボス「害獣の王」" in area04_mini
+    area04_voice = poe2_guide_data["poe2_act5_area04"]["default"]["mini_navi"]["voice_text"]
+    assert "街でクエストを提出すると最大ライフが増加します" in area04_voice
 
     area17_mini = poe2_guide_data["poe2_act5_area17"]["default"]["mini_navi"]["text"]
     assert "[move]</span><span style='color:#dddd44'>救世主の広場" in area17_mini

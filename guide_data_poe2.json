@@ -1682,7 +1682,7 @@
       "tips": "",
       "mini_navi": {
         "text": "<span style='color:#ffffff'>▸水車のゴキブリの巣を破壊で</span><span style='color:#dddd44'>最大ライフ+5%</span>\n<span style='color:#ffffff'>（入口から左手側の壁沿いに進んでいけば、見つけやすい）</span>\n<span style='color:#ffffff'>▸[boss]ボス「害獣の王」を倒す</span>\n<span style='color:#ffffff'>▸[move]</span><span style='color:#dddd44'>パトロンプラザ</span><span style='color:#ffffff'>へ行く</span>",
-        "voice_text": "入口から左手の壁沿いに進み、水車のゴキブリの巣を破壊します。最大ライフが増加します。\n次に、ボスの害獣の王を倒します。\nその後、パトロンプラザへ進みます。"
+        "voice_text": "入口から左手の壁沿いに進み、水車のゴキブリの巣を破壊します。街でクエストを提出すると最大ライフが増加します。\n次に、ボスの害獣の王を倒します。\nその後、パトロンプラザへ進みます。"
       }
     },
     "flags": {}
