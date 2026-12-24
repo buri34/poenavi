@@ -2088,6 +2088,104 @@ def test_mageblood_option_stats_use_trade2_pipe_suffix_ids():
     assert all("value" not in row for row in legacy)
 
 
+def _mageblood_with_legacies(*names: str) -> ParsedItem:
+    text = (Path(__file__).parent / "fixtures" / "poe2" / "mageblood_ja.txt").read_text(
+        encoding="utf-8"
+    )
+    lines = text.splitlines()
+    indexes = [
+        index for index, line in enumerate(lines)
+        if "の遺産 — スケールできない値" in line and not line.startswith("全ての")
+    ]
+    assert len(indexes) == len(names) == 4
+    for index, name in zip(indexes, names, strict=True):
+        lines[index] = f"{name}(アメジスト-トパーズ)の遺産 — スケールできない値"
+    return parse_item_text("\n".join(lines))
+
+
+@pytest.mark.parametrize(
+    ("names", "expected_count_value", "expected_count_rows"),
+    (
+        (("ビスマス", "シルバー", "ダイアモンド", "水銀"), None, 0),
+        (("ビスマス", "ビスマス", "シルバー", "ダイアモンド"), {"min": 7}, 9),
+        (("ビスマス", "ビスマス", "ビスマス", "水銀"), {"min": 4}, 6),
+        (("ビスマス", "ビスマス", "水銀", "水銀"), {"min": 4}, 6),
+        (("ビスマス", "ビスマス", "ビスマス", "ビスマス"), None, 0),
+    ),
+)
+def test_mageblood_duplicate_legacy_slots_use_trade2_count_semantics(
+    names, expected_count_value, expected_count_rows,
+):
+    stats = build_search_query(_mageblood_with_legacies(*names))["query"]["stats"]
+    count = [group for group in stats if group["type"] == "count"]
+
+    if expected_count_value is None:
+        assert count == []
+    else:
+        assert len(count) == 1
+        assert count[0]["value"] == expected_count_value
+        assert len(count[0]["filters"]) == expected_count_rows
+
+    direct_legacy = [
+        row for row in stats[0]["filters"]
+        if row["id"].startswith("explicit.stat_264262054|")
+    ]
+    assert len({row["id"] for row in direct_legacy}) == len(direct_legacy)
+    if len(set(names)) == 1:
+        assert direct_legacy == [{
+            "id": "explicit.stat_264262054|3", "value": {"min": 4},
+        }]
+
+
+@pytest.mark.parametrize(
+    ("names", "disabled_stat_id", "expected_value", "expected_filter_value"),
+    (
+        (
+            ("ビスマス", "ビスマス", "シルバー", "ダイアモンド"),
+            "explicit.stat_264262054|4", {"min": 1}, {"min": 2},
+        ),
+        (
+            ("ビスマス", "ビスマス", "ビスマス", "水銀"),
+            "explicit.stat_264262054|8", {"min": 2, "max": 2},
+            {"min": 1, "max": 3},
+        ),
+    ),
+)
+def test_mageblood_partial_legacy_selection_keeps_all_official_duplicate_options(
+    names, disabled_stat_id, expected_value, expected_filter_value,
+):
+    item = _mageblood_with_legacies(*names)
+    rows = tuple(
+        replace(row, enabled=False) if row.stat_id == disabled_stat_id else row
+        for row in poe2_trade_filters(item)
+    )
+    count = build_search_query(item, stat_filters=rows)["query"]["stats"][1]
+
+    assert count["type"] == "count"
+    assert count["value"] == expected_value
+    assert {row["id"] for row in count["filters"]} == {
+        f"explicit.stat_264262054|{option}" for option in range(1, 15)
+    }
+    assert all(row["value"] == expected_filter_value for row in count["filters"])
+
+
+def test_mageblood_disabling_every_legacy_removes_the_duplicate_constraint():
+    item = _mageblood_with_legacies("ビスマス", "ビスマス", "ビスマス", "水銀")
+    rows = tuple(
+        replace(row, enabled=False)
+        if row.stat_id.startswith("explicit.stat_264262054|") else row
+        for row in poe2_trade_filters(item)
+    )
+
+    stats = build_search_query(item, stat_filters=rows)["query"]["stats"]
+
+    assert all(group["type"] != "count" for group in stats)
+    assert not any(
+        row["id"].startswith("explicit.stat_264262054|")
+        for group in stats for row in group["filters"]
+    )
+
+
 def test_reported_rare_gloves_send_chaos_resistance_to_trade2():
     text = (Path(__file__).parent / "fixtures" / "poe2" / "rare_gloves_ja.txt").read_text(
         encoding="utf-8"
