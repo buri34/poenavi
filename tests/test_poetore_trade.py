@@ -7032,7 +7032,7 @@ Item Level: 72
     assert next(row for row in filters if row.stat_id == "property.area_level").min_value == 78
 
 
-def test_atzoatl_room_rules_apply_value_classes_and_ignore_open_state():
+def test_atzoatl_room_rules_apply_value_classes_and_preserve_open_state():
     def room(stat_id, ref, option=1):
         return TradeStatFilter(
             stat_id, ref, None, "pseudo", True,
@@ -7066,7 +7066,7 @@ def test_atzoatl_room_rules_apply_value_classes_and_ignore_open_state():
     assert not by_ref["Has Room: Treasury (Tier 2)"].enabled
     assert not by_ref["Has Room: Vault (Tier 1)"].enabled
     assert not by_ref["Has Room: Storm of Corruption (Tier 3)"].enabled
-    assert all(row.option_value is None for row in by_ref.values())
+    assert all(row.option_value == 1 for row in by_ref.values())
     assert not by_ref["Has Room: Treasury (Tier 2)"].hidden_reason
     assert by_ref["Has Room: Vault (Tier 1)"].hidden_reason
     assert by_ref["Has Room: Storm of Corruption (Tier 3)"].hidden_reason
@@ -7078,6 +7078,7 @@ def test_atzoatl_room_rules_apply_value_classes_and_ignore_open_state():
     )
     [current_api_room] = _apply_atzoatl_room_rules([current_api_room])
     assert current_api_room.enabled
+    assert current_api_room.option_value == 1
     assert current_api_room.selection_reason == "Atzoatlの主要部屋"
 
 
@@ -7100,8 +7101,9 @@ def test_current_japanese_atzoatl_chronicle_resolves_rooms_and_area_level():
 王家の鍛造場 (ティア2)
 工房 (ティア1)
 控えの間
-塞がれた部屋:
 アッツォアトルの頂点
+塞がれた部屋:
+強化の祭壇 (ティア1)
 --------
 右クリックでアッツォアトル寺院を見ることができます。
 """)
@@ -7145,7 +7147,7 @@ def test_current_japanese_atzoatl_chronicle_resolves_rooms_and_area_level():
         "pseudo.pseudo_temple_weapon_room_3",
         "pseudo.pseudo_temple_apex",
     }
-    assert all(row.option_value is None for row in rooms.values())
+    assert all(row.option_value == 1 for row in rooms.values())
     assert rooms["pseudo.pseudo_temple_poison_room_3"].hidden_reason
     assert rooms["pseudo.pseudo_temple_weapon_room_3"].hidden_reason
     assert not rooms["pseudo.pseudo_temple_apex"].hidden_reason
@@ -7163,7 +7165,7 @@ def test_current_japanese_atzoatl_chronicle_resolves_rooms_and_area_level():
         if row["id"].startswith("pseudo.pseudo_temple_")
     }
     assert set(sent_rooms) == {"pseudo.pseudo_temple_apex"}
-    assert all(value == {} for value in sent_rooms.values())
+    assert all(value == {"option": 1} for value in sent_rooms.values())
 
     poison_only = tuple(
         replace(row, enabled=row.stat_id == "pseudo.pseudo_temple_poison_room_3")
@@ -7181,6 +7183,120 @@ def test_current_japanese_atzoatl_chronicle_resolves_rooms_and_area_level():
     ]
     assert sent_poison == [{
         "id": "pseudo.pseudo_temple_poison_room_3",
+        "value": {"option": 1},
+    }]
+
+
+def test_english_atzoatl_open_apex_keeps_official_trade_option():
+    chronicle = parse_item_text("""Item Class: Misc Map Items
+Rarity: Currency
+Chronicle of Atzoatl
+--------
+Area Level: 83
+--------
+Open Rooms:
+Apex of Atzoatl
+Obstructed Rooms:
+Treasury (Tier 2)
+--------
+Right click this item to view the Temple of Atzoatl.
+""")
+    entries = (
+        {
+            "id": "pseudo.pseudo_temple_apex",
+            "type": "pseudo",
+            "text": "Has Room: Apex of Atzoatl",
+            "option": {"options": [
+                {"id": 1, "text": "Open Room"},
+                {"id": 2, "text": "Closed Room"},
+            ]},
+        },
+        {
+            "id": "pseudo.pseudo_temple_currency_vault_2",
+            "type": "pseudo",
+            "text": "Has Room: Treasury (Tier 2)",
+            "option": {"options": [
+                {"id": 1, "text": "Open Room"},
+                {"id": 2, "text": "Closed Room"},
+            ]},
+        },
+    )
+    with patch("src.poetore.trade._trade_stat_entries", return_value=entries):
+        filters = resolve_trade_stat_filters(chronicle)
+
+    rooms = {
+        row.stat_id: row for row in filters
+        if row.stat_id.startswith("pseudo.pseudo_temple_")
+    }
+    assert set(rooms) == {"pseudo.pseudo_temple_apex"}
+    assert rooms["pseudo.pseudo_temple_apex"].enabled
+    assert rooms["pseudo.pseudo_temple_apex"].option_value == 1
+    assert rooms["pseudo.pseudo_temple_apex"].option_text == "Open Room"
+
+    query = build_search_query(
+        chronicle, "Chronicle of Atzoatl", tuple(filters),
+    )["query"]
+    sent_rooms = [
+        row
+        for group in query["stats"]
+        for row in group["filters"]
+        if row["id"].startswith("pseudo.pseudo_temple_")
+    ]
+    assert sent_rooms == [{
+        "id": "pseudo.pseudo_temple_apex",
+        "value": {"option": 1},
+    }]
+
+
+def test_atzoatl_open_explosives_keeps_obstructed_apex_searchable():
+    chronicle = parse_item_text("""アイテムクラス: その他マップアイテム
+レアリティ: カレンシー
+アッツォアトルの歴史書
+--------
+エリアレベル: 83
+--------
+開放された部屋:
+爆発物保管庫 (ティア1)
+塞がれた部屋:
+アッツォアトルの頂点
+--------
+右クリックでアッツォアトル寺院を見ることができます。
+""")
+    entries = (
+        {
+            "id": "pseudo.pseudo_temple_explosives_room_1",
+            "type": "pseudo",
+            "text": "次の部屋を持つ : 爆発物保管庫 (ティア1)",
+        },
+        {
+            "id": "pseudo.pseudo_temple_apex",
+            "type": "pseudo",
+            "text": "次の部屋を持つ : アッツォアトルの頂点",
+        },
+    )
+    with patch("src.poetore.trade._trade_stat_entries", return_value=entries):
+        filters = resolve_trade_stat_filters(chronicle)
+
+    rooms = [
+        row for row in filters
+        if row.stat_id.startswith("pseudo.pseudo_temple_")
+    ]
+    assert len(rooms) == 1
+    assert rooms[0].stat_id == "pseudo.pseudo_temple_apex"
+    assert rooms[0].enabled
+    assert rooms[0].option_value is None
+
+    query = build_search_query(
+        chronicle, "Chronicle of Atzoatl", tuple(filters),
+    )["query"]
+    sent_rooms = [
+        row
+        for group in query["stats"]
+        for row in group["filters"]
+        if row["id"].startswith("pseudo.pseudo_temple_")
+    ]
+    assert sent_rooms == [{
+        "id": "pseudo.pseudo_temple_apex",
         "value": {},
     }]
 
@@ -7256,23 +7372,41 @@ def test_current_japanese_atzoatl_room_aliases_resolve_to_correct_trade_stats():
             for row in group["filters"]
             if row["id"].startswith("pseudo.pseudo_temple_")
         ]
-        assert sent_rooms == [{"id": stat_id, "value": {}}]
+        assert sent_rooms == [{"id": stat_id, "value": {"option": 1}}]
 
 
-def test_atzoatl_obstructed_room_is_searchable_without_open_state():
-    def room(ref, option):
+def test_atzoatl_obstructed_room_requires_open_explosives():
+    def room(stat_id, ref, option):
         return TradeStatFilter(
-            f"pseudo.{ref}", ref, None, "pseudo", True,
+            stat_id, ref, None, "pseudo", True,
             ref=ref, option_value=option,
         )
 
     rows = _apply_atzoatl_room_rules([
-        room("Has Room: Treasury (Tier 2)", 2),
+        room(
+            "pseudo.pseudo_temple_currency_vault_2",
+            "Has Room: Treasury (Tier 2)",
+            2,
+        ),
+    ])
+    assert rows == []
+
+    rows = _apply_atzoatl_room_rules([
+        room(
+            "pseudo.pseudo_temple_explosives_room_1",
+            "Has Room: Explosives Room (Tier 1)",
+            1,
+        ),
+        room(
+            "pseudo.pseudo_temple_apex",
+            "Has Room: Apex of Atzoatl",
+            2,
+        ),
     ])
     assert len(rows) == 1
-    assert rows[0].ref == "Has Room: Treasury (Tier 2)"
+    assert rows[0].ref == "Has Room: Apex of Atzoatl"
     assert rows[0].option_value is None
-    assert rows[0].enabled is False
+    assert rows[0].enabled is True
 
 
 @pytest.mark.parametrize(("japanese", "english"), (
