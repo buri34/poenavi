@@ -36,6 +36,12 @@ PILLAR_CORRUPT_ENHANCEMENT_FIXTURE = (
     / "poe2"
     / "pillar_corrupt_enhancement_attack_speed_ja.txt"
 )
+INGENUITY_SIGNED_CHARGES_FIXTURE = (
+    Path(__file__).parent
+    / "fixtures"
+    / "poe2"
+    / "ingenuity_signed_charm_charges_ja.txt"
+)
 SPECTRAL_KRIS_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "rare_spectral_kris_ja.txt"
 )
@@ -1522,6 +1528,44 @@ def test_reported_corrupt_enhancement_prefers_local_enchant_attack_speed():
     )
     assert trade_filter.kind == "enchant"
     assert trade_filter.read_value == 7.0
+
+
+def test_reported_ingenuity_resolves_negative_charges_used_roll():
+    item = parse_item_text(
+        INGENUITY_SIGNED_CHARGES_FIXTURE.read_text(encoding="utf-8")
+    )
+    charges_used = next(
+        mod for mod in item.modifiers if "使用チャージ" in mod.text
+    )
+
+    assert item.name == "Ingenuity"
+    assert charges_used.kind == "explicit"
+    assert charges_used.stat_id == "explicit.stat_1570770415"
+    assert charges_used.values == (-9.0,)
+    assert (charges_used.roll_min, charges_used.roll_max) == (-10.0, 10.0)
+    assert unresolved_modifier_warnings(item) == ()
+    trade_filter = next(
+        row
+        for row in poe2_trade_filters(item)
+        if row.stat_id == "explicit.stat_1570770415"
+    )
+    assert trade_filter.read_value == -9.0
+
+
+@pytest.mark.parametrize(
+    "line",
+    (
+        "チャームの使用チャージが9%増加する",
+        "9% increased Charm Charges used",
+    ),
+)
+def test_signed_charm_charges_used_increased_direction_maps_to_negative_trade_value(
+    line,
+):
+    candidates = resolve_stat_line_candidates(line, "explicit")
+
+    assert candidates[0][0]["id"] == "explicit.stat_1570770415"
+    assert candidates[0][1] == (-9.0,)
 
 
 def test_weapon_rune_prefers_local_attack_speed():

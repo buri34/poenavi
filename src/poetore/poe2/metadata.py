@@ -69,6 +69,12 @@ _MINION_REVIVE_SLOWER_JA_PATTERN = re.compile(
 _MINION_REVIVE_SLOWER_EN_PATTERN = re.compile(
     r"^Minions Revive (\d+(?:\.\d+)?)% slower$", re.IGNORECASE,
 )
+_CHARM_CHARGES_USED_INCREASED_JA_PATTERN = re.compile(
+    r"^チャームの使用チャージが([-+]?\d+(?:\.\d+)?)%増加する$"
+)
+_CHARM_CHARGES_USED_INCREASED_EN_PATTERN = re.compile(
+    r"^([-+]?\d+(?:\.\d+)?)% increased Charm Charges used$", re.IGNORECASE,
+)
 _DAGGER_BLEEDING_JA_PATTERN = re.compile(
     r"^この武器による奇襲ヒットは出血を付与する$"
 )
@@ -630,6 +636,19 @@ def resolve_stat_line_candidates(
         inverted = _REDUCED_WORD_PATTERN.sub("increased", comparable)
         inverted = inverted.replace("減少する", "増加する")
         inverted = inverted.replace("低下する", "上昇する")
+        if inverted != comparable:
+            resolved = collect(inverted, -1.0)
+    if not resolved:
+        # Ingenuity rolls Charm Charges used across zero. Trade2 publishes the
+        # canonical Stat only as `reduced`, while negative rolls are rendered
+        # in detailed copy as a positive `increased` value. Map that exact
+        # bilingual wording back to the canonical Stat and preserve its sign.
+        inverted = _CHARM_CHARGES_USED_INCREASED_JA_PATTERN.sub(
+            r"チャームの使用チャージが\1%減少する", comparable,
+        )
+        inverted = _CHARM_CHARGES_USED_INCREASED_EN_PATTERN.sub(
+            r"\1% reduced Charm Charges used", inverted,
+        )
         if inverted != comparable:
             resolved = collect(inverted, -1.0)
     if not resolved:
