@@ -30,6 +30,12 @@ CONSTRICTING_COMMAND_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "constricting_command_ja.txt"
 )
 SKYSLIVER_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "skysliver_ja.txt"
+PILLAR_CORRUPT_ENHANCEMENT_FIXTURE = (
+    Path(__file__).parent
+    / "fixtures"
+    / "poe2"
+    / "pillar_corrupt_enhancement_attack_speed_ja.txt"
+)
 SPECTRAL_KRIS_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "rare_spectral_kris_ja.txt"
 )
@@ -1491,6 +1497,31 @@ def test_reported_unique_skysliver_prefers_local_attack_speed():
     assert item.rarity == "unique"
     assert attack_speed.stat_id == "explicit.stat_210067635"
     assert attack_speed.values == (16.0,)
+
+
+def test_reported_corrupt_enhancement_prefers_local_enchant_attack_speed():
+    item = parse_item_text(
+        PILLAR_CORRUPT_ENHANCEMENT_FIXTURE.read_text(encoding="utf-8")
+    )
+    attack_speed = next(
+        mod
+        for mod in item.modifiers
+        if mod.text == "アタックスピードが7(6-8)%増加する"
+    )
+
+    assert item.name == "Pillar of the Caged God"
+    assert item.base_type == "Long Quarterstaff"
+    assert attack_speed.kind == "enchant"
+    assert attack_speed.stat_id == "enchant.stat_210067635"
+    assert attack_speed.values == (7.0,)
+    assert (attack_speed.roll_min, attack_speed.roll_max) == (6.0, 8.0)
+    trade_filter = next(
+        row
+        for row in poe2_trade_filters(item)
+        if row.stat_id == "enchant.stat_210067635"
+    )
+    assert trade_filter.kind == "enchant"
+    assert trade_filter.read_value == 7.0
 
 
 @pytest.mark.parametrize("category", sorted(poe2_parser._WEAPON_LOCAL_AFFIX_CATEGORIES))

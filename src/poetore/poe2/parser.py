@@ -1150,7 +1150,9 @@ def parse_item_text(text: str) -> ParsedItem:
             standalone_augment_sections.add(section_index)
         scoped_affix = (
             category in _LOCAL_AFFIX_CATEGORIES
-            and line_kind in {"explicit", "fractured", "crafted", "desecrated"}
+            and line_kind in {
+                "explicit", "fractured", "crafted", "desecrated", "enchant",
+            }
         )
         # Compact Stat metadata uses `type=augment` for IDs in the `rune.*`
         # namespace. Prefer by metadata type, not by ID namespace; using
