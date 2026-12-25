@@ -15,6 +15,15 @@ RELATED_ITEMS_PATH = IDENTITY_PATH.with_name("related_item_groups.json")
 UNIQUE_CANDIDATES_PATH = IDENTITY_PATH.with_name("unique_candidates.json")
 _POE_CDN_ICON_PREFIX = "https://web.poecdn.com/"
 
+# Trade2 can publish multiple complete Stat IDs with identical localized text.
+# Keep the official catalog intact, but prefer IDs proven to index current
+# listings when detailed copy cannot distinguish them.  On 2026-12-26 the
+# current league returned 62 Portent Amulets for ``skill.blink_reservation``
+# and zero for the otherwise identical ``skill.blink`` condition.
+_REVIEWED_DUPLICATE_STAT_PRIORITY = {
+    "skill.blink_reservation": 0,
+}
+
 _STAT_SCOPE_SUFFIXES = {
     "jewel": ("Jewel", "ジュエル"),
 }
@@ -686,4 +695,7 @@ def resolve_stat_line_candidates(
     else:
         first_type = resolved[0][0].get("type")
         resolved = [row for row in resolved if row[0].get("type") == first_type]
+    resolved.sort(key=lambda row: _REVIEWED_DUPLICATE_STAT_PRIORITY.get(
+        str(row[0].get("id", "")), len(_REVIEWED_DUPLICATE_STAT_PRIORITY),
+    ))
     return tuple(resolved)

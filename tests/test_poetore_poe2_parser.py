@@ -36,6 +36,9 @@ PILLAR_CORRUPT_ENHANCEMENT_FIXTURE = (
     / "poe2"
     / "pillar_corrupt_enhancement_attack_speed_ja.txt"
 )
+PORTENT_AMULET_BLINK_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "poe2" / "rare_portent_amulet_blink_ja.txt"
+)
 INGENUITY_SIGNED_CHARGES_FIXTURE = (
     Path(__file__).parent
     / "fixtures"
@@ -1566,6 +1569,30 @@ def test_signed_charm_charges_used_increased_direction_maps_to_negative_trade_va
 
     assert candidates[0][0]["id"] == "explicit.stat_1570770415"
     assert candidates[0][1] == (-9.0,)
+
+
+def test_reported_portent_amulet_uses_trade_indexed_blink_stat():
+    item = parse_item_text(PORTENT_AMULET_BLINK_FIXTURE.read_text(encoding="utf-8"))
+
+    blink = next(modifier for modifier in item.modifiers if modifier.kind == "skill")
+    assert (blink.stat_id, blink.values) == ("skill.blink_reservation", (19.0,))
+
+    filters = poe2_trade_filters(item)
+    skill_filters = [row for row in filters if row.kind == "skill"]
+    assert len(skill_filters) == 1
+    blink_filter = skill_filters[0]
+    assert (blink_filter.stat_id, blink_filter.min_value, blink_filter.enabled) == (
+        "skill.blink_reservation", 19.0, True,
+    )
+
+    payload = build_search_query(item, stat_filters=filters)["query"]
+    sent_ids = {
+        row["id"]
+        for group in payload["stats"]
+        for row in group["filters"]
+    }
+    assert "skill.blink_reservation" in sent_ids
+    assert "skill.blink" not in sent_ids
 
 
 def test_weapon_rune_prefers_local_attack_speed():
