@@ -7914,9 +7914,12 @@ class PoetoreWindow(QWidget):
             row = QTreeWidgetItem(self.price_list, values)
             price_widget = self._price_list_currency_widget(listing)
             if price_widget is not None:
-                # 元テキストは列幅計算とアクセシビリティ用に保持しつつ、
-                # カスタムセルの背面には描画しない。
-                row.setForeground(0, QBrush(Qt.transparent))
+                # 選択時のstylesheetはitemの文字色を白へ上書きするため、
+                # 透明化した背面テキストを残すとカスタムセルと二重描画になる。
+                # 表示文字列は空にし、読み上げ用の価格は専用roleへ保持する。
+                row.setData(0, Qt.AccessibleTextRole, price_text)
+                row.setText(0, "")
+                price_widget.setAccessibleName(price_text)
                 widget_hint = price_widget.sizeHint()
                 price_width = math.ceil((widget_hint.width() + 20) * 1.3)
                 row.setSizeHint(0, QSize(price_width, widget_hint.height()))

@@ -3311,7 +3311,9 @@ def test_price_result_reuses_unchanged_rows_when_partial_results_grow(qapp):
         assert window.price_list.topLevelItem(0) is row
         assert window.price_list.itemWidget(row, 0) is price_widget
         assert "取得2件" in window.price_status.text()
-        assert window.price_list.topLevelItem(1).text(0) == "8 divine"
+        second_row = window.price_list.topLevelItem(1)
+        assert second_row.text(0) == ""
+        assert second_row.data(0, Qt.AccessibleTextRole) == "8 divine"
 
         window._search_generation += 1
         window._show_price_result(PriceResult("Mirage", "q", 4, (second,)))
@@ -4414,6 +4416,34 @@ def test_price_result_uses_currency_icons_and_keeps_text_fallback(qapp):
         assert window.price_list.topLevelItem(2).text(0) == "2 mirror"
         assert window.price_list.itemWidget(window.price_list.topLevelItem(3), 0) is None
         assert window.price_list.topLevelItem(3).text(0) == "値段なし"
+    finally:
+        window.close()
+
+
+def test_selected_currency_icon_row_does_not_redraw_backing_price_text(qapp):
+    detail = ListingItemDetail(name="Doom Sever", base_type="Reaver Sword")
+    window = PoetoreWindow()
+    try:
+        window.show()
+        window._show_price_result(PriceResult(
+            "Mirage", "authenticated", 1,
+            (PriceListing(35, "divine", item_detail=detail),),
+            authenticated=True,
+        ))
+        qapp.processEvents()
+        row = window.price_list.topLevelItem(0)
+        detail_button = window.price_list.itemWidget(
+            row, window.price_list.columnCount() - 1,
+        )
+        QTest.mouseClick(detail_button, Qt.LeftButton)
+        qapp.processEvents()
+
+        assert row.isSelected()
+        price_widget = window.price_list.itemWidget(row, 0)
+        assert price_widget is not None
+        assert row.text(0) == ""
+        assert row.data(0, Qt.AccessibleTextRole) == "35 divine"
+        assert price_widget.accessibleName() == "35 divine"
     finally:
         window.close()
 
