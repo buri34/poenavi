@@ -301,6 +301,10 @@ _LOCAL_AFFIX_CATEGORIES = {
     "one_axe", "two_axe", "dagger", "trap", "talisman", "buckler", "shield", "body_armour",
     "helmet", "gloves", "boots", "quiver",
 }
+_LOCAL_STAT_LINE_KINDS = {
+    "explicit", "fractured", "crafted", "desecrated", "enchant", "implicit",
+    "augment",
+}
 _WEAPON_LOCAL_AFFIX_CATEGORIES = {
     "bow", "crossbow", "spear", "flail", "staff", "quarterstaff", "wand",
     "sceptre", "one_mace", "two_mace", "one_sword", "two_sword", "one_axe",
@@ -1150,9 +1154,7 @@ def parse_item_text(text: str) -> ParsedItem:
             standalone_augment_sections.add(section_index)
         scoped_affix = (
             category in _LOCAL_AFFIX_CATEGORIES
-            and line_kind in {
-                "explicit", "fractured", "crafted", "desecrated", "enchant",
-            }
+            and line_kind in _LOCAL_STAT_LINE_KINDS
         )
         # Compact Stat metadata uses `type=augment` for IDs in the `rune.*`
         # namespace. Prefer by metadata type, not by ID namespace; using
