@@ -1093,17 +1093,23 @@ def _poe2_modifier_rows(
             "explicit" if converted else modifier.kind,
             # Awakened-style rare searches expose direct mods as optional
             # alternatives while selecting only the high-value aggregates.
+            # Trade2 publishes IDs for some level-less base-granted skills
+            # (for example Raise Shield and Parry) but does not index listings
+            # under them. Keep those rows visible without making every exact
+            # base/name search return zero results.
             enabled=(
-                modifier.kind == "skill"
+                (modifier.kind == "skill" and value is not None)
                 or (
-                    (
-                        item.category != "waystone"
-                        and not _uses_awakened_rare_defaults(item)
-                    ) or (
-                        preset == PRESET_FINISHED
-                        and _uses_awakened_rare_defaults(item)
-                        and modifier.tier == 1
-                        and _is_priority_t1_finished_modifier(modifier.ref)
+                    modifier.kind != "skill" and (
+                        (
+                            item.category != "waystone"
+                            and not _uses_awakened_rare_defaults(item)
+                        ) or (
+                            preset == PRESET_FINISHED
+                            and _uses_awakened_rare_defaults(item)
+                            and modifier.tier == 1
+                            and _is_priority_t1_finished_modifier(modifier.ref)
+                        )
                     )
                 )
             ),
