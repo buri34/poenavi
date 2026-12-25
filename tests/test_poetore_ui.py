@@ -544,7 +544,9 @@ def test_poe2_alt_d_capture_accepts_reported_sable_edge(qapp):
             window, "_build_capture_error_dialog",
         ) as error_dialog, patch.object(
             window, "parse_current_text",
-        ) as parse, patch.object(window, "show_at_context"):
+        ) as parse, patch.object(window, "show_at_context"), patch.object(
+            window, "search_current_item",
+        ):
             window._capture_item_copy()
 
         error_dialog.assert_not_called()
@@ -806,10 +808,9 @@ def test_329_single_copy_is_parsed_without_normal_and_detailed_merge(qapp):
         parse.assert_called_once_with(
             parsed_item=parsed,
             search_cycle_already_invalidated=True,
-            start_initial_trade_search=True,
         )
         show.assert_called_once_with(window._placement_context, activate=True)
-        search.assert_not_called()
+        search.assert_called_once_with()
         assert not hasattr(window, "_normal_copy_text")
     finally:
         window.close()
@@ -962,13 +963,12 @@ def test_only_anonymous_poe2_rare_equipment_defers_hotkey_initial_search(
             window, "_parse_item_text", return_value=item,
         ), patch.object(
             window, "parse_current_text",
-        ) as parse, patch.object(
+        ), patch.object(
             window, "show_at_context",
         ), patch.object(window, "search_current_item") as search:
             window._capture_item_copy()
 
         if deferred:
-            assert parse.call_args.kwargs["start_initial_trade_search"] is False
             search.assert_not_called()
             assert window.price_status.text() == "検索条件を確認して「検索」を押してください。"
             assert window.price_button.isEnabled()
@@ -978,17 +978,12 @@ def test_only_anonymous_poe2_rare_equipment_defers_hotkey_initial_search(
             assert not window.trade_url_button.isEnabled()
             assert window.additional_results_button.isHidden()
         else:
-            if poe_version == "poe2" and category == "currency":
-                assert parse.call_args.kwargs["start_initial_trade_search"] is False
-                search.assert_called_once_with()
-            else:
-                assert parse.call_args.kwargs["start_initial_trade_search"] is True
-                search.assert_not_called()
+            search.assert_called_once_with()
     finally:
         window.close()
 
 
-def test_authenticated_poe2_rare_capture_starts_one_trade_before_filter_ui_finishes(qapp):
+def test_authenticated_poe2_rare_capture_starts_trade_after_filter_ui_finishes(qapp):
     copied = "アイテムクラス: ブーツ\nレアリティ: レア\n試験の靴\nメッシュブーツ\n"
     item = ParsedItem(
         "Boots", "Rare", "Test Boots", "Mesh Boots", "boots",
@@ -1005,14 +1000,13 @@ def test_authenticated_poe2_rare_capture_starts_one_trade_before_filter_ui_finis
     populate_finished = threading.Event()
 
     def search_prices(*_args, **_kwargs):
+        assert populate_finished.is_set()
         trade_started.set()
-        assert not populate_finished.is_set()
         return PriceResult("Mirage", "query", 0, ())
 
     original_populate = window._populate_stat_filters
 
     def populate(filters):
-        assert trade_started.wait(1.0)
         original_populate(filters)
         populate_finished.set()
 
@@ -1038,7 +1032,7 @@ def test_authenticated_poe2_rare_capture_starts_one_trade_before_filter_ui_finis
         window.close()
 
 
-def test_poe2_nonrare_capture_starts_trade_before_filter_ui_finishes(qapp):
+def test_poe2_nonrare_capture_starts_trade_after_filter_ui_finishes(qapp):
     copied = "アイテムクラス: ベルト\nレアリティ: ユニーク\n試験の帯\n重厚なベルト\n"
     item = ParsedItem(
         "Belts", "Unique", "Test Belt", "Heavy Belt", "belt",
@@ -1052,14 +1046,13 @@ def test_poe2_nonrare_capture_starts_trade_before_filter_ui_finishes(qapp):
     populate_finished = threading.Event()
 
     def search_prices(*_args, **_kwargs):
+        assert populate_finished.is_set()
         trade_started.set()
-        assert not populate_finished.is_set()
         return PriceResult("Mirage", "query", 0, ())
 
     original_populate = window._populate_stat_filters
 
     def populate(filters):
-        assert trade_started.wait(1.0)
         original_populate(filters)
         populate_finished.set()
 
@@ -1083,7 +1076,7 @@ def test_poe2_nonrare_capture_starts_trade_before_filter_ui_finishes(qapp):
         window.close()
 
 
-def test_poe1_capture_starts_trade_before_filter_ui_finishes(qapp):
+def test_poe1_capture_starts_trade_after_filter_ui_finishes(qapp):
     copied = "アイテムクラス: ブーツ\nレアリティ: レア\n試験の靴\nメッシュブーツ\n"
     item = ParsedItem(
         "Boots", "Rare", "Test Boots", "Mesh Boots", "boots",
@@ -1097,14 +1090,13 @@ def test_poe1_capture_starts_trade_before_filter_ui_finishes(qapp):
     populate_finished = threading.Event()
 
     def search_prices(*_args, **_kwargs):
+        assert populate_finished.is_set()
         trade_started.set()
-        assert not populate_finished.is_set()
         return PriceResult("Mirage", "query", 0, ())
 
     original_populate = window._populate_stat_filters
 
     def populate(filters):
-        assert trade_started.wait(1.0)
         original_populate(filters)
         populate_finished.set()
 
@@ -1133,7 +1125,7 @@ def test_poe1_capture_starts_trade_before_filter_ui_finishes(qapp):
         window.close()
 
 
-def test_early_and_post_ui_poe2_search_send_identical_request(qapp):
+def test_initial_and_manual_poe2_search_send_identical_request(qapp):
     copied = "アイテムクラス: ベルト\nレアリティ: ユニーク\n試験の帯\n重厚なベルト\n"
     item = ParsedItem(
         "Belts", "Unique", "Test Belt", "Heavy Belt", "belt",
@@ -1145,7 +1137,7 @@ def test_early_and_post_ui_poe2_search_send_identical_request(qapp):
         ),
     )
 
-    def request(*, early):
+    def request(*, initial):
         window = PoetoreWindow(app_config={"poe_version": "poe2"})
         window._placement_context = PlacementContext(
             QRect(0, 0, 1920, 1080), QPoint(100, 100),
@@ -1164,7 +1156,7 @@ def test_early_and_post_ui_poe2_search_send_identical_request(qapp):
             ), patch(
                 "src.poetore.poe2.trade.search_prices", side_effect=search_prices,
             ), patch.object(window, "show_at_context"):
-                if early:
+                if initial:
                     with patch(
                         "src.poetore.ui.read_item_clipboard", return_value=copied,
                     ), patch.object(
@@ -1183,17 +1175,17 @@ def test_early_and_post_ui_poe2_search_send_identical_request(qapp):
             qapp.processEvents()
             window.close()
 
-    early_args, early_kwargs = request(early=True)
-    normal_args, normal_kwargs = request(early=False)
+    initial_args, initial_kwargs = request(initial=True)
+    normal_args, normal_kwargs = request(initial=False)
 
-    assert early_args == normal_args
-    assert callable(early_kwargs.pop("partial_result_callback"))
+    assert initial_args == normal_args
+    assert callable(initial_kwargs.pop("partial_result_callback"))
     assert callable(normal_kwargs.pop("partial_result_callback"))
-    early_cancelled = early_kwargs.pop("cancelled")
+    initial_cancelled = initial_kwargs.pop("cancelled")
     normal_cancelled = normal_kwargs.pop("cancelled")
-    assert callable(early_cancelled) and not early_cancelled()
+    assert callable(initial_cancelled) and not initial_cancelled()
     assert callable(normal_cancelled) and not normal_cancelled()
-    assert early_kwargs == normal_kwargs
+    assert initial_kwargs == normal_kwargs
 
 
 def test_poe2_rare_capture_does_not_start_trade_before_confirmation(qapp):

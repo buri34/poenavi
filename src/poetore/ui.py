@@ -5537,14 +5537,9 @@ class PoetoreWindow(QWidget):
         self._search_dirty = False
         self.input_edit.setPlainText(copied_text)
         defer_initial_search = self._should_defer_initial_trade_search(item)
-        start_initial_search_early = (
-            not defer_initial_search
-            and not _is_poe2_exchange_price_item(item, self.poe_version)
-        )
         self.parse_current_text(
             parsed_item=item,
             search_cycle_already_invalidated=True,
-            start_initial_trade_search=start_initial_search_early,
         )
         if trace is not None:
             trace.mark("capture_ui_populated")
@@ -5560,11 +5555,11 @@ class PoetoreWindow(QWidget):
             self._set_price_status("検索条件を確認して「検索」を押してください。")
             self.price_button.setEnabled(True)
             return
-        if not start_initial_search_early:
-            # Currency Exchange items intentionally stay on their dedicated
-            # price path.  Let the established search entry point render its
-            # explanatory state without starting a normal Trade request.
-            self.search_current_item()
+        # Run every initial search through the same fully populated UI state as
+        # a manual re-search.  Starting the worker while Mod rows were still
+        # being built created a second request path whose effective filters
+        # could differ from the conditions shown on screen.
+        self.search_current_item()
 
     def show_heist_curio_match(self, match, placement_context):
         """Open one trusted Curio identity in the normal PoE1 price checker."""
@@ -5773,7 +5768,6 @@ class PoetoreWindow(QWidget):
         preserve_virtual_augment_selection: bool = False,
         parsed_item=None,
         search_cycle_already_invalidated: bool = False,
-        start_initial_trade_search: bool = False,
     ):
         trace = self._current_performance_trace or self._pending_performance_trace
         if trace is not None:
@@ -5836,10 +5830,6 @@ class PoetoreWindow(QWidget):
                 trace.mark(
                     "initial_filter_resolution_completed", filters=len(initial_filters),
                 )
-        if start_initial_trade_search:
-            if trace is not None:
-                trace.mark("initial_trade_search_starting_early")
-            self.search_current_item(initial_filters=initial_filters or ())
         self.result_tree.clear()
         for label, value in (
             ("アイテムクラス", item.item_class), ("レアリティ", item.rarity),
