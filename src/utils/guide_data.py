@@ -99,6 +99,39 @@ def poe2_act4_return_guide_flag_key(zone_id: str) -> str | None:
 POE2_ACT4_JOURNEYS_END_ZONE_ID = "poe2_act4_area04"
 POE2_ACT4_HARTLIN_FLAG = "act4_hartlin_dead"
 
+# Act 5の分岐エリアは、単に親エリアへ2回入っただけでは後半ガイドにしない。
+# 対応する寄り道エリアへ到達済みであることも必要とする。
+POE2_ACT5_SECOND_VISIT_REQUIREMENTS = {
+    "poe2_act5_area05": "poe2_act5_area06",  # パトロンプラザ → 大闘技場
+    "poe2_act5_area08": "poe2_act5_area09",  # 聖なる墓地 → 感染した納骨堂
+    "poe2_act5_area11": "poe2_act5_area12",  # 堕ちたる屋敷 → 快楽の巣窟
+}
+
+
+def derive_guide_visit(
+    zone_id: str | None,
+    visit: int,
+    zone_visit_counts: dict | None,
+) -> int:
+    """進行条件を加味した表示用の訪問回数を返す。"""
+    if not isinstance(visit, int) or isinstance(visit, bool) or visit < 2:
+        return visit
+    required_zone_id = POE2_ACT5_SECOND_VISIT_REQUIREMENTS.get(zone_id)
+    if not required_zone_id:
+        return visit
+    required_visits = (
+        zone_visit_counts.get(required_zone_id, 0)
+        if isinstance(zone_visit_counts, dict)
+        else 0
+    )
+    if not (
+        isinstance(required_visits, int)
+        and not isinstance(required_visits, bool)
+        and required_visits >= 1
+    ):
+        return 1
+    return visit
+
 
 def derive_guide_active_flags(
     progress_flags: set[str] | None,

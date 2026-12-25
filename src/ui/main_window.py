@@ -52,6 +52,7 @@ from src.utils.poe2_act2_levels import (
 )
 from src.utils.guide_data import (
     derive_guide_active_flags,
+    derive_guide_visit,
     format_guide_html,
     get_mini_navi_content,
     get_zone_guide,
@@ -4587,8 +4588,16 @@ class MainWindow(QMainWindow):
             monster_lv = monster_info["lv"]
         
         # 2回目以降はガイドデータ内の適正レベル上書きをチェック
-        if visit_num >= 2 and zone_id:
-            guide_level = get_zone_guide_level(self.guide_data, zone_id, visit=visit_num, config=self.config)
+        guide_visit_num = derive_guide_visit(
+            zone_id, visit_num, getattr(self, "zone_visit_counts", {}),
+        )
+        if guide_visit_num >= 2 and zone_id:
+            guide_level = get_zone_guide_level(
+                self.guide_data,
+                zone_id,
+                visit=guide_visit_num,
+                config=self.config,
+            )
             if guide_level:
                 zone_level = guide_level
                 # ガイドデータにレベル上書きがある場合はそちらを優先
@@ -4717,11 +4726,25 @@ class MainWindow(QMainWindow):
         self._update_poelab_link_visibility(zone_id)
         # 訪問回数オーバーライド適用
         effective_visit = self.visit_override if self.visit_override is not None else visit_num
+        guide_visit = (
+            effective_visit
+            if self.visit_override is not None
+            else derive_guide_visit(
+                zone_id,
+                effective_visit,
+                getattr(self, "zone_visit_counts", {}),
+            )
+        )
         if exp_level is None:
             _act_name, fallback_zone_level = get_zone_info(self.zone_data, zone_name, part2=self.part2_mode)
             exp_level = fallback_zone_level
-            if effective_visit >= 2 and zone_id:
-                guide_level = get_zone_guide_level(self.guide_data, zone_id, visit=effective_visit, config=self.config)
+            if guide_visit >= 2 and zone_id:
+                guide_level = get_zone_guide_level(
+                    self.guide_data,
+                    zone_id,
+                    visit=guide_visit,
+                    config=self.config,
+                )
                 if guide_level:
                     exp_level = guide_level
             exp_level = self._resolve_campaign_zone_level(zone_id, exp_level)
@@ -4747,7 +4770,7 @@ class MainWindow(QMainWindow):
             guide = get_zone_guide(
                 self.guide_data,
                 zone_id,
-                visit=effective_visit,
+                visit=guide_visit,
                 config=self.config,
                 active_flags=active_guide_flags,
                 act2_next_route=act2_next_route,
