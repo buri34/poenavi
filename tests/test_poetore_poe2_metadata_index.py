@@ -237,7 +237,7 @@ def test_reviewed_legacy_stat_text_alias_resolves_to_current_id():
     assert expected in _signature(legacy)
 
 
-def test_blink_duplicate_text_prefers_trade_indexed_reservation_stat():
+def test_blink_duplicate_text_prefers_reservation_stat_for_amulet():
     metadata.resolve_stat_line_candidates.cache_clear()
     rows = metadata.resolve_stat_line_candidates(
         "スキルを付与: レベル19 ブリンク",
@@ -248,6 +248,20 @@ def test_blink_duplicate_text_prefers_trade_indexed_reservation_stat():
     assert _signature(rows)[:2] == (
         ("skill.blink_reservation", (19.0,)),
         ("skill.blink", (19.0,)),
+    )
+
+
+def test_blink_duplicate_text_prefers_body_armour_stat_for_body_armour():
+    metadata.resolve_stat_line_candidates.cache_clear()
+    rows = metadata.resolve_stat_line_candidates(
+        "スキルを付与: レベル19 ブリンク",
+        preferred_type="skill",
+        item_category="body_armour",
+    )
+
+    assert _signature(rows)[:2] == (
+        ("skill.blink", (19.0,)),
+        ("skill.blink_reservation", (19.0,)),
     )
 
 

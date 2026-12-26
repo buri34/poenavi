@@ -16,12 +16,14 @@ UNIQUE_CANDIDATES_PATH = IDENTITY_PATH.with_name("unique_candidates.json")
 _POE_CDN_ICON_PREFIX = "https://web.poecdn.com/"
 
 # Trade2 can publish multiple complete Stat IDs with identical localized text.
-# Keep the official catalog intact, but prefer IDs proven to index current
-# listings when detailed copy cannot distinguish them.  On 2026-12-26 the
-# current league returned 62 Portent Amulets for ``skill.blink_reservation``
-# and zero for the otherwise identical ``skill.blink`` condition.
-_REVIEWED_DUPLICATE_STAT_PRIORITY = {
-    "skill.blink_reservation": 0,
+# Keep the official catalog intact and select among reviewed duplicate groups
+# using the item category, mirroring EE2's ``select`` resolver.  The ``None``
+# entry is the fallback for every category not listed explicitly.
+_REVIEWED_DUPLICATE_STAT_SELECTIONS = {
+    frozenset(("skill.blink", "skill.blink_reservation")): {
+        "body_armour": "skill.blink",
+        None: "skill.blink_reservation",
+    },
 }
 
 _STAT_SCOPE_SUFFIXES = {
@@ -490,6 +492,19 @@ def resolve_stat_line(
     return candidates[0] if candidates else None
 
 
+def _select_reviewed_duplicate_stat(
+    rows: list[tuple[dict, tuple[float, ...]]], item_category: str | None,
+) -> None:
+    """Move the category-selected ID of a reviewed duplicate group first."""
+    row_ids = frozenset(str(row[0].get("id", "")) for row in rows)
+    for duplicate_ids, selections in _REVIEWED_DUPLICATE_STAT_SELECTIONS.items():
+        if not duplicate_ids.issubset(row_ids):
+            continue
+        selected_id = selections.get(item_category, selections.get(None))
+        rows.sort(key=lambda row: str(row[0].get("id", "")) != selected_id)
+        return
+
+
 @lru_cache(maxsize=4096)
 def resolve_stat_line_candidates(
     text: str,
@@ -695,7 +710,5 @@ def resolve_stat_line_candidates(
     else:
         first_type = resolved[0][0].get("type")
         resolved = [row for row in resolved if row[0].get("type") == first_type]
-    resolved.sort(key=lambda row: _REVIEWED_DUPLICATE_STAT_PRIORITY.get(
-        str(row[0].get("id", "")), len(_REVIEWED_DUPLICATE_STAT_PRIORITY),
-    ))
+    _select_reviewed_duplicate_stat(resolved, item_category)
     return tuple(resolved)
