@@ -21,12 +21,12 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import timezone
 from email.utils import parsedate_to_datetime
+from functools import partial
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-import certifi
-
+from src.poetore.exchange_tls import classify_tls_failure, with_certificate_fallback
 from src.utils.config_manager import ConfigManager
 from src.utils.poe_version_data import POE1, POE2
 from src.version import APP_VERSION
@@ -42,10 +42,6 @@ ORDER_BOOK_PRICE_TOLERANCE_FACTOR = 1.2
 LOG_MAX_BYTES = 5 * 1024 * 1024
 LOG_BACKUPS = 3
 SEARCH_LOG_DEDUPE_SECONDS = 2
-CERTIFI_FALLBACK_REASONS = frozenset({
-    "tls_certificate_expired",
-    "tls_untrusted_issuer",
-})
 
 CHAOS = "Metadata/Items/Currency/CurrencyRerollRare"
 DIVINE = "Metadata/Items/Currency/CurrencyModValues"
@@ -487,59 +483,12 @@ def _default_fetcher(profile: RealmProfile, hour: int) -> dict:
             "User-Agent": f"PoENavi/{APP_VERSION} (contact: https://github.com/buri34/poenavi)",
         },
     )
-    try:
-        payload = _read_official_exchange_payload_with_retry(request)
-    except (URLError, ssl.SSLError, ssl.CertificateError) as exc:
-        if classify_sync_failure(exc) not in CERTIFI_FALLBACK_REASONS:
-            raise
-        fallback_context = ssl.create_default_context(cafile=certifi.where())
-        payload = _read_official_exchange_payload_with_retry(
-            request,
-            context=fallback_context,
-        )
+    payload = with_certificate_fallback(
+        partial(_read_official_exchange_payload_with_retry, request)
+    )
     if not isinstance(payload, dict):
         raise TypeError("Currency Exchange API returned a non-object payload")
     return payload
-
-
-def _classify_tls_failure(exc: BaseException) -> str:
-    """Return a stable, privacy-safe TLS reason without exposing raw details."""
-    verify_code = getattr(exc, "verify_code", None)
-    verify_message = getattr(exc, "verify_message", None)
-    text = " ".join(
-        str(value).casefold()
-        for value in (verify_message, exc)
-        if value
-    )
-
-    if verify_code == 9 or "not yet valid" in text:
-        return "tls_certificate_not_yet_valid"
-    if verify_code == 10 or "certificate has expired" in text:
-        return "tls_certificate_expired"
-    if verify_code in {18, 19} or "self-signed" in text or "self signed" in text:
-        return "tls_self_signed"
-    if verify_code in {62, 63, 64} or any(fragment in text for fragment in (
-        "hostname mismatch",
-        "doesn't match",
-        "does not match",
-        "not valid for",
-    )):
-        return "tls_hostname_mismatch"
-    if verify_code == 23 or "certificate revoked" in text:
-        return "tls_certificate_revoked"
-    if verify_code in {2, 20, 21, 24, 27} or any(fragment in text for fragment in (
-        "unable to get issuer certificate",
-        "unable to get local issuer certificate",
-        "unable to verify the first certificate",
-        "unable to verify leaf signature",
-        "unknown ca",
-    )):
-        return "tls_untrusted_issuer"
-    if isinstance(exc, (ssl.SSLCertVerificationError, ssl.CertificateError)):
-        return "tls_certificate"
-    if "certificate verify failed" in text:
-        return "tls_certificate"
-    return "tls_handshake"
 
 
 def classify_sync_failure(exc: BaseException) -> str:
@@ -560,7 +509,7 @@ def classify_sync_failure(exc: BaseException) -> str:
             return classify_sync_failure(reason)
         return "network"
     if isinstance(exc, (ssl.SSLError, ssl.CertificateError)):
-        return _classify_tls_failure(exc)
+        return classify_tls_failure(exc)
     if isinstance(exc, TimeoutError):
         return "timeout"
     if isinstance(exc, PermissionError):

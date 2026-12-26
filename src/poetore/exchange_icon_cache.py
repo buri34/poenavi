@@ -11,6 +11,7 @@ import zlib
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
@@ -20,6 +21,7 @@ from src.poetore.exchange_catalog import (
     divination_card_icon_path,
     placeholder_icon_path,
 )
+from src.poetore.exchange_tls import with_certificate_fallback
 from src.utils.config_manager import ConfigManager
 
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
@@ -177,7 +179,7 @@ def _download_icon(url: str) -> bytes:
             "User-Agent": "PoENavi/poetore-icon-cache",
         },
     )
-    with urlopen(request, timeout=20) as response:
+    with with_certificate_fallback(partial(urlopen, request, timeout=20)) as response:
         content_length = response.headers.get("Content-Length")
         if content_length is not None and int(content_length) > MAX_IMAGE_BYTES:
             raise ValueError("Currency Exchange icon exceeds the size limit")
