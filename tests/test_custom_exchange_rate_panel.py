@@ -540,3 +540,23 @@ def test_switching_rate_list_replaces_top_rows_and_persists_selection(qapp, tmp_
         assert saved[-1]["poetore"]["exchange_rate_lists"][POE1]["active"] == "default"
     finally:
         panel.close()
+
+
+def test_rate_list_combo_matches_display_mode_theme(qapp, tmp_path):
+    panel, _, _ = make_panel(qapp, tmp_path)
+    try:
+        pickers = (panel.rate_list_combo, panel.display_mode_combo)
+        for picker in pickers:
+            assert picker.height() == 32
+            assert picker.grab().toImage().pixelColor(5, 12).name() == "#1a2220"
+            picker.showPopup()
+            try:
+                qapp.processEvents()
+                assert picker.view().isVisible()
+                assert picker.view().viewport().palette().color(
+                    picker.view().viewport().backgroundRole()
+                ).name() == POETORE_THEME.background.lower()
+            finally:
+                picker.hidePopup()
+    finally:
+        panel.close()
