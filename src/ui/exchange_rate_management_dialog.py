@@ -9,13 +9,16 @@ from PySide6.QtGui import QDrag, QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
+    QComboBox,
     QDialog,
     QFrame,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMessageBox,
     QPushButton,
     QScrollArea,
     QStyle,
@@ -252,6 +255,7 @@ class ExchangeRateManagementDialog(QDialog):
         self.resize(820, DIALOG_DEFAULT_HEIGHT)
         self.setMinimumSize(720, DIALOG_MINIMUM_HEIGHT)
         self._build_ui()
+        self._reload_rate_lists()
         self._render_registered_pairs()
         self._filter_candidates()
         self._availability_timer = QTimer(self)
@@ -309,11 +313,30 @@ class ExchangeRateManagementDialog(QDialog):
         )
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 18, 18, 18)
-        root.setSpacing(12)
+        root.setSpacing(8)
 
         self.title_label = QLabel()
         self.title_label.setProperty("uiRole", "title")
-        root.addWidget(self.title_label)
+        list_bar = QHBoxLayout()
+        list_bar.addWidget(self.title_label)
+        list_bar.addStretch()
+        list_bar.addWidget(QLabel("リスト:"))
+        self.rate_list_combo = QComboBox()
+        self.rate_list_combo.setAccessibleName("編集する交換レートリスト")
+        self.rate_list_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.rate_list_combo.setMinimumContentsLength(10)
+        self.rate_list_combo.currentIndexChanged.connect(self._select_rate_list)
+        list_bar.addWidget(self.rate_list_combo)
+        self.rate_list_combo.setMaximumWidth(160)
+        for label, operation in (("新規", "new"), ("名前変更", "rename"),
+                                 ("複製", "duplicate"), ("削除", "delete")):
+            button = QPushButton(label)
+            button.setAccessibleName(f"レートリストを{label}")
+            button.clicked.connect(lambda _checked=False, op=operation: self._edit_rate_list(op))
+            list_bar.addWidget(button)
+            if operation == "delete":
+                self.delete_list_button = button
+        root.addLayout(list_bar)
 
         registered_header = QHBoxLayout()
         registered_header.setSpacing(10)
@@ -500,6 +523,56 @@ class ExchangeRateManagementDialog(QDialog):
 
         for item_id in BASE_CURRENCY_IDS:
             self._request_item_icon(item_id)
+
+    def _reload_rate_lists(self) -> None:
+        combo = self.rate_list_combo
+        blocked = combo.blockSignals(True)
+        combo.clear()
+        for key, name in self.store.lists(self.poe_version):
+            combo.addItem(name, key)
+        combo.setCurrentIndex(combo.findData(self.store.active_list(self.poe_version)))
+        combo.setToolTip(combo.currentText())
+        combo.blockSignals(blocked)
+        self.delete_list_button.setEnabled(combo.count() > 1)
+
+    def _rate_list_changed(self) -> None:
+        self._reload_rate_lists()
+        self._render_registered_pairs()
+        self.registered_scroll.verticalScrollBar().setValue(0)
+        self.on_changed()
+
+    def _select_rate_list(self, _index: int) -> None:
+        if self.store.select_list(self.poe_version, self.rate_list_combo.currentData()):
+            self._rate_list_changed()
+
+    def _edit_rate_list(self, operation: str) -> None:
+        current = self.rate_list_combo.currentText()
+        if operation == "delete":
+            if QMessageBox.question(
+                self, "リストの削除", f"「{current}」を登録済みレートごと削除しますか？",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            ) == QMessageBox.StandardButton.Yes and self.store.delete_list(self.poe_version):
+                self._rate_list_changed()
+            return
+
+        names = {name for _, name in self.store.lists(self.poe_version)}
+        number = 1
+        while f"リスト{number}" in names:
+            number += 1
+        suggested = current if operation == "rename" else f"リスト{number}"
+        name, accepted = QInputDialog.getText(self, "レートリスト", "リスト名:", text=suggested)
+        if not accepted:
+            return
+        try:
+            if operation == "rename":
+                self.store.rename_list(self.poe_version, name)
+            else:
+                self.store.add_list(self.poe_version, name, duplicate=operation == "duplicate")
+        except RatePairValidationError as exc:
+            QMessageBox.warning(self, "レートリスト", str(exc))
+            return
+        self._rate_list_changed()
 
     def _set_reorder_mode(self, enabled: bool) -> None:
         """Give the registered list the dialog height while reordering."""
@@ -694,10 +767,6 @@ class ExchangeRateManagementDialog(QDialog):
             return
         self.candidate_list.clearSelection()
         self.candidate_list.setCurrentRow(-1)
-        self.currency_group.setExclusive(False)
-        for button in self.currency_buttons.values():
-            button.setChecked(False)
-        self.currency_group.setExclusive(True)
         self._render_registered_pairs()
         self._selection_changed()
         self.on_changed()

@@ -202,3 +202,31 @@ def test_out_of_range_operation_is_rejected_without_saving():
 
     assert error.value.code == "index"
     assert saved == []
+
+
+def test_lists_preserve_existing_pairs_and_active_choice_per_game():
+    store, config, saved = make_store()
+    store.add(POE1, CHAOS_ORB_ID, DIVINE_ORB_ID)
+    original = store.pairs(POE1)
+    assert store.lists(POE1) == (("default", "リスト1"),)
+    assert not store.delete_list(POE1)
+    store.rename_list(POE1, "普段")
+    assert store.pairs(POE1) == original
+    store.add_list(POE1, "リチュアル")
+    ritual = store.active_list(POE1)
+    assert store.pairs(POE1) == ()
+    store.add(POE1, CHAOS_ORB_ID, DIVINE_ORB_ID)
+    store.add_list(POE1, "コピー", duplicate=True)
+    store.remove(POE1, 0)
+    assert store.select_list(POE1, ritual)
+    reopened, _, _ = make_store(deepcopy(saved[-1]))
+    assert reopened.active_list(POE1) == ritual
+    assert reopened.pairs(POE1) == original[1:]
+    assert reopened.lists(POE2) == (("default", "リスト1"),)
+    assert reopened.select_list(POE1, "default")
+    assert reopened.pairs(POE1) == original
+    assert reopened.delete_list(POE1)
+    assert reopened.active_list(POE1) == ritual
+    assert config["poetore"]["exchange_rate_pairs"][POE1] == [
+        pair.to_config() for pair in original
+    ]

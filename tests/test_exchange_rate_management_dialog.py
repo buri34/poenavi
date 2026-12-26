@@ -489,7 +489,7 @@ def test_currency_choices_have_icons_and_preview_uses_bidirectional_symbol(
         dialog.close()
 
 
-def test_add_clears_selection_stays_open_and_saves_once(qapp, tmp_path):
+def test_add_clears_left_selection_keeps_currency_and_saves_once(qapp, tmp_path):
     catalog = exchange_catalog_by_id(POE1)
     target = next(
         item_id
@@ -507,9 +507,7 @@ def test_add_clears_selection_stays_open_and_saves_once(qapp, tmp_path):
         assert len(saved) == 1
         changed.assert_called_once_with()
         assert dialog.candidate_list.currentRow() == -1
-        assert not any(
-            button.isChecked() for button in dialog.currency_buttons.values()
-        )
+        assert dialog._selected_currency_id() == DIVINE_ORB_ID
     finally:
         dialog.close()
 
@@ -818,3 +816,26 @@ def test_registered_area_and_pair_names_use_dark_theme(qapp, tmp_path):
         assert POETORE_DIALOG_THEME.text in name.styleSheet()
     finally:
         dialog.close()
+
+
+def test_manage_rate_lists_and_reset_currency_on_reopen(qapp, tmp_path):
+    dialog, store, saved, changed = make_dialog(qapp, tmp_path)
+    try:
+        assert not dialog.delete_list_button.isEnabled()
+        dialog.currency_buttons[DIVINE_ORB_ID].setChecked(True)
+        with patch("src.ui.exchange_rate_management_dialog.QInputDialog.getText",
+                   return_value=("ファーム", True)):
+            dialog._edit_rate_list("new")
+        assert dialog.rate_list_combo.currentText() == "ファーム"
+        assert not store.pairs(POE1)
+        assert dialog._selected_currency_id() == DIVINE_ORB_ID
+        assert dialog.delete_list_button.isEnabled()
+        changed.assert_called_once_with()
+    finally:
+        dialog.close()
+    reopened, *_ = make_dialog(qapp, tmp_path, config=saved[-1])
+    try:
+        assert reopened.rate_list_combo.currentText() == "ファーム"
+        assert reopened._selected_currency_id() is None
+    finally:
+        reopened.close()
