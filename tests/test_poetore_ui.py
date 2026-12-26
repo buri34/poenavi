@@ -1924,7 +1924,7 @@ def test_hovering_search_button_researches_when_conditions_changed(qapp):
         window.close()
 
 
-def test_hovering_search_button_runs_deferred_poe2_rare_equipment_search(qapp):
+def test_hovering_search_button_does_not_run_deferred_poe2_rare_equipment_search(qapp):
     window = PoetoreWindow(app_config={"poe_version": "poe2"})
     try:
         window._parsed_item = ParsedItem(
@@ -1937,12 +1937,12 @@ def test_hovering_search_button_runs_deferred_poe2_rare_equipment_search(qapp):
         with patch.object(window, "search_current_item") as search:
             QApplication.sendEvent(window.price_button, QEvent(QEvent.Enter))
 
-        search.assert_called_once_with()
+        search.assert_not_called()
     finally:
         window.close()
 
 
-def test_recapturing_same_poe2_rare_allows_hover_search_again(qapp):
+def test_recapturing_same_poe2_rare_still_requires_explicit_search(qapp):
     window = PoetoreWindow(app_config={"poe_version": "poe2"})
     item = ParsedItem(
         "Helmets", "rare", "Test Helmet", "Great Helmet", "helmet",
@@ -1963,7 +1963,7 @@ def test_recapturing_same_poe2_rare_allows_hover_search_again(qapp):
         assert not window._search_dirty
         with patch.object(window, "search_current_item") as search:
             QApplication.sendEvent(window.price_button, QEvent(QEvent.Enter))
-        search.assert_called_once_with()
+        search.assert_not_called()
     finally:
         window.close()
 
