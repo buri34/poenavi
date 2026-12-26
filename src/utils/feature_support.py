@@ -5,6 +5,7 @@ from src.utils.poe_version_data import POE1, POE2
 MINI_NAVI = "mini_navi"
 POETORE = "poetore"
 MAP_CHECK = "map_check"
+MONASTERY = "monastery"
 GEM_SHOP_SEARCH = "gem_shop_search"
 EXPEDITION_REWARD_OVERLAY = "expedition_reward_overlay"
 DESECRATION_TIER_OVERLAY = "desecration_tier_overlay"
@@ -14,6 +15,7 @@ FEATURE_SUPPORTED_VERSIONS = {
     MINI_NAVI: frozenset({POE1, POE2}),
     POETORE: frozenset({POE1, POE2}),
     MAP_CHECK: frozenset({POE1}),
+    MONASTERY: frozenset({POE1}),
     GEM_SHOP_SEARCH: frozenset({POE1}),
     EXPEDITION_REWARD_OVERLAY: frozenset({POE2}),
     DESECRATION_TIER_OVERLAY: frozenset({POE2}),
@@ -23,6 +25,7 @@ FEATURE_SUPPORTED_VERSIONS = {
 FEATURE_HOTKEY_ACTIONS = {
     POETORE: frozenset({"poetore_capture", "poetore_auto_hide"}),
     MAP_CHECK: frozenset({"map_check"}),
+    MONASTERY: frozenset({"monastery"}),
     GEM_SHOP_SEARCH: frozenset({"gem_shop_search"}),
     EXPEDITION_REWARD_OVERLAY: frozenset({"expedition_reward_ocr"}),
     DESECRATION_TIER_OVERLAY: frozenset({"desecration_tier_ocr"}),
