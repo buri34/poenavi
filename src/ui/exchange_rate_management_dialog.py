@@ -545,6 +545,17 @@ class ExchangeRateManagementDialog(QDialog):
         if self.store.select_list(self.poe_version, self.rate_list_combo.currentData()):
             self._rate_list_changed()
 
+    def _prompt_rate_list_name(self, suggested: str) -> tuple[str, bool]:
+        dialog = QInputDialog(self)
+        dialog.setWindowTitle("レートリスト")
+        dialog.setLabelText("リスト名:")
+        dialog.setTextValue(suggested)
+        dialog.setOkButtonText("決定")
+        dialog.setCancelButtonText("キャンセル")
+        apply_dialog_theme(dialog, POETORE_DIALOG_THEME)
+        accepted = dialog.exec() == QDialog.DialogCode.Accepted
+        return dialog.textValue(), accepted
+
     def _edit_rate_list(self, operation: str) -> None:
         current = self.rate_list_combo.currentText()
         if operation == "delete":
@@ -561,7 +572,7 @@ class ExchangeRateManagementDialog(QDialog):
         while f"リスト{number}" in names:
             number += 1
         suggested = current if operation == "rename" else f"リスト{number}"
-        name, accepted = QInputDialog.getText(self, "レートリスト", "リスト名:", text=suggested)
+        name, accepted = self._prompt_rate_list_name(suggested)
         if not accepted:
             return
         try:

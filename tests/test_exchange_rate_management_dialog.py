@@ -3,10 +3,11 @@ from copy import deepcopy
 from unittest.mock import Mock, patch
 
 import pytest
-from PySide6.QtCore import QMimeData, QPoint, QPointF, QSize, Qt
+from PySide6.QtCore import QMimeData, QPoint, QPointF, QSize, Qt, QTimer
 from PySide6.QtGui import QDropEvent
 from PySide6.QtWidgets import (
     QApplication,
+    QInputDialog,
     QLabel,
     QPushButton,
     QStyle,
@@ -823,7 +824,7 @@ def test_manage_rate_lists_and_reset_currency_on_reopen(qapp, tmp_path):
     try:
         assert not dialog.delete_list_button.isEnabled()
         dialog.currency_buttons[DIVINE_ORB_ID].setChecked(True)
-        with patch("src.ui.exchange_rate_management_dialog.QInputDialog.getText",
+        with patch.object(dialog, "_prompt_rate_list_name",
                    return_value=("ファーム", True)):
             dialog._edit_rate_list("new")
         assert dialog.rate_list_combo.currentText() == "ファーム"
@@ -839,3 +840,26 @@ def test_manage_rate_lists_and_reset_currency_on_reopen(qapp, tmp_path):
         assert reopened._selected_currency_id() is None
     finally:
         reopened.close()
+
+def test_rate_list_name_prompt_renders_with_poetore_theme(qapp, tmp_path):
+    dialog, *_ = make_dialog(qapp, tmp_path)
+    observed = []
+
+    def inspect_prompt():
+        prompt = dialog.findChild(QInputDialog)
+        if prompt is not None:
+            image = prompt.grab().toImage()
+            observed.append((
+                prompt.property("dialogTheme"),
+                image.pixelColor(4, 4).name(),
+                prompt.okButtonText(),
+                prompt.cancelButtonText(),
+            ))
+            prompt.accept()
+
+    try:
+        QTimer.singleShot(0, inspect_prompt)
+        assert dialog._prompt_rate_list_name("リスト2") == ("リスト2", True)
+        assert observed == [("poetore", POETORE_DIALOG_THEME.background, "決定", "キャンセル")]
+    finally:
+        dialog.close()
