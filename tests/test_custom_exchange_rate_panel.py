@@ -524,3 +524,39 @@ def test_message_in_a_bottle_uses_bundled_icon_in_main_rate_row(qapp, tmp_path):
         panel.stop()
         panel.close()
         cache.close()
+
+
+def test_switching_rate_list_replaces_top_rows_and_persists_selection(qapp, tmp_path):
+    panel, store, saved = make_panel(qapp, tmp_path)
+    try:
+        store.add_list(POE1, "ファーム")
+        store.add(POE1, CHAOS_ORB_ID, DIVINE_ORB_ID)
+        panel.render_rows()
+        assert panel.rate_list_combo.currentText() == "ファーム"
+        panel.rate_list_combo.setCurrentIndex(0)
+        assert len(panel.row_widgets) == 1
+        assert panel.findChild(QLabel, f"customRateIcon-left-{DIVINE_ORB_ID}") is not None
+        assert store.active_list(POE1) == "default"
+        assert saved[-1]["poetore"]["exchange_rate_lists"][POE1]["active"] == "default"
+    finally:
+        panel.close()
+
+
+def test_rate_list_combo_matches_display_mode_theme(qapp, tmp_path):
+    panel, _, _ = make_panel(qapp, tmp_path)
+    try:
+        pickers = (panel.rate_list_combo, panel.display_mode_combo)
+        for picker in pickers:
+            assert picker.height() == 32
+            assert picker.grab().toImage().pixelColor(5, 12).name() == "#1a2220"
+            picker.showPopup()
+            try:
+                qapp.processEvents()
+                assert picker.view().isVisible()
+                assert picker.view().viewport().palette().color(
+                    picker.view().viewport().backgroundRole()
+                ).name() == POETORE_THEME.background.lower()
+            finally:
+                picker.hidePopup()
+    finally:
+        panel.close()

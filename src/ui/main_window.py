@@ -21,6 +21,9 @@ from src.utils.config_manager import ConfigManager
 from src.utils.lap_recorder import LapRecorder
 from src.utils.segment_recorder import SegmentRecorder
 from src.utils.log_watcher import LogWatcher
+from src.utils.poe2_dialogue_warning import (
+    Poe2DialogueWarning, WARNING_SHOWN_KEY, WARNING_TEXT,
+)
 from src.utils.new_character_history import (
     NewCharacterHistoryResult,
     RIVERBANK_NAMES,
@@ -740,6 +743,10 @@ class MainWindow(QMainWindow):
             parent=self
         )
         self.log_watcher.set_poe_version(self.poe_version)
+        self._dialogue_warning = Poe2DialogueWarning()
+        self.log_watcher.observation_reset.connect(self._dialogue_warning.reset)
+        self.log_watcher.actual_zone_entered.connect(self._observe_dialogue_checkpoint)
+        self.log_watcher.scene_source_entered.connect(self._observe_dialogue_checkpoint)
         self._normal_log_poll_interval_ms = self.log_watcher.poll_interval_ms
         self.log_watcher.actual_zone_entered.connect(self._on_actual_zone_entered_for_auto_start)
         self.log_watcher.scene_source_entered.connect(self._on_scene_source_for_auto_start)
@@ -2552,6 +2559,9 @@ class MainWindow(QMainWindow):
         """Client.txt由来のガイド自動追従だけを一時停止／再開する。"""
         if not getattr(self, "guide_follow_paused", False):
             self.guide_follow_paused = True
+            monitor = getattr(self, "_dialogue_warning", None)
+            if monitor is not None:
+                monitor.reset()
             self._guide_follow_pause_origin_zone = self.current_zone or None
             self._guide_follow_latest_zone = self.current_zone or None
             self._refresh_guide_follow_button()
@@ -2578,6 +2588,29 @@ class MainWindow(QMainWindow):
         self._refresh_guide_follow_button()
         self._refresh_guide_follow_status()
 
+    def _observe_dialogue_checkpoint(self, zone_name: str):
+        if self.poe_version != POE2 or self.config.get(WARNING_SHOWN_KEY) is True:
+            return
+        if (
+            self._restoring or getattr(self, "guide_follow_paused", False)
+            or self.log_watcher.replaying_after_reset
+        ):
+            return
+        if zone_name in ("川岸", "The Riverbank"):
+            self._dialogue_warning.reset()
+            return
+        zone_id = self._get_zone_id(zone_name)
+        if not zone_id or not self._dialogue_warning.enter(
+            zone_id, self.zone_visit_counts, self.progress_flags,
+        ):
+            return
+        self.config[WARNING_SHOWN_KEY] = True
+        message = QMessageBox(QMessageBox.Icon.Warning, "会話ログ設定の確認", WARNING_TEXT,
+                              QMessageBox.StandardButton.Ok, self)
+        message.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        message.open()
+        ConfigManager.save_config(self.config)
+
     def _on_log_zone_entered(self, zone_name: str):
         """ログ入場イベントを、追従停止中だけ最新1件へ畳み込む。"""
         if getattr(self, "guide_follow_paused", False):
@@ -2592,6 +2625,9 @@ class MainWindow(QMainWindow):
         """追従停止中の途中イベントは進行へ反映しない。"""
         if getattr(self, "guide_follow_paused", False):
             return
+        monitor = getattr(self, "_dialogue_warning", None)
+        if enabled and monitor is not None and not self.log_watcher.replaying_after_reset:
+            monitor.heard(flag_name)
         self.set_progress_flag(flag_name, enabled)
     
     def toggle_zone_header(self):
@@ -4947,6 +4983,9 @@ class MainWindow(QMainWindow):
             json.dump(data, f, ensure_ascii=False, indent=2)
 
     def clear_progress_flags(self):
+        monitor = getattr(self, "_dialogue_warning", None)
+        if monitor is not None:
+            monitor.reset()
         self.progress_flags = set()
         self.zone_visit_counts = {}
         self._last_visit_key = None

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from typing import Any
+from uuid import uuid4
 
 from src.poetore.exchange_catalog import exchange_catalog_by_id
 from src.utils.poe_version_data import POE1, POE2
@@ -115,11 +116,92 @@ class ExchangeRatePairStore:
             lambda poe_version: exchange_catalog_by_id(poe_version).keys()
         )
 
-    def pairs(self, poe_version: str) -> tuple[RatePair, ...]:
+    def _lists(self, poe_version: str) -> tuple[list[dict], str]:
         self._require_poe_version(poe_version)
         poetore = self._config.get("poetore")
-        pair_config = poetore.get("exchange_rate_pairs") if isinstance(poetore, dict) else None
-        raw_pairs = pair_config.get(poe_version) if isinstance(pair_config, dict) else None
+        if not isinstance(poetore, dict):
+            poetore = {}
+        by_game = poetore.get("exchange_rate_lists")
+        state = by_game.get(poe_version) if isinstance(by_game, dict) else None
+        if isinstance(state, dict) and isinstance(state.get("lists"), list):
+            lists = []
+            seen = set()
+            for row in state["lists"]:
+                if not isinstance(row, dict):
+                    continue
+                key, name = row.get("id"), row.get("name")
+                if not isinstance(key, str) or not key or key in seen:
+                    continue
+                if not isinstance(name, str) or not name.strip():
+                    continue
+                seen.add(key)
+                lists.append(dict(row))
+            if lists:
+                active = state.get("active")
+                return lists, active if isinstance(active, str) and active in seen else lists[0]["id"]
+        legacy = poetore.get("exchange_rate_pairs")
+        pairs = legacy.get(poe_version) if isinstance(legacy, dict) else None
+        return [{"id": "default", "name": "リスト1", "pairs": pairs}], "default"
+
+    def lists(self, poe_version: str) -> tuple[tuple[str, str], ...]:
+        rows, _ = self._lists(poe_version)
+        return tuple((row["id"], row["name"]) for row in rows)
+
+    def active_list(self, poe_version: str) -> str:
+        return self._lists(poe_version)[1]
+
+    def select_list(self, poe_version: str, key: str) -> bool:
+        rows, active = self._lists(poe_version)
+        if key == active or not any(row["id"] == key for row in rows):
+            return False
+        self._save_lists(poe_version, rows, key)
+        return True
+
+    def add_list(self, poe_version: str, name: str, *, duplicate: bool = False) -> None:
+        rows, _ = self._lists(poe_version)
+        name = self._validate_name(name, rows)
+        key = uuid4().hex
+        pairs = [pair.to_config() for pair in self.pairs(poe_version)] if duplicate else []
+        rows.append({"id": key, "name": name, "pairs": pairs})
+        self._save_lists(poe_version, rows, key)
+
+    def rename_list(self, poe_version: str, name: str) -> None:
+        rows, active = self._lists(poe_version)
+        name = self._validate_name(name, [row for row in rows if row["id"] != active])
+        row = next(row for row in rows if row["id"] == active)
+        if row["name"] != name:
+            row["name"] = name
+            self._save_lists(poe_version, rows, active)
+
+    def delete_list(self, poe_version: str) -> bool:
+        rows, active = self._lists(poe_version)
+        if len(rows) == 1:
+            return False
+        index = next(i for i, row in enumerate(rows) if row["id"] == active)
+        rows.pop(index)
+        self._save_lists(poe_version, rows, rows[min(index, len(rows) - 1)]["id"])
+        return True
+
+    @staticmethod
+    def _validate_name(name: str, rows: list[dict]) -> str:
+        name = name.strip()
+        if not name:
+            raise RatePairValidationError("name", "リスト名を入力してください。")
+        if any(row["name"].casefold() == name.casefold() for row in rows):
+            raise RatePairValidationError("name", "同じ名前のリストがあります。")
+        return name
+
+    def _save_lists(self, poe_version: str, rows: list[dict], active: str) -> None:
+        ensure_rate_pair_config(self._config)
+        poetore = self._config["poetore"]
+        if not isinstance(poetore.get("exchange_rate_lists"), dict):
+            poetore["exchange_rate_lists"] = {}
+        poetore["exchange_rate_lists"][poe_version] = {"lists": rows, "active": active}
+        self._save_config(self._config)
+
+    def pairs(self, poe_version: str) -> tuple[RatePair, ...]:
+        rows, active = self._lists(poe_version)
+        raw_pairs = next(row.get("pairs") for row in rows if row["id"] == active)
         return normalize_rate_pairs(raw_pairs, self._catalog_ids(poe_version))
 
     def add(self, poe_version: str, left_item_id: str, right_item_id: str) -> RatePair:
@@ -176,9 +258,15 @@ class ExchangeRatePairStore:
 
     def _replace(self, poe_version: str, pairs: list[RatePair]) -> None:
         ensure_rate_pair_config(self._config)
-        self._config["poetore"]["exchange_rate_pairs"][poe_version] = [
-            pair.to_config() for pair in pairs
-        ]
+        poetore = self._config["poetore"]
+        serialized = [pair.to_config() for pair in pairs]
+        by_game = poetore.get("exchange_rate_lists")
+        if isinstance(by_game, dict) and poe_version in by_game:
+            rows, active = self._lists(poe_version)
+            next(row for row in rows if row["id"] == active)["pairs"] = serialized
+            self._save_lists(poe_version, rows, active)
+            return
+        poetore["exchange_rate_pairs"][poe_version] = serialized
         self._save_config(self._config)
 
     @staticmethod

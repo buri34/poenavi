@@ -24,6 +24,7 @@ class LogWatcher(QObject):
     act10_cleared = Signal()        # Act10キタヴァ討伐検知
     act4_cleared = Signal()         # PoE2 Act4クリア検知
     act6_cleared = Signal()         # PoE2 Act6クリア検知
+    observation_reset = Signal()  # 監視の連続性を失った
     progress_flag_detected = Signal(str)  # PoE2進行フラグ (例: act1_rustking_dead)
     
     # ログ行のパターン（日本語クライアント）
@@ -56,12 +57,14 @@ class LogWatcher(QObject):
         self._timer.timeout.connect(self._poll)
         self._active = False
         self.restore_state = bool(restore_state)
+        self.replaying_after_reset = False
 
     def set_log_path(self, path: str):
         """ログファイルパスを設定（監視中なら再起動）"""
         was_active = self._active
         if was_active:
             self.stop()
+        self.observation_reset.emit()
         self.log_path = path
         self._file_pos = 0
         if was_active:
@@ -153,6 +156,7 @@ class LogWatcher(QObject):
     
     def stop(self):
         """監視停止"""
+        self.observation_reset.emit()
         self._active = False
         self._timer.stop()
         print("[LogWatcher] Stopped")
@@ -166,7 +170,9 @@ class LogWatcher(QObject):
             current_size = os.path.getsize(self.log_path)
             
             # ファイルが小さくなった場合（ログリセット）
-            if current_size < self._file_pos:
+            self.replaying_after_reset = current_size < self._file_pos
+            if self.replaying_after_reset:
+                self.observation_reset.emit()
                 self._file_pos = 0
             
             if current_size == self._file_pos:
@@ -185,9 +191,13 @@ class LogWatcher(QObject):
                 
         except Exception as e:
             print(f"[LogWatcher] Error polling: {e}")
+        finally:
+            self.replaying_after_reset = False
     
     def _parse_line(self, line: str):
         """1行をパースしてシグナルを発行"""
+        if re.search(r"\bConnecting to login server\b", line, re.IGNORECASE):
+            self.observation_reset.emit()
         # エリア入場チェック（日本語）
         m = self.ZONE_PATTERN_JA.search(line)
         if m:

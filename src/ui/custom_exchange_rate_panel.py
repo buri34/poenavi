@@ -309,18 +309,18 @@ class CustomExchangeRatePanel(QWidget):
                 border: 1px solid #66706C;
                 padding: 5px;
             }}
-            QComboBox#customRateDisplayModeCombo {{
+            QComboBox[rateHeaderControl="true"] {{
                 color: {POETORE_THEME.text};
                 background: #1A2220;
                 border: 1px solid #46504D;
                 border-radius: 5px;
                 padding: 4px 24px 4px 8px;
             }}
-            QComboBox#customRateDisplayModeCombo:hover,
-            QComboBox#customRateDisplayModeCombo:focus {{
+            QComboBox[rateHeaderControl="true"]:hover,
+            QComboBox[rateHeaderControl="true"]:focus {{
                 border-color: {POETORE_THEME.accent};
             }}
-            QComboBox#customRateDisplayModeCombo QAbstractItemView {{
+            QComboBox[rateHeaderControl="true"] QAbstractItemView {{
                 color: {POETORE_THEME.text};
                 background: {POETORE_THEME.background};
                 border: 1px solid #46504D;
@@ -338,11 +338,20 @@ class CustomExchangeRatePanel(QWidget):
         )
         self.title_label.setToolTip(OFFICIAL_DATA_TOOLTIP)
         title_row.addWidget(self.title_label)
+        self.rate_list_combo = QComboBox()
+        self.rate_list_combo.setProperty("rateHeaderControl", True)
+        self.rate_list_combo.setAccessibleName("表示する交換レートリスト")
+        self.rate_list_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.rate_list_combo.setMinimumContentsLength(7)
+        self.rate_list_combo.setFixedHeight(32)
+        self.rate_list_combo.setMaximumWidth(130)
+        self.rate_list_combo.currentIndexChanged.connect(self._select_rate_list)
         self.manage_button = QPushButton("管理")
         self.manage_button.setAccessibleName("レート表示の管理を開く")
         self.manage_button.setToolTip("登録、削除、並べ替え")
         self.manage_button.clicked.connect(self.on_manage)
         title_row.addWidget(self.manage_button)
+        title_row.addWidget(self.rate_list_combo)
         title_row.addStretch()
         self.display_mode_label = QLabel("表示:")
         self.display_mode_label.setObjectName("customRateDisplayModeLabel")
@@ -354,6 +363,7 @@ class CustomExchangeRatePanel(QWidget):
         )
         title_row.addWidget(self.display_mode_label)
         self.display_mode_combo = QComboBox()
+        self.display_mode_combo.setProperty("rateHeaderControl", True)
         self.display_mode_combo.setObjectName("customRateDisplayModeCombo")
         self.display_mode_combo.setAccessibleName("交換レート一覧の表示件数")
         self.display_mode_combo.setFixedHeight(32)
@@ -499,7 +509,23 @@ class CustomExchangeRatePanel(QWidget):
             visible_height = content_height(visible_widgets)
         self.rate_scroll.setFixedHeight(visible_height + 2)
 
+    def _select_rate_list(self, _index: int) -> None:
+        if self.store.select_list(self.poe_version, self.rate_list_combo.currentData()):
+            self.render_rows()
+            self.rate_scroll.verticalScrollBar().setValue(0)
+
     def render_rows(self) -> None:
+        lists = self.store.lists(self.poe_version)
+        active = self.store.active_list(self.poe_version)
+        combo = self.rate_list_combo
+        blocked = combo.blockSignals(True)
+        if tuple((combo.itemData(i), combo.itemText(i)) for i in range(combo.count())) != lists:
+            combo.clear()
+            for key, name in lists:
+                combo.addItem(name, key)
+        combo.setCurrentIndex(combo.findData(active))
+        combo.setToolTip(combo.currentText())
+        combo.blockSignals(blocked)
         while self.rows_layout.count():
             child = self.rows_layout.takeAt(0)
             if child.widget() is not None:
