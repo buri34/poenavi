@@ -1502,6 +1502,52 @@ Item Level: 85
     assert exact_query["filters"]["type_filters"]["filters"]["rarity"] == {"option": "magic"}
 
 
+@pytest.mark.parametrize(("element", "tier", "direct_on", "total_on"), [
+    ("Cold", 2, False, True),
+    ("Fire", 1, False, True),
+    ("Lightning", 3, False, False),
+    ("Cold", None, False, False),
+    ("Chaos", 2, True, None),
+])
+def test_magic_base_uses_total_elemental_resistance_instead_of_direct_default(
+    element, tier, direct_on, total_on,
+):
+    tier_text = f" (Tier: {tier})" if tier is not None else ""
+    item = parse_item_text(f"""Item Class: Rings
+Rarity: Magic
+Healthy Ruby Ring
+Ruby Ring
+--------
+Item Level: 85
+--------
+{{ Prefix Modifier (Tier: 1) }}
++100 to maximum Life
+{{ Suffix Modifier{tier_text} }}
++30% to {element} Resistance
+""")
+    entries = (
+        {"id": "explicit.life", "text": "+# to maximum Life", "type": "explicit"},
+        {"id": "explicit.resist", "text": f"+#% to {element} Resistance", "type": "explicit"},
+    )
+    with patch("src.poetore.trade._trade_stat_entries", return_value=entries):
+        rows = resolve_trade_stat_filters(item, PRESET_BASE)
+    by_id = {row.stat_id: row for row in rows}
+    total_id = "pseudo.pseudo_total_elemental_resistance"
+    assert by_id["explicit.resist"].enabled is direct_on
+    if total_on is None:
+        assert total_id not in by_id
+    else:
+        assert by_id[total_id].enabled is total_on
+        assert by_id[total_id].min_value == 30
+    query = build_search_query(item, "Ruby Ring", rows, preset=PRESET_BASE)["query"]
+    sent = {row["id"] for group in query["stats"] for row in group["filters"]}
+    assert sent == {
+        stat_id for stat_id, enabled in (
+            ("explicit.life", True), ("explicit.resist", direct_on), (total_id, total_on),
+        ) if enabled
+    }
+
+
 def test_dedicated_exact_magic_flask_uses_nonunique_rarity_like_awakened():
     item = ParsedItem(
         "Utility Flasks", "Magic", "Test Flask", "Granite Flask", "flask",

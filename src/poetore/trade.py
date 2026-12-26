@@ -1817,6 +1817,13 @@ def _base_item_filters(item: ParsedItem, trade_base_type: str | None = None) -> 
         if stat:
             filters.append(TradeStatFilter(stat[0], stat[1], None, "influence", True))
     rarity = item.rarity.casefold()
+    elemental_total = None
+    if rarity in {"magic", "マジック"} and is_equipment_category(item.category):
+        elemental_total = next((
+            row for row in _gear_pseudo_filters(item)
+            if row.stat_id == "pseudo.pseudo_total_elemental_resistance"
+        ), None)
+    has_elemental_explicit = enable_elemental_total = False
     has_influence = any(flag.startswith("influence:") for flag in item.flags)
     has_fractured = any(modifier.kind == "fractured" for modifier in item.modifiers)
     exact_modifiers = []
@@ -1884,11 +1891,24 @@ def _base_item_filters(item: ParsedItem, trade_base_type: str | None = None) -> 
         ):
             value = modifier.values[0] if modifier.values else None
         enabled = modifier.kind not in {"prefix", "suffix"} or modifier.tier in {1, 2}
+        if elemental_total is not None and modifier.kind in {"prefix", "suffix"}:
+            elements, includes_chaos = _RESISTANCE_REFS.get(
+                modifier.ref or entry_text, ((), False),
+            )
+            if elements and not includes_chaos:
+                has_elemental_explicit = True
+                enable_elemental_total |= enabled
+                enabled = False
         filters.append(TradeStatFilter(
             str(entry["id"]), modifier.text, value,
             (modifier.kind if modifier.kind not in {"prefix", "suffix"}
              else f"T{modifier.tier}" if modifier.tier else "explicit"), enabled,
             ref=modifier.ref,
+        ))
+    if has_elemental_explicit and elemental_total is not None:
+        filters.append(replace(
+            elemental_total, enabled=enable_elemental_total,
+            min_value=elemental_total.read_value,
         ))
     base_property_ids = {
         "property.total_dps", "property.physical_dps", "property.elemental_dps",

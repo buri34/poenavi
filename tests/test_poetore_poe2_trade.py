@@ -825,6 +825,46 @@ def test_base_normal_explicit_defaults_keep_magic_and_hide_rare(
     assert {row.tier for row in explicit_rows if row.enabled} == expected_tiers
 
 
+@pytest.mark.parametrize(("rarity", "kind", "element", "tier", "direct_on", "total_on"), [
+    ("magic", "explicit", "Cold", 2, False, True),
+    ("magic", "explicit", "Fire", 1, False, True),
+    ("magic", "explicit", "Lightning", 3, False, False),
+    ("magic", "explicit", "Cold", None, False, False),
+    ("magic", "explicit", "Chaos", 2, True, None),
+    ("magic", "fractured", "Cold", 2, True, None),
+    ("rare", "explicit", "Cold", 2, None, None),
+])
+def test_base_magic_elemental_resistance_replaces_default_direct_filter(
+    rarity, kind, element, tier, direct_on, total_on,
+):
+    stat_id = f"{kind}.stat_test"
+    total_id = "pseudo.pseudo_total_elemental_resistance"
+    item = ParsedItem(
+        item_class="Rings", rarity=rarity, name="Test", base_type="Ruby Ring",
+        category="ring",
+        modifiers=(ItemModifier(
+            f"+30% to {element} Resistance", (30,), kind=kind,
+            stat_id=stat_id, ref=f"#% to {element} Resistance", tier=tier,
+        ),),
+    )
+    rows = poe2_trade_filters(item, preset=PRESET_BASE)
+    by_id = {row.stat_id: row for row in rows}
+    for row_id, expected in ((stat_id, direct_on), (total_id, total_on)):
+        if expected is None:
+            assert row_id not in by_id
+        else:
+            assert by_id[row_id].enabled is expected
+    payload = build_search_query(item, stat_filters=rows)
+    sent = payload["query"]["stats"][0]["filters"]
+    assert {row["id"] for row in sent} == {
+        row_id for row_id, enabled in ((stat_id, direct_on), (total_id, total_on))
+        if enabled
+    }
+    if total_on:
+        assert sent[0]["value"]["min"] == 30
+        assert by_id[total_id].tier is None
+
+
 def test_poe2_empty_affixes_are_editable_and_crafted_mod_is_occupied():
     modifiers = tuple(
         ItemModifier(
