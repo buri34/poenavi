@@ -9,7 +9,7 @@ import pytest
 
 from src.poetore.models import ItemModifier
 from src.poetore.poe2 import parser as poe2_parser
-from src.poetore.poe2.metadata import resolve_stat_line_candidates
+from src.poetore.poe2.metadata import resolve_stat_line_candidates, stat_entries
 from src.poetore.poe2.parser import Poe2ItemParseError, TRADE_CATEGORY_BY_CATEGORY, parse_item_text
 from src.poetore.poe2.trade import build_search_query, poe2_trade_filters
 from src.poetore.poe2.fixture_loader import load_real_copy_rows
@@ -30,6 +30,21 @@ CONSTRICTING_COMMAND_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "constricting_command_ja.txt"
 )
 SKYSLIVER_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "skysliver_ja.txt"
+PILLAR_CORRUPT_ENHANCEMENT_FIXTURE = (
+    Path(__file__).parent
+    / "fixtures"
+    / "poe2"
+    / "pillar_corrupt_enhancement_attack_speed_ja.txt"
+)
+PORTENT_AMULET_BLINK_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "poe2" / "rare_portent_amulet_blink_ja.txt"
+)
+INGENUITY_SIGNED_CHARGES_FIXTURE = (
+    Path(__file__).parent
+    / "fixtures"
+    / "poe2"
+    / "ingenuity_signed_charm_charges_ja.txt"
+)
 SPECTRAL_KRIS_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "rare_spectral_kris_ja.txt"
 )
@@ -1478,7 +1493,7 @@ def test_reported_japanese_rare_spear_keeps_quality_and_both_flat_damage_values(
     assert "fractured" in item.flags
     crafted_accuracy = next(mod for mod in item.modifiers if mod.text.startswith("命中力"))
     assert crafted_accuracy.tier is None
-    assert crafted_accuracy.stat_id == "crafted.stat_803737631"
+    assert crafted_accuracy.stat_id == "crafted.stat_691932474"
     crafted_speed = next(mod for mod in item.modifiers if "アタックスピードが8" in mod.text)
     assert crafted_speed.stat_id == "crafted.stat_210067635"
 
@@ -1491,6 +1506,136 @@ def test_reported_unique_skysliver_prefers_local_attack_speed():
     assert item.rarity == "unique"
     assert attack_speed.stat_id == "explicit.stat_210067635"
     assert attack_speed.values == (16.0,)
+
+
+def test_reported_corrupt_enhancement_prefers_local_enchant_attack_speed():
+    item = parse_item_text(
+        PILLAR_CORRUPT_ENHANCEMENT_FIXTURE.read_text(encoding="utf-8")
+    )
+    attack_speed = next(
+        mod
+        for mod in item.modifiers
+        if mod.text == "アタックスピードが7(6-8)%増加する"
+    )
+
+    assert item.name == "Pillar of the Caged God"
+    assert item.base_type == "Long Quarterstaff"
+    assert attack_speed.kind == "enchant"
+    assert attack_speed.stat_id == "enchant.stat_210067635"
+    assert attack_speed.values == (7.0,)
+    assert (attack_speed.roll_min, attack_speed.roll_max) == (6.0, 8.0)
+    trade_filter = next(
+        row
+        for row in poe2_trade_filters(item)
+        if row.stat_id == "enchant.stat_210067635"
+    )
+    assert trade_filter.kind == "enchant"
+    assert trade_filter.read_value == 7.0
+
+
+def test_reported_ingenuity_resolves_negative_charges_used_roll():
+    item = parse_item_text(
+        INGENUITY_SIGNED_CHARGES_FIXTURE.read_text(encoding="utf-8")
+    )
+    charges_used = next(
+        mod for mod in item.modifiers if "使用チャージ" in mod.text
+    )
+
+    assert item.name == "Ingenuity"
+    assert charges_used.kind == "explicit"
+    assert charges_used.stat_id == "explicit.stat_1570770415"
+    assert charges_used.values == (-9.0,)
+    assert (charges_used.roll_min, charges_used.roll_max) == (-10.0, 10.0)
+    assert unresolved_modifier_warnings(item) == ()
+    trade_filter = next(
+        row
+        for row in poe2_trade_filters(item)
+        if row.stat_id == "explicit.stat_1570770415"
+    )
+    assert trade_filter.read_value == -9.0
+
+
+@pytest.mark.parametrize(
+    "line",
+    (
+        "チャームの使用チャージが9%増加する",
+        "9% increased Charm Charges used",
+    ),
+)
+def test_signed_charm_charges_used_increased_direction_maps_to_negative_trade_value(
+    line,
+):
+    candidates = resolve_stat_line_candidates(line, "explicit")
+
+    assert candidates[0][0]["id"] == "explicit.stat_1570770415"
+    assert candidates[0][1] == (-9.0,)
+
+
+def test_reported_portent_amulet_uses_trade_indexed_blink_stat():
+    item = parse_item_text(PORTENT_AMULET_BLINK_FIXTURE.read_text(encoding="utf-8"))
+
+    blink = next(modifier for modifier in item.modifiers if modifier.kind == "skill")
+    assert (blink.stat_id, blink.values) == ("skill.blink_reservation", (19.0,))
+
+    filters = poe2_trade_filters(item)
+    skill_filters = [row for row in filters if row.kind == "skill"]
+    assert len(skill_filters) == 1
+    blink_filter = skill_filters[0]
+    assert (blink_filter.stat_id, blink_filter.min_value, blink_filter.enabled) == (
+        "skill.blink_reservation", 19.0, True,
+    )
+
+    payload = build_search_query(item, stat_filters=filters)["query"]
+    sent_ids = {
+        row["id"]
+        for group in payload["stats"]
+        for row in group["filters"]
+    }
+    assert "skill.blink_reservation" in sent_ids
+    assert "skill.blink" not in sent_ids
+
+
+def test_weapon_rune_prefers_local_attack_speed():
+    item = parse_item_text("""アイテムクラス: クォータースタッフ
+レアリティ: レア
+試験用の柱
+ロングクォータースタッフ
+--------
+ソケット: S
+--------
+アイテムレベル: 81
+--------
+アタックスピードが7%増加する (rune)
+""")
+    attack_speed = item.modifiers[0]
+
+    assert attack_speed.kind == "augment"
+    assert attack_speed.stat_id == "rune.stat_210067635"
+    assert attack_speed.values == (7.0,)
+
+
+def test_weapon_implicit_prefers_local_culling_strike():
+    item = parse_item_text("""アイテムクラス: クォータースタッフ
+レアリティ: ノーマル
+ロングクォータースタッフ
+--------
+{ 暗黙モッド }
+カリングストライク
+""")
+    culling_strike = item.modifiers[0]
+
+    assert culling_strike.kind == "implicit"
+    assert culling_strike.stat_id == "implicit.stat_1574531783"
+
+
+def test_every_bundled_local_stat_type_enables_local_scope_matching():
+    local_types = {
+        str(entry.get("type"))
+        for entry in stat_entries()
+        if str((entry.get("text") or {}).get("en", "")).endswith(" (Local)")
+    }
+
+    assert local_types <= poe2_parser._LOCAL_STAT_LINE_KINDS
 
 
 @pytest.mark.parametrize("category", sorted(poe2_parser._WEAPON_LOCAL_AFFIX_CATEGORIES))

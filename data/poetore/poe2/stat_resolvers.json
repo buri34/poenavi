@@ -1,0 +1,2106 @@
+{
+  "groups": [
+    {
+      "members": [
+        {
+          "internal_id": "local_vivisection_random_keystone_index",
+          "ref": "#(Ancestral Bond-Zealot's Oath)",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_3831171903"
+            ]
+          }
+        },
+        {
+          "internal_id": "keystone_ancestral_bond",
+          "ref": "Ancestral Bond",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2648570028"
+            ]
+          }
+        },
+        {
+          "internal_id": "keystone_avatar_of_fire",
+          "ref": "Avatar of Fire",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_346029096"
+            ]
+          }
+        },
+        {
+          "internal_id": "keystone_blood_magic",
+          "ref": "Blood Magic",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2801937280"
+            ]
+          }
+        },
+        {
+          "internal_id": "keystone_eldritch_battery",
+          "ref": "Eldritch Battery",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2262736444"
+            ]
+          }
+        },
+        {
+          "internal_id": "keystone_giants_blood",
+          "ref": "Giant's Blood",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1875158664"
+            ]
+          }
+        },
+        {
+          "internal_id": "keystone_glancing_blows",
+          "ref": "Glancing Blows",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_4266776872"
+            ]
+          }
+        },
+        {
+          "internal_id": "keystone_iron_reflexes",
+          "ref": "Iron Reflexes",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_326965591"
+            ],
+            "rune": [
+              "rune.stat_326965591"
+            ]
+          }
+        },
+        {
+          "internal_id": "keystone_pain_attunement",
+          "ref": "Pain Attunement",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_98977150"
+            ],
+            "rune": [
+              "rune.stat_98977150"
+            ]
+          }
+        },
+        {
+          "internal_id": "keystone_unwavering_stance",
+          "ref": "Unwavering Stance",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1683578560"
+            ],
+            "rune": [
+              "rune.stat_1683578560"
+            ]
+          }
+        },
+        {
+          "internal_id": "keystone_vaal_pact",
+          "ref": "Vaal Pact",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2257118425"
+            ]
+          }
+        },
+        {
+          "internal_id": "keystone_hex_master",
+          "ref": "Whispers of Doom",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_3849554033"
+            ]
+          }
+        },
+        {
+          "internal_id": "keystone_zealots_oath",
+          "ref": "Zealot's Oath",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1315418254"
+            ]
+          }
+        }
+      ],
+      "ordinal": 1,
+      "source_line": 3063,
+      "strategy": "filter",
+      "test": [
+        "Jewel",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "base_spirit",
+          "ref": "# to Spirit",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_2704225257"
+            ],
+            "explicit": [
+              "explicit.stat_2704225257"
+            ],
+            "fractured": [
+              "fractured.stat_2704225257"
+            ],
+            "rune": [
+              "rune.stat_2704225257"
+            ]
+          }
+        },
+        {
+          "internal_id": "base_spirit_from_equipment",
+          "ref": "# to Spirit",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_3981240776"
+            ],
+            "desecrated": [
+              "desecrated.stat_3981240776"
+            ],
+            "enchant": [
+              "enchant.stat_3981240776"
+            ],
+            "explicit": [
+              "explicit.stat_3981240776"
+            ],
+            "fractured": [
+              "fractured.stat_3981240776"
+            ],
+            "implicit": [
+              "implicit.stat_3981240776"
+            ],
+            "rune": [
+              "rune.stat_3981240776"
+            ]
+          }
+        }
+      ],
+      "ordinal": 2,
+      "source_line": 3064,
+      "strategy": "only-type",
+      "test": [
+        {
+          "rune": "Body Armour"
+        },
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_evasion_rating_+%",
+          "ref": "#% increased Evasion Rating",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_124859000"
+            ],
+            "desecrated": [
+              "desecrated.stat_124859000"
+            ],
+            "enchant": [
+              "enchant.stat_124859000"
+            ],
+            "explicit": [
+              "explicit.stat_124859000"
+            ],
+            "fractured": [
+              "fractured.stat_124859000"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_player_evasion_+%",
+          "ref": "#% increased Evasion Rating",
+          "trade_ids": {
+            "sanctum": [
+              "sanctum.stat_3882471944"
+            ]
+          }
+        },
+        {
+          "internal_id": "evasion_rating_+%",
+          "ref": "#% increased Evasion Rating",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_2106365538"
+            ],
+            "desecrated": [
+              "desecrated.stat_2106365538"
+            ],
+            "enchant": [
+              "enchant.stat_2106365538"
+            ],
+            "explicit": [
+              "explicit.stat_2106365538"
+            ],
+            "fractured": [
+              "fractured.stat_2106365538"
+            ]
+          }
+        }
+      ],
+      "ordinal": 3,
+      "source_line": 3065,
+      "strategy": "select",
+      "test": [
+        "ARMOUR",
+        "Sanctum Relic",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_physical_damage_reduction_rating_+%",
+          "ref": "#% increased Armour",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_1062208444"
+            ],
+            "desecrated": [
+              "desecrated.stat_1062208444"
+            ],
+            "enchant": [
+              "enchant.stat_1062208444"
+            ],
+            "explicit": [
+              "explicit.stat_1062208444"
+            ],
+            "fractured": [
+              "fractured.stat_1062208444"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_player_armour_+%",
+          "ref": "#% increased Armour",
+          "trade_ids": {
+            "sanctum": [
+              "sanctum.stat_1737465970"
+            ]
+          }
+        },
+        {
+          "internal_id": "physical_damage_reduction_rating_+%",
+          "ref": "#% increased Armour",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_2866361420"
+            ],
+            "desecrated": [
+              "desecrated.stat_2866361420"
+            ],
+            "enchant": [
+              "enchant.stat_2866361420"
+            ],
+            "explicit": [
+              "explicit.stat_2866361420"
+            ],
+            "fractured": [
+              "fractured.stat_2866361420"
+            ]
+          }
+        }
+      ],
+      "ordinal": 4,
+      "source_line": 3066,
+      "strategy": "select",
+      "test": [
+        "ARMOUR",
+        null,
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_base_physical_damage_reduction_rating",
+          "ref": "# to Armour",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_3484657501"
+            ],
+            "explicit": [
+              "explicit.stat_3484657501"
+            ],
+            "fractured": [
+              "fractured.stat_3484657501"
+            ],
+            "rune": [
+              "rune.stat_3484657501"
+            ]
+          }
+        },
+        {
+          "internal_id": "base_physical_damage_reduction_rating",
+          "ref": "# to Armour",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_809229260"
+            ],
+            "explicit": [
+              "explicit.stat_809229260"
+            ],
+            "fractured": [
+              "fractured.stat_809229260"
+            ],
+            "implicit": [
+              "implicit.stat_809229260"
+            ]
+          }
+        }
+      ],
+      "ordinal": 5,
+      "source_line": 3067,
+      "strategy": "select",
+      "test": [
+        "ARMOUR",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_base_evasion_rating",
+          "ref": "# to Evasion Rating",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_53045048"
+            ],
+            "explicit": [
+              "explicit.stat_53045048"
+            ],
+            "fractured": [
+              "fractured.stat_53045048"
+            ],
+            "rune": [
+              "rune.stat_53045048"
+            ]
+          }
+        },
+        {
+          "internal_id": "base_evasion_rating",
+          "ref": "# to Evasion Rating",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_2144192055"
+            ],
+            "explicit": [
+              "explicit.stat_2144192055"
+            ],
+            "fractured": [
+              "fractured.stat_2144192055"
+            ]
+          }
+        }
+      ],
+      "ordinal": 6,
+      "source_line": 3068,
+      "strategy": "select",
+      "test": [
+        "ARMOUR",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_energy_shield",
+          "ref": "# to maximum Energy Shield",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_4052037485"
+            ],
+            "explicit": [
+              "explicit.stat_4052037485"
+            ],
+            "fractured": [
+              "fractured.stat_4052037485"
+            ],
+            "rune": [
+              "rune.stat_4052037485"
+            ]
+          }
+        },
+        {
+          "internal_id": "base_maximum_energy_shield",
+          "ref": "# to maximum Energy Shield",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_3489782002"
+            ],
+            "explicit": [
+              "explicit.stat_3489782002"
+            ],
+            "fractured": [
+              "fractured.stat_3489782002"
+            ],
+            "implicit": [
+              "implicit.stat_3489782002"
+            ],
+            "rune": [
+              "rune.stat_3489782002"
+            ]
+          }
+        }
+      ],
+      "ordinal": 7,
+      "source_line": 3069,
+      "strategy": "select",
+      "test": [
+        "ARMOUR",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_block_chance_+%",
+          "ref": "#% increased Block chance",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_2481353198"
+            ],
+            "desecrated": [
+              "desecrated.stat_2481353198"
+            ],
+            "enchant": [
+              "enchant.stat_2481353198"
+            ],
+            "explicit": [
+              "explicit.stat_2481353198"
+            ],
+            "fractured": [
+              "fractured.stat_2481353198"
+            ],
+            "rune": [
+              "rune.stat_2481353198"
+            ]
+          }
+        },
+        {
+          "internal_id": "block_chance_+%",
+          "ref": "#% increased Block chance",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_4147897060"
+            ],
+            "explicit": [
+              "explicit.stat_4147897060"
+            ],
+            "fractured": [
+              "fractured.stat_4147897060"
+            ]
+          }
+        }
+      ],
+      "ordinal": 8,
+      "source_line": 3070,
+      "strategy": "select",
+      "test": [
+        "ARMOUR",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "skill.unique_breach_lightning_bolt",
+          "ref": "Grants Skill: Level # Lightning Bolt",
+          "trade_ids": {
+            "skill": [
+              "skill.unique_breach_lightning_bolt"
+            ]
+          }
+        },
+        {
+          "internal_id": "skill.lightning_bolt",
+          "ref": "Grants Skill: Level # Lightning Bolt",
+          "trade_ids": {
+            "skill": [
+              "skill.lightning_bolt"
+            ]
+          }
+        }
+      ],
+      "ordinal": 9,
+      "source_line": 3071,
+      "strategy": "select",
+      "test": [
+        "Amulet",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_additional_charm_slots",
+          "ref": "Has # Charm Slot",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2582079000"
+            ]
+          }
+        },
+        {
+          "internal_id": "local_charm_slots",
+          "ref": "Has # Charm Slot",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1416292992"
+            ],
+            "implicit": [
+              "implicit.stat_1416292992"
+            ]
+          }
+        }
+      ],
+      "ordinal": 10,
+      "source_line": 3072,
+      "strategy": "select",
+      "test": [
+        "Belt",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "unique_body_armour_item_rarity_only_+%",
+          "ref": "#% increased Rarity of Items found\nYour other Modifiers to Rarity of Items found do not apply",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2261942307"
+            ]
+          }
+        },
+        {
+          "internal_id": "unique_gloves_item_rarity_only_+%",
+          "ref": "#% increased Rarity of Items found\nYour other Modifiers to Rarity of Items found do not apply",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1602191394"
+            ]
+          }
+        }
+      ],
+      "ordinal": 11,
+      "source_line": 3073,
+      "strategy": "select",
+      "test": [
+        "Body Armour",
+        "Gloves"
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "skill.blink",
+          "ref": "Grants Skill: Level # Blink",
+          "trade_ids": {
+            "skill": [
+              "skill.blink"
+            ]
+          }
+        },
+        {
+          "internal_id": "skill.blink_reservation",
+          "ref": "Grants Skill: Level # Blink",
+          "trade_ids": {
+            "skill": [
+              "skill.blink_reservation"
+            ]
+          }
+        }
+      ],
+      "ordinal": 12,
+      "source_line": 3074,
+      "strategy": "select",
+      "test": [
+        "Body Armour",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "skill.corpse_cloud_triggered",
+          "ref": "Grants Skill: Level # Decompose",
+          "trade_ids": {
+            "skill": [
+              "skill.corpse_cloud_triggered"
+            ]
+          }
+        },
+        {
+          "internal_id": "skill.corpse_cloud",
+          "ref": "Grants Skill: Level # Decompose",
+          "trade_ids": {
+            "skill": [
+              "skill.corpse_cloud"
+            ]
+          }
+        }
+      ],
+      "ordinal": 13,
+      "source_line": 3075,
+      "strategy": "select",
+      "test": [
+        "Boots",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_flask_duration_+%",
+          "ref": "#% increased Duration",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1256719186"
+            ]
+          }
+        },
+        {
+          "internal_id": "local_charm_duration_+%",
+          "ref": "#% increased Duration",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2541588185"
+            ]
+          }
+        }
+      ],
+      "ordinal": 14,
+      "source_line": 3076,
+      "strategy": "select",
+      "test": [
+        "Flask",
+        "Charm"
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "foci_mod_all_spell_damage_+%_final",
+          "ref": "#% more Spell Damage",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_3217704906"
+            ],
+            "desecrated": [
+              "desecrated.stat_3217704906"
+            ],
+            "explicit": [
+              "explicit.stat_3217704906"
+            ],
+            "fractured": [
+              "fractured.stat_3217704906"
+            ]
+          }
+        },
+        {
+          "internal_id": "staff_mod_all_spell_damage_+%_final",
+          "ref": "#% more Spell Damage",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_2886964002"
+            ],
+            "desecrated": [
+              "desecrated.stat_2886964002"
+            ],
+            "explicit": [
+              "explicit.stat_2886964002"
+            ],
+            "fractured": [
+              "fractured.stat_2886964002"
+            ]
+          }
+        },
+        {
+          "internal_id": "wand_mod_all_spell_damage_+%_final",
+          "ref": "#% more Spell Damage",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_586295982"
+            ],
+            "desecrated": [
+              "desecrated.stat_586295982"
+            ],
+            "explicit": [
+              "explicit.stat_586295982"
+            ],
+            "fractured": [
+              "fractured.stat_586295982"
+            ]
+          }
+        }
+      ],
+      "ordinal": 15,
+      "source_line": 3077,
+      "strategy": "select",
+      "test": [
+        "Focus",
+        "Staff",
+        "Wand"
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "maps_with_powerful_bosses_additional_spirit_+",
+          "ref": "Map contains an additional Azmeri Spirit",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_775597083"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_spawn_extra_torment_spirits",
+          "ref": "Map contains # additional Azmeri Spirit",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_358129101"
+            ]
+          }
+        }
+      ],
+      "ordinal": 16,
+      "source_line": 3078,
+      "strategy": "select",
+      "test": [
+        "Overseer Tablet",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "maps_with_powerful_bosses_additional_essence_+",
+          "ref": "Map contains an additional Essence",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2162684861"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_extra_monoliths",
+          "ref": "Map contains an additional Essence",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_395808938"
+            ]
+          }
+        }
+      ],
+      "ordinal": 17,
+      "source_line": 3079,
+      "strategy": "select",
+      "test": [
+        "Overseer Tablet",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "maps_with_powerful_bosses_additional_shrine_+",
+          "ref": "Map contains an additional Shrine",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_3042527515"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_num_extra_shrines",
+          "ref": "Map contains an additional Shrine",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1468737867"
+            ]
+          }
+        }
+      ],
+      "ordinal": 18,
+      "source_line": 3080,
+      "strategy": "select",
+      "test": [
+        "Overseer Tablet",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "maps_with_powerful_bosses_additional_strongbox_+",
+          "ref": "Map contains an additional Strongbox",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_3040603554"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_num_extra_strongboxes",
+          "ref": "Map contains # additional Strongboxes",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_3240183538"
+            ]
+          }
+        }
+      ],
+      "ordinal": 19,
+      "source_line": 3081,
+      "strategy": "select",
+      "test": [
+        "Overseer Tablet",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_spirit_+%",
+          "ref": "#% increased Spirit",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_3984865854"
+            ],
+            "enchant": [
+              "enchant.stat_3984865854"
+            ],
+            "explicit": [
+              "explicit.stat_3984865854"
+            ],
+            "fractured": [
+              "fractured.stat_3984865854"
+            ],
+            "rune": [
+              "rune.stat_3984865854"
+            ]
+          }
+        },
+        {
+          "internal_id": "spirit_+%",
+          "ref": "#% increased Spirit",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_1416406066"
+            ],
+            "explicit": [
+              "explicit.stat_1416406066"
+            ],
+            "fractured": [
+              "fractured.stat_1416406066"
+            ],
+            "implicit": [
+              "implicit.stat_1416406066"
+            ],
+            "rune": [
+              "rune.stat_1416406066"
+            ]
+          }
+        }
+      ],
+      "ordinal": 20,
+      "source_line": 3082,
+      "strategy": "select",
+      "test": [
+        "Sceptre",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "recover_%_maximum_mana_on_kill",
+          "ref": "Recover #% of maximum Mana on Kill",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1030153674"
+            ],
+            "rune": [
+              "rune.stat_1030153674"
+            ]
+          }
+        },
+        {
+          "internal_id": "maximum_mana_%_gained_on_kill",
+          "ref": "Recover #% of maximum Mana on Kill",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_1604736568"
+            ],
+            "desecrated": [
+              "desecrated.stat_1604736568"
+            ],
+            "explicit": [
+              "explicit.stat_1604736568"
+            ],
+            "fractured": [
+              "fractured.stat_1604736568"
+            ]
+          }
+        }
+      ],
+      "ordinal": 21,
+      "source_line": 3083,
+      "strategy": "select",
+      "test": [
+        "Shield",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "staff_mod_fire_spell_damage_+%_final",
+          "ref": "#% more Spell Fire Damage",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2819922232"
+            ]
+          }
+        },
+        {
+          "internal_id": "wand_mod_fire_spell_damage_+%_final",
+          "ref": "#% more Spell Fire Damage",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1727490735"
+            ]
+          }
+        }
+      ],
+      "ordinal": 22,
+      "source_line": 3084,
+      "strategy": "select",
+      "test": [
+        "Staff",
+        "Wand"
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "map_experience_gain_+%",
+          "ref": "#% increased Experience gain in Map",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_57434274"
+            ],
+            "fractured": [
+              "fractured.stat_57434274"
+            ]
+          }
+        },
+        {
+          "internal_id": "experience_gain_+%",
+          "ref": "#% increased Experience gain",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_3666934677"
+            ],
+            "rune": [
+              "rune.stat_3666934677"
+            ]
+          }
+        }
+      ],
+      "ordinal": 23,
+      "source_line": 3085,
+      "strategy": "select",
+      "test": [
+        "TowerAugment",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "map_extra_gold_piles_chance_%",
+          "ref": "#% increased Gold found in Map",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1276056105"
+            ],
+            "fractured": [
+              "fractured.stat_1276056105"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_gold_+%",
+          "ref": "#% increased Gold found in this Area",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1133965702"
+            ]
+          }
+        }
+      ],
+      "ordinal": 24,
+      "source_line": 3086,
+      "strategy": "select",
+      "test": [
+        "TowerAugment",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "map_item_drop_rarity_+%",
+          "ref": "#% increased Rarity of Items found in Map",
+          "trade_ids": {
+            "enchant": [
+              "enchant.stat_2306002879"
+            ],
+            "explicit": [
+              "explicit.stat_2306002879"
+            ]
+          }
+        },
+        {
+          "internal_id": "base_item_found_rarity_+%",
+          "ref": "#% increased Rarity of Items found",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_3917489142"
+            ],
+            "desecrated": [
+              "desecrated.stat_3917489142"
+            ],
+            "enchant": [
+              "enchant.stat_3917489142"
+            ],
+            "explicit": [
+              "explicit.stat_3917489142"
+            ],
+            "fractured": [
+              "fractured.stat_3917489142"
+            ],
+            "implicit": [
+              "implicit.stat_3917489142"
+            ],
+            "rune": [
+              "rune.stat_3917489142"
+            ]
+          }
+        }
+      ],
+      "ordinal": 25,
+      "source_line": 3087,
+      "strategy": "select",
+      "test": [
+        "TowerAugment",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_gain_shrine_buff_every_10_seconds",
+          "ref": "Every 10 seconds, gain a random non-damaging Shrine buff for 20 seconds",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2879778895"
+            ]
+          }
+        },
+        {
+          "internal_id": "gain_shrine_buff_every_10_seconds",
+          "ref": "Every 10 seconds, gain a random non-damaging Shrine buff for 20 seconds",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2625554454"
+            ]
+          }
+        }
+      ],
+      "ordinal": 26,
+      "source_line": 3088,
+      "strategy": "select",
+      "test": [
+        "Two Hand Mace",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "map_abyss_overrun_extra_pits",
+          "ref": "Map contains # additional Abysses",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_3490187949"
+            ],
+            "explicit": [
+              "explicit.stat_3490187949"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_num_extra_abysses",
+          "ref": "Map contains an additional Abyss",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1070816711"
+            ]
+          }
+        }
+      ],
+      "ordinal": 27,
+      "source_line": 3089,
+      "strategy": "select",
+      "test": [
+        "Unique",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_accuracy_rating",
+          "ref": "# to Accuracy Rating",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_691932474"
+            ],
+            "desecrated": [
+              "desecrated.stat_691932474"
+            ],
+            "explicit": [
+              "explicit.stat_691932474"
+            ],
+            "fractured": [
+              "fractured.stat_691932474"
+            ],
+            "rune": [
+              "rune.stat_691932474"
+            ]
+          }
+        },
+        {
+          "internal_id": "accuracy_rating",
+          "ref": "# to Accuracy Rating",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_803737631"
+            ],
+            "desecrated": [
+              "desecrated.stat_803737631"
+            ],
+            "enchant": [
+              "enchant.stat_803737631"
+            ],
+            "explicit": [
+              "explicit.stat_803737631"
+            ],
+            "fractured": [
+              "fractured.stat_803737631"
+            ],
+            "implicit": [
+              "implicit.stat_803737631"
+            ],
+            "rune": [
+              "rune.stat_803737631"
+            ]
+          }
+        }
+      ],
+      "ordinal": 28,
+      "source_line": 3090,
+      "strategy": "select",
+      "test": [
+        "WEAPON",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "base_all_attributes",
+          "ref": "# to all Attributes",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_2897413282"
+            ],
+            "explicit": [
+              "explicit.stat_2897413282"
+            ],
+            "fractured": [
+              "fractured.stat_2897413282"
+            ],
+            "rune": [
+              "rune.stat_2897413282"
+            ]
+          }
+        },
+        {
+          "internal_id": "additional_all_attributes",
+          "ref": "# to all Attributes",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_1379411836"
+            ],
+            "explicit": [
+              "explicit.stat_1379411836"
+            ],
+            "fractured": [
+              "fractured.stat_1379411836"
+            ],
+            "implicit": [
+              "implicit.stat_1379411836"
+            ],
+            "rune": [
+              "rune.stat_1379411836"
+            ]
+          }
+        }
+      ],
+      "ordinal": 29,
+      "source_line": 3091,
+      "strategy": "select",
+      "test": [
+        "WEAPON",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_attack_speed_+%",
+          "ref": "#% increased Attack Speed",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_210067635"
+            ],
+            "desecrated": [
+              "desecrated.stat_210067635"
+            ],
+            "enchant": [
+              "enchant.stat_210067635"
+            ],
+            "explicit": [
+              "explicit.stat_210067635"
+            ],
+            "fractured": [
+              "fractured.stat_210067635"
+            ],
+            "rune": [
+              "rune.stat_210067635"
+            ]
+          }
+        },
+        {
+          "internal_id": "attack_speed_+%",
+          "ref": "#% increased Attack Speed",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_681332047"
+            ],
+            "desecrated": [
+              "desecrated.stat_681332047"
+            ],
+            "explicit": [
+              "explicit.stat_681332047"
+            ],
+            "fractured": [
+              "fractured.stat_681332047"
+            ],
+            "implicit": [
+              "implicit.stat_681332047"
+            ],
+            "rune": [
+              "rune.stat_681332047"
+            ]
+          }
+        }
+      ],
+      "ordinal": 30,
+      "source_line": 3092,
+      "strategy": "select",
+      "test": [
+        "WEAPON",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_critical_strike_chance_+%",
+          "ref": "#% increased Critical Hit Chance",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_2375316951"
+            ],
+            "desecrated": [
+              "desecrated.stat_2375316951"
+            ],
+            "explicit": [
+              "explicit.stat_2375316951"
+            ],
+            "fractured": [
+              "fractured.stat_2375316951"
+            ]
+          }
+        },
+        {
+          "internal_id": "critical_strike_chance_+%",
+          "ref": "#% increased Critical Hit Chance",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_587431675"
+            ],
+            "explicit": [
+              "explicit.stat_587431675"
+            ],
+            "fractured": [
+              "fractured.stat_587431675"
+            ],
+            "rune": [
+              "rune.stat_587431675"
+            ]
+          }
+        }
+      ],
+      "ordinal": 31,
+      "source_line": 3093,
+      "strategy": "select",
+      "test": [
+        "WEAPON",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_weapon_daze_chance_%",
+          "ref": "Dazes on Hit",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2933846633"
+            ],
+            "implicit": [
+              "implicit.stat_2933846633"
+            ]
+          }
+        },
+        {
+          "internal_id": "base_chance_to_daze_%",
+          "ref": "Dazes on Hit",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_3146310524"
+            ],
+            "explicit": [
+              "explicit.stat_3146310524"
+            ],
+            "fractured": [
+              "fractured.stat_3146310524"
+            ]
+          }
+        }
+      ],
+      "ordinal": 32,
+      "source_line": 3094,
+      "strategy": "select",
+      "test": [
+        "WEAPON",
+        null
+      ]
+    },
+    {
+      "members": [
+        {
+          "internal_id": "dodge_roll_base_travel_distance",
+          "ref": "# metre to Dodge Roll distance",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_258119672"
+            ],
+            "explicit": [
+              "explicit.stat_258119672"
+            ],
+            "fractured": [
+              "fractured.stat_258119672"
+            ],
+            "rune": [
+              "rune.stat_258119672"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_player_dodge_roll_base_travel_distance",
+          "ref": "# metre to Dodge Roll distance",
+          "trade_ids": {
+            "sanctum": [
+              "sanctum.stat_1040593638"
+            ]
+          }
+        }
+      ],
+      "ordinal": 33,
+      "source_line": 3095,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "base_maximum_ward",
+          "ref": "# to maximum Runic Ward",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_3336230913"
+            ],
+            "explicit": [
+              "explicit.stat_3336230913"
+            ],
+            "fractured": [
+              "fractured.stat_3336230913"
+            ],
+            "implicit": [
+              "implicit.stat_3336230913"
+            ]
+          }
+        },
+        {
+          "internal_id": "local_ward",
+          "ref": "# to maximum Runic Ward",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_774059442"
+            ],
+            "implicit": [
+              "implicit.stat_774059442"
+            ],
+            "rune": [
+              "rune.stat_774059442"
+            ]
+          }
+        }
+      ],
+      "ordinal": 34,
+      "source_line": 3096,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "base_additional_physical_damage_reduction_%",
+          "ref": "#% additional Physical Damage Reduction",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_3771516363"
+            ],
+            "enchant": [
+              "enchant.stat_3771516363"
+            ],
+            "explicit": [
+              "explicit.stat_3771516363"
+            ],
+            "fractured": [
+              "fractured.stat_3771516363"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_player_base_additional_physical_damage_reduction_%",
+          "ref": "#% additional Physical Damage Reduction",
+          "trade_ids": {
+            "sanctum": [
+              "sanctum.stat_3470883829"
+            ]
+          }
+        }
+      ],
+      "ordinal": 35,
+      "source_line": 3097,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_armour_and_evasion_and_energy_shield_+%",
+          "ref": "#% increased Armour, Evasion and Energy Shield",
+          "trade_ids": {
+            "desecrated": [
+              "desecrated.stat_3523867985"
+            ],
+            "explicit": [
+              "explicit.stat_3523867985"
+            ],
+            "fractured": [
+              "fractured.stat_3523867985"
+            ],
+            "rune": [
+              "rune.stat_3523867985"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_player_armour_evasion_energy_shield_+%",
+          "ref": "#% increased Armour, Evasion and Energy Shield",
+          "trade_ids": {
+            "sanctum": [
+              "sanctum.stat_1016362888"
+            ]
+          }
+        }
+      ],
+      "ordinal": 36,
+      "source_line": 3098,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "base_movement_velocity_+%",
+          "ref": "#% increased Movement Speed",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_2250533757"
+            ],
+            "desecrated": [
+              "desecrated.stat_2250533757"
+            ],
+            "enchant": [
+              "enchant.stat_2250533757"
+            ],
+            "explicit": [
+              "explicit.stat_2250533757"
+            ],
+            "fractured": [
+              "fractured.stat_2250533757"
+            ],
+            "implicit": [
+              "implicit.stat_2250533757"
+            ],
+            "pseudo": [
+              "pseudo.pseudo_increased_movement_speed"
+            ],
+            "rune": [
+              "rune.stat_2250533757"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_players_movement_speed_+%",
+          "ref": "#% increased Movement Speed",
+          "trade_ids": {
+            "sanctum": [
+              "sanctum.stat_1416455556"
+            ]
+          }
+        }
+      ],
+      "ordinal": 37,
+      "source_line": 3099,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "base_slow_potency_+%",
+          "ref": "#% increased Slowing Potency of Debuffs on You",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_924253255"
+            ],
+            "desecrated": [
+              "desecrated.stat_924253255"
+            ],
+            "enchant": [
+              "enchant.stat_924253255"
+            ],
+            "explicit": [
+              "explicit.stat_924253255"
+            ],
+            "fractured": [
+              "fractured.stat_924253255"
+            ],
+            "implicit": [
+              "implicit.stat_924253255"
+            ],
+            "rune": [
+              "rune.stat_924253255"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_player_base_slow_potency_+%",
+          "ref": "#% increased Slowing Potency of Debuffs on You",
+          "trade_ids": {
+            "sanctum": [
+              "sanctum.stat_978111083"
+            ]
+          }
+        }
+      ],
+      "ordinal": 38,
+      "source_line": 3100,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "map_player_energy_shield_+%",
+          "ref": "#% increased maximum Energy Shield",
+          "trade_ids": {
+            "sanctum": [
+              "sanctum.stat_1707887759"
+            ]
+          }
+        },
+        {
+          "internal_id": "maximum_energy_shield_+%",
+          "ref": "#% increased maximum Energy Shield",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_2482852589"
+            ],
+            "desecrated": [
+              "desecrated.stat_2482852589"
+            ],
+            "enchant": [
+              "enchant.stat_2482852589"
+            ],
+            "explicit": [
+              "explicit.stat_2482852589"
+            ],
+            "fractured": [
+              "fractured.stat_2482852589"
+            ]
+          }
+        }
+      ],
+      "ordinal": 39,
+      "source_line": 3101,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "map_player_maximum_life_+%",
+          "ref": "#% increased maximum Life",
+          "trade_ids": {
+            "sanctum": [
+              "sanctum.stat_1200789871"
+            ]
+          }
+        },
+        {
+          "internal_id": "maximum_life_+%",
+          "ref": "#% increased maximum Life",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_983749596"
+            ],
+            "desecrated": [
+              "desecrated.stat_983749596"
+            ],
+            "explicit": [
+              "explicit.stat_983749596"
+            ],
+            "fractured": [
+              "fractured.stat_983749596"
+            ],
+            "implicit": [
+              "implicit.stat_983749596"
+            ],
+            "rune": [
+              "rune.stat_983749596"
+            ]
+          }
+        }
+      ],
+      "ordinal": 40,
+      "source_line": 3102,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "maximum_life_+%_final_from_caster_weapon_runic_ward_socketable",
+          "ref": "#% less maximum Life",
+          "trade_ids": {
+            "rune": [
+              "rune.stat_1020945697"
+            ]
+          }
+        },
+        {
+          "internal_id": "vivisection_maximum_life_+%_final",
+          "ref": "#% less maximum Life",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1633735772"
+            ]
+          }
+        }
+      ],
+      "ordinal": 41,
+      "source_line": 3103,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "local_blackfire_implicit_ignite_duration_+%_final",
+          "ref": "#% more Ignite duration",
+          "trade_ids": {
+            "implicit": [
+              "implicit.stat_586872261"
+            ]
+          }
+        },
+        {
+          "internal_id": "master_at_arms_ignite_duration_+%_final",
+          "ref": "#% more Ignite duration",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1953229354"
+            ]
+          }
+        }
+      ],
+      "ordinal": 42,
+      "source_line": 3104,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "kill_enemy_on_hit_if_under_10%_life",
+          "ref": "Culling Strike",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2524254339"
+            ],
+            "rune": [
+              "rune.stat_2524254339"
+            ]
+          }
+        },
+        {
+          "internal_id": "local_culling_strike",
+          "ref": "Culling Strike",
+          "trade_ids": {
+            "implicit": [
+              "implicit.stat_1574531783"
+            ]
+          }
+        }
+      ],
+      "ordinal": 43,
+      "source_line": 3105,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "map_affliction_secondary_wave_delay_ms_+",
+          "ref": "Delirium Fog in Map lasts # additional seconds before dissipating",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1174954559"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_affliction_secondary_wave_delay_seconds_+",
+          "ref": "Delirium Fog in Map lasts # additional seconds before dissipating",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_3226351972"
+            ]
+          }
+        }
+      ],
+      "ordinal": 44,
+      "source_line": 3106,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "skill.byrnabas_tornado_cold",
+          "ref": "Grants Skill: Level # Storm Caster",
+          "trade_ids": {
+            "skill": [
+              "skill.byrnabas_tornado_cold"
+            ]
+          }
+        },
+        {
+          "internal_id": "skill.byrnabas_tornado_lightning",
+          "ref": "Grants Skill: Level # Storm Caster",
+          "trade_ids": {
+            "skill": [
+              "skill.byrnabas_tornado_lightning"
+            ]
+          }
+        }
+      ],
+      "ordinal": 45,
+      "source_line": 3107,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "base_self_critical_strike_multiplier_-%",
+          "ref": "Hits against you have #% reduced Critical Damage Bonus",
+          "trade_ids": {
+            "crafted": [
+              "crafted.stat_3855016469"
+            ],
+            "desecrated": [
+              "desecrated.stat_3855016469"
+            ],
+            "explicit": [
+              "explicit.stat_3855016469"
+            ],
+            "fractured": [
+              "fractured.stat_3855016469"
+            ],
+            "implicit": [
+              "implicit.stat_3855016469"
+            ],
+            "rune": [
+              "rune.stat_3855016469"
+            ]
+          }
+        },
+        {
+          "internal_id": "map_player_base_self_critical_strike_multiplier_-%",
+          "ref": "Hits against you have #% reduced Critical Damage Bonus",
+          "trade_ids": {
+            "sanctum": [
+              "sanctum.stat_2948404493"
+            ]
+          }
+        }
+      ],
+      "ordinal": 46,
+      "source_line": 3108,
+      "strategy": "trivial-merge"
+    },
+    {
+      "members": [
+        {
+          "internal_id": "enemies_in_presence_are_blinded",
+          "ref": "Enemies in your Presence are Blinded",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_1464727508"
+            ]
+          }
+        },
+        {
+          "internal_id": "enemies_in_presence_are_blinded_by_the_wendigo",
+          "ref": "Enemies in your Presence are Blinded",
+          "trade_ids": {
+            "explicit": [
+              "explicit.stat_2080373320"
+            ]
+          }
+        }
+      ],
+      "ordinal": 47,
+      "source_line": 3109,
+      "strategy": "with-ref",
+      "test": [
+        "Sandstorm Visage",
+        "Vestige of Darkness"
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "source": {
+    "component": "all duplicate Stat resolver groups",
+    "official_stats": {
+      "en_sha256": "2f20d886a43a029bf0d92034e8a83573e18d689c6854173ca33d9446cf963f4d",
+      "ja_sha256": "f1b2b70a9f1eb8cb0ae9dbb9c61523d76449e0e2cc1e4e1f57d8733413a028ab"
+    },
+    "repository": "Kvan7/Exiled-Exchange-2",
+    "revision": "dc19510b9fcd82ca590c67477bde2f0683277904",
+    "selection": {
+      "added_stat_id_count": 17,
+      "current_official_trade_id_count": 271,
+      "group_count": 47,
+      "referenced_trade_id_count": 272,
+      "strategy_counts": {
+        "filter": 1,
+        "only-type": 1,
+        "select": 30,
+        "trivial-merge": 14,
+        "with-ref": 1
+      }
+    }
+  },
+  "stat_entries": [
+    {
+      "id": "crafted.stat_2886964002",
+      "text": {
+        "en": "#% more Spell Damage",
+        "ja": "スペルダメージが#%上昇する"
+      },
+      "type": "crafted"
+    },
+    {
+      "id": "crafted.stat_3217704906",
+      "text": {
+        "en": "#% more Spell Damage",
+        "ja": "スペルダメージが#%上昇する"
+      },
+      "type": "crafted"
+    },
+    {
+      "id": "crafted.stat_586295982",
+      "text": {
+        "en": "#% more Spell Damage",
+        "ja": "スペルダメージが#%上昇する"
+      },
+      "type": "crafted"
+    },
+    {
+      "id": "explicit.stat_1727490735",
+      "text": {
+        "en": "#% more Spell Fire Damage",
+        "ja": "スペル火ダメージが#%上昇する"
+      },
+      "type": "explicit"
+    },
+    {
+      "id": "explicit.stat_1953229354",
+      "text": {
+        "en": "#% more Ignite duration",
+        "ja": "発火の持続時間が#%上昇する"
+      },
+      "type": "explicit"
+    },
+    {
+      "id": "explicit.stat_2648570028",
+      "text": {
+        "en": "Ancestral Bond",
+        "ja": "アンセストラルボンド"
+      },
+      "type": "explicit"
+    },
+    {
+      "id": "explicit.stat_2819922232",
+      "text": {
+        "en": "#% more Spell Fire Damage",
+        "ja": "スペル火ダメージが#%上昇する"
+      },
+      "type": "explicit"
+    },
+    {
+      "id": "explicit.stat_2886964002",
+      "text": {
+        "en": "#% more Spell Damage",
+        "ja": "スペルダメージが#%上昇する"
+      },
+      "type": "explicit"
+    },
+    {
+      "id": "explicit.stat_3217704906",
+      "text": {
+        "en": "#% more Spell Damage",
+        "ja": "スペルダメージが#%上昇する"
+      },
+      "type": "explicit"
+    },
+    {
+      "id": "explicit.stat_346029096",
+      "text": {
+        "en": "Avatar of Fire",
+        "ja": "アバターオブファイヤー"
+      },
+      "type": "explicit"
+    },
+    {
+      "id": "explicit.stat_3849554033",
+      "text": {
+        "en": "Whispers of Doom",
+        "ja": "ウィスパーオブドゥーム"
+      },
+      "type": "explicit"
+    },
+    {
+      "id": "explicit.stat_586295982",
+      "text": {
+        "en": "#% more Spell Damage",
+        "ja": "スペルダメージが#%上昇する"
+      },
+      "type": "explicit"
+    },
+    {
+      "id": "fractured.stat_2886964002",
+      "text": {
+        "en": "#% more Spell Damage",
+        "ja": "スペルダメージが#%上昇する"
+      },
+      "type": "fractured"
+    },
+    {
+      "id": "fractured.stat_3217704906",
+      "text": {
+        "en": "#% more Spell Damage",
+        "ja": "スペルダメージが#%上昇する"
+      },
+      "type": "fractured"
+    },
+    {
+      "id": "fractured.stat_586295982",
+      "text": {
+        "en": "#% more Spell Damage",
+        "ja": "スペルダメージが#%上昇する"
+      },
+      "type": "fractured"
+    },
+    {
+      "id": "implicit.stat_1416406066",
+      "text": {
+        "en": "#% increased Spirit",
+        "ja": "スピリットが#%増加する"
+      },
+      "type": "implicit"
+    },
+    {
+      "id": "implicit.stat_586872261",
+      "text": {
+        "en": "#% more Ignite duration",
+        "ja": "発火の持続時間が#%上昇する"
+      },
+      "type": "implicit"
+    }
+  ]
+}

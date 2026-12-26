@@ -10,13 +10,49 @@ IDENTITY_PATH = (
     Path(__file__).resolve().parents[3] / "data" / "poetore" / "poe2" / "identity_index.json"
 )
 STAT_PATH = IDENTITY_PATH.with_name("stat_index.json")
+STAT_RESOLVERS_PATH = STAT_PATH.with_name("stat_resolvers.json")
 AUGMENT_PATH = IDENTITY_PATH.with_name("augment_index.json")
 RELATED_ITEMS_PATH = IDENTITY_PATH.with_name("related_item_groups.json")
 UNIQUE_CANDIDATES_PATH = IDENTITY_PATH.with_name("unique_candidates.json")
 _POE_CDN_ICON_PREFIX = "https://web.poecdn.com/"
 
+_WEAPON_RESOLVER_CATEGORIES = {
+    "bow", "crossbow", "spear", "flail", "staff", "quarterstaff", "wand",
+    "sceptre", "one_mace", "two_mace", "one_sword", "two_sword", "one_axe",
+    "two_axe", "dagger", "trap", "talisman",
+}
+_ARMOUR_RESOLVER_CATEGORIES = {
+    "body_armour", "boots", "gloves", "helmet", "focus", "buckler", "shield",
+}
+_EE2_WEAPON_IDENTITY_CATEGORIES = {
+    "Bow", "Crossbow", "Spear", "Flail", "Staff", "Warstaff", "Wand",
+    "Sceptre", "One Hand Mace", "Two Hand Mace", "One Hand Sword",
+    "Two Hand Sword", "One Hand Axe", "Two Hand Axe", "Dagger", "Trap",
+    "Talisman",
+}
+_EE2_ARMOUR_IDENTITY_CATEGORIES = {
+    "Body Armour", "Boots", "Gloves", "Helmet", "Focus", "Buckler",
+    "Shield", "Targe", "CrestShield",
+}
+_EE2_CATEGORY_BY_CATEGORY = {
+    "bow": "Bow", "crossbow": "Crossbow", "spear": "Spear", "flail": "Flail",
+    "staff": "Staff", "quarterstaff": "Warstaff", "wand": "Wand",
+    "sceptre": "Sceptre", "one_mace": "One Hand Mace", "two_mace": "Two Hand Mace",
+    "one_sword": "One Hand Sword", "two_sword": "Two Hand Sword",
+    "one_axe": "One Hand Axe", "two_axe": "Two Hand Axe", "dagger": "Dagger",
+    "trap": "Trap", "focus": "Focus", "buckler": "Buckler", "shield": "Shield",
+    "body_armour": "Body Armour", "helmet": "Helmet", "gloves": "Gloves",
+    "boots": "Boots", "amulet": "Amulet", "belt": "Belt", "ring": "Ring",
+    "life_flask": "Flask", "mana_flask": "Flask", "charm": "Charm",
+    "jewel": "Jewel", "relic": "Sanctum Relic",
+    "tablet": "TowerAugment",
+}
+
 _STAT_SCOPE_SUFFIXES = {
     "jewel": ("Jewel", "ジュエル"),
+    "life_flask": ("Flask", "フラスコ"),
+    "mana_flask": ("Flask", "フラスコ"),
+    "charm": ("Charm", "チャーム"),
 }
 
 _MATCHER_BUILD_LOCK = threading.RLock()
@@ -68,6 +104,12 @@ _MINION_REVIVE_SLOWER_JA_PATTERN = re.compile(
 )
 _MINION_REVIVE_SLOWER_EN_PATTERN = re.compile(
     r"^Minions Revive (\d+(?:\.\d+)?)% slower$", re.IGNORECASE,
+)
+_CHARM_CHARGES_USED_INCREASED_JA_PATTERN = re.compile(
+    r"^チャームの使用チャージが([-+]?\d+(?:\.\d+)?)%増加する$"
+)
+_CHARM_CHARGES_USED_INCREASED_EN_PATTERN = re.compile(
+    r"^([-+]?\d+(?:\.\d+)?)% increased Charm Charges used$", re.IGNORECASE,
 )
 _DAGGER_BLEEDING_JA_PATTERN = re.compile(
     r"^この武器による奇襲ヒットは出血を付与する$"
@@ -353,7 +395,193 @@ def stat_ids() -> frozenset[str]:
 def stat_entries() -> tuple[dict, ...]:
     """Return the bundled PoE2 Trade stat catalog in official source order."""
     payload = json.loads(STAT_PATH.read_text(encoding="utf-8"))
-    return tuple(payload.get("entries", ()))
+    entries = list(payload.get("entries", ()))
+    known = {str(row.get("id") or "") for row in entries}
+    for row in stat_resolver_payload().get("stat_entries", ()):
+        stat_id = str(row.get("id") or "")
+        if stat_id and stat_id not in known:
+            entries.append(row)
+            known.add(stat_id)
+    return tuple(entries)
+
+
+@lru_cache(maxsize=1)
+def stat_resolver_payload() -> dict:
+    payload = json.loads(STAT_RESOLVERS_PATH.read_text(encoding="utf-8"))
+    groups = payload.get("groups") or ()
+    if payload.get("schema_version") != 1 or len(groups) != 47:
+        raise ValueError("PoE2 Stat resolver data must contain all 47 EE2 groups")
+    return payload
+
+
+def _resolver_category_matches(
+    expected: object,
+    item_category: str | None,
+    identity_category: str | None,
+    base_type: str | None,
+) -> bool:
+    if not isinstance(expected, str) or not item_category:
+        return False
+    if expected == "WEAPON":
+        if identity_category:
+            return identity_category in _EE2_WEAPON_IDENTITY_CATEGORIES
+        return item_category in _WEAPON_RESOLVER_CATEGORIES
+    if expected == "ARMOUR":
+        if identity_category:
+            return identity_category in _EE2_ARMOUR_IDENTITY_CATEGORIES
+        return item_category in _ARMOUR_RESOLVER_CATEGORIES
+    if expected == "Overseer Tablet":
+        return item_category == "tablet" and base_type == "Overseer Tablet"
+    if identity_category:
+        actual = (
+            "Sanctum Relic" if item_category == "relic" else identity_category
+        )
+        return actual == expected
+    return _EE2_CATEGORY_BY_CATEGORY.get(item_category) == expected
+
+
+def _resolver_rarity_matches(expected: object, rarity: str | None) -> bool:
+    if not isinstance(expected, str) or not rarity:
+        return False
+    normalized = {
+        "ユニーク": "Unique", "レア": "Rare", "マジック": "Magic",
+        "ノーマル": "Normal",
+    }.get(rarity, rarity.title())
+    return normalized == expected
+
+
+@lru_cache(maxsize=1)
+def _stat_resolver_group_by_id() -> dict[str, dict]:
+    result = {}
+    for group in stat_resolver_payload()["groups"]:
+        for member in group.get("members") or ():
+            for stat_ids in (member.get("trade_ids") or {}).values():
+                for stat_id in stat_ids or ():
+                    result[str(stat_id)] = group
+    return result
+
+
+def resolve_stat_group_candidates(
+    candidates: tuple[tuple[dict, tuple[float, ...]], ...],
+    *,
+    item_category: str | None,
+    identity_category: str | None = None,
+    rarity: str | None,
+    ref_name: str | None,
+    modifier_type: str | None,
+    base_type: str | None,
+) -> tuple[tuple[dict, tuple[float, ...]] | None, tuple[str, ...]] | None:
+    """Apply all 47 EE2 duplicate-Stat resolvers to matched Trade candidates.
+
+    ``None`` means the candidates do not belong to a reviewed resolver group.
+    A handled group can return no selected row when EE2 itself has no matching
+    category/fallback. ``alternative ids`` are same-namespace IDs that Trade2
+    must receive as an OR count group for ``trivial-merge``.
+    """
+    if not candidates:
+        return None
+    candidate_ids = [str(row[0].get("id") or "") for row in candidates]
+    groups = {
+        id(group): group
+        for stat_id in candidate_ids
+        if (group := _stat_resolver_group_by_id().get(stat_id)) is not None
+    }
+    if len(groups) != 1:
+        return None
+    group = next(iter(groups.values()))
+    by_id = {str(row[0].get("id") or ""): row for row in candidates}
+    supported = []
+    for index, member in enumerate(group.get("members") or ()):
+        member_ids = tuple(
+            str(stat_id)
+            for stat_ids in (member.get("trade_ids") or {}).values()
+            for stat_id in stat_ids or ()
+        )
+        rows = tuple(by_id[stat_id] for stat_id in member_ids if stat_id in by_id)
+        if rows:
+            supported.append((index, member, rows))
+    if not supported:
+        return (None, ())
+
+    strategy = group.get("strategy")
+    if strategy == "trivial-merge":
+        rows = tuple(row for _index, _member, member_rows in supported for row in member_rows)
+        primary = rows[0]
+        alternatives = tuple(
+            stat_id for stat_id in (str(row[0].get("id") or "") for row in rows[1:])
+            if stat_id != str(primary[0].get("id") or "")
+        )
+        return primary, alternatives
+
+    tests = group.get("test") or ()
+    filtered_tests = [(index, tests[index]) for index, _member, _rows in supported]
+    selected_index = None
+    if strategy in {"select", "filter"}:
+        selected_index = next((
+            index for index, expected in filtered_tests
+            if expected is not None and _resolver_category_matches(
+                expected, item_category, identity_category, base_type,
+            )
+        ), None)
+        if selected_index is None and strategy == "select":
+            selected_index = next((
+                index for index, expected in filtered_tests
+                if expected is not None and _resolver_rarity_matches(expected, rarity)
+            ), None)
+        if selected_index is None:
+            selected_index = next((
+                index for index, expected in filtered_tests if expected is None
+            ), None)
+        if strategy == "filter":
+            eligible = {
+                index for index, expected in filtered_tests
+                if (
+                    _resolver_category_matches(
+                        expected, item_category, identity_category, base_type,
+                    )
+                    if any(
+                        _resolver_category_matches(
+                            value, item_category, identity_category, base_type,
+                        )
+                        for _idx, value in filtered_tests if value is not None
+                    )
+                    else expected is None
+                )
+            }
+            selected_index = next((
+                index for index, _member, rows in supported
+                if index in eligible and rows
+            ), None)
+    elif strategy == "only-type":
+        namespace = "rune" if modifier_type == "augment" else modifier_type
+        selected_index = next((
+            index for index, expected in filtered_tests
+            if isinstance(expected, dict)
+            and namespace in expected
+            and _resolver_category_matches(
+                expected[namespace], item_category, identity_category, base_type,
+            )
+        ), None)
+        if selected_index is None:
+            selected_index = next((
+                index for index, expected in filtered_tests if expected is None
+            ), None)
+    elif strategy == "with-ref":
+        selected_index = next((
+            index for index, expected in filtered_tests
+            if expected is not None and expected == ref_name
+        ), None)
+        if selected_index is None:
+            selected_index = next((
+                index for index, expected in filtered_tests if expected is None
+            ), None)
+    else:
+        raise ValueError(f"unsupported PoE2 Stat resolver strategy: {strategy}")
+
+    selected = next((
+        rows[0] for index, _member, rows in supported if index == selected_index
+    ), None)
+    return selected, ()
 
 
 def explicit_variant_id(stat_id: str | None) -> str | None:
@@ -630,6 +858,19 @@ def resolve_stat_line_candidates(
         inverted = _REDUCED_WORD_PATTERN.sub("increased", comparable)
         inverted = inverted.replace("減少する", "増加する")
         inverted = inverted.replace("低下する", "上昇する")
+        if inverted != comparable:
+            resolved = collect(inverted, -1.0)
+    if not resolved:
+        # Ingenuity rolls Charm Charges used across zero. Trade2 publishes the
+        # canonical Stat only as `reduced`, while negative rolls are rendered
+        # in detailed copy as a positive `increased` value. Map that exact
+        # bilingual wording back to the canonical Stat and preserve its sign.
+        inverted = _CHARM_CHARGES_USED_INCREASED_JA_PATTERN.sub(
+            r"チャームの使用チャージが\1%減少する", comparable,
+        )
+        inverted = _CHARM_CHARGES_USED_INCREASED_EN_PATTERN.sub(
+            r"\1% reduced Charm Charges used", inverted,
+        )
         if inverted != comparable:
             resolved = collect(inverted, -1.0)
     if not resolved:

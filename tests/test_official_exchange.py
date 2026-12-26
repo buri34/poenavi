@@ -9,6 +9,7 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
+from src.poetore import exchange_tls
 from src.poetore import official_exchange
 from src.poetore.official_exchange import (
     CHAOS,
@@ -138,9 +139,9 @@ def test_official_exchange_retries_expired_certificate_with_certifi(monkeypatch)
         return io.BytesIO(b'{"markets": []}')
 
     monkeypatch.setattr(official_exchange, "urlopen", fake_urlopen)
-    monkeypatch.setattr(official_exchange.certifi, "where", lambda: "/ca/certifi.pem")
+    monkeypatch.setattr(exchange_tls.certifi, "where", lambda: "/ca/certifi.pem")
     monkeypatch.setattr(
-        official_exchange.ssl,
+        exchange_tls.ssl,
         "create_default_context",
         lambda *, cafile: fallback_context if cafile == "/ca/certifi.pem" else None,
     )
@@ -281,9 +282,9 @@ def test_official_exchange_retries_untrusted_issuer_with_certifi(monkeypatch):
         return io.BytesIO(b'{}')
 
     monkeypatch.setattr(official_exchange, "urlopen", fake_urlopen)
-    monkeypatch.setattr(official_exchange.certifi, "where", lambda: "/ca/certifi.pem")
+    monkeypatch.setattr(exchange_tls.certifi, "where", lambda: "/ca/certifi.pem")
     monkeypatch.setattr(
-        official_exchange.ssl,
+        exchange_tls.ssl,
         "create_default_context",
         lambda *, cafile: f"context:{cafile}",
     )
@@ -312,7 +313,7 @@ def test_official_exchange_does_not_fallback_for_other_tls_failures(
 
     monkeypatch.setattr(official_exchange, "urlopen", fake_urlopen)
     monkeypatch.setattr(
-        official_exchange.ssl,
+        exchange_tls.ssl,
         "create_default_context",
         lambda **_kwargs: pytest.fail("certifi fallback must not run"),
     )

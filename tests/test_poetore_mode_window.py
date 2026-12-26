@@ -645,6 +645,7 @@ def test_poetore_mode_starts_capture_and_stash_scroll_services_for_poe2():
     assert "poetore_capture" in supplied_hotkeys
     assert "poetore_auto_hide" in supplied_hotkeys
     assert "map_check" not in supplied_hotkeys
+    assert "monastery" not in supplied_hotkeys
     assert not window.map_mods_button.isVisibleTo(window)
     stash_class.assert_called_once_with(enabled=True)
     prepare_window.assert_called_once_with(window, prewarm=False)

@@ -34,6 +34,8 @@ def test_poetore_hotkeys_follow_feature_support():
     assert is_feature_hotkey_supported("start_stop", POE2)
     assert is_feature_hotkey_supported("map_check", POE1)
     assert not is_feature_hotkey_supported("map_check", POE2)
+    assert is_feature_hotkey_supported("monastery", POE1)
+    assert not is_feature_hotkey_supported("monastery", POE2)
     assert is_feature_hotkey_supported("gem_shop_search", POE1)
     assert not is_feature_hotkey_supported("gem_shop_search", POE2)
     assert not is_feature_hotkey_supported("expedition_reward_ocr", POE1)

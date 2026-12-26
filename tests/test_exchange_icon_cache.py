@@ -1,7 +1,12 @@
 import base64
+import io
+import ssl
 import threading
 import time
 import zlib
+from urllib.error import URLError
+
+from src.poetore import exchange_icon_cache
 
 from src.poetore.exchange_catalog import (
     bundled_exchange_icon_path,
@@ -247,3 +252,31 @@ def test_network_fetch_never_runs_on_requesting_thread(tmp_path):
     future.result(timeout=2)
     cache.close()
     assert fetch_thread != [caller_thread]
+
+
+def test_remote_icon_cached_after_certificate_fallback(monkeypatch, tmp_path):
+    calls = []
+
+    def open_icon(request, **kwargs):
+        assert request.full_url == URL
+        calls.append(kwargs)
+        if len(calls) == 1:
+            error = ssl.SSLCertVerificationError(1, "certificate has expired")
+            error.verify_code = 10
+            raise URLError(error)
+        response = io.BytesIO(PNG_1X1)
+        response.headers = {"Content-Length": str(len(PNG_1X1))}
+        return response
+
+    monkeypatch.setattr(exchange_icon_cache, "urlopen", open_icon)
+    cache = ExchangeIconCache(tmp_path)
+    try:
+        result = cache.request("remote", URL).result(timeout=5)
+    finally:
+        cache.close()
+
+    assert result.source == "network"
+    assert result.path.read_bytes() == PNG_1X1
+    assert len(calls) == 2
+    assert calls[0] == {"timeout": 20}
+    assert calls[1]["context"].verify_mode == ssl.CERT_REQUIRED

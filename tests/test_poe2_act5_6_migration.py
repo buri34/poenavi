@@ -5,7 +5,12 @@ from unittest.mock import Mock
 import pytest
 
 from src.ui.main_window import MainWindow
-from src.utils.guide_data import get_zone_guide, is_poe2_second_visit_zone
+from src.utils.guide_data import (
+    POE2_ACT5_SECOND_VISIT_REQUIREMENTS,
+    derive_guide_visit,
+    get_zone_guide,
+    is_poe2_second_visit_zone,
+)
 from src.utils.poe_version_data import POE2, get_town_zones
 from src.utils.zone_data_poe2 import DEFAULT_ZONE_DATA_POE2
 
@@ -206,6 +211,71 @@ def test_second_visit_zones_switch_guide_in_japanese_and_english(
         assert window.zone_visit_counts[zone_id] == 2
         v2_html = window.guide_text_label.setText.call_args.args[0]
         assert v2_fragment in v2_html
+
+
+@pytest.mark.parametrize(
+    "zone_id,required_zone_id,first_name,required_name,v1_fragment,v2_fragment",
+    [
+        (
+            "poe2_act5_area05",
+            "poe2_act5_area06",
+            "パトロンプラザ",
+            "大闘技場",
+            "大闘技場",
+            "永遠なる万神殿",
+        ),
+        (
+            "poe2_act5_area08",
+            "poe2_act5_area09",
+            "聖なる墓地",
+            "感染した納骨堂",
+            "感染した納骨堂",
+            "セシリアの庭園",
+        ),
+        (
+            "poe2_act5_area11",
+            "poe2_act5_area12",
+            "堕ちたる屋敷",
+            "快楽の巣窟",
+            "快楽の巣窟",
+            "ハイテンプラーの屋敷",
+        ),
+    ],
+)
+def test_second_visit_guide_requires_the_matching_side_area(
+    runtime_zone_master,
+    poe2_guide_data,
+    zone_id,
+    required_zone_id,
+    first_name,
+    required_name,
+    v1_fragment,
+    v2_fragment,
+):
+    assert POE2_ACT5_SECOND_VISIT_REQUIREMENTS[zone_id] == required_zone_id
+    runtime_zones = runtime_zone_master["zone_data_by_version"][POE2]
+    runtime_towns = runtime_zone_master["town_zones_by_version"][POE2]
+    window = _make_poe2_window(runtime_zones, runtime_towns, poe2_guide_data)
+
+    window.on_zone_entered(first_name)
+    window.on_zone_entered("セオポリスのスラム")
+    window.on_zone_entered(first_name)
+
+    assert window.zone_visit_counts[zone_id] == 2
+    assert window.zone_visit_counts.get(required_zone_id, 0) == 0
+    assert derive_guide_visit(zone_id, 2, window.zone_visit_counts) == 1
+    before_required_html = window.guide_text_label.setText.call_args.args[0]
+    assert v1_fragment in before_required_html
+    assert v2_fragment not in before_required_html
+
+    window.on_zone_entered(required_name)
+    window.on_zone_entered(first_name)
+
+    assert window.zone_visit_counts[zone_id] == 3
+    assert window.zone_visit_counts[required_zone_id] == 1
+    assert derive_guide_visit(zone_id, 3, window.zone_visit_counts) == 3
+    after_required_html = window.guide_text_label.setText.call_args.args[0]
+    assert v2_fragment in after_required_html
 
 
 @pytest.mark.parametrize("zone_name", ["残骸", "All That Remains"])

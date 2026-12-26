@@ -38,6 +38,9 @@ NULL_TRAP_FIXTURE = Path(__file__).parent / "fixtures" / "poe2" / "null_trap_ja.
 LOCAL_CRIT_DAGGER_FIXTURE = (
     Path(__file__).parent / "fixtures" / "poe2" / "rare_dagger_local_critical_chance_ja.txt"
 )
+CHERNOBOGS_PILLAR_FIXTURE = (
+    Path(__file__).parent / "fixtures" / "poe2" / "chernobogs_pillar_ja.txt"
+)
 GEM_REVIEWED_OVERRIDES = (
     Path(__file__).parents[1] / "scripts" / "poetore-poe2-gem-reviewed-overrides.json"
 )
@@ -2307,7 +2310,7 @@ def test_base_granted_skill_without_trade_stat_is_not_displayed_or_searched():
     )
 
 
-def test_level_less_granted_skill_with_trade_stat_is_visible_and_searchable():
+def test_level_less_granted_skill_with_trade_stat_is_visible_but_unchecked():
     item = parse_item_text("""アイテムクラス: バックラー
 レアリティ: マジック
 古代のバックラー
@@ -2325,13 +2328,38 @@ def test_level_less_granted_skill_with_trade_stat_is_visible_and_searchable():
 
     assert skill.text == "スキルを付与: パリィ"
     assert skill.read_value is None
-    assert skill.enabled is True
+    assert skill.enabled is False
     assert skill.hidden_reason == ""
 
     query = build_search_query(item, stat_filters=rows)["query"]
-    assert {row["id"]: row for row in query["stats"][0]["filters"]}[
-        "skill.parry"
-    ] == {"id": "skill.parry"}
+    assert not any(
+        row["id"] == "skill.parry"
+        for group in query["stats"] for row in group["filters"]
+    )
+
+
+def test_chernobogs_pillar_omits_unindexed_raise_shield_by_default():
+    item = parse_item_text(CHERNOBOGS_PILLAR_FIXTURE.read_text(encoding="utf-8"))
+    rows = poe2_trade_filters(item)
+    skill = next(row for row in rows if row.stat_id == "skill.shield_block")
+    query = build_search_query(item, stat_filters=rows)["query"]
+    sent_ids = {
+        row["id"]
+        for group in query["stats"] for row in group["filters"]
+    }
+
+    assert (item.name, item.base_type) == (
+        "Chernobog's Pillar", "Blacksteel Tower Shield",
+    )
+    assert skill.read_value is None
+    assert skill.enabled is False
+    assert "skill.shield_block" not in sent_ids
+    assert {
+        "explicit.stat_1062208444",
+        "explicit.stat_3372524247",
+        "explicit.stat_2923486259",
+        "explicit.stat_915769802",
+    } <= sent_ids
 
 
 def test_absent_amulet_exposes_low_level_rhoa_mount_from_actual_copy_text():

@@ -758,6 +758,10 @@ class TradeStatFilter:
     source_contributions: tuple[float | None, ...] = ()
     source_headings: tuple[str, ...] = ()
     alternative_stat_ids: tuple[str, ...] = ()
+    # Same-meaning Trade IDs that must be emitted as one OR/count condition.
+    # Unlike ``alternative_stat_ids`` these are runtime resolver output, not
+    # audit/display candidates.
+    or_stat_ids: tuple[str, ...] = ()
     # One UI row can switch between equivalent Trade stats while preserving
     # its editable min/max inputs.  Each entry is (stat id, label, read value).
     stat_choices: tuple[tuple[str, str, float], ...] = ()

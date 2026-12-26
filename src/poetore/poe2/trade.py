@@ -226,7 +226,16 @@ def _stat_groups_from_modifiers(modifiers) -> list[dict]:
         if not modifier.stat_id:
             continue
         value = trade_stat_value(modifier.values)
-        direct.append(_trade_filter_row(modifier.stat_id, value))
+        alternatives = tuple(dict.fromkeys(modifier.stat_ids or (modifier.stat_id,)))
+        if len(alternatives) > 1:
+            groups.append({
+                "type": "count", "value": {"min": 1},
+                "filters": [
+                    _trade_filter_row(stat_id, value) for stat_id in alternatives
+                ],
+            })
+        else:
+            direct.append(_trade_filter_row(modifier.stat_id, value))
     return groups
 
 
@@ -247,8 +256,14 @@ def _stat_groups_from_filters(filters) -> list[dict]:
                 -maximum if maximum is not None else None,
                 -minimum if minimum is not None else None,
             )
-        alternatives = tuple(dict.fromkeys((row.stat_id, *row.alternative_stat_ids)))
-        if row.kind == "virtual-rune" and len(alternatives) > 1:
+        alternatives = tuple(dict.fromkeys((
+            row.stat_id,
+            *(
+                row.alternative_stat_ids
+                if row.kind == "virtual-rune" else row.or_stat_ids
+            ),
+        )))
+        if len(alternatives) > 1 and row.group_type != "not":
             groups.append({
                 "type": "count", "value": {"min": 1},
                 "filters": [
@@ -1075,6 +1090,17 @@ def _poe2_modifier_rows(
         original_id = modifier.stat_id
         converted = explicit_variant_id(original_id) if normalize_special else None
         stat_id = converted or original_id
+        alternative_stat_ids = tuple(
+            dict.fromkeys(
+                converted_id or candidate_id
+                for candidate_id in modifier.stat_ids[1:]
+                if (
+                    converted_id := (
+                        explicit_variant_id(candidate_id) if normalize_special else None
+                    )
+                ) is not None or candidate_id != stat_id
+            )
+        )
         value = trade_stat_value(modifier.values)
         timeless_seed = (
             item.category == "jewel"
@@ -1093,17 +1119,23 @@ def _poe2_modifier_rows(
             "explicit" if converted else modifier.kind,
             # Awakened-style rare searches expose direct mods as optional
             # alternatives while selecting only the high-value aggregates.
+            # Trade2 publishes IDs for some level-less base-granted skills
+            # (for example Raise Shield and Parry) but does not index listings
+            # under them. Keep those rows visible without making every exact
+            # base/name search return zero results.
             enabled=(
-                modifier.kind == "skill"
+                (modifier.kind == "skill" and value is not None)
                 or (
-                    (
-                        item.category != "waystone"
-                        and not _uses_awakened_rare_defaults(item)
-                    ) or (
-                        preset == PRESET_FINISHED
-                        and _uses_awakened_rare_defaults(item)
-                        and modifier.tier == 1
-                        and _is_priority_t1_finished_modifier(modifier.ref)
+                    modifier.kind != "skill" and (
+                        (
+                            item.category != "waystone"
+                            and not _uses_awakened_rare_defaults(item)
+                        ) or (
+                            preset == PRESET_FINISHED
+                            and _uses_awakened_rare_defaults(item)
+                            and modifier.tier == 1
+                            and _is_priority_t1_finished_modifier(modifier.ref)
+                        )
                     )
                 )
             ),
@@ -1114,6 +1146,7 @@ def _poe2_modifier_rows(
             tier=modifier.tier, affix=modifier.affix,
             exact=timeless_seed,
             provenance_tags=provenance_tags,
+            or_stat_ids=alternative_stat_ids,
         )
         position = positions.get(stat_id)
         cross_affix_duplicate = (

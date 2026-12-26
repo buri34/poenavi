@@ -237,6 +237,38 @@ def test_reviewed_legacy_stat_text_alias_resolves_to_current_id():
     assert expected in _signature(legacy)
 
 
+def test_blink_duplicate_text_resolver_selects_reservation_stat_for_amulet():
+    metadata.resolve_stat_line_candidates.cache_clear()
+    rows = metadata.resolve_stat_line_candidates(
+        "スキルを付与: レベル19 ブリンク",
+        preferred_type="skill",
+        item_category="amulet",
+    )
+
+    selected, alternatives = metadata.resolve_stat_group_candidates(
+        rows, item_category="amulet", rarity="rare", ref_name=None,
+        modifier_type="skill", base_type="Portent Amulet",
+    )
+    assert _signature((selected,)) == (("skill.blink_reservation", (19.0,)),)
+    assert alternatives == ()
+
+
+def test_blink_duplicate_text_resolver_selects_body_armour_stat():
+    metadata.resolve_stat_line_candidates.cache_clear()
+    rows = metadata.resolve_stat_line_candidates(
+        "スキルを付与: レベル19 ブリンク",
+        preferred_type="skill",
+        item_category="body_armour",
+    )
+
+    selected, alternatives = metadata.resolve_stat_group_candidates(
+        rows, item_category="body_armour", rarity="unique", ref_name=None,
+        modifier_type="skill", base_type="Test Body Armour",
+    )
+    assert _signature((selected,)) == (("skill.blink", (19.0,)),)
+    assert alternatives == ()
+
+
 def test_prewarm_metadata_deduplicates_regex_compilation(monkeypatch):
     import re
 

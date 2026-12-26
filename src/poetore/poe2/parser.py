@@ -10,6 +10,7 @@ from .metadata import (
     resolve_identity,
     resolve_identity_candidates,
     resolve_identity_fragments,
+    resolve_stat_group_candidates,
     resolve_stat_line_candidates,
 )
 
@@ -300,6 +301,10 @@ _LOCAL_AFFIX_CATEGORIES = {
     "wand", "sceptre", "one_mace", "two_mace", "one_sword", "two_sword",
     "one_axe", "two_axe", "dagger", "trap", "talisman", "buckler", "shield", "body_armour",
     "helmet", "gloves", "boots", "quiver",
+}
+_LOCAL_STAT_LINE_KINDS = {
+    "explicit", "fractured", "crafted", "desecrated", "enchant", "implicit",
+    "augment",
 }
 _WEAPON_LOCAL_AFFIX_CATEGORIES = {
     "bow", "crossbow", "spear", "flail", "staff", "quarterstaff", "wand",
@@ -1150,7 +1155,7 @@ def parse_item_text(text: str) -> ParsedItem:
             standalone_augment_sections.add(section_index)
         scoped_affix = (
             category in _LOCAL_AFFIX_CATEGORIES
-            and line_kind in {"explicit", "fractured", "crafted", "desecrated"}
+            and line_kind in _LOCAL_STAT_LINE_KINDS
         )
         # Compact Stat metadata uses `type=augment` for IDs in the `rune.*`
         # namespace. Prefer by metadata type, not by ID namespace; using
@@ -1172,7 +1177,20 @@ def parse_item_text(text: str) -> ParsedItem:
                 consumed_line_indexes.update(
                     range(line_index + 1, candidate_index + 1)
                 )
-        resolved = _select_scoped_stat_candidate(candidates, category, line_kind)
+        group_resolution = resolve_stat_group_candidates(
+            candidates,
+            item_category=category,
+            identity_category=identity_category,
+            rarity=rarity,
+            ref_name=name or None,
+            modifier_type=preferred_stat_type,
+            base_type=base_type or None,
+        )
+        if group_resolution is None:
+            resolved = _select_scoped_stat_candidate(candidates, category, line_kind)
+            alternative_stat_ids = ()
+        else:
+            resolved, alternative_stat_ids = group_resolution
         if resolved:
             entry, values = resolved
             raw_stat_id = str(entry.get("id", ""))
@@ -1193,6 +1211,10 @@ def parse_item_text(text: str) -> ParsedItem:
                 ref=str((entry.get("text") or {}).get("en", line)),
                 stat_id=raw_stat_id, confidence=1.0,
                 roll_min=roll_min, roll_max=roll_max, better=better,
+                stat_ids=(
+                    tuple(dict.fromkeys((raw_stat_id, *alternative_stat_ids)))
+                    if alternative_stat_ids else ()
+                ),
             ))
             if line_kind in {"augment", "desecrated", "fractured", "crafted", "sanctified"}:
                 flags.add(line_kind)
