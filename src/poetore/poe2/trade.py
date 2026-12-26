@@ -11,6 +11,7 @@ import time
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
+from ..categories import is_equipment_category
 from ..models import ParsedItem
 from ..performance import record_trade_api_event
 from ..trade import (
@@ -752,6 +753,7 @@ def _poe2_item_property_filters(item: ParsedItem) -> tuple[TradeStatFilter, ...]
     return tuple(rows)
 
 
+_ELEMENTAL_RESISTANCE_TOTAL_ID = "pseudo.pseudo_total_elemental_resistance"
 _RESISTANCE_REFS = {
     "#% to All Resistances": (("fire", "cold", "lightning", "chaos"),),
     "#% to all Elemental Resistances": (("fire", "cold", "lightning"),),
@@ -848,7 +850,7 @@ def _poe2_pseudo_filters(item: ParsedItem) -> tuple[tuple[TradeStatFilter, ...],
         hidden_reason="元素耐性合計と比べて付加価値が小さい",
     )
     add(
-        "pseudo.pseudo_total_elemental_resistance", "元素耐性合計",
+        _ELEMENTAL_RESISTANCE_TOTAL_ID, "元素耐性合計",
         resistances["fire"] + resistances["cold"] + resistances["lightning"],
         awakened_defaults, elemental_sources, keep_single=True,
     )
@@ -1214,9 +1216,15 @@ def _is_priority_t1_finished_modifier(ref: str) -> bool:
 
 def _poe2_base_modifier_rows(
     item: ParsedItem, modifier_rows: tuple[TradeStatFilter, ...],
+    pseudos: tuple[TradeStatFilter, ...],
 ) -> tuple[TradeStatFilter, ...]:
     """Apply the selected Exact/Base defaults for non-unique equipment."""
     keep_normal_explicit = item.rarity.casefold() in {"magic", "マジック"}
+    elemental_total = next(
+        (row for row in pseudos if row.stat_id == _ELEMENTAL_RESISTANCE_TOTAL_ID),
+        None,
+    ) if keep_normal_explicit and is_equipment_category(item.category) else None
+    has_elemental_explicit = enable_elemental_total = False
     result = []
     for row in modifier_rows:
         if row.kind == "fractured":
@@ -1224,7 +1232,17 @@ def _poe2_base_modifier_rows(
         elif row.kind in {"crafted", "desecrated"}:
             result.append(replace(row, enabled=False))
         elif row.kind == "explicit" and keep_normal_explicit:
-            result.append(replace(row, enabled=row.tier in {1, 2}))
+            enabled = row.tier in {1, 2}
+            groups = _RESISTANCE_REFS.get(row.ref, ())
+            if elemental_total is not None and groups and all(
+                "chaos" not in group for group in groups
+            ):
+                has_elemental_explicit = True
+                enable_elemental_total |= enabled
+                enabled = False
+            result.append(replace(row, enabled=enabled))
+    if has_elemental_explicit and elemental_total is not None:
+        result.append(replace(elemental_total, enabled=enable_elemental_total))
     return tuple(result)
 
 
@@ -1457,7 +1475,7 @@ def poe2_trade_filters(
     if preset == PRESET_BASE:
         state_rows = tuple(row for row in filters if row.kind == "state")
         base_filters = (
-            _poe2_base_modifier_rows(item, modifier_rows)
+            _poe2_base_modifier_rows(item, modifier_rows, pseudos)
             + _poe2_empty_affix_filters(item, enabled=True)
             + state_rows
         )
