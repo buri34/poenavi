@@ -4272,3 +4272,45 @@ def test_unrevealed_count_is_editable_and_zero_keeps_veiled_state_only():
     assert query["filters"]["misc_filters"]["filters"]["veiled"] == {
         "option": "true",
     }
+
+
+@pytest.mark.parametrize(("ring", "option"), [
+    ("極小", 1), ("小型", 2), ("中小型", 3), ("中型", 4),
+    ("中大型", 5), ("大型", 6), ("特大", 7), ("巨大", 8),
+])
+def test_controlled_metamorphosis_ring_stays_visible_and_filters_exact_size(ring, option):
+    item = parse_item_text(f"""アイテムクラス: ジュエル
+レアリティ: ユニーク
+制御された変質
+ダイヤモンド
+--------
+個数制限: 1
+半径: 変更可能 (augmented)
+--------
+アイテムレベル: 84
+--------
+{{ ユニークモッド }}
+{ring}リング内のパッシブにだけ影響する (極小-巨大リング) — スケールできない値
+{{ ユニークモッド }}
+範囲内のパッシブはツリーと繋げることなく割り当てることができる — スケールできない値
+{{ ユニークモッド — 元素, 火, 冷気, 雷, 耐性 }}
+全ての元素耐性 -18(-20--5)%
+--------
+我らの世界は死に向かっていたが、我らは生き残ることを選んだ。
+内なる鎖を破ったのだ。
+--------
+パッシブツリーで割り当てられたジュエルソケットにはめる。右クリックしてソケットから取り外すことができる。
+""")
+    stat_id = f"explicit.stat_3642528642|{option}"
+    assert item.category == "jewel"
+    mod, = [mod for mod in item.modifiers if mod.stat_id == stat_id]
+    assert mod.values == ()
+    rows = poe2_trade_filters(item)
+    row, = [row for row in rows if row.stat_id == stat_id]
+    assert not row.hidden_reason
+    assert row.enabled
+    assert row.text.startswith(f"{ring}リング")
+    stats = build_search_query(item, stat_filters=rows)["query"]["stats"]
+    assert [f for g in stats for f in g["filters"] if "3642528642" in f["id"]] == [
+        {"id": stat_id},
+    ]

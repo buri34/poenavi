@@ -1391,6 +1391,9 @@ def _apply_poe2_hidden_candidate_rules(
             and not (row.kind == "implicit" and item.category == "jewel")
             and row.ref != "# uses remaining"
             and "uses_remaining" not in row.stat_id
+            # Ring size varies between Controlled Metamorphosis jewels even
+            # though each size has its own valueless Trade2 Stat ID.
+            and not row.stat_id.startswith("explicit.stat_3642528642|")
             and not (
                 item.category == "tablet"
                 and row.stat_id in _UNIQUE_TABLET_BIOME_STAT_IDS

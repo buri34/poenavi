@@ -90,6 +90,9 @@ _EXPEDITION_RARE_CHEST_PATTERN = re.compile(
 )
 _UNSCALABLE_JA_PATTERN = re.compile(r"\s*[—-]\s*スケールできない値\s*$")
 _UNSCALABLE_EN_PATTERN = re.compile(r"\s*[—-]\s*Unscalable Value\s*$", re.IGNORECASE)
+_CONTROLLED_METAMORPHOSIS_RING_JA = re.compile(
+    r"^(極小|小|中小|中|中大|大|特大|巨大)(型)?リング内のパッシブに(?:だけ|のみ)影響する$"
+)
 _GLOSSARY_LINK_PATTERN = re.compile(r"\(\.\.\.\)")
 _REDUCED_WORD_PATTERN = re.compile(r"\breduced\b", re.IGNORECASE)
 _FEWER_SURROUNDED_JA_PATTERN = re.compile(
@@ -735,6 +738,13 @@ def resolve_stat_line_candidates(
     )
     comparable = _UNSCALABLE_JA_PATTERN.sub("", comparable)
     comparable = _UNSCALABLE_EN_PATTERN.sub("", comparable)
+    # Detailed copy uses 「だけ」 and may omit 「型」; Trade2 publishes
+    # a distinct fixed-value Stat ID for each ring size.
+    ring = _CONTROLLED_METAMORPHOSIS_RING_JA.fullmatch(comparable.strip())
+    if ring:
+        size = ring[1]
+        suffix = "" if size in {"特大", "巨大"} else "型"
+        comparable = f"{size}{suffix}リング内のパッシブにのみ影響する"
     # The detailed client copy injects ``(...)`` where the visible Stat links
     # to an in-game glossary entry.  Trade2 metadata omits that presentation
     # marker, so remove only the exact marker before matching.
