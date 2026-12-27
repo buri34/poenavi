@@ -160,6 +160,21 @@ EE2_SOUL_CORE_OFFICIAL_STATS = {
     },
 }
 REVIEWED_OFFICIAL_STAT_OVERRIDES = {
+    # Official Trade2 JA text confirmed 2026-12-28 for the Open Weakness gloves.
+    "explicit.stat_1393838912": {
+        "type": "explicit",
+        "text": {
+            "en": "Eat a Soul when you Hit an enemy with an Open Weakness",
+            "ja": "オープンウィークネス状態の敵に対するヒット時に魂を喰らう",
+        },
+    },
+    "explicit.stat_2285766967": {
+        "type": "explicit",
+        "text": {
+            "en": "#% of damage taken from enemies with an Open Weakness Recouped as Life",
+            "ja": "オープンウィークネス状態の敵から受けたダメージの#%をライフとして回収する",
+        },
+    },
     # Ritual Tablet detailed copy uses this compact wording, while Trade2
     # publishes the same Stat with `増加する (金貨の山)`.  Keep the official
     # text canonical and accept the verified in-game copy as an exact alias.

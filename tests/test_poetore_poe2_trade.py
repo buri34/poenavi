@@ -4314,3 +4314,21 @@ def test_controlled_metamorphosis_ring_stays_visible_and_filters_exact_size(ring
     assert [f for g in stats for f in g["filters"] if "3642528642" in f["id"]] == [
         {"id": stat_id},
     ]
+
+
+def test_open_weakness_gloves_use_official_japanese_stats():
+    copy = Path(__file__).parent / "fixtures/poe2/master_reach_open_weakness_ja.txt"
+    item = parse_item_text(copy.read_text(encoding="utf-8"))
+    rows = poe2_trade_filters(item)
+    assert unresolved_modifier_warnings(item, rows) == ()
+    by_id = {row.stat_id: row for row in rows}
+    recoup = by_id["explicit.stat_2285766967"]
+    assert (recoup.min_value, recoup.roll_min, recoup.roll_max) == (91, 80, 100)
+    assert recoup.enabled and not recoup.hidden_reason
+    soul = by_id["explicit.stat_1393838912"]
+    assert not soul.enabled
+    assert soul.hidden_reason
+    payload = build_search_query(item, stat_filters=rows)
+    assert {"id": recoup.stat_id, "value": {"min": 91}} in [
+        f for group in payload["query"]["stats"] for f in group["filters"]
+    ]
