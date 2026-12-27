@@ -143,6 +143,19 @@ class DesecrationSettingsDialog(QDialog):
         self.ocr_pack_status = pack_group.status_label
         self.ocr_pack_progress = pack_group.progress_bar
         self.ocr_pack_retry = pack_group.retry_button
+        self.keep_high_accuracy_checkbox = QCheckBox("高精度OCRをあらかじめ起動しておく")
+        self.keep_high_accuracy_checkbox.setObjectName("keepHighAccuracyOcrReady")
+        self.keep_high_accuracy_checkbox.setChecked(
+            bool(self._config.get("keep_high_accuracy_ready", False))
+        )
+        pack_group.layout().addWidget(self.keep_high_accuracy_checkbox)
+        keep_ready_hint = QLabel(
+            "ON：読み取りをすぐに開始できます（待機中もメモリを約1GB使用します）。\n"
+            "OFF：必要時に起動し、最後の使用から180秒後に自動終了します。"
+        )
+        keep_ready_hint.setProperty("uiRole", "muted")
+        keep_ready_hint.setWordWrap(True)
+        pack_group.layout().addWidget(keep_ready_hint)
         content.addWidget(pack_group)
 
         range_group, ranges = self._section_group("3. 読取範囲", "readRegionsGroup")
@@ -263,6 +276,7 @@ class DesecrationSettingsDialog(QDialog):
     def settings(self) -> tuple[dict, str, bool]:
         config = dict(self._config)
         config.pop("show_tier_ranges", None)
+        config["keep_high_accuracy_ready"] = self.keep_high_accuracy_checkbox.isChecked()
         for key, region in self._regions.items():
             if region is None:
                 config.pop(key, None)

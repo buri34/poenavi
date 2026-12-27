@@ -999,6 +999,10 @@ class PoetoreModeWindow(QMainWindow):
     def _expedition_ready(self):
         return bool(self.config.get("poetore", {}).get("expedition_reward_overlay", {}).get("region"))
 
+    def _desecration_keep_high_accuracy_ready(self):
+        feature = self.config.get("poetore", {}).get("desecration_tier_overlay", {})
+        return bool(feature.get("keep_high_accuracy_ready", False))
+
     def _desecration_ready(self):
         return bool(self.config.get("poetore", {}).get("desecration_tier_overlay", {}).get("inventory_open_region"))
 
@@ -1358,6 +1362,7 @@ class PoetoreModeWindow(QMainWindow):
                 ocr_server=shared,
                 scan_coordinator=shared,
                 trace_factory=lambda: start_search_trace("desecration_tier_scan"),
+                keep_high_accuracy_ready=self._desecration_keep_high_accuracy_ready(),
             )
             controller.status.connect(self._show_desecration_status)
             controller.failed.connect(self._show_desecration_error)
@@ -1381,6 +1386,15 @@ class PoetoreModeWindow(QMainWindow):
             and self._heist_keep_high_accuracy_ready()
         ):
             self._ensure_heist_curio_controller().warm_up_high_accuracy()
+
+        if (
+            getattr(status, "state", "") == "ready"
+            and self.poe_version == POE2
+            and self._screen_reading_enabled()
+            and self._desecration_ready()
+            and self._desecration_keep_high_accuracy_ready()
+        ):
+            self._ensure_desecration_tier_controller().warm_up_high_accuracy()
 
     def capture_desecration_tiers(self):
         if not self._screen_reading_enabled() or not self._desecration_ready():
@@ -1833,7 +1847,11 @@ class PoetoreModeWindow(QMainWindow):
             "desecration_tier_ocr", hotkey, enabled,
         ):
             return
-        if enabled and feature_config.get("inventory_open_region"):
+        ready = bool(enabled and feature_config.get("inventory_open_region"))
+        keep_ready = ready and bool(feature_config.get("keep_high_accuracy_ready", False))
+        if self._desecration_tier_controller is not None:
+            self._desecration_tier_controller.set_keep_high_accuracy_ready(keep_ready)
+        if ready:
             self._ensure_desecration_tier_controller().warm_up()
 
     def open_settings(self):

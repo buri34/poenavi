@@ -97,7 +97,9 @@
             "keep_high_accuracy_ready": false
         },
         "expedition_reward_overlay": {},
-        "desecration_tier_overlay": {},
+        "desecration_tier_overlay": {
+            "keep_high_accuracy_ready": false
+        },
         "exchange_rate_pairs": {
             "poe1": [
                 {

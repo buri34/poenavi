@@ -1745,3 +1745,17 @@ def test_currency_rate_league_failure_identifies_the_failed_stage():
     assert "raw implementation detail" not in window.rate_status.toolTip()
     window.close()
     app.processEvents()
+
+
+def test_ready_pack_prewarms_abyss_only_when_opted_in():
+    window = MagicMock(poe_version=POE2)
+    window._heist_curio_enabled.return_value = False
+    window._screen_reading_enabled.return_value = True
+    window._desecration_ready.return_value = True
+    window._desecration_keep_high_accuracy_ready.return_value = False
+    status = MagicMock(state="ready")
+    PoetoreModeWindow._handle_ndlocr_pack_status(window, status)
+    window._ensure_desecration_tier_controller.assert_not_called()
+    window._desecration_keep_high_accuracy_ready.return_value = True
+    PoetoreModeWindow._handle_ndlocr_pack_status(window, status)
+    window._ensure_desecration_tier_controller.return_value.warm_up_high_accuracy.assert_called_once_with()

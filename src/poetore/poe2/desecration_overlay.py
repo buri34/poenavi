@@ -428,7 +428,7 @@ class DesecrationTierController(QObject):
     def __init__(
         self, parent=None, *, regions_getter=None, ocr_server=None,
         numeric_ocr_server=None, ndl_ocr_server=None, scan_coordinator=None,
-        trace_factory=None,
+        trace_factory=None, keep_high_accuracy_ready: bool = False,
     ):
         super().__init__(parent)
         self._regions_getter = regions_getter or dict
@@ -440,6 +440,9 @@ class DesecrationTierController(QObject):
             event_callback=record_ndlocr_event,
         )
         self._owns_ndl_ocr = ndl_ocr_server is None
+        self._keep_high_accuracy_ready = False
+        if keep_high_accuracy_ready:
+            self.set_keep_high_accuracy_ready(True)
         self._scan_coordinator = scan_coordinator
         self._trace_factory = trace_factory
         self._active_trace = None
@@ -480,11 +483,32 @@ class DesecrationTierController(QObject):
     def warm_up(self):
         threading.Thread(target=self._safe_start, daemon=True).start()
 
+    def set_keep_high_accuracy_ready(self, enabled: bool) -> None:
+        self._keep_high_accuracy_ready = bool(enabled)
+        self._ndl_ocr.set_keep_alive(self._keep_high_accuracy_ready)
+
+    def warm_up_high_accuracy(self) -> None:
+        if self._keep_high_accuracy_ready:
+            threading.Thread(
+                target=self._safe_start_high_accuracy,
+                name="desecration-high-accuracy-warmup",
+                daemon=True,
+            ).start()
+
+    def _safe_start_high_accuracy(self) -> None:
+        if not self._keep_high_accuracy_ready:
+            return
+        try:
+            self._ndl_ocr.warm_up()
+        except Exception:  # noqa: BLE001 - the scan retries and reports errors
+            pass
+
     def _safe_start(self):
         try:
             self._ocr.start()
         except Exception:  # noqa: BLE001, S110 - the scan retries and reports errors
             pass
+        self._safe_start_high_accuracy()
 
     def request_scan(self):
         trace = self._create_trace()
