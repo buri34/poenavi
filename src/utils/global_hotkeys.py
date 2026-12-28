@@ -163,7 +163,7 @@ class GlobalHotkeyService(QObject):
                         and self._action_is_allowed(configured)):
                     triggered_combos.add(combo)
                     if configured in {
-                        "poetore_capture", "poetore_auto_hide", "map_check",
+                        "poetore_capture", "poetore_auto_hide", "map_check", "poetore_capture_chat",
                     }:
                         pending_releases[combo] = frozenset(combo.split("+"))
                     self.command.emit(configured)

@@ -689,6 +689,7 @@ def test_poe2_expedition_hotkey_starts_only_when_feature_is_enabled():
     assert "expedition_reward_ocr" not in hotkey_class.call_args.args[0]
     assert [call.args[:2] for call in suppressed_class.call_args_list] == [
         ("poetore_capture", "alt+d"),
+        ("poetore_capture_chat", "alt+g"),
         ("expedition_reward_ocr", "alt+e"),
     ]
     assert suppressed_class.call_args_list[1].kwargs["allow_unmodified"] is True
@@ -785,6 +786,7 @@ def test_separate_ocr_services_receive_multi_modifier_hotkeys():
 
     assert [call.args[:2] for call in suppressed_class.call_args_list] == [
         ("poetore_capture", "alt+d"),
+        ("poetore_capture_chat", "alt+g"),
         ("expedition_reward_ocr", "ctrl+shift+e"),
         ("desecration_tier_ocr", "ctrl+alt+shift+r"),
     ]
@@ -1759,3 +1761,10 @@ def test_ready_pack_prewarms_abyss_only_when_opted_in():
     window._desecration_keep_high_accuracy_ready.return_value = True
     PoetoreModeWindow._handle_ndlocr_pack_status(window, status)
     window._ensure_desecration_tier_controller.return_value.warm_up_high_accuracy.assert_called_once_with()
+
+def test_chat_capture_dispatches_only_after_release():
+    window = MagicMock()
+    PoetoreModeWindow.handle_hotkey(window, "poetore_capture_chat")
+    window.capture_poetore_item.assert_not_called()
+    PoetoreModeWindow.handle_hotkey(window, "poetore_capture_chat_released")
+    window.capture_poetore_item.assert_called_once_with(open_chat=True)

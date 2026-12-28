@@ -5218,6 +5218,7 @@ class PoetoreWindow(QWidget):
         *,
         auto_hide: bool = False,
         capture_hotkey: str | None = None,
+        open_chat: bool = False,
     ):
         """PoE 3.29以降の詳細形式コピーを一度だけ取得して解析する。"""
         from pynput.keyboard import Controller, Key
@@ -5229,6 +5230,9 @@ class PoetoreWindow(QWidget):
         # この時点ではPoEが前面。コピー後にぽえとれがフォーカスを取る前に保存する。
         self._placement_context = capture_placement_context()
         self._capture_auto_hide = auto_hide
+        self._capture_open_chat = open_chat
+        # Cancel a pending clipboard read from a previous capture.
+        self._clipboard_wait_generation = getattr(self, "_clipboard_wait_generation", 0) + 1
         self._capture_hotkey = str(
             capture_hotkey
             or self._app_config.get("hotkeys", {}).get(
@@ -5261,6 +5265,10 @@ class PoetoreWindow(QWidget):
             ("c",) if auto_hide and hold_modifier in {"ctrl", "control"}
             else (Key.ctrl, "c")
         )
+        if open_chat:
+            # The chat-specific action is dispatched only on key release.
+            self._start_capture_copy(generation, "chat_hotkey_released")
+            return
         if (
             auto_hide
             and self._capture_target_is_foreground()
@@ -5347,6 +5355,28 @@ class PoetoreWindow(QWidget):
             keys = (Key.ctrl, "c")
         if trace is not None:
             trace.mark("copy_triggered", source=source)
+        if getattr(self, "_capture_open_chat", False):
+            if self._physical_capture_ctrl_down():
+                self._pending_performance_trace = None
+                return
+            from pynput.keyboard import Key
+            from src.utils.internal_key_input import internal_key_input
+
+            with internal_key_input():
+                self._capture_keyboard.press(Key.enter)
+                self._capture_keyboard.release(Key.enter)
+            QTimer.singleShot(100, lambda: self._copy_after_opening_chat(generation, keys))
+            return
+        self._send_copy(keys, self._capture_item_copy)
+
+    def _copy_after_opening_chat(self, generation: int, keys):
+        if generation != self._capture_release_generation:
+            return
+        if not self._capture_target_is_foreground() or (
+            self._physical_capture_extra_modifier_down() or self._physical_capture_ctrl_down()
+        ):
+            self._pending_performance_trace = None
+            return
         self._send_copy(keys, self._capture_item_copy)
 
     def _retry_capture_after_modifier(self, generation: int):
@@ -5416,6 +5446,12 @@ class PoetoreWindow(QWidget):
         if elapsed_ms >= 300:
             if trace is not None:
                 trace.mark("clipboard_change_timeout", wait_ms=elapsed_ms)
+            if getattr(self, "_capture_open_chat", False):
+                self._pending_performance_trace = None
+                self._last_capture_parse_error = "クリップボードに新しいアイテム情報が届きませんでした。"
+                if self._capture_error_notification_enabled():
+                    self._build_capture_error_dialog().exec()
+                return
             callback()
             return
         delay_ms = min(10, 300 - elapsed_ms)
@@ -5441,6 +5477,12 @@ class PoetoreWindow(QWidget):
             "PoEを前面にしてアイテムへカーソルを合わせ、\n"
             f"もう一度 {hotkey} を押してください。"
         )
+        if getattr(self, "_capture_open_chat", False):
+            message.setText(
+                "アイテムを取得できませんでした。\n"
+                "チャットを閉じてからパッドでアイテムを選び、"
+                f"もう一度 {hotkey} を押してください。"
+            )
         message.setStandardButtons(QMessageBox.StandardButton.Ok)
         parse_error = str(getattr(self, "_last_capture_parse_error", "") or "").strip()
         if parse_error:

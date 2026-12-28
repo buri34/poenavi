@@ -74,7 +74,12 @@ from src.ui.window_flags import (
 )
 
 from src.app_mode import POENAVI_MODE, POETORE_MODE, normalize_app_mode
-from src.utils.feature_support import POETORE, is_feature_supported
+from src.utils.feature_support import (
+    DEFAULT_POETORE_CAPTURE_CHAT,
+    POETORE,
+    POETORE_CAPTURE_CHAT,
+    is_feature_supported,
+)
 
 
 def _flag_guide_header(zone_id: str) -> str:
@@ -193,6 +198,13 @@ def _spinbox_style(width=55, height=28):
             border-top: 4px solid {Styles.TEXT_COLOR}; width: 0; height: 0;
         }}
     """
+
+POETORE_CAPTURE_CHAT_LABEL = "ぽえとれ検索（チャット経由）"
+POETORE_CAPTURE_CHAT_TOOLTIP = (
+    "入力欄が空でも、いったんチャットを閉じてから使用してください。"
+    "Enterを送るため、入力中のメッセージが送信されることがあります。"
+)
+
 
 class HotkeyButton(QPushButton):
     def __init__(self, key_text):
@@ -2365,6 +2377,7 @@ class SettingsDialog(QDialog):
             "monastery": "F12",
             "search_string_test": "F4",
             "poetore_capture": "alt+d",
+            POETORE_CAPTURE_CHAT: DEFAULT_POETORE_CAPTURE_CHAT,
             "poetore_auto_hide": "ctrl+d",
             "poetore_close": "alt+w",
             "map_check": "alt+f",
@@ -2579,6 +2592,19 @@ class SettingsDialog(QDialog):
         )
         h_layout10.addWidget(self.poetore_capture_btn)
         group_layout.addLayout(h_layout10)
+
+        self.poetore_capture_chat_row = QWidget()
+        poetore_capture_chat_layout = QHBoxLayout(self.poetore_capture_chat_row)
+        poetore_capture_chat_layout.setContentsMargins(0, 0, 0, 0)
+        poetore_capture_chat_label = QLabel(f"{POETORE_CAPTURE_CHAT_LABEL}:")
+        poetore_capture_chat_label.setToolTip(POETORE_CAPTURE_CHAT_TOOLTIP)
+        poetore_capture_chat_layout.addWidget(poetore_capture_chat_label)
+        self.poetore_capture_chat_btn = HotkeyButton(
+            self.hotkeys.get(POETORE_CAPTURE_CHAT, DEFAULT_POETORE_CAPTURE_CHAT)
+        )
+        self.poetore_capture_chat_btn.setToolTip(POETORE_CAPTURE_CHAT_TOOLTIP)
+        poetore_capture_chat_layout.addWidget(self.poetore_capture_chat_btn)
+        group_layout.addWidget(self.poetore_capture_chat_row)
 
         poetore_auto_hide_layout = QHBoxLayout()
         poetore_auto_hide_layout.addWidget(QLabel("ぽえとれ検索（AUTO-HIDE）:"))
@@ -4203,6 +4229,9 @@ class SettingsDialog(QDialog):
     def _refresh_version_specific_controls(self):
         """選択中のゲーム版で利用できる設定だけを表示する。"""
         poe1_selected = self.poe_version == POE1
+        self.poetore_capture_chat_row.setVisible(
+            is_feature_supported(POETORE_CAPTURE_CHAT, self.poe_version)
+        )
         self.monastery_row.setVisible(poe1_selected)
         self.map_check_row.setVisible(poe1_selected)
         self.gem_shop_search_settings.setVisible(poe1_selected)
@@ -4246,6 +4275,8 @@ class SettingsDialog(QDialog):
             hotkeys.pop("monastery")
             hotkeys.pop("map_check")
             hotkeys.pop("gem_shop_search")
+        if is_feature_supported(POETORE_CAPTURE_CHAT, self.poe_version):
+            hotkeys[POETORE_CAPTURE_CHAT] = self.poetore_capture_chat_btn.key_text
         hotkey_widgets = {
             "start_stop": self.start_stop_btn,
             "reset": self.reset_btn,
@@ -4257,6 +4288,7 @@ class SettingsDialog(QDialog):
             "monastery": self.monastery_btn,
             "search_string_test": self.search_string_test_btn,
             "poetore_capture": self.poetore_capture_btn,
+            POETORE_CAPTURE_CHAT: self.poetore_capture_chat_btn,
             "poetore_auto_hide": self.poetore_auto_hide_btn,
             "poetore_close": self.poetore_close_btn,
             "map_check": self.map_check_btn,
@@ -4274,6 +4306,7 @@ class SettingsDialog(QDialog):
             "monastery": "修道院へ移動",
             "search_string_test": "検索文字列の貼り付け",
             "poetore_capture": "ぽえとれ検索（操作モード）",
+            POETORE_CAPTURE_CHAT: POETORE_CAPTURE_CHAT_LABEL,
             "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
             "poetore_close": "ぽえとれを閉じる",
             "map_check": "Map Modチェック",
@@ -4369,6 +4402,7 @@ class SettingsDialog(QDialog):
                 "monastery": self.monastery_btn.key_text,
                 "search_string_test": self.search_string_test_btn.key_text,
                 "poetore_capture": self.poetore_capture_btn.key_text,
+                POETORE_CAPTURE_CHAT: self.poetore_capture_chat_btn.key_text,
                 "poetore_auto_hide": self.poetore_auto_hide_btn.key_text,
                 "poetore_close": self.poetore_close_btn.key_text,
                 "map_check": self.map_check_btn.key_text,

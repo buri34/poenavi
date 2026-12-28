@@ -11936,3 +11936,44 @@ def test_poe2_unidentified_wide_belt_uses_official_byrnabas_and_full_plate_auto_
             assert captured[1][0].base_type == "Full Plate"
     finally:
         window.close()
+
+
+@pytest.mark.parametrize("focus_stays", [True, False])
+def test_chat_capture_opens_chat_once_before_copy(qapp, focus_stays):
+    from pynput.keyboard import Key
+
+    window = PoetoreWindow(app_config={"poe_version": "poe2"})
+    try:
+        with patch("pynput.keyboard.Controller") as keyboard, patch.object(
+            QTimer, "singleShot",
+        ) as timer, patch.object(window, "_send_copy") as copy, patch.object(
+            window, "_capture_target_is_foreground", side_effect=[True, focus_stays],
+        ), patch.object(window, "_physical_capture_extra_modifier_down", return_value=False), patch.object(
+            window, "_physical_capture_ctrl_down", return_value=False,
+        ):
+            window.capture_from_poe(capture_hotkey="alt+g", open_chat=True)
+            keyboard.return_value.press.assert_called_once_with(Key.enter)
+            keyboard.return_value.release.assert_called_once_with(Key.enter)
+            copy.assert_not_called()
+            delay, run = timer.call_args.args
+            assert delay > 0
+            run()
+        if focus_stays:
+            copy.assert_called_once_with((Key.ctrl, "c"), window._capture_item_copy)
+        else:
+            copy.assert_not_called()
+    finally:
+        window.close()
+
+
+def test_chat_capture_never_searches_unchanged_clipboard(qapp):
+    window = PoetoreWindow(app_config={"poe_version": "poe2"})
+    window._capture_open_chat = True
+    window._clipboard_wait_generation = 1
+    callback = Mock()
+    try:
+        with patch("src.poetore.ui.clipboard_change_token", return_value=("windows", 10)):
+            window._wait_for_clipboard_update(("windows", 10), callback, 1, 300)
+        callback.assert_not_called()
+    finally:
+        window.close()
