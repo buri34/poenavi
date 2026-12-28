@@ -4332,3 +4332,34 @@ def test_open_weakness_gloves_use_official_japanese_stats():
     assert {"id": recoup.stat_id, "value": {"min": 91}} in [
         f for group in payload["query"]["stats"] for f in group["filters"]
     ]
+
+
+def test_besieged_wraeclast_copy_resolves_fixed_display_breach_stats():
+    path = Path(__file__).parent / "fixtures/poe2/besieged_wraeclast_breach_ja.txt"
+    item = parse_item_text(path.read_text(encoding="utf-8"))
+    rows = poe2_trade_filters(item)
+    assert unresolved_modifier_warnings(item, rows) == ()
+    expected = {
+        "explicit.stat_2734787892",
+        "explicit.stat_4104094246",
+        "explicit.stat_3762913035",
+    }
+    assert {row.stat_id for row in rows if row.stat_id in expected} == expected
+    assert all(
+        row.min_value is None and row.max_value is None
+        for row in rows if row.stat_id in expected
+    )
+    collapse_id = "explicit.stat_4104094246"
+    collapse = next(row for row in rows if row.stat_id == collapse_id)
+    assert collapse.hidden_reason and not collapse.enabled
+    defaults = build_search_query(item, stat_filters=rows)["query"]["stats"]
+    default_ids = {row["id"] for group in defaults for row in group["filters"]}
+    assert default_ids & expected == expected - {collapse_id}
+
+    # A fixed unique Mod is optional; if selected, send presence only.
+    selected = tuple(replace(row, enabled=True) if row == collapse else row for row in rows)
+    payload = build_search_query(item, stat_filters=selected)
+    sent = {row["id"]: row for group in payload["query"]["stats"] for row in group["filters"]}
+    for stat_id in expected:
+        assert sent[stat_id] == {"id": stat_id}
+    assert sent["explicit.stat_1210760818"]["value"] == {"max": -18}
