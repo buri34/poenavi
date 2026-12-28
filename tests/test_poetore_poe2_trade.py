@@ -4404,3 +4404,17 @@ def test_base_equipment_sockets_are_optional_trade_filters(sockets, expected):
     assert "rune_sockets" not in equipment_filters(rows)
     selected = tuple(replace(row, enabled=True) if row == socket else row for row in rows)
     assert equipment_filters(selected)["rune_sockets"] == {"min": expected}
+
+
+def test_abyss_tablet_copy_resolves_map_gold_without_trade_suffix():
+    path = Path(__file__).parent / "fixtures/poe2/abyss_tablet_gold_ja.txt"
+    item = parse_item_text(path.read_text(encoding="utf-8"))
+    rows = poe2_trade_filters(item)
+    assert unresolved_modifier_warnings(item, rows) == ()
+    gold = next(row for row in rows if row.stat_id == "explicit.stat_1276056105")
+    assert gold.enabled and not gold.hidden_reason
+    assert (gold.read_value, gold.roll_min, gold.roll_max) == (25, 25, 35)
+    groups = build_search_query(item, stat_filters=rows)["query"]["stats"]
+    assert {"id": gold.stat_id, "value": {"min": 25}} in [
+        row for group in groups for row in group["filters"]
+    ]

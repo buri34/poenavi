@@ -175,16 +175,18 @@ REVIEWED_OFFICIAL_STAT_OVERRIDES = {
             "ja": "オープンウィークネス状態の敵から受けたダメージの#%をライフとして回収する",
         },
     },
-    # Ritual Tablet detailed copy uses this compact wording, while Trade2
-    # publishes the same Stat with `増加する (金貨の山)`.  Keep the official
-    # text canonical and accept the verified in-game copy as an exact alias.
+    # Trade2 appends `(金貨の山)` to this Stat; the two verified Japanese
+    # tablet copy variants omit it. Keep the official text canonical.
     "explicit.stat_1276056105": {
         "type": "explicit", "text": {
             "en": "#% increased Gold found in Map (Gold Piles)",
             "ja": "マップで見つかるゴールドが#%増加する (金貨の山)",
         },
         "text_aliases": {
-            "ja": ["マップで見つかるゴールドが#%追加する"],
+            "ja": [
+                "マップで見つかるゴールドが#%追加する",
+                "マップで見つかるゴールドが#%増加する",
+            ],
         },
     },
     "fractured.stat_1276056105": {
@@ -193,7 +195,10 @@ REVIEWED_OFFICIAL_STAT_OVERRIDES = {
             "ja": "マップで見つかるゴールドが#%増加する (金貨の山)",
         },
         "text_aliases": {
-            "ja": ["マップで見つかるゴールドが#%追加する"],
+            "ja": [
+                "マップで見つかるゴールドが#%追加する",
+                "マップで見つかるゴールドが#%増加する",
+            ],
         },
     },
     # Trade2 publishes the weapon-local and global Critical Hit Chance Stats
