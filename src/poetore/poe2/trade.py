@@ -1477,8 +1477,13 @@ def poe2_trade_filters(
     )
     if preset == PRESET_BASE:
         state_rows = tuple(row for row in filters if row.kind == "state")
+        socket_rows = tuple(
+            replace(row, enabled=False) for row in filters
+            if row.stat_id in {"property.augment_sockets", "property.gem_sockets"}
+        )
         base_filters = (
-            _poe2_base_modifier_rows(item, modifier_rows, pseudos)
+            socket_rows
+            + _poe2_base_modifier_rows(item, modifier_rows, pseudos)
             + _poe2_empty_affix_filters(item, enabled=True)
             + state_rows
         )

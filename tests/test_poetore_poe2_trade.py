@@ -998,7 +998,10 @@ def test_reported_rare_spear_base_enables_fractured_mod_and_empty_affix():
     )
     rows = poe2_trade_filters(item, preset=PRESET_BASE)
     direct_rows = [row for row in rows if row.kind != "state"]
-    assert {row.kind for row in direct_rows} == {"craft", "crafted", "fractured"}
+    assert {row.kind for row in direct_rows} == {"craft", "crafted", "fractured", "property"}
+    socket, = [row for row in direct_rows if row.kind == "property"]
+    assert socket.stat_id == "property.augment_sockets"
+    assert not socket.enabled
     assert [row.text for row in direct_rows if row.enabled] == [
         "アタックスピードが28(26-28)%増加する",
         "空きMod数",
@@ -4363,3 +4366,41 @@ def test_besieged_wraeclast_copy_resolves_fixed_display_breach_stats():
     for stat_id in expected:
         assert sent[stat_id] == {"id": stat_id}
     assert sent["explicit.stat_1210760818"]["value"] == {"max": -18}
+
+
+@pytest.mark.parametrize(("sockets", "expected"), [("S S S", 3), ("S", 1), ("", None)])
+def test_base_equipment_sockets_are_optional_trade_filters(sockets, expected):
+    item = parse_item_text(f"""アイテムクラス: クォータースタッフ
+レアリティ: レア
+強風の帆柱
+邪悪なクォータースタッフ
+--------
+ソケット: {sockets}
+--------
+アイテムレベル: 82
+--------
+{{ フラクチャー サフィックスモッド 「消滅の」 (ティア: 1) — アタック, クリティカル }}
+クリティカルヒット率が63(57-66)%増加する
+--------
+フラクチャーアイテム
+""")
+    assert item.category == "quarterstaff"
+    item = replace(item, flags=(*item.flags, "exceptional"))
+    rows = poe2_trade_filters(item, preset=PRESET_BASE)
+    assert any(row.kind == "fractured" and row.enabled for row in rows)
+    stat_id = "property.augment_sockets"
+    socket = next((row for row in rows if row.stat_id == stat_id), None)
+    if expected is None:
+        assert socket is None
+        return
+    assert socket is not None and not socket.enabled
+    assert socket.min_value == expected
+    assert next(row for row in poe2_trade_filters(item) if row.stat_id == stat_id).enabled
+
+    def equipment_filters(filters):
+        query = build_search_query(item, stat_filters=filters)["query"]
+        return query["filters"].get("equipment_filters", {}).get("filters", {})
+
+    assert "rune_sockets" not in equipment_filters(rows)
+    selected = tuple(replace(row, enabled=True) if row == socket else row for row in rows)
+    assert equipment_filters(selected)["rune_sockets"] == {"min": expected}
