@@ -24,6 +24,7 @@ def test_alt_w_is_default_poetore_close_hotkey():
     with open("default_config.json", encoding="utf-8") as file:
         config = json.load(file)
     assert config["hotkeys"]["poetore_close"] == "alt+w"
+    assert config["hotkeys"]["poetore_close_chat"] == "none"
 
 
 def test_alt_f_is_default_map_check_hotkey():

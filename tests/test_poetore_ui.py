@@ -11977,3 +11977,74 @@ def test_chat_capture_never_searches_unchanged_clipboard(qapp):
         callback.assert_not_called()
     finally:
         window.close()
+
+
+@pytest.mark.parametrize(
+    ("poe_version", "chat_result", "expected"), [(POE2, False, False), (POE2, True, True), (POE1, True, False)],
+)
+def test_chat_close_shortcut_only_handles_chat_results(qapp, poe_version, chat_result, expected):
+    window = PoetoreWindow(
+        app_config={"poe_version": poe_version, "hotkeys": {"poetore_close_chat": "alt+h"}},
+    )
+    try:
+        window.show()
+        window._chat_capture_result = chat_result
+        window._poe_window_hwnd = 42
+        press = QKeyEvent(QEvent.KeyPress, Qt.Key_H, Qt.AltModifier)
+        release = QKeyEvent(QEvent.KeyRelease, Qt.Key_H, Qt.NoModifier)
+        with patch.object(window, "_close_and_return_to_poe") as close:
+            assert window.eventFilter(window, press) is expected
+            close.assert_not_called()
+            assert window.eventFilter(window, release) is expected
+            if expected:
+                close.assert_called_once_with(close_chat=True)
+            else:
+                close.assert_not_called()
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("foreground", [42, 99])
+def test_chat_close_only_sends_enter_to_restored_game(qapp, foreground):
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    callbacks = []
+    window._poe_window_hwnd = 42
+    window._chat_capture_result = True
+    with (
+        patch("src.poetore.ui.QTimer.singleShot", side_effect=lambda _, callback: callbacks.append(callback)),
+        patch("src.poetore.ui.focus_window") as focus,
+        patch("src.poetore.ui.get_foreground_window", return_value=foreground),
+        patch("src.poetore.ui.is_path_of_exile_window", return_value=True),
+        patch.object(window, "_physical_capture_extra_modifier_down", return_value=False),
+        patch.object(window, "_physical_capture_ctrl_down", return_value=False),
+        patch.object(window, "_press_capture_enter") as enter,
+    ):
+        window.show()
+        callbacks.clear()
+        window._close_and_return_to_poe(close_chat=True)
+        assert not window.isVisible()
+        callbacks.pop(0)()
+        focus.assert_called_once_with(42)
+        if foreground == 42:
+            enter.assert_called_once_with()
+        else:
+            enter.assert_not_called()
+
+
+def test_chat_close_waits_until_modifier_is_released(qapp):
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    callbacks = []
+    try:
+        with (
+            patch("src.poetore.ui.QTimer.singleShot", side_effect=lambda _, callback: callbacks.append(callback)),
+            patch("src.poetore.ui.get_foreground_window", return_value=42),
+            patch.object(window, "_physical_capture_extra_modifier_down", side_effect=[True, False]),
+            patch.object(window, "_physical_capture_ctrl_down", return_value=False),
+            patch.object(window, "_press_capture_enter") as enter,
+        ):
+            window._close_poe_chat_when_released(42, None, attempts=1)
+            enter.assert_not_called()
+            callbacks.pop(0)()
+            enter.assert_called_once_with()
+    finally:
+        window.close()

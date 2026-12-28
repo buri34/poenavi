@@ -503,6 +503,69 @@ def test_poe2_chat_capture_hotkey_visibility_save_and_duplicates(
     reopened.close()
 
 
+@pytest.mark.parametrize(
+    ("dialog_type", "button_name", "module"),
+    [
+        (SettingsDialog, "poetore_close_chat_btn", "settings_dialog"),
+        (PoetoreSettingsDialog, "close_chat_hotkey", "poetore_settings_dialog"),
+    ],
+)
+def test_poe2_chat_close_hotkey_visibility_save_and_duplicates(
+    qapp, dialog_type, button_name, module
+):
+    dialog = dialog_type(current_config={
+        "poe_version": POE1,
+        "hotkeys": {"reset": "F8"},
+    })
+    button = getattr(dialog, button_name)
+    if dialog_type is SettingsDialog:
+        label = dialog.poetore_close_chat_row.findChild(QLabel)
+    else:
+        label = dialog.close_chat_label
+
+    assert not button.isVisibleTo(dialog)
+    assert not label.isVisibleTo(dialog)
+    assert button.key_text == "none"
+    assert label.text() == "ぽえとれを閉じる（チャット経由）:"
+
+    dialog.poe_version_radios[POE2].setChecked(True)
+    assert button.isVisibleTo(dialog)
+    assert label.isVisibleTo(dialog)
+    button.setChecked(True)
+    QTest.keyClick(button, Qt.Key_W, Qt.AltModifier)
+
+    with patch(f"src.ui.{module}.show_hotkey_duplicate_dialog") as duplicate:
+        dialog.accept()
+        duplicate.assert_called_once()
+        _, conflicts, labels, widgets = duplicate.call_args.args
+        assert conflicts == {"alt+w": ["poetore_close", "poetore_close_chat"]}
+        assert labels["poetore_close_chat"] + ":" == label.text()
+        assert widgets["poetore_close_chat"] is button
+        assert dialog.result() != QDialog.Accepted
+
+        duplicate.reset_mock()
+        dialog.poe_version_radios[POE1].setChecked(True)
+        assert not button.isVisibleTo(dialog)
+        assert not label.isVisibleTo(dialog)
+        dialog.accept()
+        duplicate.assert_not_called()
+
+    assert dialog.result() == QDialog.Accepted
+    saved_hotkeys = dialog.get_settings()["hotkeys"]
+    assert saved_hotkeys["poetore_close_chat"].lower() == "alt+w"
+    dialog.close()
+
+    reopened = dialog_type(current_config={"poe_version": POE2, "hotkeys": saved_hotkeys})
+    button = getattr(reopened, button_name)
+    assert button.key_text.lower() == "alt+w"
+    button.setChecked(True)
+    QTest.keyClick(button, Qt.Key_J, Qt.AltModifier)
+    reopened.accept()
+    assert reopened.result() == QDialog.Accepted
+    assert reopened.get_settings()["hotkeys"]["poetore_close_chat"].lower() == "alt+j"
+    reopened.close()
+
+
 def test_poe1_route_settings_are_visible_only_for_poe1(monkeypatch, qapp):
     monkeypatch.setattr("src.ui.settings_dialog.save_zone_master_data", lambda *_args: None)
     dialog = SettingsDialog(current_config={

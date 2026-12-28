@@ -65,6 +65,7 @@ from src.ui.hotkey_duplicate_dialog import (
 from src.ui.settings_dialog import (
     POETORE_CAPTURE_CHAT_LABEL,
     POETORE_CAPTURE_CHAT_TOOLTIP,
+    POETORE_CLOSE_CHAT_LABEL,
     AutoHideHotkeyWidget,
     HotkeyButton,
 )
@@ -78,6 +79,7 @@ from src.utils.feature_support import (
     DEFAULT_POETORE_CAPTURE_CHAT,
     POETORE,
     POETORE_CAPTURE_CHAT,
+    POETORE_CLOSE_CHAT,
     is_feature_supported,
 )
 from src.utils.poe_version_data import POE1, POE2, POE_VERSION_ORDER, get_poe_label
@@ -240,6 +242,7 @@ class PoetoreSettingsDialog(QDialog):
             hotkeys.get("poetore_auto_hide", "ctrl+d"), theme=self.theme
         )
         self.close_hotkey = HotkeyButton(hotkeys.get("poetore_close", "alt+w"))
+        self.close_chat_hotkey = HotkeyButton(hotkeys.get(POETORE_CLOSE_CHAT, "none"))
         self.map_check_hotkey = HotkeyButton(hotkeys.get("map_check", "alt+f"))
         self._heist_curio_hotkey = str(
             hotkeys.get("heist_curio_ocr", "alt+e")
@@ -255,7 +258,7 @@ class PoetoreSettingsDialog(QDialog):
         )
         for button in (
             self.exit_hotkey, self.monastery_hotkey, self.search_string_hotkey,
-            self.capture_chat_hotkey, self.close_hotkey,
+            self.capture_chat_hotkey, self.close_hotkey, self.close_chat_hotkey,
             self.map_check_hotkey, self.cheat_hotkey,
         ):
             # ぽえとれ画面の親スタイルを使い、操作だけぽえなびと共通化する。
@@ -272,6 +275,8 @@ class PoetoreSettingsDialog(QDialog):
         hotkey_form.addRow(self.capture_chat_label, self.capture_chat_hotkey)
         hotkey_form.addRow("ぽえとれ検索（AUTO-HIDE）:", self.auto_hide_hotkey)
         hotkey_form.addRow("ぽえとれを閉じる:", self.close_hotkey)
+        self.close_chat_label = QLabel(f"{POETORE_CLOSE_CHAT_LABEL}:")
+        hotkey_form.addRow(self.close_chat_label, self.close_chat_hotkey)
         self.map_check_label = QLabel("Map Modチェック:")
         hotkey_form.addRow(self.map_check_label, self.map_check_hotkey)
         hotkey_form.addRow("Cheat sheets表示:", self.cheat_hotkey)
@@ -821,6 +826,9 @@ class PoetoreSettingsDialog(QDialog):
         capture_chat_visible = is_feature_supported(POETORE_CAPTURE_CHAT, self.poe_version)
         self.capture_chat_label.setVisible(capture_chat_visible)
         self.capture_chat_hotkey.setVisible(capture_chat_visible)
+        close_chat_visible = is_feature_supported(POETORE_CLOSE_CHAT, self.poe_version)
+        self.close_chat_label.setVisible(close_chat_visible)
+        self.close_chat_hotkey.setVisible(close_chat_visible)
         self.monastery_label.setVisible(monastery_visible)
         self.monastery_hotkey.setVisible(monastery_visible)
         self.map_check_label.setVisible(monastery_visible)
@@ -900,6 +908,7 @@ class PoetoreSettingsDialog(QDialog):
                 POETORE_CAPTURE_CHAT: self.capture_chat_hotkey.key_text,
                 "poetore_auto_hide": self.auto_hide_hotkey.key_text,
                 "poetore_close": self.close_hotkey.key_text,
+                POETORE_CLOSE_CHAT: self.close_chat_hotkey.key_text,
                 "expedition_reward_ocr": self._expedition_hotkey,
                 "desecration_tier_ocr": self._desecration_hotkey,
                 "map_check": self.map_check_hotkey.key_text,
@@ -1160,6 +1169,8 @@ class PoetoreSettingsDialog(QDialog):
             hotkeys.pop("desecration_tier_ocr")
         if is_feature_supported(POETORE_CAPTURE_CHAT, self.poe_version):
             hotkeys[POETORE_CAPTURE_CHAT] = self.capture_chat_hotkey.key_text
+        if is_feature_supported(POETORE_CLOSE_CHAT, self.poe_version):
+            hotkeys[POETORE_CLOSE_CHAT] = self.close_chat_hotkey.key_text
         hotkey_widgets = {
             "exit": self.exit_hotkey,
             "monastery": self.monastery_hotkey,
@@ -1168,6 +1179,7 @@ class PoetoreSettingsDialog(QDialog):
             POETORE_CAPTURE_CHAT: self.capture_chat_hotkey,
             "poetore_auto_hide": self.auto_hide_hotkey,
             "poetore_close": self.close_hotkey,
+            POETORE_CLOSE_CHAT: self.close_chat_hotkey,
             "map_check": self.map_check_hotkey,
             "cheat_sheets_toggle": self.cheat_hotkey,
         }
@@ -1179,6 +1191,7 @@ class PoetoreSettingsDialog(QDialog):
             POETORE_CAPTURE_CHAT: POETORE_CAPTURE_CHAT_LABEL,
             "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
             "poetore_close": "ぽえとれを閉じる",
+            POETORE_CLOSE_CHAT: POETORE_CLOSE_CHAT_LABEL,
             "expedition_reward_ocr": "エクスペディション報酬読取",
             "desecration_tier_ocr": "アビス冒涜Modティア読取",
             "heist_curio_ocr": "ハイスト報酬読取",

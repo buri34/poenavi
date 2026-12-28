@@ -54,7 +54,7 @@ from src.update.release_client import parse_version
 from src.utils.chat_command import send_chat_command
 from src.utils.config_manager import ConfigManager
 from src.utils.feature_support import (
-    DEFAULT_POETORE_CAPTURE_CHAT, POETORE_CAPTURE_CHAT,
+    DEFAULT_POETORE_CAPTURE_CHAT, POETORE_CAPTURE_CHAT, POETORE_CLOSE_CHAT,
     MAP_CHECK,
     POETORE,
     is_feature_hotkey_supported,
@@ -1666,6 +1666,8 @@ class PoetoreModeWindow(QMainWindow):
         active_hotkeys["poetore_close"] = configured_hotkeys.get(
             "poetore_close", "alt+w"
         )
+        if is_feature_supported(POETORE_CLOSE_CHAT, self.poe_version):
+            active_hotkeys[POETORE_CLOSE_CHAT] = configured_hotkeys.get(POETORE_CLOSE_CHAT, "none")
         active_hotkeys[action] = hotkey
         active_hotkeys.update(custom_command_hotkeys(self.config.get("custom_commands", [])))
         duplicate = next(
@@ -1680,6 +1682,7 @@ class PoetoreModeWindow(QMainWindow):
                 POETORE_CAPTURE_CHAT: "ぽえとれ検索（パッド向け）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
                 "poetore_close": "ぽえとれを閉じる",
+                POETORE_CLOSE_CHAT: "ぽえとれを閉じる（チャット経由）",
                 "expedition_reward_ocr": "エクスペ報酬チェック",
                 "desecration_tier_ocr": "アビス冒涜Modティアチェック",
                 "map_check": "Map Modチェック", "cheat_sheets_toggle": "Cheat sheets表示",

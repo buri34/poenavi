@@ -6,6 +6,7 @@ MINI_NAVI = "mini_navi"
 POETORE = "poetore"
 POETORE_CAPTURE_CHAT = "poetore_capture_chat"
 DEFAULT_POETORE_CAPTURE_CHAT = "alt+g"
+POETORE_CLOSE_CHAT = "poetore_close_chat"
 MAP_CHECK = "map_check"
 MONASTERY = "monastery"
 GEM_SHOP_SEARCH = "gem_shop_search"
@@ -17,6 +18,7 @@ FEATURE_SUPPORTED_VERSIONS = {
     MINI_NAVI: frozenset({POE1, POE2}),
     POETORE: frozenset({POE1, POE2}),
     POETORE_CAPTURE_CHAT: frozenset({POE2}),
+    POETORE_CLOSE_CHAT: frozenset({POE2}),
     MAP_CHECK: frozenset({POE1}),
     MONASTERY: frozenset({POE1}),
     GEM_SHOP_SEARCH: frozenset({POE1}),

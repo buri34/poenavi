@@ -78,6 +78,7 @@ from src.utils.feature_support import (
     DEFAULT_POETORE_CAPTURE_CHAT,
     POETORE,
     POETORE_CAPTURE_CHAT,
+    POETORE_CLOSE_CHAT,
     is_feature_supported,
 )
 
@@ -200,6 +201,7 @@ def _spinbox_style(width=55, height=28):
     """
 
 POETORE_CAPTURE_CHAT_LABEL = "ぽえとれ検索（チャット経由）"
+POETORE_CLOSE_CHAT_LABEL = "ぽえとれを閉じる（チャット経由）"
 POETORE_CAPTURE_CHAT_TOOLTIP = (
     "入力欄が空でも、いったんチャットを閉じてから使用してください。"
     "Enterを送るため、入力中のメッセージが送信されることがあります。"
@@ -2380,6 +2382,7 @@ class SettingsDialog(QDialog):
             POETORE_CAPTURE_CHAT: DEFAULT_POETORE_CAPTURE_CHAT,
             "poetore_auto_hide": "ctrl+d",
             "poetore_close": "alt+w",
+            POETORE_CLOSE_CHAT: "none",
             "map_check": "alt+f",
             "gem_shop_search": "F2",
             "cheat_sheets_toggle": "shift+space",
@@ -2622,6 +2625,16 @@ class SettingsDialog(QDialog):
         )
         poetore_close_layout.addWidget(self.poetore_close_btn)
         group_layout.addLayout(poetore_close_layout)
+
+        self.poetore_close_chat_row = QWidget()
+        poetore_close_chat_layout = QHBoxLayout(self.poetore_close_chat_row)
+        poetore_close_chat_layout.setContentsMargins(0, 0, 0, 0)
+        poetore_close_chat_layout.addWidget(QLabel(f"{POETORE_CLOSE_CHAT_LABEL}:"))
+        self.poetore_close_chat_btn = HotkeyButton(
+            self.hotkeys.get(POETORE_CLOSE_CHAT, "none")
+        )
+        poetore_close_chat_layout.addWidget(self.poetore_close_chat_btn)
+        group_layout.addWidget(self.poetore_close_chat_row)
 
         self.map_check_row = QWidget()
         map_check_layout = QHBoxLayout(self.map_check_row)
@@ -4232,6 +4245,9 @@ class SettingsDialog(QDialog):
         self.poetore_capture_chat_row.setVisible(
             is_feature_supported(POETORE_CAPTURE_CHAT, self.poe_version)
         )
+        self.poetore_close_chat_row.setVisible(
+            is_feature_supported(POETORE_CLOSE_CHAT, self.poe_version)
+        )
         self.monastery_row.setVisible(poe1_selected)
         self.map_check_row.setVisible(poe1_selected)
         self.gem_shop_search_settings.setVisible(poe1_selected)
@@ -4277,6 +4293,8 @@ class SettingsDialog(QDialog):
             hotkeys.pop("gem_shop_search")
         if is_feature_supported(POETORE_CAPTURE_CHAT, self.poe_version):
             hotkeys[POETORE_CAPTURE_CHAT] = self.poetore_capture_chat_btn.key_text
+        if is_feature_supported(POETORE_CLOSE_CHAT, self.poe_version):
+            hotkeys[POETORE_CLOSE_CHAT] = self.poetore_close_chat_btn.key_text
         hotkey_widgets = {
             "start_stop": self.start_stop_btn,
             "reset": self.reset_btn,
@@ -4291,6 +4309,7 @@ class SettingsDialog(QDialog):
             POETORE_CAPTURE_CHAT: self.poetore_capture_chat_btn,
             "poetore_auto_hide": self.poetore_auto_hide_btn,
             "poetore_close": self.poetore_close_btn,
+            POETORE_CLOSE_CHAT: self.poetore_close_chat_btn,
             "map_check": self.map_check_btn,
             "gem_shop_search": self.gem_shop_search_btn,
             "cheat_sheets_toggle": self.cheat_sheets_toggle_btn,
@@ -4309,6 +4328,7 @@ class SettingsDialog(QDialog):
             POETORE_CAPTURE_CHAT: POETORE_CAPTURE_CHAT_LABEL,
             "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
             "poetore_close": "ぽえとれを閉じる",
+            POETORE_CLOSE_CHAT: POETORE_CLOSE_CHAT_LABEL,
             "map_check": "Map Modチェック",
             "gem_shop_search": "ジェムショップ検索",
             "cheat_sheets_toggle": "Cheat sheets表示",
@@ -4405,6 +4425,7 @@ class SettingsDialog(QDialog):
                 POETORE_CAPTURE_CHAT: self.poetore_capture_chat_btn.key_text,
                 "poetore_auto_hide": self.poetore_auto_hide_btn.key_text,
                 "poetore_close": self.poetore_close_btn.key_text,
+                POETORE_CLOSE_CHAT: self.poetore_close_chat_btn.key_text,
                 "map_check": self.map_check_btn.key_text,
                 "gem_shop_search": self.gem_shop_search_btn.key_text,
                 "cheat_sheets_toggle": self.cheat_sheets_toggle_btn.key_text,
