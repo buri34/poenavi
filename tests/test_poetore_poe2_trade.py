@@ -4420,8 +4420,18 @@ def test_abyss_tablet_copy_resolves_map_gold_without_trade_suffix():
     ]
 
 
-@pytest.mark.parametrize("marker", ["()", "(...)", ""])
-def test_from_nothing_blackflame_copy_sends_keystone_option(marker):
+@pytest.mark.parametrize(("keystone", "option", "marker"), [
+    ("ブラックフレームコヴェナント", "42680", "()"),
+    ("ブラックフレームコヴェナント", "42680", "(...)"),
+    ("ブラックフレームコヴェナント", "42680", ""),
+    ("エンブレイスナイト", "14793", "()"),
+    ("インドミタブルウィル", "16498", "()"),
+    ("エマージェンシーエイド", "33255", "()"),
+    ("トラーサン・インジェニュイティ", "33420", "()"),
+    ("アーケインアーチェリー", "55208", "()"),
+    ("ウィザリングディスインテグレーション", "59451", "()"),
+])
+def test_from_nothing_copy_sends_keystone_stat(keystone, option, marker):
     item = parse_item_text(f"""アイテムクラス: ジュエル
 レアリティ: ユニーク
 虚空より来たる
@@ -4433,12 +4443,12 @@ def test_from_nothing_blackflame_copy_sends_keystone_option(marker):
 アイテムレベル: 81
 --------
 {{ ユニークモッド }}
-ブラックフレームコヴェナント{marker}を中心とする範囲内のパッシブはツリーと繋げることなく割り当てることができる — スケールできない値
+{keystone}{marker}を中心とする範囲内のパッシブはツリーと繋げることなく割り当てることができる — スケールできない値
 --------
 コラプト状態
 """)
     rows = poe2_trade_filters(item)
-    stat_id = "explicit.stat_2422708892|42680"
+    stat_id = f"explicit.stat_2422708892|{option}"
     row = next(r for r in rows if r.stat_id == stat_id)
     assert row.enabled and not row.hidden_reason
     assert unresolved_modifier_warnings(item, rows) == ()

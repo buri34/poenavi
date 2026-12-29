@@ -160,6 +160,51 @@ EE2_SOUL_CORE_OFFICIAL_STATS = {
     },
 }
 REVIEWED_OFFICIAL_STAT_OVERRIDES = {
+    # From Nothing additions reviewed against official Trade2 /data/stats (2026-12-30 JST).
+    # en snapshot SHA-256: 7529c07f741202e9e8be60b93173018c929b0067887a6c44efd0132ee693dbf8
+    # ja snapshot SHA-256: cebba5e1ce010dd45cac9a0ce4bc52768a167a94d1042654aae3e245b244b59a
+    "explicit.stat_2422708892|14793": {
+        "type": "explicit",
+        "text": {
+            "en": "Passives in Radius of Embrace the Night can be Allocated\nwithout being connected to your tree",
+            "ja": "エンブレイスナイトを中心とする範囲内のパッシブはツリーと繋げることなく割り当てることができる",
+        },
+    },
+    "explicit.stat_2422708892|16498": {
+        "type": "explicit",
+        "text": {
+            "en": "Passives in Radius of Indomitable Will can be Allocated\nwithout being connected to your tree",
+            "ja": "インドミタブルウィルを中心とする範囲内のパッシブはツリーと繋げることなく割り当てることができる",
+        },
+    },
+    "explicit.stat_2422708892|33255": {
+        "type": "explicit",
+        "text": {
+            "en": "Passives in Radius of Emergency Aid can be Allocated\nwithout being connected to your tree",
+            "ja": "エマージェンシーエイドを中心とする範囲内のパッシブはツリーと繋げることなく割り当てることができる",
+        },
+    },
+    "explicit.stat_2422708892|33420": {
+        "type": "explicit",
+        "text": {
+            "en": "Passives in Radius of Trarthan Ingenuity can be Allocated\nwithout being connected to your tree",
+            "ja": "トラーサン・インジェニュイティを中心とする範囲内のパッシブはツリーと繋げることなく割り当てることができる",
+        },
+    },
+    "explicit.stat_2422708892|55208": {
+        "type": "explicit",
+        "text": {
+            "en": "Passives in Radius of Arcane Archery can be Allocated\nwithout being connected to your tree",
+            "ja": "アーケインアーチェリーを中心とする範囲内のパッシブはツリーと繋げることなく割り当てることができる",
+        },
+    },
+    "explicit.stat_2422708892|59451": {
+        "type": "explicit",
+        "text": {
+            "en": "Passives in Radius of Withering Disintegration can be Allocated\nwithout being connected to your tree",
+            "ja": "ウィザリングディスインテグレーションを中心とする範囲内のパッシブはツリーと繋げることなく割り当てることができる",
+        },
+    },
     # Official Trade2 JA text confirmed 2026-12-28 for the Open Weakness gloves.
     "explicit.stat_1393838912": {
         "type": "explicit",
