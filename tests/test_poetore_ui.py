@@ -4465,6 +4465,7 @@ def test_selected_currency_icon_row_does_not_redraw_backing_price_text(qapp):
         ("alch", "OrbofAlchemy2.png", "Orb of Alchemy"),
         ("aug", "OrbofAugmentation2.png", "Orb of Augmentation"),
         ("chance", "OrbofChance2.png", "Orb of Chance"),
+        ("annul", "OrbofAnnulment2.png", "Orb of Annulment"),
         ("transmute", "OrbofTransmutation2.png", "Orb of Transmutation"),
         ("regal", "RegalOrb2.png", "Regal Orb"),
         ("vaal", "VaalOrb2.png", "Vaal Orb"),
