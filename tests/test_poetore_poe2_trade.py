@@ -4457,3 +4457,26 @@ def test_from_nothing_copy_sends_keystone_stat(keystone, option, marker):
         for stat in group["filters"]
     ]
     assert {"id": stat_id} in filters
+
+
+@pytest.mark.parametrize("warning", [
+    "このアイテムを使用できません。アイテムの効果は無視されます",
+    "You cannot use this item. Its stats will be ignored.",
+])
+@pytest.mark.parametrize("separate_nameplate", [False, True])
+def test_unusable_gloves_copy_still_builds_trade_query(warning, separate_nameplate):
+    path = Path(__file__).parent / "fixtures" / "poe2" / "unusable_rare_gloves_ja.txt"
+    text = path.read_text(encoding="utf-8")
+    normal = text.replace("このアイテムを使用できません。アイテムの効果は無視されます\n--------\n", "")
+    copy = text.replace(
+        "このアイテムを使用できません。アイテムの効果は無視されます\n--------\n",
+        warning + ("\n--------\n" if separate_nameplate else "\n"),
+    )
+    expected = parse_item_text(normal)
+    item = parse_item_text(copy)
+    assert (item.name, item.base_type, item.category) == ("キメラの愛撫", "Vaal Mitts", "gloves")
+    assert len(item.modifiers) == 8
+    assert item.modifiers == expected.modifiers
+    payload = build_search_query(item, stat_filters=poe2_trade_filters(item))
+    assert payload == build_search_query(expected, stat_filters=poe2_trade_filters(expected))
+    assert payload["query"]["type"] == "Vaal Mitts"

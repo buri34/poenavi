@@ -574,11 +574,19 @@ def _affix_from_heading(heading: str) -> str | None:
     return None
 
 
+_ITEM_USABILITY_WARNING = re.compile(
+    r"(?:このアイテムを使用できません。アイテムの効果は無視されます"
+    r"|(?:You cannot use|This item cannot be used).*?(?:stats?|effects?).*?ignored)\.?",
+    re.IGNORECASE,
+)
+
+
 def _header(text: str) -> tuple[dict[str, str], list[str]]:
-    first_section = re.split(r"^--------\s*$", text.strip(), maxsplit=1, flags=re.MULTILINE)[0]
+    sections = re.split(r"^--------[^\S\n]*$", text.strip(), maxsplit=2, flags=re.MULTILINE)
     labels: dict[str, str] = {}
     identity_lines = []
-    for raw in first_section.splitlines():
+    warning_seen = False
+    for raw in sections[0].splitlines():
         line = raw.strip()
         if not line:
             continue
@@ -586,8 +594,15 @@ def _header(text: str) -> tuple[dict[str, str], list[str]]:
         normalized = _LABELS.get(key.strip()) if separator else None
         if normalized:
             labels[normalized] = value.strip()
+        elif _ITEM_USABILITY_WARNING.fullmatch(line):
+            warning_seen = True
         else:
             identity_lines.append(line)
+    if warning_seen and not identity_lines and len(sections) > 1:
+        # The game can insert a separator between the warning and the nameplate.
+        identity_lines = [
+            line for raw in sections[1].splitlines() if (line := raw.strip())
+        ]
     return labels, identity_lines
 
 
