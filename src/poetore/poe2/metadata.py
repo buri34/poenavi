@@ -749,6 +749,9 @@ def resolve_stat_line_candidates(
     # to an in-game glossary entry.  Trade2 metadata omits that presentation
     # marker, so remove only the exact marker before matching.
     comparable = _GLOSSARY_LINK_PATTERN.sub("", comparable)
+    # From Nothing's Japanese copy can emit an empty keystone link marker.
+    if comparable.endswith("範囲内のパッシブはツリーと繋げることなく割り当てることができる"):
+        comparable = comparable.replace("()を中心とする範囲内", "を中心とする範囲内", 1)
     # Dagger base implicits use compact in-game wording that differs from the
     # current Trade2 templates. Bleeding is a guaranteed 100% chance, while
     # Corrupting exposes a damage roll in detailed copy even though Trade2

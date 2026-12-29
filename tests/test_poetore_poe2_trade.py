@@ -4418,3 +4418,32 @@ def test_abyss_tablet_copy_resolves_map_gold_without_trade_suffix():
     assert {"id": gold.stat_id, "value": {"min": 25}} in [
         row for group in groups for row in group["filters"]
     ]
+
+
+@pytest.mark.parametrize("marker", ["()", "(...)", ""])
+def test_from_nothing_blackflame_copy_sends_keystone_option(marker):
+    item = parse_item_text(f"""アイテムクラス: ジュエル
+レアリティ: ユニーク
+虚空より来たる
+ダイヤモンド
+--------
+個数制限: 1
+半径: 小
+--------
+アイテムレベル: 81
+--------
+{{ ユニークモッド }}
+ブラックフレームコヴェナント{marker}を中心とする範囲内のパッシブはツリーと繋げることなく割り当てることができる — スケールできない値
+--------
+コラプト状態
+""")
+    rows = poe2_trade_filters(item)
+    stat_id = "explicit.stat_2422708892|42680"
+    row = next(r for r in rows if r.stat_id == stat_id)
+    assert row.enabled and not row.hidden_reason
+    assert unresolved_modifier_warnings(item, rows) == ()
+    filters = [
+        stat for group in build_search_query(item, stat_filters=rows)["query"]["stats"]
+        for stat in group["filters"]
+    ]
+    assert {"id": stat_id} in filters
