@@ -160,16 +160,33 @@ EE2_SOUL_CORE_OFFICIAL_STATS = {
     },
 }
 REVIEWED_OFFICIAL_STAT_OVERRIDES = {
-    # Ritual Tablet detailed copy uses this compact wording, while Trade2
-    # publishes the same Stat with `増加する (金貨の山)`.  Keep the official
-    # text canonical and accept the verified in-game copy as an exact alias.
+    # Official Trade2 JA text confirmed 2026-12-28 for the Open Weakness gloves.
+    "explicit.stat_1393838912": {
+        "type": "explicit",
+        "text": {
+            "en": "Eat a Soul when you Hit an enemy with an Open Weakness",
+            "ja": "オープンウィークネス状態の敵に対するヒット時に魂を喰らう",
+        },
+    },
+    "explicit.stat_2285766967": {
+        "type": "explicit",
+        "text": {
+            "en": "#% of damage taken from enemies with an Open Weakness Recouped as Life",
+            "ja": "オープンウィークネス状態の敵から受けたダメージの#%をライフとして回収する",
+        },
+    },
+    # Trade2 appends `(金貨の山)` to this Stat; the two verified Japanese
+    # tablet copy variants omit it. Keep the official text canonical.
     "explicit.stat_1276056105": {
         "type": "explicit", "text": {
             "en": "#% increased Gold found in Map (Gold Piles)",
             "ja": "マップで見つかるゴールドが#%増加する (金貨の山)",
         },
         "text_aliases": {
-            "ja": ["マップで見つかるゴールドが#%追加する"],
+            "ja": [
+                "マップで見つかるゴールドが#%追加する",
+                "マップで見つかるゴールドが#%増加する",
+            ],
         },
     },
     "fractured.stat_1276056105": {
@@ -178,7 +195,10 @@ REVIEWED_OFFICIAL_STAT_OVERRIDES = {
             "ja": "マップで見つかるゴールドが#%増加する (金貨の山)",
         },
         "text_aliases": {
-            "ja": ["マップで見つかるゴールドが#%追加する"],
+            "ja": [
+                "マップで見つかるゴールドが#%追加する",
+                "マップで見つかるゴールドが#%増加する",
+            ],
         },
     },
     # Trade2 publishes the weapon-local and global Critical Hit Chance Stats

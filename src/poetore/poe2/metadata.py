@@ -82,14 +82,19 @@ _MOD_SOURCE_SUFFIX_PATTERN = re.compile(
 _ROLL_RANGE_PATTERN = re.compile(r"\((?:[^()]*)-[^()]*\)")
 _SINGLE_ROLL_ANNOTATION_PATTERN = re.compile(r"(?<=\d)\([+-]?\d+(?:\.\d+)?\)")
 _CHARM_SLOTS_PATTERN = re.compile(r"\bCharm Slots\b")
-_BREACH_RARE_SPAWN_PATTERN = re.compile(
-    r"^(マップの不安定なブリーチは安定化した後レアモンスターが追加で)\d+(体スポーンする)$"
-)
+_BREACH_FIXED_DISPLAY_PATTERNS = tuple(re.compile(pattern) for pattern in (
+    r"^(マップの不安定なブリーチは安定化した後レアモンスターが追加で)\d+(体スポーンする)$",
+    r"^(マップのブリーチハイヴのハイヴボーン追加で)\d+(ウェーブ)$",
+    r"^(マップの不安定なブリーチはタイマーが終了した後追加で)\d+(秒経ってから崩壊する)$",
+))
 _EXPEDITION_RARE_CHEST_PATTERN = re.compile(
     r"^マップにレアのチェストが追加で\d+個出現する$"
 )
 _UNSCALABLE_JA_PATTERN = re.compile(r"\s*[—-]\s*スケールできない値\s*$")
 _UNSCALABLE_EN_PATTERN = re.compile(r"\s*[—-]\s*Unscalable Value\s*$", re.IGNORECASE)
+_CONTROLLED_METAMORPHOSIS_RING_JA = re.compile(
+    r"^(極小|小|中小|中|中大|大|特大|巨大)(型)?リング内のパッシブに(?:だけ|のみ)影響する$"
+)
 _GLOSSARY_LINK_PATTERN = re.compile(r"\(\.\.\.\)")
 _REDUCED_WORD_PATTERN = re.compile(r"\breduced\b", re.IGNORECASE)
 _FEWER_SURROUNDED_JA_PATTERN = re.compile(
@@ -720,12 +725,10 @@ def resolve_stat_line_candidates(
     # The English client pluralises this property while Trade2 currently keeps
     # the official template in singular form (`Has # Charm Slot`).
     comparable = _CHARM_SLOTS_PATTERN.sub("Charm Slot", comparable)
-    # Trade2's Japanese Stat metadata currently fixes this Breach Tablet line
-    # at `1体`, while detailed in-game copy exposes the actual 1-3 roll.  The
-    # Trade stat itself is boolean (no numeric value), so normalize only the
-    # displayed roll to the official template instead of reporting it as
-    # unresolved metadata.
-    comparable = _BREACH_RARE_SPAWN_PATTERN.sub(r"\g<1>1\g<2>", comparable)
+    # The Japanese Trade2 templates expose these Breach effects as
+    # presence-only stats with a literal 1, unlike the in-game copy.
+    for pattern in _BREACH_FIXED_DISPLAY_PATTERNS:
+        comparable = pattern.sub(r"\g<1>1\g<2>", comparable)
     # Expedition Tablets expose a rolled Rare Chest count in the detailed
     # copy, while Trade2 currently publishes this as a boolean singular Stat.
     # Normalize the in-game wording to that official searchable condition.
@@ -735,6 +738,13 @@ def resolve_stat_line_candidates(
     )
     comparable = _UNSCALABLE_JA_PATTERN.sub("", comparable)
     comparable = _UNSCALABLE_EN_PATTERN.sub("", comparable)
+    # Detailed copy uses 「だけ」 and may omit 「型」; Trade2 publishes
+    # a distinct fixed-value Stat ID for each ring size.
+    ring = _CONTROLLED_METAMORPHOSIS_RING_JA.fullmatch(comparable.strip())
+    if ring:
+        size = ring[1]
+        suffix = "" if size in {"特大", "巨大"} else "型"
+        comparable = f"{size}{suffix}リング内のパッシブにのみ影響する"
     # The detailed client copy injects ``(...)`` where the visible Stat links
     # to an in-game glossary entry.  Trade2 metadata omits that presentation
     # marker, so remove only the exact marker before matching.

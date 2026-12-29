@@ -865,3 +865,26 @@ def test_category_cancel_displays_explicit_unselected_state():
         "category_unselected", "category_unselected", "category_unselected",
     )
     controller.close()
+
+
+def test_high_accuracy_warmup_only_when_keep_ready_is_enabled():
+    from unittest.mock import Mock
+
+    app = QApplication.instance() or QApplication([])
+    ndl, windows = Mock(), Mock()
+    controller = DesecrationTierController(ocr_server=windows, ndl_ocr_server=ndl)
+    try:
+        controller._safe_start()
+        windows.start.assert_called_once_with()
+        ndl.warm_up.assert_not_called()
+        controller.set_keep_high_accuracy_ready(True)
+        controller._safe_start()
+        ndl.set_keep_alive.assert_called_once_with(True)
+        ndl.warm_up.assert_called_once_with()
+        controller.set_keep_high_accuracy_ready(False)
+        controller._safe_start()
+        ndl.set_keep_alive.assert_called_with(False)
+        ndl.warm_up.assert_called_once_with()
+    finally:
+        controller.close()
+        app.processEvents()

@@ -4,6 +4,9 @@ from src.utils.poe_version_data import POE1, POE2
 
 MINI_NAVI = "mini_navi"
 POETORE = "poetore"
+POETORE_CAPTURE_CHAT = "poetore_capture_chat"
+DEFAULT_POETORE_CAPTURE_CHAT = "alt+g"
+POETORE_CLOSE_CHAT = "poetore_close_chat"
 MAP_CHECK = "map_check"
 MONASTERY = "monastery"
 GEM_SHOP_SEARCH = "gem_shop_search"
@@ -14,6 +17,8 @@ HEIST_CURIO_OCR = "heist_curio_ocr"
 FEATURE_SUPPORTED_VERSIONS = {
     MINI_NAVI: frozenset({POE1, POE2}),
     POETORE: frozenset({POE1, POE2}),
+    POETORE_CAPTURE_CHAT: frozenset({POE2}),
+    POETORE_CLOSE_CHAT: frozenset({POE2}),
     MAP_CHECK: frozenset({POE1}),
     MONASTERY: frozenset({POE1}),
     GEM_SHOP_SEARCH: frozenset({POE1}),
@@ -24,6 +29,7 @@ FEATURE_SUPPORTED_VERSIONS = {
 
 FEATURE_HOTKEY_ACTIONS = {
     POETORE: frozenset({"poetore_capture", "poetore_auto_hide"}),
+    POETORE_CAPTURE_CHAT: frozenset({POETORE_CAPTURE_CHAT}),
     MAP_CHECK: frozenset({"map_check"}),
     MONASTERY: frozenset({"monastery"}),
     GEM_SHOP_SEARCH: frozenset({"gem_shop_search"}),

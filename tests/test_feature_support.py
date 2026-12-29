@@ -49,3 +49,8 @@ def test_poetore_hotkeys_follow_feature_support():
 def test_unknown_features_fail_closed():
     assert not is_feature_supported("unknown", POE1)
     assert supported_versions("unknown") == frozenset()
+
+
+def test_chat_capture_is_poe2_only():
+    assert is_feature_hotkey_supported("poetore_capture_chat", POE2)
+    assert not is_feature_hotkey_supported("poetore_capture_chat", POE1)

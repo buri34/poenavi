@@ -998,7 +998,10 @@ def test_reported_rare_spear_base_enables_fractured_mod_and_empty_affix():
     )
     rows = poe2_trade_filters(item, preset=PRESET_BASE)
     direct_rows = [row for row in rows if row.kind != "state"]
-    assert {row.kind for row in direct_rows} == {"craft", "crafted", "fractured"}
+    assert {row.kind for row in direct_rows} == {"craft", "crafted", "fractured", "property"}
+    socket, = [row for row in direct_rows if row.kind == "property"]
+    assert socket.stat_id == "property.augment_sockets"
+    assert not socket.enabled
     assert [row.text for row in direct_rows if row.enabled] == [
         "アタックスピードが28(26-28)%増加する",
         "空きMod数",
@@ -4272,3 +4275,146 @@ def test_unrevealed_count_is_editable_and_zero_keeps_veiled_state_only():
     assert query["filters"]["misc_filters"]["filters"]["veiled"] == {
         "option": "true",
     }
+
+
+@pytest.mark.parametrize(("ring", "option"), [
+    ("極小", 1), ("小型", 2), ("中小型", 3), ("中型", 4),
+    ("中大型", 5), ("大型", 6), ("特大", 7), ("巨大", 8),
+])
+def test_controlled_metamorphosis_ring_stays_visible_and_filters_exact_size(ring, option):
+    item = parse_item_text(f"""アイテムクラス: ジュエル
+レアリティ: ユニーク
+制御された変質
+ダイヤモンド
+--------
+個数制限: 1
+半径: 変更可能 (augmented)
+--------
+アイテムレベル: 84
+--------
+{{ ユニークモッド }}
+{ring}リング内のパッシブにだけ影響する (極小-巨大リング) — スケールできない値
+{{ ユニークモッド }}
+範囲内のパッシブはツリーと繋げることなく割り当てることができる — スケールできない値
+{{ ユニークモッド — 元素, 火, 冷気, 雷, 耐性 }}
+全ての元素耐性 -18(-20--5)%
+--------
+我らの世界は死に向かっていたが、我らは生き残ることを選んだ。
+内なる鎖を破ったのだ。
+--------
+パッシブツリーで割り当てられたジュエルソケットにはめる。右クリックしてソケットから取り外すことができる。
+""")
+    stat_id = f"explicit.stat_3642528642|{option}"
+    assert item.category == "jewel"
+    mod, = [mod for mod in item.modifiers if mod.stat_id == stat_id]
+    assert mod.values == ()
+    rows = poe2_trade_filters(item)
+    row, = [row for row in rows if row.stat_id == stat_id]
+    assert not row.hidden_reason
+    assert row.enabled
+    assert row.text.startswith(f"{ring}リング")
+    stats = build_search_query(item, stat_filters=rows)["query"]["stats"]
+    assert [f for g in stats for f in g["filters"] if "3642528642" in f["id"]] == [
+        {"id": stat_id},
+    ]
+
+
+def test_open_weakness_gloves_use_official_japanese_stats():
+    copy = Path(__file__).parent / "fixtures/poe2/master_reach_open_weakness_ja.txt"
+    item = parse_item_text(copy.read_text(encoding="utf-8"))
+    rows = poe2_trade_filters(item)
+    assert unresolved_modifier_warnings(item, rows) == ()
+    by_id = {row.stat_id: row for row in rows}
+    recoup = by_id["explicit.stat_2285766967"]
+    assert (recoup.min_value, recoup.roll_min, recoup.roll_max) == (91, 80, 100)
+    assert recoup.enabled and not recoup.hidden_reason
+    soul = by_id["explicit.stat_1393838912"]
+    assert not soul.enabled
+    assert soul.hidden_reason
+    payload = build_search_query(item, stat_filters=rows)
+    assert {"id": recoup.stat_id, "value": {"min": 91}} in [
+        f for group in payload["query"]["stats"] for f in group["filters"]
+    ]
+
+
+def test_besieged_wraeclast_copy_resolves_fixed_display_breach_stats():
+    path = Path(__file__).parent / "fixtures/poe2/besieged_wraeclast_breach_ja.txt"
+    item = parse_item_text(path.read_text(encoding="utf-8"))
+    rows = poe2_trade_filters(item)
+    assert unresolved_modifier_warnings(item, rows) == ()
+    expected = {
+        "explicit.stat_2734787892",
+        "explicit.stat_4104094246",
+        "explicit.stat_3762913035",
+    }
+    assert {row.stat_id for row in rows if row.stat_id in expected} == expected
+    assert all(
+        row.min_value is None and row.max_value is None
+        for row in rows if row.stat_id in expected
+    )
+    collapse_id = "explicit.stat_4104094246"
+    collapse = next(row for row in rows if row.stat_id == collapse_id)
+    assert collapse.hidden_reason and not collapse.enabled
+    defaults = build_search_query(item, stat_filters=rows)["query"]["stats"]
+    default_ids = {row["id"] for group in defaults for row in group["filters"]}
+    assert default_ids & expected == expected - {collapse_id}
+
+    # A fixed unique Mod is optional; if selected, send presence only.
+    selected = tuple(replace(row, enabled=True) if row == collapse else row for row in rows)
+    payload = build_search_query(item, stat_filters=selected)
+    sent = {row["id"]: row for group in payload["query"]["stats"] for row in group["filters"]}
+    for stat_id in expected:
+        assert sent[stat_id] == {"id": stat_id}
+    assert sent["explicit.stat_1210760818"]["value"] == {"max": -18}
+
+
+@pytest.mark.parametrize(("sockets", "expected"), [("S S S", 3), ("S", 1), ("", None)])
+def test_base_equipment_sockets_are_optional_trade_filters(sockets, expected):
+    item = parse_item_text(f"""アイテムクラス: クォータースタッフ
+レアリティ: レア
+強風の帆柱
+邪悪なクォータースタッフ
+--------
+ソケット: {sockets}
+--------
+アイテムレベル: 82
+--------
+{{ フラクチャー サフィックスモッド 「消滅の」 (ティア: 1) — アタック, クリティカル }}
+クリティカルヒット率が63(57-66)%増加する
+--------
+フラクチャーアイテム
+""")
+    assert item.category == "quarterstaff"
+    item = replace(item, flags=(*item.flags, "exceptional"))
+    rows = poe2_trade_filters(item, preset=PRESET_BASE)
+    assert any(row.kind == "fractured" and row.enabled for row in rows)
+    stat_id = "property.augment_sockets"
+    socket = next((row for row in rows if row.stat_id == stat_id), None)
+    if expected is None:
+        assert socket is None
+        return
+    assert socket is not None and not socket.enabled
+    assert socket.min_value == expected
+    assert next(row for row in poe2_trade_filters(item) if row.stat_id == stat_id).enabled
+
+    def equipment_filters(filters):
+        query = build_search_query(item, stat_filters=filters)["query"]
+        return query["filters"].get("equipment_filters", {}).get("filters", {})
+
+    assert "rune_sockets" not in equipment_filters(rows)
+    selected = tuple(replace(row, enabled=True) if row == socket else row for row in rows)
+    assert equipment_filters(selected)["rune_sockets"] == {"min": expected}
+
+
+def test_abyss_tablet_copy_resolves_map_gold_without_trade_suffix():
+    path = Path(__file__).parent / "fixtures/poe2/abyss_tablet_gold_ja.txt"
+    item = parse_item_text(path.read_text(encoding="utf-8"))
+    rows = poe2_trade_filters(item)
+    assert unresolved_modifier_warnings(item, rows) == ()
+    gold = next(row for row in rows if row.stat_id == "explicit.stat_1276056105")
+    assert gold.enabled and not gold.hidden_reason
+    assert (gold.read_value, gold.roll_min, gold.roll_max) == (25, 25, 35)
+    groups = build_search_query(item, stat_filters=rows)["query"]["stats"]
+    assert {"id": gold.stat_id, "value": {"min": 25}} in [
+        row for group in groups for row in group["filters"]
+    ]

@@ -1391,6 +1391,9 @@ def _apply_poe2_hidden_candidate_rules(
             and not (row.kind == "implicit" and item.category == "jewel")
             and row.ref != "# uses remaining"
             and "uses_remaining" not in row.stat_id
+            # Ring size varies between Controlled Metamorphosis jewels even
+            # though each size has its own valueless Trade2 Stat ID.
+            and not row.stat_id.startswith("explicit.stat_3642528642|")
             and not (
                 item.category == "tablet"
                 and row.stat_id in _UNIQUE_TABLET_BIOME_STAT_IDS
@@ -1474,8 +1477,13 @@ def poe2_trade_filters(
     )
     if preset == PRESET_BASE:
         state_rows = tuple(row for row in filters if row.kind == "state")
+        socket_rows = tuple(
+            replace(row, enabled=False) for row in filters
+            if row.stat_id in {"property.augment_sockets", "property.gem_sockets"}
+        )
         base_filters = (
-            _poe2_base_modifier_rows(item, modifier_rows, pseudos)
+            socket_rows
+            + _poe2_base_modifier_rows(item, modifier_rows, pseudos)
             + _poe2_empty_affix_filters(item, enabled=True)
             + state_rows
         )

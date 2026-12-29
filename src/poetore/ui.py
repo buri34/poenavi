@@ -29,6 +29,7 @@ from src.ui.app_theme import poe_trade_tier_color
 from src.utils.window_focus import (
     focus_window, get_foreground_window, is_path_of_exile_window,
 )
+from src.utils.feature_support import POETORE_CLOSE_CHAT
 from src.utils.global_hotkeys import canonical_hotkey_name
 from src.utils.poe_version_data import POE1, POE2
 
@@ -1547,6 +1548,8 @@ class PoetoreWindow(QWidget):
         self.trade_league_combo.lineEdit().editingFinished.connect(self._persist_trade_league)
         self._placement_context: PlacementContext | None = None
         self._poe_window_hwnd: int | None = None
+        self._chat_capture_result = False
+        self._chat_close_key: int | None = None
         self._focus_signal_connected = False
         self._outside_click_listener = None
         self._passive_hotkey_display = False
@@ -3845,6 +3848,18 @@ class PoetoreWindow(QWidget):
             condition_checkbox.toggle()
             event.accept()
             return True
+        if self.isVisible() and self._chat_capture_result and self.poe_version == POE2:
+            if event.type() == QEvent.KeyPress and _key_event_matches_hotkey(
+                event, self._app_config.get("hotkeys", {}).get(POETORE_CLOSE_CHAT, "none"),
+            ):
+                self._chat_close_key = event.key()
+                event.accept()
+                return True
+            if event.type() == QEvent.KeyRelease and self._chat_close_key == event.key():
+                event.accept()
+                if not event.isAutoRepeat():
+                    self._close_and_return_to_poe(close_chat=True)
+                return True
         if event.type() == QEvent.KeyPress and self.isVisible():
             is_escape = event.key() == Qt.Key_Escape
             if (
@@ -5085,6 +5100,7 @@ class PoetoreWindow(QWidget):
         return super().event(event)
 
     def closeEvent(self, event):
+        self._clear_chat_close_context()
         self._hide_listing_item_detail()
         self._passive_hotkey_display = False
         self._auto_hide_interactive = False
@@ -5170,6 +5186,7 @@ class PoetoreWindow(QWidget):
             self.resize(target)
 
     def _dismiss_result(self):
+        self._clear_chat_close_context()
         if getattr(self, "_obs_streaming_mode", False):
             self.collapse_for_obs()
         else:
@@ -5218,6 +5235,7 @@ class PoetoreWindow(QWidget):
         *,
         auto_hide: bool = False,
         capture_hotkey: str | None = None,
+        open_chat: bool = False,
     ):
         """PoE 3.29以降の詳細形式コピーを一度だけ取得して解析する。"""
         from pynput.keyboard import Controller, Key
@@ -5229,6 +5247,10 @@ class PoetoreWindow(QWidget):
         # この時点ではPoEが前面。コピー後にぽえとれがフォーカスを取る前に保存する。
         self._placement_context = capture_placement_context()
         self._capture_auto_hide = auto_hide
+        self._clear_chat_close_context()
+        self._capture_open_chat = open_chat
+        # Cancel a pending clipboard read from a previous capture.
+        self._clipboard_wait_generation = getattr(self, "_clipboard_wait_generation", 0) + 1
         self._capture_hotkey = str(
             capture_hotkey
             or self._app_config.get("hotkeys", {}).get(
@@ -5261,6 +5283,10 @@ class PoetoreWindow(QWidget):
             ("c",) if auto_hide and hold_modifier in {"ctrl", "control"}
             else (Key.ctrl, "c")
         )
+        if open_chat:
+            # The chat-specific action is dispatched only on key release.
+            self._start_capture_copy(generation, "chat_hotkey_released")
+            return
         if (
             auto_hide
             and self._capture_target_is_foreground()
@@ -5347,6 +5373,31 @@ class PoetoreWindow(QWidget):
             keys = (Key.ctrl, "c")
         if trace is not None:
             trace.mark("copy_triggered", source=source)
+        if getattr(self, "_capture_open_chat", False):
+            if self._physical_capture_ctrl_down():
+                self._pending_performance_trace = None
+                return
+            self._press_capture_enter()
+            QTimer.singleShot(100, lambda: self._copy_after_opening_chat(generation, keys))
+            return
+        self._send_copy(keys, self._capture_item_copy)
+
+    def _press_capture_enter(self):
+        from pynput.keyboard import Key
+        from src.utils.internal_key_input import internal_key_input
+
+        with internal_key_input():
+            self._capture_keyboard.press(Key.enter)
+            self._capture_keyboard.release(Key.enter)
+
+    def _copy_after_opening_chat(self, generation: int, keys):
+        if generation != self._capture_release_generation:
+            return
+        if not self._capture_target_is_foreground() or (
+            self._physical_capture_extra_modifier_down() or self._physical_capture_ctrl_down()
+        ):
+            self._pending_performance_trace = None
+            return
         self._send_copy(keys, self._capture_item_copy)
 
     def _retry_capture_after_modifier(self, generation: int):
@@ -5416,7 +5467,10 @@ class PoetoreWindow(QWidget):
         if elapsed_ms >= 300:
             if trace is not None:
                 trace.mark("clipboard_change_timeout", wait_ms=elapsed_ms)
-            callback()
+            self._pending_performance_trace = None
+            self._last_capture_parse_error = "クリップボードに新しいアイテム情報が届きませんでした。"
+            if self._capture_error_notification_enabled():
+                self._build_capture_error_dialog().exec()
             return
         delay_ms = min(10, 300 - elapsed_ms)
         QTimer.singleShot(
@@ -5441,6 +5495,12 @@ class PoetoreWindow(QWidget):
             "PoEを前面にしてアイテムへカーソルを合わせ、\n"
             f"もう一度 {hotkey} を押してください。"
         )
+        if getattr(self, "_capture_open_chat", False):
+            message.setText(
+                "アイテムを取得できませんでした。\n"
+                "チャットを閉じてからパッドでアイテムを選び、"
+                f"もう一度 {hotkey} を押してください。"
+            )
         message.setStandardButtons(QMessageBox.StandardButton.Ok)
         parse_error = str(getattr(self, "_last_capture_parse_error", "") or "").strip()
         if parse_error:
@@ -5543,6 +5603,7 @@ class PoetoreWindow(QWidget):
         )
         if trace is not None:
             trace.mark("capture_ui_populated")
+        self._chat_capture_result = bool(getattr(self, "_capture_open_chat", False))
         self.show_at_context(
             self._placement_context, activate=not self._capture_auto_hide,
         )
@@ -5621,13 +5682,53 @@ class PoetoreWindow(QWidget):
             and is_equipment_category(item.category)
         )
 
-    def _close_and_return_to_poe(self):
-        """操作可能なぽえとれを閉じ、Alt+D取得元のPoEへ戻る。"""
+    def _clear_chat_close_context(self):
+        self._chat_capture_result = False
+        self._chat_close_key = None
+
+    def _close_and_return_to_poe(self, *, close_chat=False):
+        """操作可能なぽえとれを閉じ、アイテム取得元のPoEへ戻る。"""
         target_hwnd = self._poe_window_hwnd
+        close_chat = close_chat and self.poe_version == POE2 and self._chat_capture_result
         self._poe_window_hwnd = None
         self._dismiss_result()
-        if target_hwnd is not None:
+        if target_hwnd is None:
+            return
+        if not close_chat:
             QTimer.singleShot(0, lambda: focus_window(target_hwnd))
+            return
+        generation = getattr(self, "_capture_release_generation", None)
+
+        def refocus():
+            if getattr(self, "_capture_release_generation", None) != generation:
+                return
+            if not is_path_of_exile_window(target_hwnd):
+                return
+            focus_window(target_hwnd)
+            self._close_poe_chat_when_released(target_hwnd, generation, attempts=50)
+
+        QTimer.singleShot(0, refocus)
+
+    def _close_poe_chat_when_released(self, target_hwnd, generation, *, attempts):
+        if (
+            getattr(self, "_capture_release_generation", None) != generation
+            or self.poe_version != POE2
+            or get_foreground_window() != target_hwnd
+        ):
+            return
+        if (
+            self._physical_capture_extra_modifier_down()
+            or self._physical_capture_ctrl_down()
+            or QApplication.queryKeyboardModifiers() & Qt.MetaModifier
+        ):
+            if attempts:
+                QTimer.singleShot(
+                    20, lambda: self._close_poe_chat_when_released(
+                        target_hwnd, generation, attempts=attempts - 1,
+                    ),
+                )
+            return
+        self._press_capture_enter()
 
     def show_at_context(self, context: PlacementContext | None = None, activate: bool = True):
         context = context or capture_placement_context()

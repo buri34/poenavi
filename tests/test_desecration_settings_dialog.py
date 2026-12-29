@@ -211,3 +211,18 @@ def test_desecration_example_popup_image_is_one_and_a_half_times_larger(
     assert EXAMPLE_POPUP_IMAGE_SIZE.width() == 860 * 1.5
     assert EXAMPLE_POPUP_IMAGE_SIZE.height() == 630 * 1.5
     assert image.pixmap().width() == 1290
+
+
+def test_high_accuracy_keep_ready_is_optional_and_round_trips():
+    app = QApplication.instance() or QApplication([])
+    dialog = DesecrationSettingsDialog()
+    assert dialog.settings()[0]["keep_high_accuracy_ready"] is False
+    dialog.keep_high_accuracy_checkbox.setChecked(True)
+    saved = dialog.settings()[0]
+    reopened = DesecrationSettingsDialog(desecration_config=saved)
+    assert reopened.keep_high_accuracy_checkbox.isChecked()
+    reopened.keep_high_accuracy_checkbox.setChecked(False)
+    assert reopened.settings()[0]["keep_high_accuracy_ready"] is False
+    reopened.close()
+    dialog.close()
+    app.processEvents()

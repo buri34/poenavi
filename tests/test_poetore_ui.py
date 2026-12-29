@@ -689,18 +689,28 @@ def test_copy_polls_until_clipboard_generation_changes(qapp):
         window.close()
 
 
-def test_copy_uses_existing_capture_after_clipboard_timeout(qapp):
-    window = PoetoreWindow()
+@pytest.mark.parametrize("mode", ["normal", "auto_hide", "chat"])
+@pytest.mark.parametrize("notify", [False, True])
+def test_copy_stops_after_clipboard_timeout(qapp, mode, notify):
+    window = PoetoreWindow(app_config={
+        "poetore": {"capture_error_notification_enabled": notify},
+    })
+    window._capture_auto_hide = mode == "auto_hide"
+    window._capture_open_chat = mode == "chat"
     window._clipboard_wait_generation = 1
     callback = Mock()
     try:
-        with patch(
-            "src.poetore.ui.clipboard_change_token", return_value=("windows", 10),
-        ), patch.object(QTimer, "singleShot") as single_shot:
+        with (
+            patch("src.poetore.ui.clipboard_change_token", return_value=("windows", 10)),
+            patch.object(QTimer, "singleShot") as single_shot,
+            patch.object(window, "_build_capture_error_dialog") as dialog,
+        ):
             window._wait_for_clipboard_update(("windows", 10), callback, 1, 300)
 
-        callback.assert_called_once_with()
+        callback.assert_not_called()
         single_shot.assert_not_called()
+        assert "新しいアイテム情報" in window._last_capture_parse_error
+        assert dialog.return_value.exec.call_count == int(notify)
     finally:
         window.close()
 
@@ -11934,5 +11944,104 @@ def test_poe2_unidentified_wide_belt_uses_official_byrnabas_and_full_plate_auto_
             assert window.unique_name_container.isHidden()
             assert captured[1][0].name == "The Biting Gale"
             assert captured[1][0].base_type == "Full Plate"
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("focus_stays", [True, False])
+def test_chat_capture_opens_chat_once_before_copy(qapp, focus_stays):
+    from pynput.keyboard import Key
+
+    window = PoetoreWindow(app_config={"poe_version": "poe2"})
+    try:
+        with patch("pynput.keyboard.Controller") as keyboard, patch.object(
+            QTimer, "singleShot",
+        ) as timer, patch.object(window, "_send_copy") as copy, patch.object(
+            window, "_capture_target_is_foreground", side_effect=[True, focus_stays],
+        ), patch.object(window, "_physical_capture_extra_modifier_down", return_value=False), patch.object(
+            window, "_physical_capture_ctrl_down", return_value=False,
+        ):
+            window.capture_from_poe(capture_hotkey="alt+g", open_chat=True)
+            keyboard.return_value.press.assert_called_once_with(Key.enter)
+            keyboard.return_value.release.assert_called_once_with(Key.enter)
+            copy.assert_not_called()
+            delay, run = timer.call_args.args
+            assert delay > 0
+            run()
+        if focus_stays:
+            copy.assert_called_once_with((Key.ctrl, "c"), window._capture_item_copy)
+        else:
+            copy.assert_not_called()
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize(
+    ("poe_version", "chat_result", "expected"), [(POE2, False, False), (POE2, True, True), (POE1, True, False)],
+)
+def test_chat_close_shortcut_only_handles_chat_results(qapp, poe_version, chat_result, expected):
+    window = PoetoreWindow(
+        app_config={"poe_version": poe_version, "hotkeys": {"poetore_close_chat": "alt+h"}},
+    )
+    try:
+        window.show()
+        window._chat_capture_result = chat_result
+        window._poe_window_hwnd = 42
+        press = QKeyEvent(QEvent.KeyPress, Qt.Key_H, Qt.AltModifier)
+        release = QKeyEvent(QEvent.KeyRelease, Qt.Key_H, Qt.NoModifier)
+        with patch.object(window, "_close_and_return_to_poe") as close:
+            assert window.eventFilter(window, press) is expected
+            close.assert_not_called()
+            assert window.eventFilter(window, release) is expected
+            if expected:
+                close.assert_called_once_with(close_chat=True)
+            else:
+                close.assert_not_called()
+    finally:
+        window.close()
+
+
+@pytest.mark.parametrize("foreground", [42, 99])
+def test_chat_close_only_sends_enter_to_restored_game(qapp, foreground):
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    callbacks = []
+    window._poe_window_hwnd = 42
+    window._chat_capture_result = True
+    with (
+        patch("src.poetore.ui.QTimer.singleShot", side_effect=lambda _, callback: callbacks.append(callback)),
+        patch("src.poetore.ui.focus_window") as focus,
+        patch("src.poetore.ui.get_foreground_window", return_value=foreground),
+        patch("src.poetore.ui.is_path_of_exile_window", return_value=True),
+        patch.object(window, "_physical_capture_extra_modifier_down", return_value=False),
+        patch.object(window, "_physical_capture_ctrl_down", return_value=False),
+        patch.object(window, "_press_capture_enter") as enter,
+    ):
+        window.show()
+        callbacks.clear()
+        window._close_and_return_to_poe(close_chat=True)
+        assert not window.isVisible()
+        callbacks.pop(0)()
+        focus.assert_called_once_with(42)
+        if foreground == 42:
+            enter.assert_called_once_with()
+        else:
+            enter.assert_not_called()
+
+
+def test_chat_close_waits_until_modifier_is_released(qapp):
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    callbacks = []
+    try:
+        with (
+            patch("src.poetore.ui.QTimer.singleShot", side_effect=lambda _, callback: callbacks.append(callback)),
+            patch("src.poetore.ui.get_foreground_window", return_value=42),
+            patch.object(window, "_physical_capture_extra_modifier_down", side_effect=[True, False]),
+            patch.object(window, "_physical_capture_ctrl_down", return_value=False),
+            patch.object(window, "_press_capture_enter") as enter,
+        ):
+            window._close_poe_chat_when_released(42, None, attempts=1)
+            enter.assert_not_called()
+            callbacks.pop(0)()
+            enter.assert_called_once_with()
     finally:
         window.close()

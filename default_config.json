@@ -15,8 +15,10 @@
         "monastery": "F12",
         "search_string_test": "F4",
         "poetore_capture": "alt+d",
+        "poetore_capture_chat": "alt+g",
         "poetore_auto_hide": "ctrl+d",
         "poetore_close": "alt+w",
+        "poetore_close_chat": "none",
         "expedition_reward_ocr": "alt+e",
         "desecration_tier_ocr": "alt+r",
         "heist_curio_ocr": "alt+e",
@@ -97,7 +99,9 @@
             "keep_high_accuracy_ready": false
         },
         "expedition_reward_overlay": {},
-        "desecration_tier_overlay": {},
+        "desecration_tier_overlay": {
+            "keep_high_accuracy_ready": false
+        },
         "exchange_rate_pairs": {
             "poe1": [
                 {

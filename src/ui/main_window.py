@@ -71,6 +71,7 @@ from src.utils.poe2_act5_fallback import (
 )
 from src.utils.poe_version_data import POE1, POE2, get_lap_labels, get_poe_label, get_timer_filename, get_progress_flags_filename
 from src.utils.feature_support import (
+    DEFAULT_POETORE_CAPTURE_CHAT, POETORE_CAPTURE_CHAT,
     GEM_SHOP_SEARCH,
     MAP_CHECK,
     MINI_NAVI,
@@ -3457,14 +3458,20 @@ class MainWindow(QMainWindow):
                 self.suppressed_capture_hotkey.stop()
                 self.suppressed_capture_hotkey = None
             
+            old_chat_service = getattr(self, "suppressed_chat_capture_hotkey", None)
+            if old_chat_service is not None:
+                old_chat_service.stop()
+                self.suppressed_chat_capture_hotkey = None
             hotkeys = self.config.get("hotkeys", {})
-            
+
             self.hotkey_map = {}
+            chat_capture_key = "none"
             for action, default in [("start_stop", "F7"), ("reset", "F8"), ("lap", "none"),
                                      ("undo_lap", "none"), ("click_through", DEFAULT_CLICK_THROUGH_HOTKEY), ("logout", "none"),
                                      ("exit", "F5"),
                                      ("monastery", "F12"),
                                      ("search_string_test", "F4"), ("poetore_capture", "alt+d"),
+                                     (POETORE_CAPTURE_CHAT, DEFAULT_POETORE_CAPTURE_CHAT),
                                      ("poetore_auto_hide", "ctrl+d"),
                                      ("map_check", "alt+f"),
                                      ("cheat_sheets_toggle", "shift+space")]:
@@ -3473,6 +3480,9 @@ class MainWindow(QMainWindow):
                     continue
                 key = hotkeys.get(action, default)
                 if key and key != "none":
+                    if action == POETORE_CAPTURE_CHAT:
+                        chat_capture_key = key
+                        continue
                     if action == "poetore_capture" and suppressed_hotkeys_supported():
                         continue
                     self.hotkey_map[_listener_hotkey_name(key)] = action
@@ -3487,6 +3497,13 @@ class MainWindow(QMainWindow):
             print(f"Registering hotkeys: {self.hotkey_map}")
 
             capture_hotkey = hotkeys.get("poetore_capture", "alt+d")
+            chat_key_name = _listener_hotkey_name(chat_capture_key)
+            chat_key_available = (
+                chat_key_name not in {"", "none", _listener_hotkey_name(capture_hotkey)}
+                and chat_key_name not in self.hotkey_map
+            )
+            if chat_key_available and not suppressed_hotkeys_supported():
+                self.hotkey_map[chat_key_name] = POETORE_CAPTURE_CHAT
             if (
                 suppressed_hotkeys_supported()
                 and is_feature_hotkey_supported("poetore_capture", active_version)
@@ -3500,6 +3517,17 @@ class MainWindow(QMainWindow):
                 )
                 self.suppressed_capture_hotkey.command.connect(self.hotkey_signal.emit)
                 self.suppressed_capture_hotkey.start()
+            if suppressed_hotkeys_supported() and chat_key_available:
+                self.suppressed_chat_capture_hotkey = ForegroundSuppressedHotkeyService(
+                    POETORE_CAPTURE_CHAT,
+                    chat_capture_key,
+                    result_window_checker=lambda _hwnd: False,
+                    poe_target_getter=lambda: None,
+                    allow_unmodified=True,
+                    parent=self if isinstance(self, QObject) else None,
+                )
+                self.suppressed_chat_capture_hotkey.command.connect(self.hotkey_signal.emit)
+                self.suppressed_chat_capture_hotkey.start()
             
             pressed_modifiers = set()
             pressed_keys = set()
@@ -3559,7 +3587,7 @@ class MainWindow(QMainWindow):
                             if emit_if_allowed(command):
                                 triggered_combos.add(combo)
                                 if command in {
-                                    "poetore_capture", "poetore_auto_hide", "map_check",
+                                    "poetore_capture", "poetore_auto_hide", "map_check", POETORE_CAPTURE_CHAT,
                                 }:
                                     pending_poetore_releases[combo] = (
                                         frozenset(combo.split("+")), command,
@@ -3571,7 +3599,7 @@ class MainWindow(QMainWindow):
                         command = self.hotkey_map[key_name]
                         print(f"[HOTKEY DEBUG] key={key_name} command={command} search_in_progress={getattr(self, '_search_paste_in_progress', False)}")
                         if emit_if_allowed(command) and command in {
-                            "poetore_capture", "poetore_auto_hide", "map_check",
+                            "poetore_capture", "poetore_auto_hide", "map_check", POETORE_CAPTURE_CHAT,
                         }:
                             pending_poetore_releases[key_name] = (
                                 frozenset((key_name,)), command,
@@ -3674,6 +3702,8 @@ class MainWindow(QMainWindow):
             self.open_search_string_paste_test()
         elif command == "poetore_capture":
             self.capture_poetore_item()
+        elif command == f"{POETORE_CAPTURE_CHAT}_released":
+            self.capture_poetore_item(open_chat=True)
         elif command == "poetore_capture_released":
             window = getattr(self, "_poetore_window", None)
             if window is not None:
@@ -5305,9 +5335,11 @@ class MainWindow(QMainWindow):
 
         return prepare_poetore_window(self, prewarm=prewarm)
 
-    def capture_poetore_item(self, auto_hide=False):
+    def capture_poetore_item(self, auto_hide=False, *, open_chat=False):
         """設定済みホットキーからぽえとれを開き、PoE上のアイテムを自動取得する。"""
         if not self._is_poetore_available():
+            return None
+        if open_chat and self.poe_version != POE2:
             return None
         started_at = time.perf_counter()
         from src.poetore.performance import start_search_trace
@@ -5323,7 +5355,12 @@ class MainWindow(QMainWindow):
         # コピーが終わるまでPoEからフォーカスを奪わない。
         window = show_poetore_window(self, activate=False)
         trace.mark("poetore_window_ready")
-        if auto_hide:
+        if open_chat:
+            hotkey = self.config.get("hotkeys", {}).get(
+                POETORE_CAPTURE_CHAT, DEFAULT_POETORE_CAPTURE_CHAT,
+            )
+            window.capture_from_poe(trace, capture_hotkey=hotkey, open_chat=True)
+        elif auto_hide:
             hotkey = getattr(self, "config", {}).get("hotkeys", {}).get(
                 "poetore_auto_hide", "ctrl+d"
             )
@@ -6059,6 +6096,9 @@ class MainWindow(QMainWindow):
         suppressed_capture_hotkey = getattr(self, "suppressed_capture_hotkey", None)
         if suppressed_capture_hotkey is not None:
             suppressed_capture_hotkey.stop()
+        chat_capture_hotkey = getattr(self, "suppressed_chat_capture_hotkey", None)
+        if chat_capture_hotkey is not None:
+            chat_capture_hotkey.stop()
         log_watcher = getattr(self, "log_watcher", None)
         if log_watcher is not None:
             log_watcher.stop()

@@ -54,6 +54,7 @@ from src.update.release_client import parse_version
 from src.utils.chat_command import send_chat_command
 from src.utils.config_manager import ConfigManager
 from src.utils.feature_support import (
+    DEFAULT_POETORE_CAPTURE_CHAT, POETORE_CAPTURE_CHAT, POETORE_CLOSE_CHAT,
     MAP_CHECK,
     POETORE,
     is_feature_hotkey_supported,
@@ -411,6 +412,7 @@ class PoetoreModeWindow(QMainWindow):
         "search_string_test": "F4",
         "monastery": "F12",
         "poetore_capture": "alt+d",
+        POETORE_CAPTURE_CHAT: DEFAULT_POETORE_CAPTURE_CHAT,
         "poetore_auto_hide": "ctrl+d",
         "expedition_reward_ocr": "alt+e",
         "desecration_tier_ocr": "alt+r",
@@ -935,9 +937,13 @@ class PoetoreModeWindow(QMainWindow):
             mode_hotkeys.pop("desecration_tier_ocr", None)
         if not heist_enabled:
             mode_hotkeys.pop("heist_curio_ocr", None)
+        # Preserve existing shortcuts when an older config already uses Alt+G.
+        if any(POETORE_CAPTURE_CHAT in actions for actions in find_duplicate_hotkeys(mode_hotkeys).values()):
+            mode_hotkeys.pop(POETORE_CAPTURE_CHAT, None)
         use_suppression = suppressed_hotkeys_supported()
         if use_suppression:
             mode_hotkeys.pop("poetore_capture", None)
+            chat_capture_hotkey = mode_hotkeys.pop(POETORE_CAPTURE_CHAT, "none")
             mode_hotkeys.pop("expedition_reward_ocr", None)
             mode_hotkeys.pop("desecration_tier_ocr", None)
         self.hotkey_service = GlobalHotkeyService(
@@ -946,6 +952,7 @@ class PoetoreModeWindow(QMainWindow):
         self.hotkey_service.command.connect(self.handle_hotkey)
         self.hotkey_service.start()
         self.suppressed_capture_hotkey = None
+        self.suppressed_chat_capture_hotkey = None
         self.suppressed_expedition_hotkey = None
         self.suppressed_desecration_hotkey = None
         if use_suppression:
@@ -958,6 +965,14 @@ class PoetoreModeWindow(QMainWindow):
             )
             self.suppressed_capture_hotkey.command.connect(self.handle_hotkey)
             self.suppressed_capture_hotkey.start()
+            if chat_capture_hotkey != "none":
+                self.suppressed_chat_capture_hotkey = ForegroundSuppressedHotkeyService(
+                    POETORE_CAPTURE_CHAT, chat_capture_hotkey,
+                    result_window_checker=lambda _hwnd: False,
+                    poe_target_getter=lambda: None, allow_unmodified=True, parent=self,
+                )
+                self.suppressed_chat_capture_hotkey.command.connect(self.handle_hotkey)
+                self.suppressed_chat_capture_hotkey.start()
             if expedition_enabled:
                 self.suppressed_expedition_hotkey = ForegroundSuppressedHotkeyService(
                     "expedition_reward_ocr", expedition_hotkey,
@@ -998,6 +1013,10 @@ class PoetoreModeWindow(QMainWindow):
 
     def _expedition_ready(self):
         return bool(self.config.get("poetore", {}).get("expedition_reward_overlay", {}).get("region"))
+
+    def _desecration_keep_high_accuracy_ready(self):
+        feature = self.config.get("poetore", {}).get("desecration_tier_overlay", {})
+        return bool(feature.get("keep_high_accuracy_ready", False))
 
     def _desecration_ready(self):
         return bool(self.config.get("poetore", {}).get("desecration_tier_overlay", {}).get("inventory_open_region"))
@@ -1212,6 +1231,8 @@ class PoetoreModeWindow(QMainWindow):
             return
         if command == "poetore_capture":
             self.capture_poetore_item()
+        elif command == f"{POETORE_CAPTURE_CHAT}_released":
+            self.capture_poetore_item(open_chat=True)
         elif command == "poetore_capture_released":
             window = getattr(self, "_poetore_window", None)
             if window is not None:
@@ -1245,10 +1266,12 @@ class PoetoreModeWindow(QMainWindow):
         elif command == "monastery":
             self.execute_chat_command("/monastery")
 
-    def capture_poetore_item(self, auto_hide=False):
+    def capture_poetore_item(self, auto_hide=False, *, open_chat=False):
         if not is_feature_supported(
             POETORE, self.poe_version,
         ):
+            return None
+        if open_chat and self.poe_version != POE2:
             return None
         started_at = time.perf_counter()
         from src.poetore.performance import start_search_trace
@@ -1262,7 +1285,12 @@ class PoetoreModeWindow(QMainWindow):
 
         window = show_poetore_window(self, activate=False)
         trace.mark("poetore_window_ready")
-        if auto_hide:
+        if open_chat:
+            hotkey = self.config.get("hotkeys", {}).get(
+                POETORE_CAPTURE_CHAT, DEFAULT_POETORE_CAPTURE_CHAT,
+            )
+            window.capture_from_poe(trace, capture_hotkey=hotkey, open_chat=True)
+        elif auto_hide:
             hotkey = self.config.get("hotkeys", {}).get(
                 "poetore_auto_hide", "ctrl+d"
             )
@@ -1358,6 +1386,7 @@ class PoetoreModeWindow(QMainWindow):
                 ocr_server=shared,
                 scan_coordinator=shared,
                 trace_factory=lambda: start_search_trace("desecration_tier_scan"),
+                keep_high_accuracy_ready=self._desecration_keep_high_accuracy_ready(),
             )
             controller.status.connect(self._show_desecration_status)
             controller.failed.connect(self._show_desecration_error)
@@ -1381,6 +1410,15 @@ class PoetoreModeWindow(QMainWindow):
             and self._heist_keep_high_accuracy_ready()
         ):
             self._ensure_heist_curio_controller().warm_up_high_accuracy()
+
+        if (
+            getattr(status, "state", "") == "ready"
+            and self.poe_version == POE2
+            and self._screen_reading_enabled()
+            and self._desecration_ready()
+            and self._desecration_keep_high_accuracy_ready()
+        ):
+            self._ensure_desecration_tier_controller().warm_up_high_accuracy()
 
     def capture_desecration_tiers(self):
         if not self._screen_reading_enabled() or not self._desecration_ready():
@@ -1608,6 +1646,9 @@ class PoetoreModeWindow(QMainWindow):
         self.hotkey_service.stop()
         if self.suppressed_capture_hotkey is not None:
             self.suppressed_capture_hotkey.stop()
+        chat_capture_hotkey = getattr(self, "suppressed_chat_capture_hotkey", None)
+        if chat_capture_hotkey is not None:
+            chat_capture_hotkey.stop()
         if self.suppressed_expedition_hotkey is not None:
             self.suppressed_expedition_hotkey.stop()
         if self.suppressed_desecration_hotkey is not None:
@@ -1625,6 +1666,8 @@ class PoetoreModeWindow(QMainWindow):
         active_hotkeys["poetore_close"] = configured_hotkeys.get(
             "poetore_close", "alt+w"
         )
+        if is_feature_supported(POETORE_CLOSE_CHAT, self.poe_version):
+            active_hotkeys[POETORE_CLOSE_CHAT] = configured_hotkeys.get(POETORE_CLOSE_CHAT, "none")
         active_hotkeys[action] = hotkey
         active_hotkeys.update(custom_command_hotkeys(self.config.get("custom_commands", [])))
         duplicate = next(
@@ -1636,8 +1679,10 @@ class PoetoreModeWindow(QMainWindow):
             labels = {
                 "exit": "キャラクター選択へ戻る", "monastery": "修道院へ移動",
                 "poetore_capture": "ぽえとれ検索（操作モード）",
+                POETORE_CAPTURE_CHAT: "ぽえとれ検索（パッド向け）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
                 "poetore_close": "ぽえとれを閉じる",
+                POETORE_CLOSE_CHAT: "ぽえとれを閉じる（チャット経由）",
                 "expedition_reward_ocr": "エクスペ報酬チェック",
                 "desecration_tier_ocr": "アビス冒涜Modティアチェック",
                 "map_check": "Map Modチェック", "cheat_sheets_toggle": "Cheat sheets表示",
@@ -1742,6 +1787,7 @@ class PoetoreModeWindow(QMainWindow):
                 "exit": "キャラクター選択へ戻る",
                 "monastery": "修道院へ移動",
                 "poetore_capture": "ぽえとれ検索（操作モード）",
+                POETORE_CAPTURE_CHAT: "ぽえとれ検索（パッド向け）",
                 "poetore_auto_hide": "ぽえとれ検索（AUTO-HIDE）",
                 "poetore_close": "ぽえとれを閉じる",
                 "heist_curio_ocr": "ハイスト報酬OCR",
@@ -1833,7 +1879,11 @@ class PoetoreModeWindow(QMainWindow):
             "desecration_tier_ocr", hotkey, enabled,
         ):
             return
-        if enabled and feature_config.get("inventory_open_region"):
+        ready = bool(enabled and feature_config.get("inventory_open_region"))
+        keep_ready = ready and bool(feature_config.get("keep_high_accuracy_ready", False))
+        if self._desecration_tier_controller is not None:
+            self._desecration_tier_controller.set_keep_high_accuracy_ready(keep_ready)
+        if ready:
             self._ensure_desecration_tier_controller().warm_up()
 
     def open_settings(self):
@@ -1977,6 +2027,9 @@ class PoetoreModeWindow(QMainWindow):
         self.stash_tab_scroll.stop()
         if self.suppressed_capture_hotkey is not None:
             self.suppressed_capture_hotkey.stop()
+        chat_capture_hotkey = getattr(self, "suppressed_chat_capture_hotkey", None)
+        if chat_capture_hotkey is not None:
+            chat_capture_hotkey.stop()
         if self.suppressed_expedition_hotkey is not None:
             self.suppressed_expedition_hotkey.stop()
         if self.suppressed_desecration_hotkey is not None:

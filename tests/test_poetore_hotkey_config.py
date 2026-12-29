@@ -24,6 +24,7 @@ def test_alt_w_is_default_poetore_close_hotkey():
     with open("default_config.json", encoding="utf-8") as file:
         config = json.load(file)
     assert config["hotkeys"]["poetore_close"] == "alt+w"
+    assert config["hotkeys"]["poetore_close_chat"] == "none"
 
 
 def test_alt_f_is_default_map_check_hotkey():
@@ -286,6 +287,7 @@ def test_main_mode_registers_poetore_hotkeys_in_poe2(monkeypatch):
     assert "poetore_auto_hide" in window.hotkey_map.values()
     assert "map_check" not in window.hotkey_map.values()
     assert "monastery" not in window.hotkey_map.values()
+    assert window.hotkey_map["alt+g"] == "poetore_capture_chat"
     assert window._gem_shop_search_key == "none"
 
 
