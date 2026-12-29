@@ -689,18 +689,28 @@ def test_copy_polls_until_clipboard_generation_changes(qapp):
         window.close()
 
 
-def test_copy_uses_existing_capture_after_clipboard_timeout(qapp):
-    window = PoetoreWindow()
+@pytest.mark.parametrize("mode", ["normal", "auto_hide", "chat"])
+@pytest.mark.parametrize("notify", [False, True])
+def test_copy_stops_after_clipboard_timeout(qapp, mode, notify):
+    window = PoetoreWindow(app_config={
+        "poetore": {"capture_error_notification_enabled": notify},
+    })
+    window._capture_auto_hide = mode == "auto_hide"
+    window._capture_open_chat = mode == "chat"
     window._clipboard_wait_generation = 1
     callback = Mock()
     try:
-        with patch(
-            "src.poetore.ui.clipboard_change_token", return_value=("windows", 10),
-        ), patch.object(QTimer, "singleShot") as single_shot:
+        with (
+            patch("src.poetore.ui.clipboard_change_token", return_value=("windows", 10)),
+            patch.object(QTimer, "singleShot") as single_shot,
+            patch.object(window, "_build_capture_error_dialog") as dialog,
+        ):
             window._wait_for_clipboard_update(("windows", 10), callback, 1, 300)
 
-        callback.assert_called_once_with()
+        callback.assert_not_called()
         single_shot.assert_not_called()
+        assert "新しいアイテム情報" in window._last_capture_parse_error
+        assert dialog.return_value.exec.call_count == int(notify)
     finally:
         window.close()
 
@@ -11962,19 +11972,6 @@ def test_chat_capture_opens_chat_once_before_copy(qapp, focus_stays):
             copy.assert_called_once_with((Key.ctrl, "c"), window._capture_item_copy)
         else:
             copy.assert_not_called()
-    finally:
-        window.close()
-
-
-def test_chat_capture_never_searches_unchanged_clipboard(qapp):
-    window = PoetoreWindow(app_config={"poe_version": "poe2"})
-    window._capture_open_chat = True
-    window._clipboard_wait_generation = 1
-    callback = Mock()
-    try:
-        with patch("src.poetore.ui.clipboard_change_token", return_value=("windows", 10)):
-            window._wait_for_clipboard_update(("windows", 10), callback, 1, 300)
-        callback.assert_not_called()
     finally:
         window.close()
 

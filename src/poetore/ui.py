@@ -5467,13 +5467,10 @@ class PoetoreWindow(QWidget):
         if elapsed_ms >= 300:
             if trace is not None:
                 trace.mark("clipboard_change_timeout", wait_ms=elapsed_ms)
-            if getattr(self, "_capture_open_chat", False):
-                self._pending_performance_trace = None
-                self._last_capture_parse_error = "クリップボードに新しいアイテム情報が届きませんでした。"
-                if self._capture_error_notification_enabled():
-                    self._build_capture_error_dialog().exec()
-                return
-            callback()
+            self._pending_performance_trace = None
+            self._last_capture_parse_error = "クリップボードに新しいアイテム情報が届きませんでした。"
+            if self._capture_error_notification_enabled():
+                self._build_capture_error_dialog().exec()
             return
         delay_ms = min(10, 300 - elapsed_ms)
         QTimer.singleShot(
