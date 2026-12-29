@@ -910,9 +910,10 @@ _PRICE_CURRENCY_ICON_STEMS = {
     "transmute": "OrbofTransmutation",
     "regal": "RegalOrb",
     "vaal": "VaalOrb",
+    "annul": "OrbofAnnulment",
 }
 _POE2_EXTRA_PRICE_CURRENCIES = {
-    "mirror", "alch", "aug", "chance", "transmute", "regal", "vaal",
+    "mirror", "alch", "aug", "chance", "transmute", "regal", "vaal", "annul",
 }
 _PRICE_CURRENCY_TOOLTIPS = {
     "chaos": "Chaos Orb",
@@ -925,6 +926,7 @@ _PRICE_CURRENCY_TOOLTIPS = {
     "transmute": "Orb of Transmutation",
     "regal": "Regal Orb",
     "vaal": "Vaal Orb",
+    "annul": "Orb of Annulment",
 }
 _PRICE_LIST_CURRENCY_ICON_SIZE = 18
 
