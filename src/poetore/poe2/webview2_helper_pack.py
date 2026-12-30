@@ -23,10 +23,10 @@ from src.update.artifacts import (
     verify_sha256,
 )
 
-PACK_VERSION = "1.0.0-r1"
-PACK_RELEASE_TAG = "webview2-helper-v1.0.0-r1"
+PACK_VERSION = "1.0.0-r2"
+PACK_RELEASE_TAG = "webview2-helper-v1.0.0-r2"
 PACK_RELEASE_ARCHIVE_SHA256 = (
-    "4432a58ec038960b89eb6a908de9df965f3a7e11189717087335ae27e134cafb"
+    "d43b6384d7935aa007aa14d6d26dd1f325f57f4de1e82e399a5405b39c52de9b"
 )
 PACK_ASSET_NAME = "PoENavi-WebView2Helper.zip"
 PACK_CHECKSUM_NAME = f"{PACK_ASSET_NAME}.sha256"

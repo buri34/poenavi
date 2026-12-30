@@ -49,8 +49,9 @@ def test_pack_asset_urls_are_pinned_to_immutable_release_and_sha():
     assert archive.endswith(f"/{PACK_RELEASE_TAG}/{PACK_ASSET_NAME}")
     assert checksum.endswith(f"/{PACK_RELEASE_TAG}/{PACK_ASSET_NAME}.sha256")
     assert len(PACK_RELEASE_ARCHIVE_SHA256) == 64
+    assert PACK_RELEASE_TAG == "webview2-helper-v1.0.0-r2"
     assert PACK_RELEASE_ARCHIVE_SHA256 == (
-        "4432a58ec038960b89eb6a908de9df965f3a7e11189717087335ae27e134cafb"
+        "d43b6384d7935aa007aa14d6d26dd1f325f57f4de1e82e399a5405b39c52de9b"
     )
 
 
