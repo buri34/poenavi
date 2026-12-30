@@ -4480,3 +4480,31 @@ def test_unusable_gloves_copy_still_builds_trade_query(warning, separate_namepla
     payload = build_search_query(item, stat_filters=poe2_trade_filters(item))
     assert payload == build_search_query(expected, stat_filters=poe2_trade_filters(expected))
     assert payload["query"]["type"] == "Vaal Mitts"
+
+
+@pytest.mark.parametrize(("base", "stat_id"), [
+    ("監督者の石板", "explicit.stat_3040603554"),
+    ("エクスペディションの石板", "explicit.stat_3240183538"),
+])
+@pytest.mark.parametrize("line", [
+    "マップにストロングボックスが追加で2個出現する",
+    "Map contains 2 additional Strongboxes",
+])
+def test_tablet_strongbox_count_uses_the_correct_base_specific_stat(base, stat_id, line):
+    item = parse_item_text(f"""アイテムクラス: 石板
+レアリティ: レア
+石板の名前
+{base}
+--------
+アイテムレベル: 82
+--------
+{{ サフィックスモッド (ティア: 1) }}
+{line}
+""")
+    rows = poe2_trade_filters(item)
+    row = next(r for r in rows if r.stat_id == stat_id)
+    assert row.enabled and row.read_value == 2
+    stats = build_search_query(item, stat_filters=rows)["query"]["stats"]
+    assert {"id": stat_id, "value": {"min": 2}} in [
+        f for group in stats for f in group["filters"]
+    ]

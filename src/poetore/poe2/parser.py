@@ -1192,6 +1192,23 @@ def parse_item_text(text: str) -> ParsedItem:
                 consumed_line_indexes.update(
                     range(line_index + 1, candidate_index + 1)
                 )
+        if base_type == "Overseer Tablet" and preferred_stat_type == "explicit":
+            count = next((
+                values for entry, values in candidates
+                if entry["id"] == "explicit.stat_3240183538" and values
+            ), ())
+            if count:
+                # Trade2 labels this Overseer stat as singular, but indexes
+                # the actual rolled count. Preserve it for the base resolver.
+                overseer_id = "explicit.stat_3040603554"
+                candidates = tuple(row for row in candidates if row[0]["id"] != overseer_id)
+                candidates += tuple(
+                    (entry, count)
+                    for entry, _ in resolve_stat_line_candidates(
+                        "Map contains an additional Strongbox", "explicit",
+                    )
+                    if entry["id"] == overseer_id
+                )
         group_resolution = resolve_stat_group_candidates(
             candidates,
             item_category=category,
