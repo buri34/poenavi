@@ -4508,3 +4508,13 @@ def test_tablet_strongbox_count_uses_the_correct_base_specific_stat(base, stat_i
     assert {"id": stat_id, "value": {"min": 2}} in [
         f for group in stats for f in group["filters"]
     ]
+
+
+@pytest.mark.parametrize("base", ["スタッドブーツ", "鋲付きのブーツ"])
+def test_thunderstep_copy_accepts_current_and_legacy_base_names(base):
+    fixture = Path(__file__).parent / "fixtures" / "poe2" / "thunderstep_ja.txt"
+    item = parse_item_text(fixture.read_text(encoding="utf-8").replace("スタッドブーツ", base))
+    assert item.base_type == "Studded Boots"
+    query = build_search_query(item, stat_filters=poe2_trade_filters(item))["query"]
+    assert query["type"] == "Studded Boots"
+    assert query["name"] == "Thunderstep"

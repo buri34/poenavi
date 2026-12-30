@@ -159,6 +159,15 @@ EE2_SOUL_CORE_OFFICIAL_STATS = {
         "ja": "全てのストームスキルジェムのレベル #",
     },
 }
+# Official Trade2 item metadata, verified in English and Japanese on 2026-12-31 JST.
+STUDDED_BOOTS_NAME_UPDATES = [
+    {"namespace": "ITEM", "ref_name": "Studded Boots", "names": {"ja": "スタッドブーツ"}},
+    {
+        "namespace": "ITEM", "ref_name": "Runeforged Studded Boots",
+        "names": {"ja": "ルーンフォージのスタッドブーツ"},
+    },
+]
+
 REVIEWED_OFFICIAL_STAT_OVERRIDES = {
     # From Nothing additions reviewed against official Trade2 /data/stats (2026-12-30 JST).
     # en snapshot SHA-256: 7529c07f741202e9e8be60b93173018c929b0067887a6c44efd0132ee693dbf8
@@ -1688,6 +1697,9 @@ def apply_reviewed_official_overrides() -> None:
     _apply_reviewed_identity_ref_replacements(
         identity["entries"], v103_reviewed["identity_ref_replacements"],
         label="v1.0.103",
+    )
+    _apply_reviewed_identity_alias_updates(
+        identity["entries"], STUDDED_BOOTS_NAME_UPDATES, label="official Studded Boots",
     )
     identity["source_revisions"] = [
         row for row in identity.get("source_revisions", [])
