@@ -230,7 +230,9 @@ internal sealed class LoginForm : Form
 
     private async Task RunServerAsync()
     {
-        while (await Console.In.ReadLineAsync() is { } line)
+        // Python writes UTF-8 JSON over this pipe, regardless of the Windows code page.
+        using var input = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8);
+        while (await input.ReadLineAsync() is { } line)
         {
             BrowserRequest? request = null;
             try
