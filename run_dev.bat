@@ -3,6 +3,15 @@ setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
 set "POENAVI_USER_DATA_DIR=%~dp0.dev-user-data"
+if /i "%~1"=="--installed-helper" (
+    set "POENAVI_USER_DATA_DIR=%~dp0.pack-qa-user-data"
+    set "POENAVI_WEBVIEW2_HELPER="
+    if not exist "%~dp0.pack-qa-user-data\config.json" (
+        if not exist "%~dp0.pack-qa-user-data" mkdir "%~dp0.pack-qa-user-data"
+        >"%~dp0.pack-qa-user-data\config.json" echo {"poe_version":"poe2","poe_version_mode":"poe2","startup":{"preferred_mode":"poetore","show_mode_selector":false},"poetore":{"authenticated_price_search":{"enabled":true}}}
+        if errorlevel 1 goto pack_qa_error
+    )
+)
 set "POENAVI_POE1_GUIDE_DEV=1"
 set "POENAVI_POE2_GUIDE_DEV=1"
 set "POENAVI_DEV_RUNTIME=%LOCALAPPDATA%\PoENavi\DevRuntime"
@@ -38,10 +47,12 @@ if errorlevel 1 goto dependency_error
 copy /y "%~dp0requirements.txt" "%POENAVI_DEV_REQUIREMENTS%" >nul
 
 :launch
+if /i "%~1"=="--installed-helper" goto start_app
 echo Preparing WebView2 trade helper...
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\build_webview2_trade_helper.ps1"
 if errorlevel 1 goto helper_error
 set "POENAVI_WEBVIEW2_HELPER=%~dp0build\webview2-trade-helper\PoENaviWebView2LoginPoc.exe"
+:start_app
 "%POENAVI_DEV_PYTHON%" -B main.py
 goto finished
 
@@ -53,6 +64,11 @@ goto failed
 :dependency_error
 echo.
 echo ERROR: Failed to install PoENavi runtime dependencies.
+goto failed
+
+:pack_qa_error
+echo.
+echo ERROR: Could not initialize the isolated configuration for pack QA.
 goto failed
 
 :helper_error

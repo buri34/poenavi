@@ -12046,3 +12046,38 @@ def test_chat_close_waits_until_modifier_is_released(qapp):
             enter.assert_called_once_with()
     finally:
         window.close()
+
+
+def test_auth_helper_update_announces_once_and_resumes_pending_search(qapp):
+    from src.poetore.poe2.webview2_helper_pack import HelperPackStatus
+
+    window = PoetoreWindow(app_config={"poe_version": POE2})
+    search = Mock()
+    try:
+        with (
+            patch("src.poetore.ui.sys", Mock(platform="win32")),
+            patch("src.poetore.poe2.webview2_helper_pack.legacy_pack_needs_update", return_value=True),
+            patch("src.poetore.poe2.webview2_login_poc.is_webview2_login_poc_available", return_value=False),
+            patch("src.poetore.poe2.authenticated_search.authenticated_search_enabled", return_value=True),
+        ):
+            assert window._wait_for_search_helper_update(search)
+            assert "文字化け" in window.price_status.text()
+            assert not window.helper_update_later_button.isHidden()
+            window._defer_search_helper_update()
+            assert window.helper_update_later_button.isHidden()
+            assert not window.helper_update_button.isHidden()
+            search.assert_not_called()
+            assert window._wait_for_search_helper_update(search)
+            assert "文字化け" not in window.price_status.text()
+            window._show_search_helper_update_progress(HelperPackStatus("error"))
+            assert not window.helper_update_button.isHidden()
+            window._show_search_helper_update_progress(HelperPackStatus("ready"))
+            window._show_search_helper_update_progress(HelperPackStatus("ready"))
+            search.assert_called_once_with()
+            stale = Mock()
+            assert window._wait_for_search_helper_update(stale)
+            window._invalidate_search_cycle()
+            window._show_search_helper_update_progress(HelperPackStatus("ready"))
+            stale.assert_not_called()
+    finally:
+        window.close()

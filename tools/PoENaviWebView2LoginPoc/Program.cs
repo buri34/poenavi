@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -541,15 +540,7 @@ internal sealed class LoginForm : Form
             return message;
         });
         var early = ErrorResult(response, "search_error");
-        if (early is not null)
-        {
-            if (Equals(early["status"], "search_error"))
-            {
-                early["stage"] = "search";
-                await AddSearchErrorDiagnosticsAsync(response, early);
-            }
-            return early;
-        }
+        if (early is not null) return early;
         using var document = await ReadJsonAsync(response);
         var root = document.RootElement;
         var queryId = root.TryGetProperty("id", out var idElement)
@@ -559,12 +550,7 @@ internal sealed class LoginForm : Form
             ? resultElement.EnumerateArray().Select(value => value.ToString()).ToArray()
             : Array.Empty<string>();
         if (string.IsNullOrWhiteSpace(queryId))
-            return new()
-            {
-                ["status"] = "search_error", ["stage"] = "search",
-                ["httpStatus"] = (int)response.StatusCode,
-                ["apiErrorReason"] = "missing_query_id",
-            };
+            return new() { ["status"] = "search_error" };
         var fetched = await ExecuteFetchAsync(queryId, ids, request.Limit);
         if (!Equals(fetched["status"], "success")) return fetched;
         var total = root.TryGetProperty("total", out var totalElement)
@@ -655,75 +641,6 @@ internal sealed class LoginForm : Form
             {
                 throw new TradeTransportException(stage, exception);
             }
-        }
-    }
-
-    // Only fixed public Trade vocabulary survives; arbitrary upstream text
-    // may contain account data or echo the request. Mask whole quoted values,
-    // URLs, and unknown tokens before returning anything over IPC.
-    private static readonly HashSet<string> TradeErrorWords = new(
-        ("a an the this that your of to for from on at in with without and or is are was be been "
-        + "not no can cannot could may must will has have allowed unable please try again reduce "
-        + "increase limit too much many complex complexity excessive maximum minimum min max "
-        + "only more less than between expected actual required missing invalid unknown unsupported "
-        + "unrecognised unrecognized malformed unexpected duplicate empty bad failed "
-        + "query queries search request filter filters filtering stat stats modifier modifiers "
-        + "option options value values string number numeric integer decimal boolean array object "
-        + "syntax json sort field fields parameter parameters format type item items base rarity "
-        + "category league realm online offline status indexed corrupted sanctified mirrored "
-        + "equipment equipment_filters type_filters misc_filters trade_filters pdps edps dps "
-        + "quality physical damage attack speed weapon unique range count id list size "
-        + "logging log login logged account access denied permission forbidden server error "
-        + "internal service unavailable temporarily expired disabled rate limited").Split(' '),
-        StringComparer.OrdinalIgnoreCase
-    );
-
-    private static string MaskTradeErrorMessage(string text)
-    {
-        if (text.Length > 1024)
-            return "[redacted]";
-        var safe = new List<string>();
-        foreach (Match token in Regex.Matches(
-            text, """"(?:"[^"]*"|'[^']*'|`[^`]*`)|[^\s]+""""
-        ))
-        {
-            string value = token.Value.TrimEnd('.', ',', ':', ';', '!', '?');
-            safe.Add(TradeErrorWords.Contains(value) ? token.Value : "[redacted]");
-        }
-        return string.Join(" ", safe);
-    }
-
-    private static async Task AddSearchErrorDiagnosticsAsync(
-        HttpResponseMessage response, Dictionary<string, object?> result
-    )
-    {
-        // Never return a raw response or message: upstream may echo user data.
-        try
-        {
-            using var document = await ReadJsonAsync(response);
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("error", out var error)
-                || error.ValueKind != JsonValueKind.Object)
-                return;
-            if (error.TryGetProperty("code", out var code)
-                && code.ValueKind == JsonValueKind.Number && code.TryGetInt32(out var number))
-                result["apiErrorCode"] = number;
-            if (error.TryGetProperty("message", out var message)
-                && message.ValueKind == JsonValueKind.String)
-            {
-                var text = message.GetString() ?? "";
-                var safeMessage = MaskTradeErrorMessage(text);
-                if (safeMessage.Length > 0)
-                    result["apiErrorMessage"] = safeMessage;
-                result["apiErrorReason"] = text.StartsWith(
-                    "Query is too complex.", StringComparison.OrdinalIgnoreCase
-                ) ? "query_too_complex" : "unclassified_api_error";
-            }
-        }
-        catch (Exception e) when (e is JsonException or IOException or HttpRequestException or OperationCanceledException)
-        {
-            // Keep the original HTTP failure when no structured reason is available.
         }
     }
 

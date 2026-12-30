@@ -67,7 +67,22 @@ def pack_install_dir() -> Path:
 
 
 def installed_helper_path() -> Path | None:
-    root = pack_install_dir()
+    return _installed_helper_for(PACK_VERSION, PACK_RELEASE_TAG, PACK_RELEASE_ARCHIVE_SHA256)
+
+
+def legacy_pack_needs_update() -> bool:
+    return (
+        PACK_VERSION != "1.0.0-r1"
+        and installed_helper_path() is None
+        and _installed_helper_for(
+            "1.0.0-r1", "webview2-helper-v1.0.0-r1",
+            "4432a58ec038960b89eb6a908de9df965f3a7e11189717087335ae27e134cafb",
+        ) is not None
+    )
+
+
+def _installed_helper_for(version: str, tag: str, archive_hash: str) -> Path | None:
+    root = _default_pack_parent() / f"webview2-helper-{version}"
     marker = root / ".installed.json"
     helper = root / HELPER_RELATIVE_PATH
     try:
@@ -75,10 +90,10 @@ def installed_helper_path() -> Path | None:
     except (OSError, ValueError, TypeError):
         return None
     if (
-        payload.get("pack_version") != PACK_VERSION
-        or payload.get("pack_release_tag") != PACK_RELEASE_TAG
-        or payload.get("archive_sha256", "").lower()
-        != PACK_RELEASE_ARCHIVE_SHA256
+        not isinstance(payload, dict)
+        or payload.get("pack_version") != version
+        or payload.get("pack_release_tag") != tag
+        or str(payload.get("archive_sha256", "")).lower() != archive_hash
         or not helper.is_file()
     ):
         return None

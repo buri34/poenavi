@@ -1570,6 +1570,8 @@ class PoetoreWindow(QWidget):
         self._obs_collapsed = False
         self._obs_transitioning = False
         self._auth_status_override: str | None = None
+        self._helper_update_controller = None
+        self._pending_helper_search = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -2396,6 +2398,14 @@ class PoetoreWindow(QWidget):
         status_row.setContentsMargins(0, 0, 0, 0)
         status_row.setSpacing(_ACTION_CLUSTER_HORIZONTAL_GAP)
         status_row.addWidget(self.price_status, stretch=1)
+        self.helper_update_button = QPushButton("更新して検索")
+        self.helper_update_button.clicked.connect(self._start_search_helper_update)
+        status_row.addWidget(self.helper_update_button)
+        self.helper_update_button.hide()
+        self.helper_update_later_button = QPushButton("あとで")
+        self.helper_update_later_button.clicked.connect(self._defer_search_helper_update)
+        status_row.addWidget(self.helper_update_later_button)
+        self.helper_update_later_button.hide()
         self.auth_search_button = QPushButton()
         self.auth_search_button.setObjectName("filterActionButton")
         self.auth_search_button.setProperty("compactAction", True)
@@ -2682,6 +2692,74 @@ class PoetoreWindow(QWidget):
             self._save_app_config(self._app_config)
         self._refresh_authenticated_search_button()
         self._fit_compact_action_widths()
+
+    def _wait_for_search_helper_update(self, launch_search) -> bool:
+        from .poe2.webview2_helper_pack import PACK_VERSION, legacy_pack_needs_update
+        from .poe2.webview2_login_poc import is_webview2_login_poc_available
+
+        if (sys.platform != "win32" or is_webview2_login_poc_available()
+                or not legacy_pack_needs_update()):
+            return False
+        self._pending_helper_search = launch_search
+        self.price_button.setEnabled(True)
+        controller = self._helper_update_controller
+        if controller is not None and controller.status.state in {
+            "checking", "downloading", "installing",
+        }:
+            self._show_search_helper_update_progress(controller.status)
+            return True
+        settings = self._app_config.setdefault("poetore", {})
+        first = settings.get("helper_update_notice_version") != PACK_VERSION
+        if first:
+            settings["helper_update_notice_version"] = PACK_VERSION
+            if self._save_app_config is not None:
+                self._save_app_config(self._app_config)
+        self._set_price_status(
+            "認証済み検索に必要な更新があります\n"
+            "一部のアイテム名が文字化けし、検索できなくなる不具合を修正するための更新です。"
+            "更新が終わると、今の条件で検索を再開します。通常はログインし直す必要はありません。"
+            if first else "認証済み検索を続けるには更新が必要です。"
+        )
+        self.helper_update_button.show()
+        self.helper_update_later_button.setVisible(first)
+        return True
+
+    def _defer_search_helper_update(self):
+        self.helper_update_later_button.hide()
+        self._set_price_status("認証済み検索を続けるには更新が必要です。")
+
+    def _start_search_helper_update(self):
+        from .poe2.webview2_helper_pack import WebView2HelperPackController
+
+        if self._pending_helper_search is None:
+            return
+        if self._helper_update_controller is None:
+            self._helper_update_controller = WebView2HelperPackController(self)
+            self._helper_update_controller.status_changed.connect(
+                self._show_search_helper_update_progress,
+            )
+        self._set_price_status("認証済み検索に必要な更新を確認しています…")
+        self.helper_update_button.hide()
+        self.helper_update_later_button.hide()
+        self._helper_update_controller.ensure_started()
+
+    def _show_search_helper_update_progress(self, status):
+        if self._pending_helper_search is None:
+            return
+        if status.state in {"checking", "downloading", "installing"}:
+            self.helper_update_button.hide()
+            self.helper_update_later_button.hide()
+            self._set_price_status("認証済み検索に必要な更新を取得しています…")
+        elif status.state == "ready":
+            launch = self._pending_helper_search
+            self._pending_helper_search = None
+            self.helper_update_button.hide()
+            self.helper_update_later_button.hide()
+            launch()
+        elif status.state in {"error", "idle"}:
+            self._set_price_status("更新できませんでした。「更新して検索」から再試行できます。")
+            self.helper_update_button.show()
+            self.helper_update_later_button.hide()
 
     def _clear_price_status(self):
         """An empty row cannot collide, so retain access to the memory toggle."""
@@ -5102,6 +5180,8 @@ class PoetoreWindow(QWidget):
         return super().event(event)
 
     def closeEvent(self, event):
+        if self._pending_helper_search is not None:
+            self._invalidate_search_cycle()
         self._clear_chat_close_context()
         self._hide_listing_item_detail()
         self._passive_hotkey_display = False
@@ -5188,6 +5268,8 @@ class PoetoreWindow(QWidget):
             self.resize(target)
 
     def _dismiss_result(self):
+        if self._pending_helper_search is not None:
+            self._invalidate_search_cycle()
         self._clear_chat_close_context()
         if getattr(self, "_obs_streaming_mode", False):
             self.collapse_for_obs()
@@ -6333,10 +6415,20 @@ class PoetoreWindow(QWidget):
                     result, filters_for_ui, search_generation,
                 )
 
-        threading.Thread(target=run, daemon=True).start()
+        def launch_search():
+            if search_generation != self._search_generation or search_cancel_event.is_set():
+                return
+            self.price_button.setEnabled(False)
+            threading.Thread(target=run, daemon=True).start()
+
+        if not (use_authenticated_search and self._wait_for_search_helper_update(launch_search)):
+            launch_search()
         self._current_performance_trace = None
 
     def _invalidate_search_cycle(self) -> int:
+        self._pending_helper_search = None
+        self.helper_update_button.hide()
+        self.helper_update_later_button.hide()
         cancel_event = self._active_search_cancel_event
         if cancel_event is not None:
             cancel_event.set()

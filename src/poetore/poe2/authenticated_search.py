@@ -159,27 +159,11 @@ def require_successful_trade_result(result: dict) -> dict:
         and error_type.replace(".", "").replace("_", "").isalnum()
         else "unknown"
     )
-    diagnostics = {}
-    http_status = result.get("httpStatus")
-    if type(http_status) is int and 100 <= http_status <= 599:
-        diagnostics["http_status"] = http_status
-    api_error_code = result.get("apiErrorCode")
-    if type(api_error_code) is int and 0 <= api_error_code <= 65535:
-        diagnostics["api_error_code"] = api_error_code
-    reason = result.get("apiErrorReason")
-    if reason in ("query_too_complex", "unclassified_api_error", "missing_query_id"):
-        diagnostics["api_error_reason"] = reason
-    message = result.get("apiErrorMessage")
-    if status == "search_error" and isinstance(message, str) and len(message) <= 2048:
-        # The helper has already masked all non-allowlisted upstream tokens.
-        if message and all(c.isascii() and (c.isalpha() or c in " _[]!?,.:;") for c in message):
-            diagnostics["api_error_message"] = message
     record_trade_api_event(
         "authenticated_browser_failure",
         status=safe_status,
         stage=safe_stage,
         error_type=safe_error_type,
-        **diagnostics,
     )
     if status == "rate_limited":
         raise TradeApiError(_rate_limit_message(_remember_rate_limit(result)))

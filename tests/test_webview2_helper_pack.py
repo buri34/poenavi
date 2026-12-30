@@ -265,3 +265,28 @@ def test_closed_controller_does_not_start_worker(qapp, monkeypatch):
 
     assert calls == []
     assert controller.status.state == "idle"
+
+
+def test_legacy_update_detects_only_valid_r1_without_current_pack(tmp_path, monkeypatch):
+    from src.poetore.poe2 import webview2_helper_pack as pack
+
+    monkeypatch.setenv(pack.PACK_DIR_ENV, str(tmp_path))
+    monkeypatch.setattr(pack, "PACK_VERSION", "1.0.0-r2")
+    monkeypatch.setattr(pack, "PACK_RELEASE_TAG", "webview2-helper-v1.0.0-r2")
+    assert not pack.legacy_pack_needs_update()
+
+    def install_stub(version, sha):
+        root = tmp_path / f"webview2-helper-{version}"
+        helper = root / pack.HELPER_RELATIVE_PATH
+        helper.parent.mkdir(parents=True)
+        helper.touch()
+        (root / ".installed.json").write_text(json.dumps({
+            "pack_version": version,
+            "pack_release_tag": f"webview2-helper-v{version}",
+            "archive_sha256": sha,
+        }), encoding="utf-8")
+
+    install_stub("1.0.0-r1", "4432a58ec038960b89eb6a908de9df965f3a7e11189717087335ae27e134cafb")
+    assert pack.legacy_pack_needs_update()
+    install_stub("1.0.0-r2", pack.PACK_RELEASE_ARCHIVE_SHA256)
+    assert not pack.legacy_pack_needs_update()
