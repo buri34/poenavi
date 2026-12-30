@@ -538,7 +538,15 @@ internal sealed class LoginForm : Form
             return message;
         });
         var early = ErrorResult(response, "search_error");
-        if (early is not null) return early;
+        if (early is not null)
+        {
+            if (Equals(early["status"], "search_error"))
+            {
+                early["stage"] = "search";
+                await AddSearchErrorDiagnosticsAsync(response, early);
+            }
+            return early;
+        }
         using var document = await ReadJsonAsync(response);
         var root = document.RootElement;
         var queryId = root.TryGetProperty("id", out var idElement)
@@ -548,7 +556,12 @@ internal sealed class LoginForm : Form
             ? resultElement.EnumerateArray().Select(value => value.ToString()).ToArray()
             : Array.Empty<string>();
         if (string.IsNullOrWhiteSpace(queryId))
-            return new() { ["status"] = "search_error" };
+            return new()
+            {
+                ["status"] = "search_error", ["stage"] = "search",
+                ["httpStatus"] = (int)response.StatusCode,
+                ["apiErrorReason"] = "missing_query_id",
+            };
         var fetched = await ExecuteFetchAsync(queryId, ids, request.Limit);
         if (!Equals(fetched["status"], "success")) return fetched;
         var total = root.TryGetProperty("total", out var totalElement)
@@ -639,6 +652,37 @@ internal sealed class LoginForm : Form
             {
                 throw new TradeTransportException(stage, exception);
             }
+        }
+    }
+
+    private static async Task AddSearchErrorDiagnosticsAsync(
+        HttpResponseMessage response, Dictionary<string, object?> result
+    )
+    {
+        // Never return a raw response or message: upstream may echo user data.
+        try
+        {
+            using var document = await ReadJsonAsync(response);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("error", out var error)
+                || error.ValueKind != JsonValueKind.Object)
+                return;
+            if (error.TryGetProperty("code", out var code)
+                && code.ValueKind == JsonValueKind.Number && code.TryGetInt32(out var number))
+                result["apiErrorCode"] = number;
+            if (error.TryGetProperty("message", out var message)
+                && message.ValueKind == JsonValueKind.String)
+            {
+                var text = message.GetString() ?? "";
+                result["apiErrorReason"] = text.StartsWith(
+                    "Query is too complex.", StringComparison.OrdinalIgnoreCase
+                ) ? "query_too_complex" : "unclassified_api_error";
+            }
+        }
+        catch (Exception e) when (e is JsonException or IOException or HttpRequestException or OperationCanceledException)
+        {
+            // Keep the original HTTP failure when no structured reason is available.
         }
     }
 

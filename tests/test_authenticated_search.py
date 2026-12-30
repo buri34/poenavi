@@ -185,3 +185,25 @@ def test_resident_helper_startup_error_becomes_trade_error(monkeypatch):
 
     with pytest.raises(TradeApiError, match="helper startup failed"):
         authenticated_search.run_browser_request("check")
+
+
+@pytest.mark.parametrize(("reason", "expected"), [
+    ("query_too_complex", {"api_error_reason": "query_too_complex"}),
+    ("user-private unexpected server text", {}),
+])
+def test_auth_search_error_records_only_allowlisted_api_diagnostics(monkeypatch, reason, expected):
+    events = []
+    monkeypatch.setattr(
+        authenticated_search, "record_trade_api_event",
+        lambda event, **fields: events.append((event, fields)),
+    )
+    with pytest.raises(TradeApiError, match="認証済み価格検索を実行できませんでした"):
+        authenticated_search.require_successful_trade_result({
+            "status": "search_error", "stage": "search",
+            "httpStatus": 400, "apiErrorCode": 2, "apiErrorReason": reason,
+            "message": "private response", "cookie": "private cookie",
+        })
+    assert events == [("authenticated_browser_failure", {
+        "status": "search_error", "stage": "search", "error_type": "unknown",
+        "http_status": 400, "api_error_code": 2, **expected,
+    })]
