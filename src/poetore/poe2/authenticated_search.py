@@ -169,6 +169,11 @@ def require_successful_trade_result(result: dict) -> dict:
     reason = result.get("apiErrorReason")
     if reason in ("query_too_complex", "unclassified_api_error", "missing_query_id"):
         diagnostics["api_error_reason"] = reason
+    message = result.get("apiErrorMessage")
+    if status == "search_error" and isinstance(message, str) and len(message) <= 2048:
+        # The helper has already masked all non-allowlisted upstream tokens.
+        if message and all(c.isascii() and (c.isalpha() or c in " _[]!?,.:;") for c in message):
+            diagnostics["api_error_message"] = message
     record_trade_api_event(
         "authenticated_browser_failure",
         status=safe_status,

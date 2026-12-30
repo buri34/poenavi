@@ -207,3 +207,23 @@ def test_auth_search_error_records_only_allowlisted_api_diagnostics(monkeypatch,
         "status": "search_error", "stage": "search", "error_type": "unknown",
         "http_status": 400, "api_error_code": 2, **expected,
     })]
+
+
+@pytest.mark.parametrize(("message", "expected"), [
+    ("Invalid filter [redacted] value.", {"api_error_message": "Invalid filter [redacted] value."}),
+    ("Invalid value: https://example.com/private", {}),
+    ("Invalid filter\nprivate account", {}),
+])
+def test_auth_search_error_records_safe_helper_message(monkeypatch, message, expected):
+    events = []
+    monkeypatch.setattr(
+        authenticated_search, "record_trade_api_event",
+        lambda _event, **fields: events.append(fields),
+    )
+    with pytest.raises(TradeApiError):
+        authenticated_search.require_successful_trade_result({
+            "status": "search_error", "stage": "search", "apiErrorMessage": message,
+        })
+    assert events == [{
+        "status": "search_error", "stage": "search", "error_type": "unknown", **expected,
+    }]
