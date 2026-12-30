@@ -574,11 +574,19 @@ def _affix_from_heading(heading: str) -> str | None:
     return None
 
 
+_ITEM_USABILITY_WARNING = re.compile(
+    r"(?:このアイテムを使用できません。アイテムの効果は無視されます"
+    r"|(?:You cannot use|This item cannot be used).*?(?:stats?|effects?).*?ignored)\.?",
+    re.IGNORECASE,
+)
+
+
 def _header(text: str) -> tuple[dict[str, str], list[str]]:
-    first_section = re.split(r"^--------\s*$", text.strip(), maxsplit=1, flags=re.MULTILINE)[0]
+    sections = re.split(r"^--------[^\S\n]*$", text.strip(), maxsplit=2, flags=re.MULTILINE)
     labels: dict[str, str] = {}
     identity_lines = []
-    for raw in first_section.splitlines():
+    warning_seen = False
+    for raw in sections[0].splitlines():
         line = raw.strip()
         if not line:
             continue
@@ -586,8 +594,15 @@ def _header(text: str) -> tuple[dict[str, str], list[str]]:
         normalized = _LABELS.get(key.strip()) if separator else None
         if normalized:
             labels[normalized] = value.strip()
+        elif _ITEM_USABILITY_WARNING.fullmatch(line):
+            warning_seen = True
         else:
             identity_lines.append(line)
+    if warning_seen and not identity_lines and len(sections) > 1:
+        # The game can insert a separator between the warning and the nameplate.
+        identity_lines = [
+            line for raw in sections[1].splitlines() if (line := raw.strip())
+        ]
     return labels, identity_lines
 
 
@@ -1176,6 +1191,23 @@ def parse_item_text(text: str) -> ParsedItem:
                 line, candidates, candidate_index = multiline
                 consumed_line_indexes.update(
                     range(line_index + 1, candidate_index + 1)
+                )
+        if base_type == "Overseer Tablet" and preferred_stat_type == "explicit":
+            count = next((
+                values for entry, values in candidates
+                if entry["id"] == "explicit.stat_3240183538" and values
+            ), ())
+            if count:
+                # Trade2 labels this Overseer stat as singular, but indexes
+                # the actual rolled count. Preserve it for the base resolver.
+                overseer_id = "explicit.stat_3040603554"
+                candidates = tuple(row for row in candidates if row[0]["id"] != overseer_id)
+                candidates += tuple(
+                    (entry, count)
+                    for entry, _ in resolve_stat_line_candidates(
+                        "Map contains an additional Strongbox", "explicit",
+                    )
+                    if entry["id"] == overseer_id
                 )
         group_resolution = resolve_stat_group_candidates(
             candidates,

@@ -4418,3 +4418,93 @@ def test_abyss_tablet_copy_resolves_map_gold_without_trade_suffix():
     assert {"id": gold.stat_id, "value": {"min": 25}} in [
         row for group in groups for row in group["filters"]
     ]
+
+
+@pytest.mark.parametrize(("keystone", "option", "marker"), [
+    ("ブラックフレームコヴェナント", "42680", "()"),
+    ("ブラックフレームコヴェナント", "42680", "(...)"),
+    ("ブラックフレームコヴェナント", "42680", ""),
+    ("エンブレイスナイト", "14793", "()"),
+    ("インドミタブルウィル", "16498", "()"),
+    ("エマージェンシーエイド", "33255", "()"),
+    ("トラーサン・インジェニュイティ", "33420", "()"),
+    ("アーケインアーチェリー", "55208", "()"),
+    ("ウィザリングディスインテグレーション", "59451", "()"),
+])
+def test_from_nothing_copy_sends_keystone_stat(keystone, option, marker):
+    item = parse_item_text(f"""アイテムクラス: ジュエル
+レアリティ: ユニーク
+虚空より来たる
+ダイヤモンド
+--------
+個数制限: 1
+半径: 小
+--------
+アイテムレベル: 81
+--------
+{{ ユニークモッド }}
+{keystone}{marker}を中心とする範囲内のパッシブはツリーと繋げることなく割り当てることができる — スケールできない値
+--------
+コラプト状態
+""")
+    rows = poe2_trade_filters(item)
+    stat_id = f"explicit.stat_2422708892|{option}"
+    row = next(r for r in rows if r.stat_id == stat_id)
+    assert row.enabled and not row.hidden_reason
+    assert unresolved_modifier_warnings(item, rows) == ()
+    filters = [
+        stat for group in build_search_query(item, stat_filters=rows)["query"]["stats"]
+        for stat in group["filters"]
+    ]
+    assert {"id": stat_id} in filters
+
+
+@pytest.mark.parametrize("warning", [
+    "このアイテムを使用できません。アイテムの効果は無視されます",
+    "You cannot use this item. Its stats will be ignored.",
+])
+@pytest.mark.parametrize("separate_nameplate", [False, True])
+def test_unusable_gloves_copy_still_builds_trade_query(warning, separate_nameplate):
+    path = Path(__file__).parent / "fixtures" / "poe2" / "unusable_rare_gloves_ja.txt"
+    text = path.read_text(encoding="utf-8")
+    normal = text.replace("このアイテムを使用できません。アイテムの効果は無視されます\n--------\n", "")
+    copy = text.replace(
+        "このアイテムを使用できません。アイテムの効果は無視されます\n--------\n",
+        warning + ("\n--------\n" if separate_nameplate else "\n"),
+    )
+    expected = parse_item_text(normal)
+    item = parse_item_text(copy)
+    assert (item.name, item.base_type, item.category) == ("キメラの愛撫", "Vaal Mitts", "gloves")
+    assert len(item.modifiers) == 8
+    assert item.modifiers == expected.modifiers
+    payload = build_search_query(item, stat_filters=poe2_trade_filters(item))
+    assert payload == build_search_query(expected, stat_filters=poe2_trade_filters(expected))
+    assert payload["query"]["type"] == "Vaal Mitts"
+
+
+@pytest.mark.parametrize(("base", "stat_id"), [
+    ("監督者の石板", "explicit.stat_3040603554"),
+    ("エクスペディションの石板", "explicit.stat_3240183538"),
+])
+@pytest.mark.parametrize("line", [
+    "マップにストロングボックスが追加で2個出現する",
+    "Map contains 2 additional Strongboxes",
+])
+def test_tablet_strongbox_count_uses_the_correct_base_specific_stat(base, stat_id, line):
+    item = parse_item_text(f"""アイテムクラス: 石板
+レアリティ: レア
+石板の名前
+{base}
+--------
+アイテムレベル: 82
+--------
+{{ サフィックスモッド (ティア: 1) }}
+{line}
+""")
+    rows = poe2_trade_filters(item)
+    row = next(r for r in rows if r.stat_id == stat_id)
+    assert row.enabled and row.read_value == 2
+    stats = build_search_query(item, stat_filters=rows)["query"]["stats"]
+    assert {"id": stat_id, "value": {"min": 2}} in [
+        f for group in stats for f in group["filters"]
+    ]

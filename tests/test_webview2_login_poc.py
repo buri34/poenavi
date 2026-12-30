@@ -507,3 +507,37 @@ def test_webview2_browser_request_rejects_state_changing_operation(monkeypatch):
 
     with pytest.raises(ValueError, match="unsupported"):
         webview2_login_poc.launch_webview2_browser_request("whisper")
+
+
+def test_resident_search_preserves_non_ascii_item_names():
+    from pathlib import Path
+
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "tools" / "PoENaviWebView2LoginPoc" / "Program.cs"
+    ).read_text(encoding="utf-8")
+    assert "new StreamReader(Console.OpenStandardInput(), Encoding.UTF8)" in source
+    assert "await input.ReadLineAsync()" in source
+
+    responses = webview2_login_poc.queue.Queue()
+    process = _ResidentProcess(responses)
+    written = []
+    original_write = process.stdin.write
+
+    def record_write(line):
+        written.append(line.encode("utf-8"))
+        return original_write(line)
+
+    process.stdin.write = record_write
+    client = webview2_login_poc.WebView2ResidentClient()
+    client._process = process
+    client._responses = responses
+    payload = {"query": {"name": "Mjölner", "type": "Torment Club"}}
+    try:
+        result = client.request("search", league="Standard", payload=payload)
+        assert result["status"] == "success"
+        wire = written[0]
+        assert b"Mj\xc3\xb6lner" in wire
+        assert json.loads(wire.decode("utf-8"))["payload"] == payload
+    finally:
+        client.close()
