@@ -211,6 +211,8 @@ POE1_REMOVED_EXCHANGE_ITEM_IDS = {
 }
 
 POE2_CONFIRMED_CATEGORY_OVERRIDES = {
+    # Match the in-game Currency Exchange tab, not the Trade static group.
+    "Metadata/Items/Currency/Delirium/DeliriumPinnacleKey": "delirium",
     "Metadata/Items/Currency/Conquerors/EzomyteKey": "conquerors",
     "Metadata/Items/Currency/Conquerors/MarakethKey": "conquerors",
     "Metadata/Items/Currency/Conquerors/KaruiKey": "conquerors",
@@ -279,7 +281,22 @@ POE1_CONFIRMED_OBSERVED_ITEMS = {
 # Trade2 static endpoint.  Use independently verified labels and either a
 # bundled game icon or the generic placeholder until static metadata catches
 # up.
+# Use the tradeable version, not the identically named quest item.
+POE2_FRAGMENT_STATIC_ID_TO_ITEM_ID = {
+    "ravens-reflection": "Metadata/Items/Currency/Delirium/DeliriumPinnacleKey",
+}
+
 POE2_CONFIRMED_OBSERVED_ITEMS = {
+    "Metadata/Items/Currency/Delirium/DeliriumPinnacleKey": {
+        "en": "Raven's Reflection",
+        "ja": "鴉の鏡像",
+        "category": "delirium",
+        "item_order": 10_017,
+        "icon": {
+            "kind": "remote",
+            "url": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvTWFwcy9UYW5nYW1henVLZXkiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/cbef895b25/TangamazuKey.png",
+        },
+    },
     "Metadata/Items/Currency/Expedition/ExpeditionPinnacleKeyShard": {
         "en": "Shattered Triskelion",
         "ja": "砕けたトリスケリオン",
@@ -416,7 +433,10 @@ def build_realm(
         confirmed_item_id = (
             POE1_CONFIRMED_STATIC_ID_TO_ITEM_ID.get(static_id)
             if poe_version == POE1
-            else POE2_CONFIRMED_STATIC_ID_TO_ITEM_ID.get(static_id)
+            else (
+                POE2_FRAGMENT_STATIC_ID_TO_ITEM_ID.get(static_id)
+                or POE2_CONFIRMED_STATIC_ID_TO_ITEM_ID.get(static_id)
+            )
         )
         candidates = ids_by_name.get(normalize_name(english), [])
         active = [item_id for item_id in candidates if item_id in active_ids]
