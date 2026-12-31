@@ -7486,6 +7486,7 @@ def test_poe2_trade_currency_shortens_only_exalted_divine_label(qapp):
         ] == [
             "すべての通貨",
             "全通貨・換算順",
+            "高貴・カオス・神",
             "高貴なオーブのみ",
             "神のオーブのみ",
             "カオスオーブのみ",
@@ -12081,3 +12082,20 @@ def test_auth_helper_update_announces_once_and_resumes_pending_search(qapp):
             stale.assert_not_called()
     finally:
         window.close()
+
+
+def test_three_currency_option_is_poe2_only_and_restored(qapp):
+    option = "exalted_chaos_divine"
+    config = {"poe_version": POE2, "poetore": {
+        "trade_options": {"poe2": {"currency": option}},
+    }}
+    poe2 = PoetoreWindow(app_config=config)
+    poe1 = PoetoreWindow(app_config={**config, "poe_version": POE1})
+    try:
+        assert poe2.trade_currency_combo.currentData() == option
+        assert poe2.trade_currency_combo.currentText() == "高貴・カオス・神"
+        assert poe2.trade_currency_combo.findData("chaos_divine") >= 0
+        assert poe1.trade_currency_combo.findData(option) == -1
+    finally:
+        poe2.close()
+        poe1.close()

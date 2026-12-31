@@ -4508,3 +4508,53 @@ def test_tablet_strongbox_count_uses_the_correct_base_specific_stat(base, stat_i
     assert {"id": stat_id, "value": {"min": 2}} in [
         f for group in stats for f in group["filters"]
     ]
+
+
+@pytest.mark.parametrize("base", ["スタッドブーツ", "鋲付きのブーツ"])
+def test_thunderstep_copy_accepts_current_and_legacy_base_names(base):
+    fixture = Path(__file__).parent / "fixtures" / "poe2" / "thunderstep_ja.txt"
+    item = parse_item_text(fixture.read_text(encoding="utf-8").replace("スタッドブーツ", base))
+    assert item.base_type == "Studded Boots"
+    query = build_search_query(item, stat_filters=poe2_trade_filters(item))["query"]
+    assert query["type"] == "Studded Boots"
+    assert query["name"] == "Thunderstep"
+
+
+@pytest.mark.parametrize(("base", "trade_base"), [
+    ("硬材の槍", "Hardwood Spear"),
+    ("ルーンフォージの硬材の槍", "Runeforged Hardwood Spear"),
+])
+@pytest.mark.parametrize("name", ["ロラッタの破片", "Splinter of Loratta"])
+def test_lorrata_uses_current_trade_name(name, base, trade_base):
+    item = parse_item_text(f"""アイテムクラス: スピア
+レアリティ: ユニーク
+{name}
+{base}
+--------
+物理ダメージ: 7-15 (augmented)
+秒間アタック回数: 1.60
+--------
+スキルを付与: スピアスロー
+--------
+{{ ユニークモッド — ダメージ, 物理, アタック }}
+2(2-3)から6(6-8)の物理ダメージを追加する
+""")
+    query = build_search_query(item, stat_filters=poe2_trade_filters(item))["query"]
+    assert (query["name"], query["type"]) == ("Splinter of Lorrata", trade_base)
+
+
+@pytest.mark.parametrize("authenticated", [False, True])
+def test_three_currency_option_uses_one_trade2_search(monkeypatch, authenticated):
+    option = "exalted_chaos_divine"
+    item = parse_item_text("Item Class: Boots\nRarity: Normal\nStudded Boots\n")
+    method = "_search_prices_authenticated_single" if authenticated else "_search_prices_single"
+    calls = []
+
+    def single(item_arg, league, **options):
+        payload = build_search_query(item_arg, trade_currency=options["trade_currency"])
+        calls.append(payload["query"]["filters"]["trade_filters"]["filters"]["price"])
+
+    monkeypatch.setattr(poe2_trade, method, single)
+    search = search_prices_authenticated if authenticated else search_prices
+    search(item, "Standard", trade_currency=option)
+    assert calls == [{"option": option}]

@@ -159,6 +159,15 @@ EE2_SOUL_CORE_OFFICIAL_STATS = {
         "ja": "全てのストームスキルジェムのレベル #",
     },
 }
+# Official Trade2 item metadata, verified in English and Japanese on 2026-12-31 JST.
+STUDDED_BOOTS_NAME_UPDATES = [
+    {"namespace": "ITEM", "ref_name": "Studded Boots", "names": {"ja": "スタッドブーツ"}},
+    {
+        "namespace": "ITEM", "ref_name": "Runeforged Studded Boots",
+        "names": {"ja": "ルーンフォージのスタッドブーツ"},
+    },
+]
+
 REVIEWED_OFFICIAL_STAT_OVERRIDES = {
     # From Nothing additions reviewed against official Trade2 /data/stats (2026-12-30 JST).
     # en snapshot SHA-256: 7529c07f741202e9e8be60b93173018c929b0067887a6c44efd0132ee693dbf8
@@ -1456,6 +1465,19 @@ def _apply_reviewed_identity_alias_updates(
                 row["names"][language] = current_name
 
 
+def _apply_lorrata_trade_name(entries: list[dict]) -> None:
+    # Official Trade2 items (EN/JA), verified 2027-01-01 JST.
+    old, current = "Splinter of Loratta", "Splinter of Lorrata"
+    bases = {"Hardwood Spear", "Runeforged Hardwood Spear"}
+    for row in entries:
+        if (row.get("namespace") == "UNIQUE" and row.get("ref_name") == old
+                and row.get("base_ref") in bases):
+            row["ref_name"] = current
+            aliases = row.setdefault("aliases", {}).setdefault("en", [])
+            if old not in aliases:
+                aliases.append(old)
+
+
 def _apply_reviewed_identity_ref_replacements(
     entries: list[dict], replacements: list[dict], *, label: str,
 ) -> None:
@@ -1689,6 +1711,10 @@ def apply_reviewed_official_overrides() -> None:
         identity["entries"], v103_reviewed["identity_ref_replacements"],
         label="v1.0.103",
     )
+    _apply_reviewed_identity_alias_updates(
+        identity["entries"], STUDDED_BOOTS_NAME_UPDATES, label="official Studded Boots",
+    )
+    _apply_lorrata_trade_name(identity["entries"])
     identity["source_revisions"] = [
         row for row in identity.get("source_revisions", [])
         if row.get("component") != v103_source["component"]

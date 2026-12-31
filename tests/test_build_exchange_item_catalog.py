@@ -558,3 +558,18 @@ def test_official_static_triskelion_icon_replaces_bundled_fallback():
         "kind": "remote",
         "url": "https://web.poecdn.com/gen/image/triskelion.png",
     }
+
+
+def test_poe2_ravens_reflection_uses_tradeable_id_and_survives_missing_static_row():
+    item_id = "Metadata/Items/Currency/Delirium/DeliriumPinnacleKey"
+    quest_id = "Metadata/Items/QuestItems/Gallows/Endgame/DeliriumPinnacleKeyQuest"
+    english = "Raven's Reflection"
+    en, ja = _static("Fragments", "ravens-reflection", english, "鴉の鏡像")
+    names = {item_id: english, quest_id: english}
+
+    for en_data, ja_data, observed in ((en, ja, set()), ({}, {}, {item_id})):
+        realm = build_realm(POE2, names, en_data, ja_data, observed, {})
+        assert [(r["id"], r["ja"], r["category"]) for r in realm["items"]] == [
+            (item_id, "鴉の鏡像", "delirium")
+        ]
+        assert realm["unmapped_observed"] == []
