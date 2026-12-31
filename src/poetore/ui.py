@@ -1825,6 +1825,7 @@ class PoetoreWindow(QWidget):
                 self.trade_currency_combo.addItem(
                     "全通貨・換算順", "any_converted"
                 )
+            self.trade_currency_combo.addItem("高貴・カオス・神", "exalted_chaos_divine")
             self.trade_currency_combo.addItem("高貴なオーブのみ", "exalted")
             self.trade_currency_combo.addItem("神のオーブのみ", "divine")
             self.trade_currency_combo.addItem("カオスオーブのみ", "chaos")
@@ -1848,6 +1849,7 @@ class PoetoreWindow(QWidget):
             "chaos_divine": "カオスオーブまたは神のオーブ建ての出品",
             "exalted": "高貴なオーブ建ての出品のみ",
             "exalted_divine": "高貴なオーブまたは神のオーブ建ての出品",
+            "exalted_chaos_divine": "高貴なオーブ・カオスオーブ・神のオーブ建ての出品",
         }
         for index in range(self.trade_currency_combo.count()):
             value = str(self.trade_currency_combo.itemData(index))
