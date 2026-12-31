@@ -494,7 +494,6 @@ def test_current_unmapped_observed_items_are_explicit_and_not_catalog_items():
     }
     assert missing[POE1] == set()
     assert missing[POE2] == {
-        "Raven's Reflection",
         "Helbrym's Hide",
         "Eonyr's Thunder",
         "Hawk Idol",
@@ -530,3 +529,11 @@ def test_distribution_includes_catalog_and_bundled_icons():
         "MessageInABottle.png",
     ):
         assert filename in script
+
+
+def test_ravens_reflection_is_available_to_register_under_poe2_delirium():
+    matches = [row for row in exchange_catalog_items(POE2) if row.japanese_name == "鴉の鏡像"]
+    assert [row.item_id for row in matches] == [
+        "Metadata/Items/Currency/Delirium/DeliriumPinnacleKey"
+    ]
+    assert matches[0].category == "delirium"
