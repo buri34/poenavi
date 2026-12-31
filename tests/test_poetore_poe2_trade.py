@@ -4518,3 +4518,26 @@ def test_thunderstep_copy_accepts_current_and_legacy_base_names(base):
     query = build_search_query(item, stat_filters=poe2_trade_filters(item))["query"]
     assert query["type"] == "Studded Boots"
     assert query["name"] == "Thunderstep"
+
+
+@pytest.mark.parametrize(("base", "trade_base"), [
+    ("硬材の槍", "Hardwood Spear"),
+    ("ルーンフォージの硬材の槍", "Runeforged Hardwood Spear"),
+])
+@pytest.mark.parametrize("name", ["ロラッタの破片", "Splinter of Loratta"])
+def test_lorrata_uses_current_trade_name(name, base, trade_base):
+    item = parse_item_text(f"""アイテムクラス: スピア
+レアリティ: ユニーク
+{name}
+{base}
+--------
+物理ダメージ: 7-15 (augmented)
+秒間アタック回数: 1.60
+--------
+スキルを付与: スピアスロー
+--------
+{{ ユニークモッド — ダメージ, 物理, アタック }}
+2(2-3)から6(6-8)の物理ダメージを追加する
+""")
+    query = build_search_query(item, stat_filters=poe2_trade_filters(item))["query"]
+    assert (query["name"], query["type"]) == ("Splinter of Lorrata", trade_base)
